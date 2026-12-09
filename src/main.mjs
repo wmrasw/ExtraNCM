@@ -1,0 +1,926 @@
+import { readFileSync, mkdirSync, writeFileSync, existsSync, unlinkSync, rmSync, readdirSync, watch, cpSync, statSync } from 'node:fs';
+import { join, dirname, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
+import { unzipSync } from 'fflate';
+import { spawn, execFile, execFileSync, exec } from 'node:child_process';
+import { startHost } from './host/server.mjs';
+import { acquireHostLock, releaseHostLock } from './host/singleton.mjs';
+import { startLoader } from './loader/index.mjs';
+import { scanPlugins, readPluginCode, readPluginAsset } from './host/plugins.mjs';
+import { createFsApi } from './host/fsapi.mjs';
+import { createPluginDataStore } from './host/plugin-data.mjs';
+import { satisfies } from './shared/semver.mjs';
+import { createPluginState } from './host/plugin-state.mjs';
+import { createSafetyState } from './host/safety.mjs';
+import { createHelperManager } from './host/helper.mjs';
+import { createMountResolver } from './host/mount.mjs';
+import { createSecretStore } from './host/secrets.mjs';
+import { createNetProxy } from './host/net.mjs';
+import { createMarket, inspectPackage } from './host/market.mjs';
+import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
+import { log, sleep } from './shared/util.mjs';
+import { findClientPath, isClientRunning, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(__dirname, '..');
+const CORE_VERSION = '0.2.0';
+
+async function cdpPageReady(port) {
+  try {
+    const r = await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(1200) });
+    if (!r.ok) return false;
+    const list = await r.json();
+    return Array.isArray(list) && list.some(function (t) { return t && t.type === 'page' && String(t.url || '').indexOf('/pub/app.html') >= 0 && String(t.url || '').toLowerCase().indexOf('crashrestore') < 0; });
+  } catch (e) { return false; }
+}
+
+async function hostHealthy(port) {
+  try {
+    const r = await fetch('http://127.0.0.1:' + port + '/api/health', { signal: AbortSignal.timeout(900) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
+function arg(name, fallback) {
+  const hit = process.argv.find((a) => a === '--' + name || a.startsWith('--' + name + '='));
+  if (!hit) return fallback;
+  if (hit.indexOf('=') >= 0) return hit.split('=').slice(1).join('=');
+  return true;
+}
+
+const ATTACH_MODE = arg('attach', false) === true;
+const HOST_ONLY = arg('no-launch', false) === true;
+const KEEP_ALIVE = arg('keep-alive', false) === true;
+const IDLE_TIMEOUT_MS = (function () {
+  if (KEEP_ALIVE) return 0;
+  const v = Number(arg('idle-timeout', 600));
+  return Number.isFinite(v) && v > 0 ? v * 1000 : 0;
+})();
+const FORCED_PORT = Number(arg('port', 0)) || 0;
+const NCM_PATH = findClientPath() || 'C:/Program Files/Netease/CloudMusic/cloudmusic.exe';
+const LOCALAPPDATA = process.env.LOCALAPPDATA || join(ROOT, 'runtime');
+const DATA_DIR = join(LOCALAPPDATA, 'ExtraNCM');
+const PLUGINS_DIR = arg('plugins-dir', join(DATA_DIR, 'plugins'));
+const PLUGINS_DEV_DIR = arg('plugins-dev-dir', join(DATA_DIR, 'plugins_dev'));
+const RUNTIME_DIR = join(ROOT, 'runtime');
+
+let clientFileVersion = null;
+let clientFileVersionProbing = false;
+function probeClientFileVersion() {
+  if (clientFileVersionProbing || clientFileVersion) return;
+  clientFileVersionProbing = true;
+  if (!existsSync(NCM_PATH)) return;
+  execFile('powershell.exe', ['-NoProfile', '-Command', '(Get-Item \'' + NCM_PATH.replace(/'/g, "''") + '\').VersionInfo.FileVersion'], { windowsHide: true }, (err, stdout) => {
+    if (!err && stdout) clientFileVersion = String(stdout).trim() || null;
+  });
+}
+
+mkdirSync(PLUGINS_DIR, { recursive: true });
+mkdirSync(PLUGINS_DEV_DIR, { recursive: true });
+mkdirSync(RUNTIME_DIR, { recursive: true });
+mkdirSync(join(DATA_DIR, 'local'), { recursive: true });
+
+const TOKEN = randomBytes(16).toString('hex');
+const BOOT_ID = Date.now().toString(36) + '-' + randomBytes(3).toString('hex');
+const RUNTIME_BUNDLE = join(ROOT, 'build', 'runtime.js');
+if (!existsSync(RUNTIME_BUNDLE)) {
+  console.error('[extrancm] 缺少构建产物 build/runtime.js，请先运行: npm run build');
+  process.exit(1);
+}
+const RUNTIME_SOURCE = readFileSync(RUNTIME_BUNDLE, 'utf8');
+
+const fsApi = createFsApi({ dataDir: DATA_DIR, allowDirs: [PLUGINS_DIR, PLUGINS_DEV_DIR] });
+const pluginFsApi = createFsApi({ dataDir: DATA_DIR, allowAll: true });
+const pluginDataStore = createPluginDataStore(DATA_DIR);
+const pluginState = createPluginState(DATA_DIR);
+const safety = createSafetyState(DATA_DIR);
+const helper = createHelperManager({ rootDir: ROOT });
+const secrets = createSecretStore(DATA_DIR);
+const netFetch = createNetProxy({});
+const market = createMarket({ dataDir: DATA_DIR, pluginsDir: PLUGINS_DIR, netFetch: netFetch, pluginState: pluginState, keepUninstallBackup: () => !!fsApi.configRead('app.keepUninstallBackup', false) });
+
+let host = null;
+let loader = null;
+let runtimeActions = [];
+let pluginRuntimeStatus = { loaded: [], statuses: {}, at: null };
+let lastResumeAt = null;
+let lastPowerTick = Date.now();
+const pluginCapabilities = new Map();
+let currentCdpPort = FORCED_PORT || 9223;
+
+const MANAGER_HOST_EXE = join(ROOT, 'build', 'manager-host', 'ExtraNCMManager.exe');
+
+function openManagerWindow() {
+  if (!existsSync(MANAGER_HOST_EXE)) throw new Error('管理器宿主未构建，请先运行: npm run build:manager-host');
+  const url = 'http://127.0.0.1:' + host.port + '/ui/?token=' + encodeURIComponent(TOKEN);
+  // 已有同 URL 的 WebView2 管理器窗口：置顶聚焦，不重建。
+  const marker = readManagerMarker();
+  if (marker && marker.url === url) {
+    const focusedCount = Number.parseInt(runManagerAction('focus'), 10) || 0;
+    if (focusedCount > 0) return { url: url, browser: 'webview2', focused: true };
+  }
+  runManagerAction('close');
+  const dataDir = join(RUNTIME_DIR, 'webview2');
+  try { mkdirSync(dataDir, { recursive: true }); } catch (e) {}
+  const child = spawn(MANAGER_HOST_EXE, ['--url', url, '--data', dataDir], { detached: true, stdio: 'ignore' });
+  child.unref();
+  writeManagerMarker(url);
+  setTimeout(function () { try { runManagerAction('focus'); } catch (e) {} }, 900);
+  return { url: url, browser: 'webview2', focused: false };
+}
+
+function collectStartupScripts() {
+  const s = safety.get();
+  if (s.safeMode) return [];
+  const st = pluginState.list();
+  const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+  const out = [];
+  let total = 0;
+  for (const p of scan.plugins) {
+    if (!p.ok || st.disabled[p.slug] || p.nativePlugin || !p.startupScript) continue;
+    const asset = readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, p.slug, p.startupScript);
+    if (!asset || !asset.code) continue;
+    if (total + asset.code.length > 512 * 1024) break;
+    total += asset.code.length;
+    out.push({ slug: p.slug, file: asset.file, code: asset.code });
+  }
+  return out;
+}
+
+const mountResolve = createMountResolver([DATA_DIR, PLUGINS_DIR, PLUGINS_DEV_DIR]);
+
+function collectHijackRules() {
+  const s = safety.get();
+  if (s.safeMode) return [];
+  const st = pluginState.list();
+  const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+  const rules = [];
+  for (const p of scan.plugins) {
+    if (!p.ok || st.disabled[p.slug] || p.nativePlugin || !p.hijacks) continue;
+    Object.keys(p.hijacks).forEach(function (range) {
+      const urls = p.hijacks[range] || {};
+      Object.keys(urls).forEach(function (url) {
+        const list = Array.isArray(urls[url]) ? urls[url] : [urls[url]];
+        list.forEach(function (a) {
+          if (!a || typeof a !== 'object') return;
+          var builtin = a.rule && String(a.rule).indexOf('builtin:') === 0 ? hijackBuiltins[String(a.rule)] : null;
+          if (builtin) {
+            const targets = Array.isArray(builtin.chunks) && builtin.chunks.length ? builtin.chunks : [String(url).indexOf('module:') === 0 ? '' : String(url)];
+            targets.forEach(function (target) {
+              rules.push({
+                slug: p.slug,
+                range: String(range),
+                url: String(target || ''),
+                type: String(builtin.type || 'replace'),
+                from: String(builtin.from || ''),
+                to: String(builtin.to || ''),
+                code: '',
+                id: String(a.id || a.rule || '')
+              });
+            });
+            return;
+          }
+          if (!a || typeof a !== 'object') return;
+          if (!a || typeof a !== 'object') return;
+          rules.push({
+            slug: p.slug,
+            range: String(range),
+            url: String(url),
+            type: String(a.type || 'replace'),
+            from: a.from !== undefined ? String(a.from) : '',
+            to: a.to !== undefined ? String(a.to) : '',
+            code: a.code !== undefined ? String(a.code) : '',
+            id: a.id !== undefined ? String(a.id) : ''
+          });
+        });
+      });
+    });
+  }
+  return rules;
+}
+
+const FOCUS_SCRIPT = join(ROOT, 'scripts', 'focus-client.ps1');
+const CLOSE_MANAGERS_SCRIPT = join(ROOT, 'scripts', 'manager-window.ps1');
+const MANAGER_MARKER = join(RUNTIME_DIR, 'manager-window.json');
+
+function runManagerAction(action) {
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', CLOSE_MANAGERS_SCRIPT, '-Action', action], { encoding: 'utf8', windowsHide: true });
+    return String(out || '').trim();
+  } catch (e) { return ''; }
+}
+
+function readManagerMarker() {
+  try { return JSON.parse(readFileSync(MANAGER_MARKER, 'utf8')); } catch (e) { return null; }
+}
+
+function writeManagerMarker(url) {
+  try { writeFileSync(MANAGER_MARKER, JSON.stringify({ url: url, at: new Date().toISOString() }, null, 2)); } catch (e) {}
+}
+const RUNTIME_FILE = join(RUNTIME_DIR, 'runtime.json');
+const LOCK_FILE = join(RUNTIME_DIR, 'host.lock');
+let lastManagerActivity = Date.now();
+let shuttingDown = false;
+let launchInProgress = false;
+let recoveryRestarting = false;
+let lastRecoveryRestartAt = 0;
+let recoveryRestartCount = 0;
+let recoverySuspended = false;
+
+function closeManagerWindows() {
+  try {
+    if (!host || !host.port) return;
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', CLOSE_MANAGERS_SCRIPT, '-Action', 'close'], { windowsHide: true }, function () {});
+  } catch (e) {}
+}
+
+function shutdown(reason) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  log('shutting down:', reason);
+  closeManagerWindows();
+  try { loader && loader.stop(); } catch (e) {}
+  try { helper.stop(); } catch (e) {}
+  try { host && host.close(); } catch (e) {}
+  try { if (existsSync(RUNTIME_FILE)) unlinkSync(RUNTIME_FILE); } catch (e) {}
+  try { releaseHostLock(LOCK_FILE); } catch (e) {}
+  setTimeout(function () { process.exit(0); }, 400);
+}
+
+function focusClientWindow() {
+  try {
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', FOCUS_SCRIPT], { windowsHide: true }, function () {});
+  } catch (e) {}
+}
+
+function runtimeConfig(extra) {
+  return { clientPanel: !!fsApi.configRead('app.showClientPanel', false), reloadText: (extra && extra.reloadText) ? String(extra.reloadText) : null, hostUrl: 'http://127.0.0.1:' + host.port, token: TOKEN, bootId: BOOT_ID, dataPath: DATA_DIR, pluginFilesDir: join(DATA_DIR, 'local', 'plugins'), startupScripts: collectStartupScripts() };
+}
+
+function normalizeEngineRange(range) {
+  return String(range || '').trim().split(/\s+/).map(function (part) {
+    const m = part.match(/^(\^|~|>=|<=|>|<|=)?(\d+)(?:\.(\d+))?$/);
+    if (!m) return part;
+    return (m[1] || '=') + m[2] + '.' + (m[3] || '0') + '.0';
+  }).join(' ');
+}
+
+function engineErrorFor(p) {
+  if (!p || !p.engines) return null;
+  const client = clientStatus().version;
+  if (p.engines.ncm && client && !satisfies(client, normalizeEngineRange(p.engines.ncm))) return '需要网易云 ' + p.engines.ncm + '，当前 ' + client;
+  const extrancmReq = p.engines.extrancm;
+  if (extrancmReq && !satisfies(CORE_VERSION, normalizeEngineRange(extrancmReq))) return '需要 ExtraNCM ' + extrancmReq + '，当前 ' + CORE_VERSION;
+  if (p.engines.api && !satisfies('2.0.0', normalizeEngineRange(p.engines.api))) return '需要 ExtraNCM API ' + p.engines.api + '，当前 2.0';
+  return null;
+}
+
+function pluginsReport() {
+  const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+  const st = pluginState.list();
+  const provenance = market.installedProvenance();
+  const plugins = scan.plugins.map((p) => Object.assign({}, p, { disabled: !!st.disabled[p.slug], config: fsApi.configRead('plugin.' + p.slug, {}) || {}, marketSource: provenance[p.slug] || null, engineError: engineErrorFor(p), hasConfigPage: !!(pluginCapabilities.get(p.slug) && pluginCapabilities.get(p.slug).hasConfigPage) }));
+  return {
+    dir: PLUGINS_DIR,
+    devDir: PLUGINS_DEV_DIR,
+    plugins: plugins,
+    warnings: scan.warnings,
+    pluginCount: scan.plugins.length,
+    okCount: scan.plugins.filter((p) => p.ok).length,
+    safeMode: safety.get().safeMode
+  };
+}
+
+function context() {
+  const st = loader ? loader.status : { attached: false };
+  const pr = pluginsReport();
+  return {
+    ok: true,
+    bootId: BOOT_ID,
+    runtimeVersion: CORE_VERSION,
+    hostPort: host.port,
+    cdpPort: currentCdpPort,
+    attached: !!st.attached,
+    attachState: st.attachState || null,
+    attachAttempts: st.attachAttempts || 0,
+    attachError: st.lastError || null,
+    recoverySuspended: !!recoverySuspended,
+    clientRunning: isClientRunning(),
+    clientPids: listClientPids(),
+    safeMode: safety.get().safeMode,
+    lastCrashAt: safety.get().lastCrashAt,
+    lastLaunchError: safety.get().lastLaunchError,
+    crashed: !!(loader && loader.status.crashed),
+    clientPath: NCM_PATH,
+    clientVersion: st.clientVersion || clientFileVersion || null,
+    clientVersionSource: st.clientVersion ? 'live' : (clientFileVersion ? 'disk' : null),
+    target: st.target || null,
+    pluginsDir: pr.dir,
+    pluginsDevDir: pr.devDir,
+    plugins: pr.plugins,
+    pluginCount: pr.pluginCount,
+    pluginsOkCount: pr.okCount,
+    lastResumeAt: lastResumeAt
+  };
+}
+
+setInterval(function () {
+  const now = Date.now();
+  const gap = now - lastPowerTick;
+  lastPowerTick = now;
+  if (gap > 90000) {
+    lastResumeAt = now;
+    log('检测到系统休眠/长时间挂起，间隔 ' + Math.round(gap / 1000) + 's');
+    setTimeout(function () {
+      if (!isClientRunning()) log('唤醒后客户端未运行（可能随休眠退出），等待手动启动');
+    }, 5000);
+  }
+}, 10000);
+
+function diagnosticsReport() {
+  const c = context();
+  const st = loader ? loader.status : {};
+  const pr = pluginsReport();
+  const loaded = [];
+  return {
+    generatedAt: new Date().toISOString(),
+    runtime: {
+      version: c.runtimeVersion, bootId: c.bootId, uptimeSeconds: Math.round(process.uptime()),
+      hostPort: c.hostPort, node: process.version, platform: process.platform + ' ' + process.arch,
+      dataDir: DATA_DIR, pluginsDir: PLUGINS_DIR, safeMode: c.safeMode, lastResumeAt: c.lastResumeAt || null
+    },
+    client: {
+      running: c.clientRunning, path: NCM_PATH, version: c.clientVersion, versionSource: c.clientVersionSource,
+      cdpPort: c.cdpPort, attached: c.attached, target: c.target, crashed: c.crashed,
+      lastCrashAt: c.lastCrashAt, lastLaunchError: c.lastLaunchError
+    },
+    hijacks: st.hijacks || { enabled: false, rules: 0, applied: [], errors: [], scripts: 0 },
+    plugins: {
+      count: pr.pluginCount, ok: pr.okCount, warnings: pr.warnings || [],
+      invalid: pr.plugins.filter(function (p) { return !p.ok; }).map(function (p) { return { slug: p.slug || p.file, error: p.error }; }),
+      native: pr.plugins.filter(function (p) { return p.nativePlugin; }).map(function (p) { return p.slug; }),
+      disabled: pr.plugins.filter(function (p) { return p.disabled; }).map(function (p) { return p.slug; })
+    },
+    helper: helper.status(),
+    manager: { hostExe: MANAGER_HOST_EXE, hostBuilt: existsSync(MANAGER_HOST_EXE) },
+    hotkey: { accelerator: String(fsApi.configRead('app.managerHotkey', 'Ctrl+Alt+Shift+M') || ''), mode: 'helper-global+dom-fallback' }
+  };
+}
+
+function folderPath(kind) {
+  const map = {
+    plugins: PLUGINS_DIR,
+    data: DATA_DIR,
+    manager: join(ROOT, 'build', 'manager-host'),
+    runtime: RUNTIME_DIR,
+    exports: join(DATA_DIR, 'exports')
+  };
+  const dir = map[String(kind || 'data')];
+  if (!dir) throw new Error('未知目录: ' + kind);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+async function openFolder(kind) {
+  const dir = folderPath(kind);
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(ROOT, 'scripts', 'open-folder.ps1'), '-Path', dir], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    const line = String(out || '').trim().split(/\r?\n/).filter(Boolean).pop() || '{}';
+    let parsed = {};
+    try { parsed = JSON.parse(line); } catch (e) {}
+    if (parsed.ok !== false) return { path: dir, via: parsed.via || 'shellcom', hwnd: parsed.hwnd || null };
+    throw new Error(parsed.error || '资源管理器窗口未打开');
+  } catch (comErr) {
+    try { await helper.request('app.openFolder', { path: dir }, 5000); return { path: dir, via: 'helper', error: String((comErr && comErr.message) || comErr) }; }
+    catch (e) {
+      const child = spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore', windowsHide: true });
+      child.unref();
+      return { path: dir, via: 'spawn', error: String((comErr && comErr.message) || comErr) };
+    }
+  }
+}
+
+function openExternalUrl(rawUrl) {
+  let url;
+  try { url = new URL(String(rawUrl || '')); } catch (e) { throw new Error('URL 无效'); }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('只允许 http/https 链接');
+  const target = url.toString();
+  const child = process.platform === 'win32'
+    ? spawn('cmd.exe', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true })
+    : spawn('xdg-open', [target], { detached: true, stdio: 'ignore' });
+  child.unref();
+  return { url: target };
+}
+
+function exportDiagnosticsFile() {
+  const dir = join(DATA_DIR, 'exports');
+  mkdirSync(dir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const file = join(dir, 'diagnostics-' + stamp + '.json');
+  writeFileSync(file, JSON.stringify(diagnosticsReport(), null, 2) + '\n', 'utf8');
+  return { path: file };
+}
+
+function setWindowRoundedCorner(enable) {
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(ROOT, 'scripts', 'window-rounded.ps1'), '-Enable', enable ? '1' : '0'], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    const line = String(out || '').trim().split(/\r?\n/).filter(Boolean).pop() || '{}';
+    return JSON.parse(line);
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+}
+
+function writeRuntimeFile() {
+  try {
+    writeFileSync(join(RUNTIME_DIR, 'runtime.json'), JSON.stringify({
+      pid: process.pid,
+      bootId: BOOT_ID,
+      hostPort: host ? host.port : null,
+      cdpPort: currentCdpPort,
+      token: TOKEN,
+      pluginsDir: PLUGINS_DIR,
+      pluginsDevDir: PLUGINS_DEV_DIR,
+      startedAt: new Date().toISOString()
+    }, null, 2));
+  } catch (e) { log('write runtime.json failed:', String((e && e.message) || e)); }
+}
+
+function startLoaderOnPort(port) {
+  if (loader) { try { loader.stop(); } catch {} }
+  currentCdpPort = port;
+  loader = startLoader({ port: port, runtimeSource: RUNTIME_SOURCE, runtimeConfigProvider: runtimeConfig, getHijackRules: collectHijackRules, onCrash: () => safety.noteCrash(), onStuck: (reason) => recoverRuntime(reason) });
+  writeRuntimeFile();
+  log('attaching to CDP port ' + port + ' ...');
+}
+
+async function waitClientExit(timeoutMs) {
+  const end = Date.now() + (timeoutMs || 6000);
+  while (Date.now() < end) {
+    if (!isClientRunning()) return true;
+    await sleep(200);
+  }
+  return !isClientRunning();
+}
+
+async function launchClientInjected() {
+  if (launchInProgress) throw new Error('客户端正在重启，请稍候');
+  launchInProgress = true;
+  try {
+  if (process.platform !== 'win32') throw new Error('客户端自动启动目前仅支持 Windows');
+  if (isClientRunning()) {
+    log('关闭正在运行的客户端（注入模式重启）...');
+    killClient();
+    if (!(await waitClientExit(6000))) throw new Error('旧客户端进程未能退出，请稍后重试或手动结束 cloudmusic.exe');
+  }
+  const port = await pickPort();
+  log('以注入模式启动客户端: ' + NCM_PATH + ' (port ' + port + ')');
+  startClientInjected({ exe: NCM_PATH, port: port });
+  for (let i = 0; i < 60; i++) {
+    await sleep(500);
+    if (await cdpAlive(port)) { startLoaderOnPort(port); return { port: port, clientPath: NCM_PATH }; }
+  }
+  throw new Error('客户端启动后调试端口未就绪（可能被拦截或启动失败）');
+  } finally { launchInProgress = false; }
+}
+
+function recoverRuntime(reason) {
+  if (recoverySuspended) return { ok: false, reason: '自动恢复已暂停，请手动以注入模式重启' };
+  if (recoveryRestarting) return { ok: true, restarting: true, reason: 'already restarting' };
+  if (recoveryRestartCount >= 2) {
+    recoverySuspended = true;
+    log('自动恢复已连续失败，暂停自动重启；等待手动以注入模式重启');
+    return { ok: false, reason: '自动恢复已暂停，请手动以注入模式重启' };
+  }
+  if (Date.now() - lastRecoveryRestartAt < 90000) {
+    // 刚重启过仍异常：退回禁用 hijack 保 UI，避免无限重启
+    const r = loader ? loader.recover(String(reason || 'repeat recovery')) : { ok: false };
+    return Object.assign({ ok: true, fallback: 'disable-hijack' }, r || {});
+  }
+  recoveryRestarting = true;
+  recoveryRestartCount += 1;
+  lastRecoveryRestartAt = Date.now();
+  log('页面持续无法渲染，自动以注入模式重启客户端:', String(reason || ''));
+  setTimeout(async function () {
+    try { await launchClientInjected(); log('恢复完成：客户端已重启并重新注入'); }
+    catch (e) { log('自动恢复重启失败:', String((e && e.message) || e)); }
+    finally { recoveryRestarting = false; }
+  }, 600);
+  return { ok: true, restarting: true };
+}
+
+async function initialCdpPort() {
+  if (FORCED_PORT) return FORCED_PORT;
+  if (HOST_ONLY && !isClientRunning()) return 9223;
+  if (ATTACH_MODE) return 9223;
+  if (isClientRunning()) {
+    log('检测到客户端已在运行：尝试附加 9223；若未以调试端口启动，管理器会显示未注入');
+    return 9223;
+  }
+  log('客户端未运行：自动以注入模式启动');
+  try { const r = await launchClientInjected(); return r.port; }
+  catch (e) { safety.noteLaunchError(String((e && e.message) || e)); log('自动启动客户端失败:', String((e && e.message) || e)); return 9223; }
+}
+
+function clientStatus() {
+  return {
+    running: isClientRunning(),
+    injected: !!(loader && loader.status.attached),
+    cdpPort: currentCdpPort,
+    path: NCM_PATH,
+    version: (loader && loader.status.clientVersion) || clientFileVersion || null
+  };
+}
+
+const lock = await acquireHostLock({
+  file: LOCK_FILE,
+  waitMs: 8000,
+  isHealthy: async function () {
+    try {
+      const rt = JSON.parse(readFileSync(RUNTIME_FILE, 'utf8'));
+      return !!(rt && rt.hostPort && await hostHealthy(rt.hostPort));
+    } catch (e) { return false; }
+  }
+});
+if (!lock.acquired) {
+  let url = '';
+  try { const rt = JSON.parse(readFileSync(RUNTIME_FILE, 'utf8')); url = 'http://127.0.0.1:' + rt.hostPort + '/ui/?token=' + rt.token; } catch (e) {}
+  log('已有框架在运行，复用现有实例' + (url ? '：' + url : ''));
+  process.exit(0);
+}
+
+function ensurePluginFiles(slug) {
+  try {
+    const safe = String(slug || '');
+    if (!/^[A-Za-z0-9._-]+$/.test(safe)) return false;
+    const dest = join(DATA_DIR, 'local', 'plugins', safe);
+    const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+    const devRec = scan.plugins.find(function (p) { return p.ok && p.source === 'dev' && p.slug === safe; });
+    const rec = devRec || scan.plugins.find(function (p) { return p.ok && p.source === 'packed' && (p.slug === safe || basename(p.file).toLowerCase().indexOf(safe.toLowerCase() + '-') === 0); });
+    if (!rec) return false;
+    let signature = '';
+    try {
+      const st = statSync(rec.file);
+      signature = [rec.source, rec.version || '', rec.fileSize || '', Math.round(st.mtimeMs)].join(':');
+    } catch (e) { signature = [rec.source, rec.version || ''].join(':'); }
+    const okFile = join(dest, '.ok');
+    if (existsSync(okFile)) {
+      try { if (readFileSync(okFile, 'utf8') === signature) return true; } catch (e) {}
+    }
+    rmSync(dest, { recursive: true, force: true });
+    mkdirSync(dirname(dest), { recursive: true });
+    if (devRec) {
+      cpSync(devRec.file, dest, { recursive: true });
+    } else {
+      const entries = unzipSync(new Uint8Array(readFileSync(rec.file)));
+      Object.keys(entries).forEach(function (name) {
+        const norm = String(name).replace(/\\/g, '/').replace(/^\.\//, '');
+        if (!norm || norm.indexOf('..') >= 0) return;
+        const target = join(dest, norm);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, entries[name]);
+      });
+    }
+    writeFileSync(okFile, signature);
+    return true;
+  } catch (e) { return false; }
+}
+
+function acceleratorToHotkey(acc) {
+  const parts = String(acc || '').split('+').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!parts.length) return null;
+  const key = parts.pop();
+  let mods = 0;
+  if (parts.indexOf('alt') >= 0) mods |= 1;
+  if (parts.indexOf('ctrl') >= 0 || parts.indexOf('control') >= 0) mods |= 2;
+  if (parts.indexOf('shift') >= 0) mods |= 4;
+  if (parts.indexOf('win') >= 0 || parts.indexOf('meta') >= 0) mods |= 8;
+  let vk = 0;
+  if (/^[a-z0-9]$/.test(key)) vk = key.toUpperCase().charCodeAt(0);
+  else if (/^f([1-9]|1[0-9]|2[0-4])$/.test(key)) vk = 0x70 + Number(key.slice(1)) - 1;
+  else if (key === 'space') vk = 0x20;
+  else if (key === 'tab') vk = 0x09;
+  else if (key === 'escape' || key === 'esc') vk = 0x1b;
+  else if (key === 'enter') vk = 0x0d;
+  else return null;
+  return { mods: mods, vk: vk };
+}
+
+function applyGlobalHotkey() {
+  try {
+    const acc = String(fsApi.configRead('app.managerHotkey', 'Ctrl+Alt+Shift+M') || 'Ctrl+Alt+Shift+M');
+    const hk = acceleratorToHotkey(acc);
+    if (!hk) { log('全局热键格式无效:', acc); return; }
+    helper.request('hotkey.register', { mods: hk.mods, vk: hk.vk, url: 'http://127.0.0.1:' + host.port + '/api/manager/open', token: TOKEN }, 4000)
+      .then((r) => { if (r && r.registered) log('全局热键已注册:', acc); else log('全局热键注册失败:', acc); })
+      .catch((e) => { log('全局热键注册异常:', String((e && e.message) || e)); });
+  } catch (e) { log('全局热键初始化失败:', String((e && e.message) || e)); }
+}
+
+let pluginReloadTimer = null;
+let lastPageReload = null;
+
+function reloadReasonText(reason) {
+  const r = String(reason || '');
+  if (r.indexOf('dev-change:') === 0) return '正在应用开发插件变更…';
+  if (r.indexOf('local-install:') === 0 || r.indexOf('install:') === 0) return '正在安装插件…';
+  if (r.indexOf('uninstall:') === 0) return '正在卸载插件…';
+  if (r.indexOf('rollback:') === 0) return '正在回滚插件…';
+  if (r.indexOf('toggle:') === 0) return '正在应用插件状态…';
+  if (r === 'recovery') return '正在恢复注入…';
+  if (r === 'manual') return '正在重新加载客户端…';
+  return '正在重新加载客户端…';
+}
+
+function markPageReload(reason) {
+  lastPageReload = { reason: String(reason || 'unknown'), text: reloadReasonText(reason), at: Date.now() };
+  return lastPageReload;
+}
+
+function pageReloadReason() {
+  if (!lastPageReload) return { ok: true, text: null };
+  if (Date.now() - lastPageReload.at > 15000) return { ok: true, text: null, stale: true };
+  return { ok: true, reason: lastPageReload.reason, text: lastPageReload.text, at: lastPageReload.at };
+}
+function schedulePluginReload(reason) {
+  if (pluginReloadTimer) clearTimeout(pluginReloadTimer);
+  pluginReloadTimer = setTimeout(function () {
+    pluginReloadTimer = null;
+    try {
+      if (loader && loader.status && loader.status.attached) {
+        log('插件状态变化，自动重载客户端页面:', reason);
+        const reloadInfo = markPageReload(reason);
+        loader.reloadPage(reloadInfo.text);
+      }
+    } catch (e) { log('自动重载失败:', String((e && e.message) || e)); }
+  }, 700);
+}
+
+let devWatcher = null;
+function devChangeSuppressed(rel) {
+  const top = String(rel || '').replace(/\\/g, '/').split('/')[0];
+  if (!top) return false;
+  try {
+    const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+    const rec = scan.plugins.find(function (p) { return p.source === 'dev' && basename(p.file || '') === top; });
+    return !!(rec && rec.noDevReload);
+  } catch (e) { return false; }
+}
+function startDevWatcher() {
+  if (devWatcher) return;
+  const startedAt = Date.now();
+  try {
+    devWatcher = watch(PLUGINS_DEV_DIR, { recursive: true }, function (event, filename) {
+      const rel = String(filename || '').replace(/\\/g, '/');
+      if (rel && /(^|\/)(\.|~|#)/.test(rel)) return;
+      // Windows fs.watch 偶尔会在启动后回放一次旧写入事件；按文件 mtime 过滤。
+      try {
+        const st = statSync(join(PLUGINS_DEV_DIR, rel));
+        if (st.mtimeMs < startedAt - 1500) { log('忽略启动前的插件文件事件:', rel); return; }
+      } catch (e) {}
+      if (rel && devChangeSuppressed(rel)) { log('开发插件已禁用自带重载，忽略变化:', rel); return; }
+      log('plugins_dev changed:', event || 'change', rel || '(unknown)');
+      schedulePluginReload('dev-change:' + (rel || 'unknown'));
+    });
+    log('插件开发目录监听已启动:', PLUGINS_DEV_DIR);
+  } catch (e) { log('插件开发目录监听不可用:', String((e && e.message) || e)); }
+}
+
+function openClientDevTools() {
+  return fetch('http://127.0.0.1:' + currentCdpPort + '/json/list', { signal: AbortSignal.timeout(5000) })
+    .then(function (r) { return r.json(); })
+    .then(function (list) {
+      const page = (list || []).find(function (t) { return t.type === 'page' && String(t.url || '').indexOf('/pub/app.html') >= 0; }) || (list || []).find(function (t) { return t.type === 'page'; });
+      if (!page || !page.devtoolsFrontendUrl) return false;
+      const rel = String(page.devtoolsFrontendUrl);
+      const url = 'http://127.0.0.1:' + currentCdpPort + (rel.charAt(0) === '/' ? rel : '/' + rel);
+      const child = process.platform === 'win32'
+        ? spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true })
+        : spawn('xdg-open', [url], { detached: true, stdio: 'ignore' });
+      child.unref();
+      return true;
+    })
+    .catch(function () { return false; });
+}
+
+function uninstallPageExpression(slug) {
+  const safe = JSON.stringify(String(slug));
+  return '(function(){var slug=' + safe + ';var ctx=window.loadedPlugins&&window.loadedPlugins[slug];if(ctx&&ctx.__hooks&&ctx.__hooks.uninstall){ctx.__hooks.uninstall.forEach(function(cb){try{cb.call(ctx,ctx)}catch(e){}});}try{localStorage.removeItem("config.betterncm."+slug)}catch(e){}return true;})()';
+}
+
+async function cleanupPluginPage(slug) {
+  if (!loader || !loader.evalPage) return false;
+  try {
+    const result = await Promise.race([
+      loader.evalPage(uninstallPageExpression(slug)),
+      new Promise(function (resolve) { setTimeout(function () { resolve({ ok: false, error: 'timeout' }); }, 2000); })
+    ]);
+    return !!(result && result.ok);
+  } catch (e) { return false; }
+}
+
+function cleanupPluginHostData(slug) {
+  try { fsApi.configRemove('plugin.' + slug); } catch (e) {}
+  try { secrets.list('plugin.' + slug + '.').forEach(function (key) { secrets.remove(key); }); } catch (e) {}
+  try { pluginDataStore.clear(slug); } catch (e) {}
+  try { pluginCapabilities.delete(slug); } catch (e) {}
+  try { rmSync(join(DATA_DIR, 'local', 'plugins', slug), { recursive: true, force: true }); } catch (e) {}
+  runtimeActions.push({ at: Date.now(), type: 'plugin-uninstalled', slug: slug });
+}
+
+async function uninstallPlugin(slug, options) {
+  const keepData = !!(options && options.keepData);
+  const result = market.uninstall(String(slug || ''));
+  let runtimeCleanup = false;
+  if (!keepData) {
+    runtimeCleanup = await cleanupPluginPage(slug);
+    cleanupPluginHostData(slug);
+  } else {
+    runtimeActions.push({ at: Date.now(), type: 'plugin-uninstalled', slug: slug, keepData: true });
+  }
+  schedulePluginReload('uninstall:' + slug);
+  return Object.assign({}, result, { dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup });
+}
+
+host = await startHost({
+  token: TOKEN,
+  localDir: join(DATA_DIR, 'local'),
+  ensurePluginFiles: ensurePluginFiles,
+  noteActivity: () => { lastManagerActivity = Date.now(); },
+  onConfigWrite: (key) => { if (String(key) === 'app.managerHotkey') applyGlobalHotkey(); },
+  getContext: context,
+  getDiagnostics: diagnosticsReport,
+  getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
+  setPluginRuntimeStatus: (payload) => { pluginRuntimeStatus = { loaded: Array.isArray(payload && payload.loaded) ? payload.loaded : [], statuses: (payload && payload.statuses) || {}, at: Date.now() }; return true; },
+  getPluginSource: (slug, file) => file ? readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, slug, file) : readPluginCode(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
+  uiDir: join(ROOT, 'ui', 'dist'),
+  openManager: openManagerWindow,
+  setPluginDisabled: (slug, disabled) => {
+    const r = pluginState.setDisabled(slug, disabled);
+    const disabledThemes = [];
+    if (!disabled) {
+      const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+      const target = scan.plugins.find((p) => p.slug === slug);
+      if (target && target.type === 'theme') {
+        scan.plugins.forEach(function (other) {
+          if (other.type === 'theme' && other.slug !== slug && !pluginState.isDisabled(other.slug)) {
+            pluginState.setDisabled(other.slug, true);
+            disabledThemes.push(other.slug);
+          }
+        });
+      }
+    }
+    schedulePluginReload('toggle:' + slug);
+    return Object.assign({}, r, { disabledThemes: disabledThemes });
+  },
+  reloadPage: async () => {
+    if (launchInProgress) throw new Error('客户端正在重启，请稍候');
+    if (!loader) return { reloaded: false, reason: 'loader not ready' };
+    const reloadInfo = markPageReload('manual');
+    return await loader.reloadPage(reloadInfo.text);
+  },
+  recoverRuntime: (reason) => { markPageReload('recovery'); return recoverRuntime(reason || 'runtime request'); },
+  pushRuntimeAction: (action) => { if (action && action.type === 'config-page') focusClientWindow(); runtimeActions.push(Object.assign({ at: Date.now() }, action)); return runtimeActions.length; },
+  takeRuntimeActions: () => { var out = runtimeActions; runtimeActions = []; return out; },
+  netFetch: (payload) => netFetch(payload),
+  inspectLocalPlugin: (buffer, fileName) => {
+    const check = inspectPackage(buffer, '');
+    if (!check.ok) throw new Error('插件包无效: ' + check.error);
+    const manifest = check.manifest || {};
+    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], fileName: String(fileName || '') };
+  },
+  requirePermission: (slug, perm) => {
+    const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+    const rec = scan.plugins.find((p) => p.slug === slug);
+    if (!rec) throw new Error('插件不存在: ' + slug);
+    // v1 旧插件只展示权限提示，不做拦截
+    if (rec.apiVersion === 2 && (rec.permissions || []).indexOf(perm) < 0) throw new Error('插件未声明权限: ' + perm);
+  },
+  getMarketSources: () => market.getSources(),
+  addMarketSource: (baseUrl, name) => market.addSource(baseUrl, name),
+  removeMarketSource: (id) => market.removeSource(id),
+  marketIndex: (baseUrl, refresh) => market.indexFor(baseUrl, refresh),
+  marketUpdates: (baseUrl) => market.updates(baseUrl),
+  marketPlan: (slug, baseUrl) => market.planInstall(slug, baseUrl),
+  marketPreview: async (baseUrl, previewPath) => {
+    const url = new URL(String(previewPath || ''), String(baseUrl || ''));
+    if (url.protocol !== 'https:') throw new Error('预览图只允许 https');
+    const res = await netFetch({ url: url.toString(), responseType: 'base64', maxBytes: 8 * 1024 * 1024, timeoutMs: 15000 });
+    if (!res || !res.ok || !res.bodyBase64) throw new Error('预览图下载失败');
+    return { mime: res.contentType || 'application/octet-stream', base64: res.bodyBase64 };
+  },
+  marketInstall: async (slug, baseUrl) => { const r = await market.install(slug, baseUrl); schedulePluginReload('install:' + slug); return r; },
+  marketUninstall: (slug, options) => uninstallPlugin(slug, options),
+  marketRollback: (slug) => { const r = market.rollback(slug); schedulePluginReload('rollback:' + slug); return r; },
+  getSecret: (key) => secrets.get(String(key)),
+  setSecret: (key, value) => secrets.set(String(key), value),
+  removeSecret: (key) => secrets.remove(String(key)),
+  listSecrets: (prefix) => secrets.list(String(prefix || '')),
+  setPluginCapabilities: (slug, caps) => {
+    if (!slug) return false;
+    pluginCapabilities.set(String(slug), Object.assign({}, pluginCapabilities.get(String(slug)) || {}, caps || {}));
+    return true;
+  },
+  setPluginConfig: (slug, config, notify) => {
+    fsApi.configWrite('plugin.' + slug, config || {});
+    if (notify) runtimeActions.push({ at: Date.now(), type: 'config-changed', slug: slug, config: config || {} });
+    return config || {};
+  },
+  getHijackStatus: () => (loader && loader.status ? (loader.status.hijacks || { enabled: false, applied: [], errors: [], rules: 0 }) : { enabled: false, applied: [], errors: [], rules: 0 }),
+  getClientStatus: clientStatus,
+  launchClient: async () => {
+    try { recoverySuspended = false; recoveryRestartCount = 0; const r = await launchClientInjected(); safety.noteLaunchError(null); return r; }
+    catch (e) { safety.noteLaunchError((e && e.message) || String(e)); throw e; }
+  },
+  getSafety: () => safety.get(),
+  setSafeMode: (on) => safety.setSafeMode(on),
+  stopClient: () => ({ stopped: killClient() }),
+  execAppCommand: (payload) => {
+    return new Promise(function (resolve) {
+      try {
+        const child = exec(String(payload && payload.command || ''), { windowsHide: !(payload && payload.showWindow), timeout: 30000, maxBuffer: 1024 * 1024 }, function () {});
+        child.once('error', function () { resolve(false); });
+        child.once('spawn', function () { resolve(true); });
+        setTimeout(function () { resolve(true); }, 150);
+      } catch (e) { resolve(false); }
+    });
+  },
+  getAppInfo: () => ({
+    runtimeVersion: CORE_VERSION,
+    dataPath: DATA_DIR,
+    pluginsDir: PLUGINS_DIR,
+    ncmPath: NCM_PATH,
+    clientVersion: clientStatus().version
+  }),
+  mountResolve: mountResolve,
+  getHelperStatus: () => helper.status(),
+  getPageReloadReason: () => pageReloadReason(),
+  setWindowRoundedCorner: (enable) => setWindowRoundedCorner(!!enable),
+  openFolder: (kind) => openFolder(kind),
+  openExternalUrl: (u) => openExternalUrl(u),
+  exportDiagnostics: () => exportDiagnosticsFile(),
+  installLocalPlugin: (buffer, fileName) => { const r = market.installLocal(buffer, fileName); schedulePluginReload('local-install:' + r.slug); return r; },
+  showClientConsole: () => openClientDevTools(),
+  helperCall: (method, params) => {
+    const p = Object.assign({}, params || {});
+    if (method.indexOf('app.window') === 0 || method === 'app.setRoundedCorner' || method === 'app.openFileDialog') p.clientPids = listClientPids();
+    return helper.request(method, p, method === 'app.openFileDialog' ? 120000 : (method === 'app.captureScreen' ? 20000 : 4000));
+  },
+  fs: fsApi,
+  pluginFs: pluginFsApi,
+  pluginData: pluginDataStore
+});
+applyGlobalHotkey();
+startDevWatcher();
+writeRuntimeFile();
+
+log('host listening on 127.0.0.1:' + host.port);
+log('plugins dir:', PLUGINS_DIR);
+log('client path:', NCM_PATH, '| running:', isClientRunning());
+probeClientFileVersion();
+
+let attachAttemptAt = 0;
+const port = await initialCdpPort();
+if (HOST_ONLY && !isClientRunning()) {
+  currentCdpPort = 9223;
+  writeRuntimeFile();
+  log('host-only: 客户端未运行，管理器可独立使用；等待客户端启动后自动注入');
+} else if (loader === null || currentCdpPort !== port) {
+  startLoaderOnPort(port);
+  attachAttemptAt = Date.now();
+}
+
+const CLIENT_POLL_MS = 3000;
+setInterval(async function () {
+  if (shuttingDown || launchInProgress) return;
+  let running = false;
+  try { running = isClientRunning(); } catch (e) { return; }
+  if (running) {
+    let attached = false;
+    try { attached = !!(loader && loader.status && loader.status.attached); } catch (e) {}
+    if (attached) attachAttemptAt = 0;
+    if (!attached && Date.now() - attachAttemptAt > 15000) {
+      const candidates = [];
+      if (currentCdpPort) candidates.push(currentCdpPort);
+      if (candidates.indexOf(9223) < 0) candidates.push(9223);
+      for (const p of candidates) {
+        if (!(await cdpAlive(p))) continue;
+        if (!(await cdpPageReady(p))) { log('客户端已启动，等待 app.html 加载完成后再注入'); continue; }
+        if (loader && currentCdpPort === p) { attachAttemptAt = Date.now(); break; }
+        try { attachAttemptAt = Date.now(); startLoaderOnPort(p); log('检测到客户端，已附加 CDP 端口 ' + p); } catch (e) {}
+        break;
+      }
+    }
+  } else if (loader) {
+    try { loader.stop(); } catch (e) {}
+    loader = null;
+    attachAttemptAt = 0;
+    log('客户端已退出：停止注入，框架继续为管理器服务');
+  }
+  const idle = KEEP_ALIVE ? 0 : IDLE_TIMEOUT_MS;
+  if (idle > 0 && !running && Date.now() - lastManagerActivity > idle) {
+    log('空闲超时：无客户端且管理器长时间未活动，关闭框架');
+    shutdown('idle timeout');
+  }
+}, CLIENT_POLL_MS);
+
+process.on('SIGINT', () => { shutdown('SIGINT (client left running)'); });

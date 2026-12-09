@@ -1,0 +1,39 @@
+name: Bug report
+description: 报告框架本身的缺陷（不是第三方插件问题）
+title: "[bug] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先确认：问题出在本框架，而不是客户端或第三方插件。
+        安全相关问题请不要公开提交，见 SECURITY.md。
+  - type: input
+    id: framework-version
+    attributes:
+      label: 框架版本 / commit
+    validations:
+      required: true
+  - type: input
+    id: client-version
+    attributes:
+      label: 网易云客户端版本（如 3.1.41.205564）
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为 / 实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图 / 兼容报告
+      description: 可从管理器导出兼容报告后粘贴

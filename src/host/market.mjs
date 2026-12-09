@@ -1,0 +1,395 @@
+// 插件市场：兼容 BetterNCM PluginMarket 的 plugins.json 索引格式
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync, readdirSync } from 'node:fs';
+import { join, basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { scanPlugins } from './plugins.mjs';
+
+const DEFAULT_SOURCES = [
+  { id: 'packed-github', name: 'BetterNCM 官方插件库（GitHub）', baseUrl: 'https://raw.githubusercontent.com/BetterNCM/BetterNCM-Packed-Plugins/master/' },
+  { id: 'packed-unpkg', name: 'BetterNCM 官方插件库（unpkg）', baseUrl: 'https://unpkg.com/betterncm-packed-plugins/' },
+  { id: 'leafmy', name: 'BetterNCM 插件市场（社区镜像 / v3）', baseUrl: 'https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/master/' }
+];
+const SAFE_SLUG = /^[A-Za-z0-9._-]+$/;
+const INDEX_TTL = 10 * 60 * 1000;
+
+export function normalizeIndex(raw) {
+  const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.plugins) ? raw.plugins : []);
+  return list.filter((e) => e && e.slug && e.name).map((e) => ({
+    slug: String(e.slug),
+    name: String(e.name),
+    version: String(e.version || ''),
+    author: String(e.author || ''),
+    description: String(e.description || ''),
+    type: String(e.type || 'extension'),
+    file: e.file ? String(e.file) : '',
+    fileUrl: e['file-url'] ? String(e['file-url']) : (e.file ? 'plugins/' + e.file : ''),
+    preview: e.preview ? String(e.preview) : '',
+    repo: e.repo ? String(e.repo) : '',
+    sha256: e.sha256 ? String(e.sha256).toLowerCase() : '',
+    size: Number(e.size) || 0,
+    requirements: Array.isArray(e.requirements) ? e.requirements.map(String) : [],
+    ncm3Compatible: e['ncm3-compatible'] === true ? true : (e['ncm3-compatible'] === false ? false : null),
+    native: e.native === true,
+    bundled: !!e.bundled
+  }));
+}
+
+export function compareVersions(a, b) {
+  const pa = String(a || '').replace(/^v/i, '').split(/[.\-+]/).map((x) => (/^\d+$/.test(x) ? Number(x) : x));
+  const pb = String(b || '').replace(/^v/i, '').split(/[.\-+]/).map((x) => (/^\d+$/.test(x) ? Number(x) : x));
+  const n = Math.max(pa.length, pb.length);
+  for (let i = 0; i < n; i++) {
+    const x = pa[i] === undefined ? 0 : pa[i];
+    const y = pb[i] === undefined ? 0 : pb[i];
+    if (typeof x === 'number' && typeof y === 'number') { if (x !== y) return x < y ? -1 : 1; }
+    else { const sx = String(x); const sy = String(y); if (sx !== sy) return sx < sy ? -1 : 1; }
+  }
+  return 0;
+}
+
+export function inspectPackage(buffer, expectedSlug) {
+  let entries;
+  try { entries = unzipSync(new Uint8Array(buffer)); } catch { return { ok: false, error: '不是合法的 zip' }; }
+  if (!entries['manifest.json']) return { ok: false, error: 'manifest.json 不在压缩包根目录' };
+  let manifest;
+  try { manifest = JSON.parse(strFromU8(entries['manifest.json'])); } catch { return { ok: false, error: 'manifest.json 解析失败' }; }
+  if (!manifest || typeof manifest !== 'object') return { ok: false, error: 'manifest 无效' };
+  if (expectedSlug && manifest.slug && String(manifest.slug) !== String(expectedSlug)) return { ok: false, error: 'slug 不匹配: ' + manifest.slug };
+  return { ok: true, manifest: manifest };
+}
+
+export function createMarket(opts) {
+  const dataDir = opts.dataDir;
+  const pluginsDir = opts.pluginsDir;
+  const netFetch = opts.netFetch;
+  const pluginState = opts.pluginState;
+  const sourcesFile = join(dataDir, 'market-sources.json');
+  const replacedDir = join(dataDir, '_replaced');
+  const uninstalledDir = join(dataDir, '_uninstalled');
+  const cache = new Map();
+  const provenanceFile = join(dataDir, 'plugin-sources.json');
+  const keepUninstallBackup = typeof opts.keepUninstallBackup === 'function' ? opts.keepUninstallBackup : function () { return false; };
+
+  function readSources() {
+    try {
+      const j = JSON.parse(readFileSync(sourcesFile, 'utf8'));
+      if (Array.isArray(j) && j.length) return j.filter((s) => s && s.baseUrl);
+    } catch {}
+    return DEFAULT_SOURCES.slice();
+  }
+  function saveSources(list) {
+    mkdirSync(dataDir, { recursive: true });
+    writeFileSync(sourcesFile, JSON.stringify(list, null, 2) + '\n', 'utf8');
+    return list;
+  }
+  function normalizeSource(baseUrl, name) {
+    const url = new URL(String(baseUrl || ''));
+    if (url.protocol !== 'https:') throw new Error('源必须是 https');
+    const base = url.toString().endsWith('/') ? url.toString() : url.toString() + '/';
+    return { id: createHash('sha1').update(base).digest('hex').slice(0, 8), name: String(name || url.hostname), baseUrl: base };
+  }
+  function readProvenance() {
+    try {
+      const j = JSON.parse(readFileSync(provenanceFile, 'utf8'));
+      return j && typeof j === 'object' && !Array.isArray(j) ? j : {};
+    } catch (e) { return {}; }
+  }
+  function writeProvenance(obj) {
+    try { mkdirSync(dataDir, { recursive: true }); writeFileSync(provenanceFile, JSON.stringify(obj, null, 2) + '\n', 'utf8'); } catch (e) {}
+  }
+  function installedProvenance() { return readProvenance(); }
+  function sourceNameFor(baseUrl) {
+    const src = readSources().find((s) => s.baseUrl === baseUrl);
+    return src ? src.name : baseUrl;
+  }
+
+  function getSources() { return { sources: readSources(), current: String(opts.defaultSourceId || 'packed-github') }; }
+  function addSource(baseUrl, name) {
+    const list = readSources();
+    const src = normalizeSource(baseUrl, name);
+    if (!list.some((s) => s.baseUrl === src.baseUrl)) list.push(src);
+    saveSources(list);
+    return { sources: list };
+  }
+  function removeSource(id) {
+    const list = readSources().filter((s) => s.id !== String(id));
+    saveSources(list.length ? list : DEFAULT_SOURCES.slice());
+    return { sources: readSources() };
+  }
+  async function fetchIndex(baseUrl, refresh) {
+    const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
+    const now = Date.now();
+    const hit = cache.get(base);
+    if (!refresh && hit && now - hit.at < INDEX_TTL) return { entries: hit.entries, cached: true, baseUrl: base };
+    const res = await netFetch({ url: new URL('plugins.json', base).toString(), responseType: 'text', maxBytes: 5 * 1024 * 1024, timeoutMs: 15000 });
+    if (!res || !res.ok) throw new Error('索引请求失败: ' + (res ? res.status : 'no response'));
+    let raw = res.json;
+    if (!raw) { try { raw = JSON.parse(res.text); } catch { throw new Error('索引不是 JSON'); } }
+    const entries = normalizeIndex(raw);
+    cache.set(base, { at: now, entries });
+    return { entries, cached: false, baseUrl: base };
+  }
+  async function indexFor(baseUrl, refresh) {
+    let base = baseUrl;
+    if (!base) { const src = readSources()[0]; if (!src) throw new Error('没有插件源'); base = src.baseUrl; }
+    const idx = await fetchIndex(base, refresh);
+    return idx;
+  }
+  function installedRecords() {
+    return scanPlugins(pluginsDir, join(dataDir, '__no_dev__')).plugins.filter((p) => p.source === 'packed');
+  }
+  function findInstalled(slug) {
+    const needle = String(slug || '').toLowerCase();
+    return installedRecords().find(function (p) {
+      if (p.slug === slug) return true;
+      if (String(p.slug || '').toLowerCase() === needle) return true;
+      if (String(p.name || '').toLowerCase() === needle) return true;
+      const file = basename(p.file || '').toLowerCase();
+      return file === needle + '.plugin' || file.startsWith(needle + '-');
+    });
+  }
+  function backupFile(file, dir, slug) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const target = join(dir, stamp);
+    mkdirSync(target, { recursive: true });
+    const dest = join(target, basename(file));
+    renameSync(file, dest);
+    return dest;
+  }
+  function resolvePlan(rootSlug, entries) {
+    const map = new Map(entries.map((e) => [e.slug, e]));
+    const plan = [];
+    const visiting = new Set();
+    const visited = new Set();
+    function visit(slug2, chain) {
+      if (visited.has(slug2)) return;
+      if (visiting.has(slug2)) throw new Error('依赖成环: ' + chain.concat(slug2).join(' -> '));
+      const entry = map.get(slug2);
+      if (!entry) throw new Error('索引缺少依赖: ' + slug2);
+      visiting.add(slug2);
+      for (const dep of entry.requirements || []) visit(dep, chain.concat(slug2));
+      visiting.delete(slug2);
+      visited.add(slug2);
+      plan.push(entry);
+    }
+    visit(rootSlug, []);
+    return plan;
+  }
+
+  async function downloadPackage(entry, baseUrl) {
+    if (!entry.fileUrl) throw new Error('索引缺少下载地址: ' + entry.slug);
+    const pkgUrl = new URL(entry.fileUrl, baseUrl).toString();
+    const res = await netFetch({ url: pkgUrl, responseType: 'base64', maxBytes: 64 * 1024 * 1024, timeoutMs: 60000 });
+    if (!res || !res.ok) throw new Error('插件包下载失败(' + entry.slug + '): ' + (res ? res.status : 'no response'));
+    const buf = Buffer.from(res.bodyBase64 || '', 'base64');
+    if (!buf.length) throw new Error('插件包为空: ' + entry.slug);
+    if (entry.size && buf.length !== entry.size) throw new Error('大小校验失败: ' + entry.slug);
+    if (entry.sha256) {
+      const sha = createHash('sha256').update(buf).digest('hex');
+      if (sha !== entry.sha256) throw new Error('sha256 校验失败: ' + entry.slug);
+    }
+    const check = inspectPackage(buf, entry.slug);
+    if (!check.ok) throw new Error(entry.slug + ': ' + check.error);
+    let finalBuf = buf;
+    if (!check.manifest.slug) {
+      // 兼容老插件：manifest 没写 slug 时，按市场索引 slug 补全，保证安装/更新/卸载一致
+      try {
+        const files = unzipSync(new Uint8Array(buf));
+        files['manifest.json'] = strToU8(JSON.stringify(Object.assign({}, check.manifest, { slug: entry.slug })));
+        finalBuf = Buffer.from(zipSync(files));
+        check.manifest.slug = entry.slug;
+      } catch (e) {}
+    }
+    const fileName = (entry.file && /^[A-Za-z0-9._-]+\.plugin$/.test(entry.file)) ? entry.file : String(entry.slug) + '.plugin';
+    if (!fileName.endsWith('.plugin')) throw new Error('非法文件名: ' + entry.slug);
+    return { entry, buffer: finalBuf, fileName, manifest: check.manifest };
+  }
+
+  async function install(slug, baseUrl) {
+    if (!SAFE_SLUG.test(String(slug || ''))) throw new Error('非法 slug');
+    const idx = await indexFor(baseUrl, true);
+    const plan = resolvePlan(slug, idx.entries);
+    const provBefore = readProvenance();
+    const conflicts = plan.filter(function (e) { return provBefore[e.slug] && provBefore[e.slug].baseUrl !== idx.baseUrl; });
+    if (conflicts.length) {
+      const names = conflicts.map(function (e) { return e.slug + '（' + (provBefore[e.slug].name || provBefore[e.slug].baseUrl) + '）'; });
+      throw new Error('源冲突：' + names.join(', ') + ' 已从其他源安装；请先卸载这些插件再切换来源');
+    }
+    const packages = [];
+    for (const entry of plan) packages.push(await downloadPackage(entry, idx.baseUrl));
+    mkdirSync(pluginsDir, { recursive: true });
+    const installed = new Map(installedRecords().map((p) => [p.slug, p]));
+    const now = Date.now();
+    const stamp = new Date(now).toISOString().replace(/[:.]/g, '-');
+    const stampDir = join(replacedDir, stamp);
+    const result = { installed: [], themesDisabled: [], backupDir: stampDir };
+    const planSlugs = new Set(packages.map((p) => p.entry.slug));
+    const themesToDisable = [];
+    for (const p of packages) {
+      if (p.entry.type === 'theme') {
+        for (const rec of installed.values()) {
+          if (rec.type === 'theme' && !planSlugs.has(rec.slug)) themesToDisable.push(rec);
+        }
+      }
+    }
+    for (const rec of themesToDisable) {
+      if (!existsSync(rec.file)) continue;
+      mkdirSync(join(uninstalledDir, stamp), { recursive: true });
+      const dest = join(uninstalledDir, stamp, basename(rec.file));
+      renameSync(rec.file, dest);
+      result.themesDisabled.push(rec.slug);
+    }
+    for (const pkg of packages) {
+      const target = join(pluginsDir, pkg.fileName);
+      const tmp = join(pluginsDir, '.extrancm-tmp-' + pkg.entry.slug + '.tmp');
+      const existing = installed.get(pkg.entry.slug);
+      writeFileSync(tmp, pkg.buffer);
+      if (existing && existsSync(existing.file)) {
+        mkdirSync(stampDir, { recursive: true });
+        const dest = join(stampDir, basename(existing.file));
+        renameSync(existing.file, dest);
+      }
+      if (existsSync(target)) { try { rmSync(target, { force: true }); } catch {} }
+      renameSync(tmp, target);
+      try { pluginState.setDisabled(pkg.entry.slug, false); } catch {}
+      result.installed.push({ slug: pkg.entry.slug, version: pkg.entry.version, action: existing ? 'updated' : 'installed' });
+    }
+    try {
+      const prov = readProvenance();
+      for (const pkg of packages) {
+        prov[pkg.entry.slug] = { baseUrl: idx.baseUrl, name: sourceNameFor(idx.baseUrl), version: pkg.entry.version, dependencies: Array.isArray(pkg.entry.requirements) ? pkg.entry.requirements.slice() : [], at: new Date().toISOString() };
+      }
+      writeProvenance(prov);
+    } catch (e) {}
+    const rootPkg = packages[packages.length - 1];
+    const perms = Array.isArray(rootPkg.manifest && rootPkg.manifest.permissions) ? rootPkg.manifest.permissions : [];
+    return { ok: true, slug, version: rootPkg.entry.version, installed: result.installed, themesDisabled: result.themesDisabled, permissions: perms };
+  }
+
+  function uninstall(slug) {
+    const rec = findInstalled(slug);
+    if (!rec) throw new Error('未安装该插件');
+    const prov = readProvenance();
+    const dependents = installedRecords().filter(function (p) {
+      const manifestDeps = Array.isArray(p.requirements) ? p.requirements : [];
+      const marketDeps = (prov[p.slug] && Array.isArray(prov[p.slug].dependencies)) ? prov[p.slug].dependencies : [];
+      return p.slug !== slug && (manifestDeps.indexOf(slug) >= 0 || marketDeps.indexOf(slug) >= 0);
+    });
+    if (dependents.length) throw new Error('该插件被依赖，无法直接卸载：' + dependents.map(function (p) { return p.slug; }).join(', '));
+    const keep = !!keepUninstallBackup();
+    let dest = null;
+    if (keep) dest = backupFile(rec.file, uninstalledDir, slug);
+    else { rmSync(rec.file, { force: true }); dest = null; }
+    try { const prov = readProvenance(); if (prov[slug]) { delete prov[slug]; writeProvenance(prov); } } catch (e) {}
+    try { pluginState.setDisabled(slug, false); } catch {}
+    return { ok: true, slug, deleted: !keep, moved: dest };
+  }
+  function installLocal(buffer, fileName) {
+    const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || []);
+    const name = basename(String(fileName || 'local.plugin'));
+    if (!/\.plugin$/i.test(name)) throw new Error('本地插件必须是 .plugin 文件');
+    const check = inspectPackage(buf, '');
+    if (!check.ok) throw new Error('插件包无效: ' + check.error);
+    const manifest = check.manifest;
+    const slug = String(manifest.slug || name.slice(0, -7));
+    if (!SAFE_SLUG.test(slug)) throw new Error('非法 slug: ' + slug);
+    const version = String(manifest.version || '0.0.0');
+    mkdirSync(pluginsDir, { recursive: true });
+    const installed = installedRecords();
+    const existing = installed.find(function (p) { return p.slug === slug; });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const result = { ok: true, slug: slug, version: version, themesDisabled: [] };
+    const isTheme = String(manifest.type || '') === 'theme';
+    if (isTheme) {
+      for (const other of installed) {
+        if (other.type !== 'theme' || other.slug === slug || !existsSync(other.file)) continue;
+        mkdirSync(join(uninstalledDir, stamp), { recursive: true });
+        renameSync(other.file, join(uninstalledDir, stamp, basename(other.file)));
+        result.themesDisabled.push(other.slug);
+      }
+    }
+    if (existing && existsSync(existing.file)) backupFile(existing.file, replacedDir, slug);
+    const safeVersion = version.replace(/[^A-Za-z0-9._-]/g, '_');
+    const target = join(pluginsDir, slug + '-' + safeVersion + '.plugin');
+    if (existsSync(target)) backupFile(target, replacedDir, slug);
+    writeFileSync(target, buf);
+    try { pluginState.setDisabled(slug, false); } catch (e) {}
+    result.file = target;
+    return result;
+  }
+
+  function listBackups(slug) {
+    const out = [];
+    for (const dir of [replacedDir, uninstalledDir]) {
+      try { for (const sub of readdirSync(dir)) { const p = join(dir, sub); try { for (const f of readdirSync(p)) { if (f.indexOf(slug) >= 0) out.push({ dir: p, file: f }); } } catch {} } } catch {}
+    }
+    return out;
+  }
+  function rollback(slug) {
+    const backups = listBackups(slug).sort((a, b) => String(b.dir).localeCompare(String(a.dir)));
+    if (!backups.length) throw new Error('没有可回滚的备份');
+    const src = backups[0];
+    const rec = findInstalled(slug);
+    if (rec) backupFile(rec.file, replacedDir, slug);
+    const target = join(pluginsDir, basename(src.file));
+    renameSync(join(src.dir, src.file), target);
+    let restored = null;
+    try { restored = scanPlugins(pluginsDir, join(dataDir, '__no_dev__')).plugins.find((p) => p.slug === slug) || null; } catch (e) {}
+    const themesDisabled = [];
+    if (restored && restored.type === 'theme') {
+      for (const other of installedRecords()) {
+        if (other.slug === slug || other.type !== 'theme' || !existsSync(other.file)) continue;
+        backupFile(other.file, uninstalledDir, other.slug);
+        themesDisabled.push(other.slug);
+      }
+    }
+    return { ok: true, slug, restored: basename(src.file), themesDisabled: themesDisabled };
+  }
+  async function updates(baseUrl) {
+    const idx = await indexFor(baseUrl, false);
+    const map = new Map(idx.entries.map((e) => [e.slug, e]));
+    return installedRecords().map((p) => {
+      const entry = map.get(p.slug);
+      const updateAvailable = !!(entry && compareVersions(p.version, entry.version) < 0);
+      const targetCompatible = !!(entry && entry.ncm3Compatible === true && !entry.native);
+      const installedCompatible = p.ncm3Compatible === true;
+      const safeUpdate = updateAvailable && (!installedCompatible || targetCompatible);
+      let blockedReason = null;
+      if (updateAvailable && !safeUpdate) {
+        blockedReason = entry.native ? '目标版本是原生插件' : (entry.ncm3Compatible === false ? '目标版本声明不支持 3.x' : '目标版本索引未声明 3.x');
+      }
+      return { slug: p.slug, installedVersion: p.version, marketVersion: entry ? entry.version : null, updateAvailable, safeUpdate, blockedReason, targetCompatible };
+    });
+  }
+
+  async function planInstall(slug, baseUrl) {
+    if (!SAFE_SLUG.test(String(slug || ''))) throw new Error('非法 slug');
+    const idx = await indexFor(baseUrl, false);
+    const entries = resolvePlan(slug, idx.entries);
+    const installed = new Map(installedRecords().map((p) => [p.slug, p]));
+    const prov = readProvenance();
+    const conflicts = [];
+    const planSlugs = new Set(entries.map((e) => e.slug));
+    const installingTheme = entries.some((e) => e.type === 'theme');
+    const themesToDisable = installingTheme ? installedRecords().filter((p) => p.type === 'theme' && !planSlugs.has(p.slug)).map((p) => ({ slug: p.slug, name: p.name })) : [];
+    const entriesOut = await Promise.all(entries.map(async function (e) {
+      const rec = installed.get(e.slug);
+      const prev = prov[e.slug];
+      const conflict = !!(prev && prev.baseUrl !== idx.baseUrl);
+      if (conflict) conflicts.push({ slug: e.slug, source: prev.name || prev.baseUrl });
+      const installedPermissions = rec ? (rec.permissions || []) : [];
+      let permissions = [];
+      let permissionError = null;
+      try {
+        const pkg = await downloadPackage(e, idx.baseUrl);
+        permissions = Array.isArray(pkg.manifest.permissions) ? pkg.manifest.permissions.map(String) : [];
+      } catch (err) { permissionError = String((err && err.message) || err); }
+      const addedPermissions = permissions.filter(function (x) { return installedPermissions.indexOf(x) < 0; });
+      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', ncm3Compatible: e.ncm3Compatible === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict };
+    }));
+    return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, themesToDisable };
+  }
+
+  return { readSources, getSources, addSource, removeSource, fetchIndex, indexFor, install, planInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };
+}

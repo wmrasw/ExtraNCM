@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "note": "客户端版本兼容矩阵（人工维护 + scripts/compat.mjs 采集辅助）",
+  "builds": [
+    {
+      "appver": "3.1.37.205354",
+      "cef": "91.0.4472.169",
+      "status": "verified",
+      "date": "2026-12-07",
+      "notes": "CDP/document-start 注入、APP_CONF 存在、3 个真实插件加载；历史基线"
+    },
+    {
+      "appver": "3.1.41.205564",
+      "cef": "91.0.4472.169",
+      "status": "verified",
+      "date": "2026-12-08",
+      "notes": "开发基线；CDP 注入、findApiFunction、托盘/热键/通知能力探测通过"
+    }
+  ]
+}

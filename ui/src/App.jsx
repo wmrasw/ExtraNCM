@@ -1,0 +1,1412 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Modal, Select, Space, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
+import { apiGet, apiPost } from './api.js';
+
+const { Row, Col } = Grid;
+const { Text } = Typography;
+const Sider = Layout.Sider;
+const TabPane = Tabs.TabPane;
+
+const TYPE_LABEL = { extension: '扩展', theme: '主题', dependency: '依赖', library: '库' };
+const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', settings: '设置' };
+const PERM_INFO = {
+  'files': { title: '读写插件数据目录', scope: '仅允许访问 plugin-data/<slug>/' },
+  'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
+  'secrets': { title: '读写密钥存储', scope: '只允许读写本插件的密钥命名空间' },
+  'helper.overlay': { title: '使用伴生助手', scope: '桌面悬浮窗等客户端伴生能力' },
+  'exec': { title: '执行外部程序', scope: '高风险能力，v2 不提供正式 API' }
+};
+const declaredPermissions = (p) => ((p && p.permissions) || []).filter((x) => x !== 'storage');
+
+function PermissionList({ permissions, added }) {
+  const list = (permissions || []).filter((x) => x !== 'storage');
+  if (!list.length) return null;
+  const add = added || [];
+  return (
+    <div className="ncm-perm-prompt-list">
+      {list.map((perm) => {
+        const info = PERM_INFO[perm] || { title: perm, scope: '未识别的权限' };
+        return (
+          <div className="ncm-perm-prompt-row" key={perm}>
+            <div className="ncm-perm-prompt-title">{info.title}{add.indexOf(perm) >= 0 ? <span className="ncm-perm-new">新增</span> : null}</div>
+            <div className="ncm-muted">{perm} · {info.scope}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function compatTag(p, runtime) {
+  if (!p) return null;
+  if (!p.ok) return <Tag color="red">包无效</Tag>;
+  if (p.engineError) return <Tag color="orange">版本不满足</Tag>;
+  if (p.nativePlugin) return <Tag color="orange">不支持（原生插件）</Tag>;
+  if (p.ncm3Compatible === false) return <Tag color="orange">非 3.x</Tag>;
+  if (p.disabled) return <Tag color="gray">已禁用</Tag>;
+  const loaded = !!(runtime && (runtime.loaded || []).includes(p.slug));
+  const st = runtime && runtime.statuses ? runtime.statuses[p.slug] : null;
+  if (st && st.state === 'error') return <Tag color="red">加载失败</Tag>;
+  if (loaded) return <Tag color="arcoblue">已加载</Tag>;
+  return <Tag color="gray">未加载</Tag>;
+}
+
+function marketCompatibility(entry) {
+  if (!entry) return { level: 'unknown', text: '未知' };
+  if (entry.native) return { level: 'blocked', text: '原生插件（不支持）' };
+  if (entry.ncm3Compatible === false) return { level: 'blocked', text: '非 3.x（不兼容）' };
+  if (entry.ncm3Compatible !== true) return { level: 'legacy', text: '索引未声明 3.x' };
+  return { level: 'ok', text: '3.x 兼容' };
+}
+
+function Placeholder({ title, desc }) {
+  return (
+    <Card style={{ marginTop: 16 }}>
+      <div style={{ padding: '32px 8px', textAlign: 'center' }}>
+        <div style={{ fontSize: 16, color: '#e8e8ea', marginBottom: 8 }}>{title}</div>
+        <div className="ncm-muted">{desc}</div>
+        <div style={{ marginTop: 16 }}><Tag color="gray">骨架</Tag></div>
+      </div>
+    </Card>
+  );
+}
+
+
+function DiagnosticsView({ notify }) {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const openClientDevTools = async () => {
+    try {
+      const r = await apiPost('/api/app/show-console', { show: true });
+      if (r && r.ok !== false) notify && notify.success('已请求打开客户端 DevTools');
+      else notify && notify.error('打开失败：' + ((r && r.error) || '未知错误'));
+    } catch (e) { notify && notify.error('打开失败：' + e.message); }
+  };
+  const exportDiagnostics = async () => {
+    try {
+      const r = await apiPost('/api/diagnostics/export', {});
+      if (!r || !r.ok) throw new Error((r && r.error) || '导出失败');
+      notify && notify.success('诊断已导出：' + ((r.result && r.result.path) || ''));
+    } catch (e) { notify && notify.error('导出失败：' + e.message); }
+  };
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const d = await apiGet('/api/diagnostics');
+      setData(d);
+      setErr('');
+    } catch (e) {
+      setErr(String((e && e.message) || e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 5000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const Info = ({ label, value }) => (
+    <div className="ncm-row">
+      <span className="ncm-k">{label}</span>
+      <span className="ncm-v" style={{ wordBreak: 'break-all' }}>{value === null || value === undefined || value === '' ? '-' : value}</span>
+    </div>
+  );
+  const Pre = ({ value }) => (
+    <pre style={{ margin: 0, padding: 8, background: 'rgba(255,255,255,0.04)', borderRadius: 6, fontSize: 12, maxHeight: 160, overflow: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+      {typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+    </pre>
+  );
+
+  if (err) return <Card title="诊断"><Alert type="error" content={err} /><div style={{ marginTop: 12 }}><Button onClick={load} loading={loading}>重试</Button></div></Card>;
+  if (!data) return <Card title="诊断"><div className="ncm-muted">正在读取诊断信息…</div></Card>;
+
+  const runtime = data.runtime || {};
+  const client = data.client || {};
+  const hijacks = data.hijacks || {};
+  const plugins = data.plugins || {};
+  const helper = data.helper || {};
+  const manager = data.manager || {};
+  const hotkey = data.hotkey || {};
+  const tags = (list) => (list && list.length ? list.map((x) => <Tag key={typeof x === 'string' ? x : JSON.stringify(x)} color="orange">{typeof x === 'string' ? x : (x.slug || JSON.stringify(x))}</Tag>) : <span className="ncm-muted">无</span>);
+
+  return (
+    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      <Card title="运行时" extra={<Space><Button onClick={openClientDevTools}>打开客户端 DevTools</Button><Button onClick={exportDiagnostics}>导出诊断</Button><Button onClick={load} loading={loading}>刷新</Button></Space>}>
+        <Info label="框架版本" value={runtime.version} />
+        <Info label="启动 ID" value={runtime.bootId} />
+        <Info label="已运行" value={runtime.uptimeSeconds + ' 秒'} />
+        <Info label="Host 端口" value={runtime.hostPort} />
+        <Info label="Node / 平台" value={(runtime.node || '-') + ' / ' + (runtime.platform || '-')} />
+        <Info label="数据目录" value={runtime.dataDir} />
+        <Info label="插件目录" value={runtime.pluginsDir} />
+        <Info label="安全模式" value={runtime.safeMode ? '开启' : '关闭'} />
+        <Info label="上次睡眠唤醒" value={runtime.lastResumeAt ? new Date(runtime.lastResumeAt).toLocaleString() : '-'} />
+      </Card>
+      <Card title="客户端 / 注入器">
+        <Info label="客户端运行" value={client.running ? '是' : '否'} />
+        <Info label="客户端版本" value={client.version || '-'} />
+        <Info label="客户端路径" value={client.path} />
+        <Info label="CDP 端口" value={client.cdpPort} />
+        <Info label="注入状态" value={client.attached ? '已注入' : '未注入'} />
+        <Info label="页面 target" value={client.target} />
+        <Info label="崩溃记录" value={client.crashed ? ('是，最近 ' + (client.lastCrashAt || '-')) : '无'} />
+        {client.lastLaunchError ? <Info label="最近启动错误" value={client.lastLaunchError} /> : null}
+      </Card>
+      <Card title="Hijack">
+        <Info label="启用" value={hijacks.enabled ? '是' : '否'} />
+        <Info label="规则 / 脚本" value={(hijacks.rules || 0) + ' / ' + (hijacks.scripts || 0)} />
+        <div className="ncm-row"><span className="ncm-k">已应用</span><span className="ncm-v">{tags(hijacks.applied)}</span></div>
+        <div className="ncm-row"><span className="ncm-k">错误</span><span className="ncm-v">{hijacks.errors && hijacks.errors.length ? <Pre value={hijacks.errors} /> : <span className="ncm-muted">无</span>}</span></div>
+      </Card>
+      <Card title="插件">
+        <Info label="磁盘 / 有效" value={(plugins.count || 0) + ' / ' + (plugins.ok || 0)} />
+        <Info label="已禁用" value={tags(plugins.disabled)} />
+        <Info label="原生插件（不支持）" value={tags(plugins.native)} />
+        <div className="ncm-row"><span className="ncm-k">无效插件</span><span className="ncm-v">{plugins.invalid && plugins.invalid.length ? <Pre value={plugins.invalid} /> : <span className="ncm-muted">无</span>}</span></div>
+      </Card>
+      <Card title="助手 / 管理器 / 热键">
+        <Info label="助手可用" value={helper.available ? '是' : '否'} />
+        <Info label="助手运行" value={helper.running ? '是' : '否'} />
+        <Info label="助手能力" value={helper.capabilities ? JSON.stringify(helper.capabilities) : '-'} />
+        <Info label="管理器宿主" value={manager.hostBuilt ? manager.hostExe : '未构建'} />
+        <Info label="全局热键" value={(hotkey.accelerator || '-') + '（' + (hotkey.mode || '-') + '）'} />
+      </Card>
+    </Space>
+  );
+}
+
+export default function App() {
+  const [ctx, setCtx] = useState(null);
+  const [plugins, setPlugins] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [view, setView] = useState('plugins');
+  const [tab, setTab] = useState('all');
+  const [q, setQ] = useState('');
+  const [detail, setDetail] = useState(null);
+  const [cfgValues, setCfgValues] = useState({});
+  const [cfgSaving, setCfgSaving] = useState(false);
+  const [secretKeys, setSecretKeys] = useState([]);
+  const [marketSources, setMarketSources] = useState([]);
+  const [marketEntries, setMarketEntries] = useState([]);
+  const [marketLoading, setMarketLoading] = useState(false);
+  const [marketError, setMarketError] = useState('');
+  const [marketSourceInput, setMarketSourceInput] = useState('');
+  const [marketSourceId, setMarketSourceId] = useState('');
+  const [marketSourcesExpanded, setMarketSourcesExpanded] = useState(false);
+  const [marketBusy, setMarketBusy] = useState('');
+  const [previewEntry, setPreviewEntry] = useState(null);
+  const [previewImage, setPreviewImage] = useState({ loading: false, dataUrl: '', error: '' });
+  const [marketTab, setMarketTab] = useState('all');
+  const [marketType, setMarketType] = useState('all');
+  const [marketCompat, setMarketCompat] = useState('available');
+  const [marketSort, setMarketSort] = useState('default');
+  const [marketQ, setMarketQ] = useState('');
+  const [installConfirmEntry, setInstallConfirmEntry] = useState(null);
+  const [installPlanState, setInstallPlanState] = useState(null);
+  const [uninstallTarget, setUninstallTarget] = useState(null);
+  const [marketUninstallTarget, setMarketUninstallTarget] = useState(null);
+  const [keepUninstallBackup, setKeepUninstallBackup] = useState(false);
+  const [uninstallKeepData, setUninstallKeepData] = useState(false);
+  const [localInstalling, setLocalInstalling] = useState(false);
+  const [localInstallPending, setLocalInstallPending] = useState(null);
+  const localPluginInput = useRef(null);
+  const configFrameRef = useRef(null);
+  const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [showClientPanel, setShowClientPanel] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const [clientBusy, setClientBusy] = useState(false);
+  const [configSlug, setConfigSlug] = useState(null);
+  const [configFrameNonce, setConfigFrameNonce] = useState(0);
+  const [configFrameStatus, setConfigFrameStatus] = useState({ state: 'idle', error: '' });
+  const configFrameTimer = useRef(null);
+  const [runtimeStatus, setRuntimeStatus] = useState({ loaded: [], statuses: {} });
+  const [hijackStatus, setHijackStatus] = useState({ applied: [], errors: [] });
+
+  const notify = useMemo(function () {
+    function push(type, content) {
+      const id = Date.now() + '-' + Math.random().toString(36).slice(2);
+      setToasts(function (list) { return list.concat([{ id: id, type: type, content: String(content) }]); });
+      setTimeout(function () { setToasts(function (list) { return list.filter(function (x) { return x.id !== id; }); }); }, 3200);
+    }
+    return { success: function (m) { push('success', m); }, error: function (m) { push('error', m); }, info: function (m) { push('info', m); } };
+  }, []);
+
+  const openFolder = async (kind) => {
+    try {
+      const r = await apiPost('/api/app/open-folder', { kind });
+      if (!r.ok) throw new Error(r.error || '打开失败');
+      notify.success('已打开目录：' + ((r.result && r.result.path) || kind));
+    } catch (e) { notify.error(e.message); }
+  };
+  const openUrl = async (url) => {
+    try { const r = await apiPost('/api/app/open-url', { url }); if (!r.ok) throw new Error(r.error || '打开失败'); }
+    catch (e) { notify.error(e.message); }
+  };
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const [c, p, h] = await Promise.all([apiGet('/api/context'), apiGet('/api/plugins'), apiGet('/api/hijacks')]);
+      setCtx(c); setPlugins(p.plugins || []); setRuntimeStatus(p.runtime || { loaded: [], statuses: {} }); setHijackStatus(h || { applied: [], errors: [] });
+    } catch (e) { setError(String((e && e.message) || e)); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
+
+  useEffect(() => {
+    if (!previewEntry || !previewEntry.preview) { setPreviewImage({ loading: false, dataUrl: '', error: '' }); return; }
+    let cancelled = false;
+    setPreviewImage({ loading: true, dataUrl: '', error: '' });
+    apiGet('/api/market/preview?source=' + encodeURIComponent(marketSource()) + '&path=' + encodeURIComponent(previewEntry.preview || ''))
+      .then((res) => { const r = res && res.result; if (!cancelled) setPreviewImage({ loading: false, dataUrl: r && r.base64 ? ('data:' + (r.mime || 'image/png') + ';base64,' + r.base64) : '', error: r && r.base64 ? '' : ((res && res.error) || '预览图加载失败') }); })
+      .catch((e) => { if (!cancelled) setPreviewImage({ loading: false, dataUrl: '', error: String((e && e.message) || e) }); });
+    return () => { cancelled = true; };
+  }, [previewEntry]);
+
+  useEffect(() => { if (view === 'market') loadMarket(); }, [view]);
+
+
+  useEffect(() => {
+    apiPost('/api/app/config', { op: 'read', key: 'app.keepUninstallBackup', def: false })
+      .then((r) => { if (r && r.ok) setKeepUninstallBackup(!!r.result); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'settings') return;
+    apiPost('/api/app/config', { op: 'read', key: 'app.managerHotkey', def: 'Ctrl+Alt+Shift+M' })
+      .then((r) => { if (r && r.ok && typeof r.result === 'string' && r.result) setSettingsHotkey(r.result); })
+      .catch(() => {});
+    apiPost('/api/app/config', { op: 'read', key: 'app.keepUninstallBackup', def: false })
+      .then((r) => { if (r && r.ok) setKeepUninstallBackup(!!r.result); })
+      .catch(() => {});
+    apiPost('/api/app/config', { op: 'read', key: 'app.showClientPanel', def: false })
+      .then((r) => { if (r && r.ok) setShowClientPanel(!!r.result); })
+      .catch(() => {});
+  }, [view]);
+
+  const toggleKeepUninstallBackup = async (on) => {
+    setKeepUninstallBackup(on);
+    try {
+      const r = await apiPost('/api/app/config', { op: 'write', key: 'app.keepUninstallBackup', value: !!on });
+      if (!r.ok) throw new Error(r.error || '保存失败');
+      notify.success(on ? '已开启：卸载时保留插件文件备份' : '已关闭：卸载会永久删除插件文件');
+    } catch (e) { setKeepUninstallBackup(!on); notify.error('保存失败：' + e.message); }
+  };
+
+  const toggleShowClientPanel = async (on) => {
+    setShowClientPanel(on);
+    try {
+      const r = await apiPost('/api/app/config', { op: 'write', key: 'app.showClientPanel', value: on });
+      if (!r.ok) throw new Error(r.error || '保存失败');
+      notify.success(on ? '已开启客户端内悬浮面板；请重载客户端页面后生效' : '已关闭客户端内悬浮面板；重载后生效');
+    } catch (e) { setShowClientPanel(!on); notify.error('保存失败：' + e.message); }
+  };
+
+  const saveSettings = async () => {
+    setSettingsSaving(true);
+    try {
+      const r = await apiPost('/api/app/config', { op: 'write', key: 'app.managerHotkey', value: settingsHotkey.trim() });
+      if (!r.ok) throw new Error(r.error || '保存失败');
+      notify.success('已保存；客户端内 5 秒内生效');
+    } catch (e) { notify.error('保存失败：' + e.message); }
+    finally { setSettingsSaving(false); }
+  };
+
+  const enabledThemes = plugins.filter((p) => p.type === 'theme' && !p.disabled);
+
+  const filtered = useMemo(() => {
+    return plugins.filter((p) => {
+      if (tab === 'extension' && p.type !== 'extension') return false;
+      if (tab === 'theme' && p.type !== 'theme') return false;
+      if (tab === 'disabled' && !p.disabled) return false;
+      if (!q) return true;
+      const s = (p.name || '') + ' ' + (p.slug || '') + ' ' + (p.author || '');
+      return s.toLowerCase().indexOf(q.toLowerCase()) >= 0;
+    });
+  }, [plugins, tab, q]);
+
+  const toggle = async (p) => {
+    const next = !p.disabled;
+    try {
+      const r = await apiPost('/api/plugins/toggle', { slug: p.slug, disabled: next });
+      const disabledThemes = (r && r.state && r.state.disabledThemes) || [];
+      notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + (disabledThemes.length ? '；已自动禁用其他主题: ' + disabledThemes.join(', ') : '') + (ctx && ctx.attached ? '，客户端内将自动生效' : '，重载客户端页面后生效'));
+      load();
+    } catch (e) { notify.error('操作失败：' + e.message); }
+  };
+
+  const verCmp = (a, b) => {
+    const pa = String(a || '').replace(/^v/i, '').split(/[.\-+]/);
+    const pb = String(b || '').replace(/^v/i, '').split(/[.\-+]/);
+    const n = Math.max(pa.length, pb.length);
+    for (let i = 0; i < n; i++) {
+      const x = pa[i] === undefined ? 0 : pa[i];
+      const y = pb[i] === undefined ? 0 : pb[i];
+      if (String(x) !== String(y)) return String(x) < String(y) ? -1 : 1;
+    }
+    return 0;
+  };
+
+  const marketSource = () => {
+    const chosen = marketSources.find((s) => s.id === marketSourceId) || marketSources[0];
+    return chosen ? chosen.baseUrl : '';
+  };
+
+  const persistMarketSource = (id) => {
+    try { localStorage.setItem('extrancm.manager.marketSourceId', id || ''); } catch (e) {}
+  };
+
+  const loadMarketFor = async (preferredId) => {
+    setMarketLoading(true); setMarketError('');
+    try {
+      const s = await apiGet('/api/market/sources');
+      const sources = (s.result && s.result.sources) || [];
+      setMarketSources(sources);
+      if (!sources.length) { setMarketEntries([]); return; }
+      let preferred = preferredId || marketSourceId;
+      if (!preferred) { try { preferred = localStorage.getItem('extrancm.manager.marketSourceId') || localStorage.getItem('ncm.manager.marketSourceId') || ''; } catch (e) {} }
+      if (!preferred || !sources.some((x) => x.id === preferred)) {
+        const current = (s.result && s.result.current) || '';
+        preferred = sources.some((x) => x.id === current) ? current : sources[0].id;
+      }
+      setMarketSourceId(preferred);
+      persistMarketSource(preferred);
+      const chosen = sources.find((x) => x.id === preferred) || sources[0];
+      const idx = await apiGet('/api/market/index?source=' + encodeURIComponent(chosen.baseUrl));
+      if (!idx.ok) throw new Error(idx.error || '索引加载失败');
+      setMarketEntries((idx.result && idx.result.entries) || []);
+    } catch (e) { setMarketError(String((e && e.message) || e)); }
+    finally { setMarketLoading(false); }
+  };
+
+  const loadMarket = () => loadMarketFor(marketSourceId);
+
+  const changeMarketSource = (id) => {
+    setMarketSourceId(id);
+    persistMarketSource(id);
+    loadMarketFor(id);
+  };
+  const addMarketSource = async () => {
+    if (!marketSourceInput.trim()) return;
+    try {
+      const r = await apiPost('/api/market/sources', { action: 'add', baseUrl: marketSourceInput.trim() });
+      if (!r.ok) throw new Error(r.error || '添加失败');
+      setMarketSourceInput('');
+      notify.success('插件源已添加');
+      loadMarket();
+    } catch (e) { notify.error('添加失败：' + e.message); }
+  };
+
+  const removeMarketSource = async (id) => {
+    try {
+      const r = await apiPost('/api/market/sources', { action: 'remove', id });
+      if (!r.ok) throw new Error(r.error || '删除失败');
+      notify.success('已移除插件源');
+      loadMarket();
+    } catch (e) { notify.error('删除失败：' + e.message); }
+  };
+
+  const runInstall = async (entry) => {
+    setMarketBusy(entry.slug);
+    try {
+      const r = await apiPost('/api/market/install', { slug: entry.slug, source: marketSource() });
+      if (!r.ok) throw new Error(r.error || '安装失败');
+      const ins = (r.result && r.result.installed) || [];
+      const extra = ins.length > 1 ? '（含 ' + (ins.length - 1) + ' 个依赖）' : '';
+      const themes = (r.result && r.result.themesDisabled) || [];
+      notify.success('已安装 ' + entry.name + ' ' + ((r.result && r.result.version) || entry.version) + extra + (themes.length ? '；已停用旧主题: ' + themes.join(', ') : ''));
+      await load();
+      await loadMarket();
+      const freshPlugins = await apiGet('/api/plugins').catch(() => null);
+      const installedRec = freshPlugins && (freshPlugins.plugins || []).find((p) => p.slug === entry.slug);
+      if (installedRec && installedRec.requireRestart) notify.info('该插件要求重启客户端后生效');
+    } catch (e) { notify.error('安装失败：' + e.message); }
+    finally { setMarketBusy(''); }
+  };
+
+  const installMarketPlugin = async (entry, confirmed) => {
+    const compat = marketCompatibility(entry);
+    if (compat.level === 'blocked') { notify.error('不支持安装：' + compat.text); return; }
+    if (compat.level === 'legacy' && !confirmed) { setInstallConfirmEntry(entry); return; }
+    try {
+      const p = await apiGet('/api/market/plan?slug=' + encodeURIComponent(entry.slug) + '&source=' + encodeURIComponent(marketSource()));
+      if (!p.ok) throw new Error(p.error || '依赖解析失败');
+      const plan = p.result || {};
+      const permissionError = (plan.entries || []).find((x) => x.permissionError);
+      if (permissionError) throw new Error('无法读取 ' + permissionError.slug + ' 的权限声明：' + permissionError.permissionError);
+      const deps = (plan.entries || []).filter((x) => x.slug !== entry.slug);
+      const conflicts = plan.conflicts || [];
+      const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
+      if (deps.length || conflicts.length || (plan.themesToDisable || []).length || hasPermissions) { setInstallPlanState({ entry: entry, plan: plan }); return; }
+      await runInstall(entry);
+    } catch (e) { notify.error('安装失败：' + e.message); }
+  };
+  const uninstallMarketPlugin = async (slug, keepData) => {
+    setMarketBusy(slug);
+    try {
+      const r = await apiPost('/api/market/uninstall', { slug, keepData: !!keepData });
+      if (!r.ok) throw new Error(r.error || '卸载失败');
+      const result = r.result || {};
+      const deleted = !!result.deleted;
+      const kept = !!keepData || result.dataCleaned === false;
+      const tail = kept ? '（配置和插件数据已保留）' : '（配置和插件数据已清理）';
+      notify.success('已卸载 ' + slug + (deleted ? '（插件文件已删除）' : '（插件文件已备份到 _uninstalled）') + tail);
+      if (!kept && result.runtimeCleanup === false) notify.info('客户端未注入，插件自定义页面数据可能未清理。');
+      await load();
+      await loadMarket();
+    } catch (e) { notify.error('卸载失败：' + e.message); }
+    finally { setMarketBusy(''); setUninstallKeepData(false); }
+  };
+
+  const openDetail = (r) => {
+    setDetail(r);
+    setCfgValues(Object.assign({}, (r && r.config) || {}));
+    setSecretKeys([]);
+    if (r && r.slug) {
+      apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + r.slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
+    }
+  };
+
+  const isSecretField = (schema) => !!(schema && (schema.format === 'password' || schema.secret));
+  const schemaDefaults = (plugin) => {
+    const out = {};
+    const props = (plugin && plugin.configSchema && plugin.configSchema.properties) || {};
+    Object.keys(props).forEach((name) => { const schema = props[name] || {}; if (schema.default !== undefined) out[name] = schema.default; });
+    return out;
+  };
+
+  const saveConfigFor = async (plugin) => {
+    if (!plugin) return;
+    setCfgSaving(true);
+    try {
+      const props = (plugin.configSchema && plugin.configSchema.properties) || {};
+      const normal = Object.assign({}, schemaDefaults(plugin), cfgValues);
+      const pendingSecrets = [];
+      for (const name of Object.keys(props)) {
+        if (!isSecretField(props[name])) continue;
+        const v = cfgValues[name];
+        delete normal[name];
+        if (v !== undefined && v !== null && String(v).length > 0) pendingSecrets.push([name, String(v)]);
+      }
+      for (const [name, value] of pendingSecrets) {
+        const r = await apiPost('/api/secrets/set', { key: 'plugin.' + plugin.slug + '.' + name, value });
+        if (!r.ok) throw new Error('密钥保存失败：' + name);
+      }
+      const r2 = await apiPost('/api/plugin-config', { slug: plugin.slug, config: normal, notify: true });
+      if (!r2.ok) throw new Error(r2.error || '保存失败');
+      const fresh = await apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.'));
+      setSecretKeys((fresh && fresh.keys) || []);
+      notify.success(pendingSecrets.length ? '配置与密钥已保存' : '配置已保存');
+      load();
+    } catch (e) { notify.error('保存失败：' + e.message); }
+    finally { setCfgSaving(false); }
+  };
+
+  const renderSchemaFieldFor = (plugin, name, schema) => {
+    const val = cfgValues[name] !== undefined ? cfgValues[name] : schema.default;
+    const onChange = (v) => setCfgValues((prev) => Object.assign({}, prev, { [name]: v }));
+    if (schema.type === 'boolean') return <Switch checked={!!val} onChange={onChange} />;
+    if (schema.type === 'number' || schema.type === 'integer') return <InputNumber style={{ width: '100%' }} value={val} onChange={onChange} />;
+    if (Array.isArray(schema.enum)) return <Select style={{ width: '100%' }} value={val} options={schema.enum.map((x) => ({ label: String(x), value: x }))} onChange={onChange} />;
+    if (isSecretField(schema)) {
+      const isSet = secretKeys.some((k) => k === 'plugin.' + plugin.slug + '.' + name);
+      return <Input.Password value={val || ''} placeholder={isSet ? '已设置（留空保持不变）' : '未设置'} onChange={onChange} />;
+    }
+    return <Input value={val || ''} onChange={onChange} />;
+  };
+  const openConfigPageFor = async (plugin) => {
+    if (!plugin) return;
+    try {
+      const r = await apiPost('/api/runtime/config-page', { slug: plugin.slug });
+      notify.success(r.ok ? '已请求在客户端内打开设置页' : ('失败：' + (r.error || '未知')));
+    } catch (e) { notify.error('失败：' + e.message); }
+  };
+
+  const openConfigFor = (plugin) => {
+    if (!plugin) return;
+    setConfigSlug(plugin.slug);
+    setCfgValues(Object.assign({}, schemaDefaults(plugin), plugin.config || {}));
+    setSecretKeys([]);
+    setView('config');
+    apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
+  };
+  const toggleSafeMode = async (on) => {
+    try {
+      await apiPost('/api/safety/mode', { safeMode: on });
+      notify.success(on ? '已开启安全模式（插件不会加载）' : '已关闭安全模式（插件将自动加载）');
+      load();
+    } catch (e) { notify.error('操作失败：' + e.message); }
+  };
+
+  const restartClient = () => { if (clientBusy) return; setRestartConfirmOpen(true); };
+
+  const confirmRestartClient = async () => {
+    if (clientBusy) return;
+    setRestarting(true);
+    setClientBusy(true);
+    try {
+      const r = await apiPost('/api/client/start', {});
+      if (!r.ok) throw new Error(r.error || '启动失败');
+      notify.success('客户端已重启并等待注入（端口 ' + r.port + '）');
+      setRestartConfirmOpen(false);
+      load();
+    } catch (e) { notify.error('重启失败：' + e.message); }
+    finally { setRestarting(false); setClientBusy(false); }
+  };
+
+  const reloadPage = async () => {
+    if (clientBusy) return;
+    setClientBusy(true);
+    try { const r = await apiPost('/api/runtime/reload', {}); notify.success(r && r.reloaded ? '已请求重载客户端页面' : '重载失败：客户端未注入'); }
+    catch (e) { notify.error('重载失败：' + e.message); }
+    finally { setClientBusy(false); }
+  };
+
+  const columns = [
+    {
+      title: '插件', dataIndex: 'name',
+      render: (v, r) => (
+        <div>
+          <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v || r.slug} {compatTag(r, runtimeStatus)}</div>
+          <div className="ncm-muted">{r.slug} · {TYPE_LABEL[r.type] || r.type || '扩展'} · {r.source === 'dev' ? '开发目录' : '插件包'}</div>
+        </div>
+      )
+    },
+    { title: '版本', dataIndex: 'version', width: 110 },
+    { title: '作者', dataIndex: 'author', width: 170 },
+    {
+      title: '启用', dataIndex: 'disabled', width: 100,
+      render: (v, r) => <Switch checked={!v} disabled={!r.ok || !!r.nativePlugin} onChange={() => toggle(r)} />
+    },
+    {
+      title: '操作', width: 140,
+      render: (_, r) => <Space><Button size="mini" onClick={() => openDetail(r)}>详情</Button></Space>
+    }
+  ];
+
+  const okCount = plugins.filter((p) => p.ok).length;
+  const disabledCount = plugins.filter((p) => p.disabled).length;
+
+  const doInstallLocal = async (base64, filename) => {
+    setLocalInstalling(true);
+    try {
+      const r = await apiPost('/api/plugins/install-local', { filename, fileBase64: base64 });
+      if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
+      const res = r.result || {};
+      notify.success('已安装本地插件 ' + (res.slug || filename) + (res.themesDisabled && res.themesDisabled.length ? '；已停用旧主题: ' + res.themesDisabled.join(', ') : ''));
+      await load();
+      if (view === 'market') await loadMarket();
+    } catch (e) { notify.error('本地安装失败：' + e.message); }
+    finally { setLocalInstalling(false); if (localPluginInput.current) localPluginInput.current.value = ''; }
+  };
+
+  const installLocalPlugin = async (file) => {
+    if (!file) return;
+    setLocalInstalling(true);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('读取文件失败'));
+        reader.readAsDataURL(file);
+      });
+      const base64 = dataUrl.indexOf(',') >= 0 ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
+      const insp = await apiPost('/api/plugins/inspect-local', { filename: file.name, fileBase64: base64 });
+      if (!insp || !insp.ok) throw new Error((insp && insp.error) || '插件包检查失败');
+      const info = insp.result || {};
+      const perms = declaredPermissions(info);
+      if (perms.length) {
+        setLocalInstallPending({ filename: file.name, base64, manifest: info });
+        setLocalInstalling(false);
+        return;
+      }
+      await doInstallLocal(base64, file.name);
+    } catch (e) { notify.error('本地安装失败：' + e.message); setLocalInstalling(false); }
+  };
+  const pluginsView = (
+    <>
+      {enabledThemes.length > 1 ? <Alert type="warning" style={{ marginBottom: 12 }} content={'检测到多个主题同时启用：' + enabledThemes.map((p) => p.name || p.slug).join('、') + '。一次只能启用一个主题，请禁用多余主题。'} /> : null}
+      <Row gutter={16}>
+        <Col span={6}><Card><Text className="ncm-muted">客户端版本</Text><div className="ncm-stat">{ctx ? ctx.clientVersion || '未知' : '-'}</div></Card></Col>
+        <Col span={6}><Card><Text className="ncm-muted">注入状态</Text><div className="ncm-stat">{ctx ? (ctx.attached ? '已注入' : (ctx.clientRunning ? '运行中（未注入）' : '未运行')) : '-'}</div><div className="ncm-muted">{ctx && !ctx.attached ? '点「以注入模式重启」即可' : ''}</div></Card></Col>
+        <Col span={6}><Card><Text className="ncm-muted">插件（有效/总数）</Text><div className="ncm-stat">{plugins.length ? okCount + ' / ' + plugins.length : '-'}</div></Card></Col>
+        <Col span={6}><Card><Text className="ncm-muted">已禁用</Text><div className="ncm-stat">{disabledCount}</div></Card></Col>
+      </Row>
+      <Card style={{ marginTop: 16 }}>
+        <Tabs
+          activeTab={tab}
+          onChange={(k) => setTab(k)}
+          extra={(
+            <>
+              <input ref={localPluginInput} type="file" accept=".plugin" style={{ display: 'none' }} onChange={(e) => installLocalPlugin(e.target.files && e.target.files[0])} />
+              <Button loading={localInstalling} onClick={() => localPluginInput.current && localPluginInput.current.click()}>安装本地插件</Button>
+            </>
+          )}
+        >
+          <TabPane key="all" title="全部" />
+          <TabPane key="extension" title="扩展" />
+          <TabPane key="theme" title="主题" />
+          <TabPane key="disabled" title="已禁用" />
+        </Tabs>
+        <Table rowKey={(r) => r.slug || r.file} columns={columns} data={filtered} pagination={false} />
+      </Card>
+      <div className="ncm-footer ncm-muted">独立管理器 · 插件目录：{ctx ? ctx.pluginsDir : '-'} · <Button size="mini" onClick={() => openFolder('plugins')}>打开目录</Button></div>
+    </>
+  );
+
+  const marketInstalled = (r) => plugins.some((p) => p.slug === r.slug);
+  const marketUpdateBlocked = (r, inst) => {
+    if (!inst) return false;
+    if (verCmp(inst.version, r.version) >= 0) return false;
+    return !!(inst.ncm3Compatible === true && marketCompatibility(r).level !== 'ok');
+  };
+  const marketUpdatable = (r) => {
+    const inst = plugins.find((p) => p.slug === r.slug);
+    return !!(inst && verCmp(inst.version, r.version) < 0 && !marketUpdateBlocked(r, inst));
+  };
+  const marketQuery = String(marketQ || '').trim().toLowerCase();
+  const marketTabMatch = (r) => {
+    if (marketTab === 'updatable') return marketUpdatable(r);
+    if (marketTab === 'installed') return marketInstalled(r);
+    return true;
+  };
+  const marketMatches = (r, skipType, skipCompat) => {
+    const type = String(r.type || 'extension').toLowerCase();
+    if (!skipType && marketType !== 'all' && type !== marketType) return false;
+    const compat = marketCompatibility(r).level;
+    if (!skipCompat) {
+      if (marketCompat === 'available') { if (compat === 'blocked') return false; }
+      else if (marketCompat === 'blocked') { if (compat !== 'blocked') return false; }
+      else if (compat !== marketCompat) return false;
+    }
+    if (marketQuery) {
+      const hay = [r.name, r.slug, r.author, r.description].map((x) => String(x || '')).join(' ').toLowerCase();
+      if (hay.indexOf(marketQuery) < 0) return false;
+    }
+    return true;
+  };
+  const marketFacetRows = marketEntries.filter((r) => marketMatches(r));
+  const marketScoped = marketFacetRows.filter((r) => marketTabMatch(r));
+  const marketTypeRows = marketEntries.filter((r) => marketMatches(r, true, false));
+  const marketCompatRows = marketEntries.filter((r) => marketMatches(r, false, true));
+  const marketTabCounts = {
+    all: marketFacetRows.length,
+    updatable: marketFacetRows.filter((r) => marketUpdatable(r)).length,
+    installed: marketFacetRows.filter((r) => marketInstalled(r)).length
+  };
+  const marketTypeCounts = { all: marketTypeRows.length, extension: 0, theme: 0, dependency: 0, library: 0 };
+  marketTypeRows.forEach((r) => { const k = String(r.type || 'extension').toLowerCase(); if (Object.prototype.hasOwnProperty.call(marketTypeCounts, k)) marketTypeCounts[k]++; });
+  const marketCompatCounts = { available: 0, ok: 0, legacy: 0, blocked: 0 };
+  marketCompatRows.forEach((r) => { const k = marketCompatibility(r).level; if (k === 'ok' || k === 'legacy') { marketCompatCounts.available++; marketCompatCounts[k]++; } else if (k === 'blocked') marketCompatCounts.blocked++; });
+  const marketTypeOptions = [
+    { label: '全部 (' + marketTypeCounts.all + ')', value: 'all' },
+    { label: '扩展 (' + marketTypeCounts.extension + ')', value: 'extension' },
+    { label: '主题 (' + marketTypeCounts.theme + ')', value: 'theme' },
+    { label: '依赖 (' + marketTypeCounts.dependency + ')', value: 'dependency' },
+    { label: '库 (' + marketTypeCounts.library + ')', value: 'library' }
+  ];
+  const marketCompatOptions = [
+    { label: '全部可用 (' + marketCompatCounts.available + ')', value: 'available' },
+    { label: '3.x 兼容 (' + marketCompatCounts.ok + ')', value: 'ok' },
+    { label: '索引未声明 (' + marketCompatCounts.legacy + ')', value: 'legacy' },
+    { label: '不支持 (' + marketCompatCounts.blocked + ')', value: 'blocked' }
+  ];
+  const marketFiltered = (() => {
+    const rows = marketScoped.slice();
+    if (marketSort === 'name') rows.sort((a, b) => String(a.name || a.slug || '').localeCompare(String(b.name || b.slug || ''), 'zh-Hans-CN'));
+    else if (marketSort === 'version') rows.sort((a, b) => verCmp(b.version, a.version));
+    else if (marketSort === 'installed') rows.sort((a, b) => {
+      const ai = marketInstalled(a) ? 0 : 1;
+      const bi = marketInstalled(b) ? 0 : 1;
+      if (ai !== bi) return ai - bi;
+      return String(a.name || a.slug || '').localeCompare(String(b.name || b.slug || ''), 'zh-Hans-CN');
+    });
+    return rows;
+  })();
+  const resetMarketFilters = () => { setMarketTab('all'); setMarketType('all'); setMarketCompat('available'); setMarketSort('default'); setMarketQ(''); };
+
+  const marketView = (
+    <>
+      {marketError ? <Alert type="error" style={{ marginBottom: 12 }} content={'市场：' + marketError} /> : null}
+      <Card style={{ marginTop: 16 }} title="插件源" extra={<Button size="mini" onClick={() => setMarketSourcesExpanded((v) => !v)}>{marketSourcesExpanded ? '收起' : '管理插件源 (' + marketSources.length + ')'}</Button>}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+          <span className="ncm-muted">当前插件源</span>
+          <Select
+            style={{ width: 340, maxWidth: '100%' }}
+            value={marketSourceId || undefined}
+            placeholder="选择插件源"
+            options={marketSources.map((s) => ({ label: s.name, value: s.id }))}
+            onChange={changeMarketSource}
+          />
+        </div>
+        <div className="ncm-muted" style={{ marginBottom: 10 }}>市场列表、安装、更新和依赖解析都使用当前插件源。</div>
+        {marketSourcesExpanded ? (
+          <>
+            {marketSources.map((s) => (
+              <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
+                <Tag color="arcoblue">{s.name}</Tag>
+                <span className="ncm-muted" style={{ flex: 1, wordBreak: 'break-all' }}>{s.baseUrl}</span>
+                <Button size="mini" onClick={() => removeMarketSource(s.id)}>移除</Button>
+              </div>
+            ))}
+          </>
+        ) : null}
+        <Space style={{ marginTop: 8 }}>
+          {marketSourcesExpanded ? <Input style={{ width: 'min(420px, 100%)' }} placeholder="https://.../（插件源根目录，需有 plugins.json）" value={marketSourceInput} onChange={setMarketSourceInput} /> : null}
+          {marketSourcesExpanded ? <Button onClick={addMarketSource}>添加源</Button> : null}
+          <Button type="primary" loading={marketLoading} onClick={loadMarket}>刷新索引</Button>
+        </Space>
+      </Card>
+      <Card style={{ marginTop: 16 }} title={'市场插件（' + marketFiltered.length + ' / ' + marketEntries.length + '）'}>
+        <Tabs activeTab={marketTab} onChange={setMarketTab} type="line">
+          <TabPane key="all" title={'全部 ' + marketTabCounts.all} />
+          <TabPane key="updatable" title={'可更新 ' + marketTabCounts.updatable} />
+          <TabPane key="installed" title={'已安装 ' + marketTabCounts.installed} />
+        </Tabs>
+        <div className="ncm-market-filters">
+          <span className="ncm-filter-label">类型</span>
+          <Select style={{ width: 140 }} value={marketType} onChange={setMarketType} options={marketTypeOptions} />
+          <span className="ncm-filter-label">兼容性</span>
+          <Select style={{ width: 176 }} value={marketCompat} onChange={setMarketCompat} options={marketCompatOptions} />
+          <span className="ncm-filter-label">排序</span>
+          <Select
+            style={{ width: 132 }}
+            value={marketSort}
+            onChange={setMarketSort}
+            options={[
+              { label: '默认', value: 'default' },
+              { label: '名称 A-Z', value: 'name' },
+              { label: '版本从新到旧', value: 'version' },
+              { label: '已安装优先', value: 'installed' }
+            ]}
+          />
+          <div style={{ flex: '0 0 180px', width: 180, maxWidth: '100%' }}>
+            <Input.Search
+              allowClear
+              placeholder="搜索插件"
+              style={{ width: '100%' }}
+              value={marketQ}
+              onChange={setMarketQ}
+            />
+          </div>
+          {(marketTab !== 'all' || marketType !== 'all' || marketCompat !== 'available' || marketSort !== 'default' || marketQuery) ? <Button size="mini" onClick={resetMarketFilters}>重置筛选</Button> : null}
+        </div>
+        <div className="ncm-muted" style={{ marginBottom: 10 }}>类型与兼容性可以组合筛选；默认显示全部可用插件（含索引未声明），只有选择「不支持」时才显示原生/不兼容条目。</div>
+        {marketFiltered.length ? <Table
+          rowKey="slug"
+          className="ncm-market-table"
+          tableLayoutFixed
+          pagination={false}
+          data={marketFiltered}
+          columns={[
+            { title: '预览', width: 72, align: 'left', render: (_, r) => (r.preview || r.description) ? <Button size="mini" onClick={() => setPreviewEntry(r)}>预览</Button> : <Button size="mini" disabled title="没有预览图和描述">预览</Button> },
+            { title: '插件', dataIndex: 'name', width: 292, align: 'left', render: (v, r) => {
+  const compat = marketCompatibility(r);
+  return (
+    <div>
+      <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v}</div>
+      <div className="ncm-muted" style={{ fontSize: 11, marginTop: 2, wordBreak: 'break-all' }}>{r.slug}</div>
+      <div style={{ margin: '6px 0 4px', display: 'flex', gap: 6, flexWrap: 'wrap' }}><Tag color="arcoblue">{TYPE_LABEL[String(r.type || 'extension')] || r.type || '扩展'}</Tag><Tag color={compat.level === 'ok' ? 'green' : (compat.level === 'blocked' ? 'orange' : 'gray')}>{compat.text}</Tag></div>
+      {r.description ? <div className="ncm-muted ncm-market-desc" title={r.description}>{r.description}</div> : null}
+    </div>
+  );
+} },
+            { title: '版本', dataIndex: 'version', width: 70, align: 'left' },
+            { title: '作者', dataIndex: 'author', width: 90, align: 'left', render: (v) => <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={String(v || '')}>{v}</div> },
+            { title: '状态', width: 100, align: 'left', render: (_, r) => {
+              const inst = plugins.find((p) => p.slug === r.slug);
+              if (!inst) return <Tag color="gray">未安装</Tag>;
+              if (verCmp(inst.version, r.version) < 0) {
+                return marketUpdateBlocked(r, inst) ? <Tag color="orange">更新受限</Tag> : <Tag color="arcoblue">可更新</Tag>;
+              }
+              return <Tag color="green">已安装</Tag>;
+            } },
+            { title: '操作', width: 140, align: 'left', render: (_, r) => {
+              const inst = plugins.find((p) => p.slug === r.slug);
+              const hasUpdate = !!(inst && verCmp(inst.version, r.version) < 0);
+              const blockedUpdate = !!(inst && hasUpdate && marketUpdateBlocked(r, inst));
+              return (
+                <Space size={6}>
+                  {!inst ? <Button size="mini" type="primary" disabled={marketCompatibility(r).level === 'blocked'} loading={marketBusy === r.slug} onClick={() => installMarketPlugin(r)}>安装</Button> : null}
+                  {inst && hasUpdate ? <Button size="mini" status={blockedUpdate ? 'warning' : undefined} type={blockedUpdate ? undefined : 'primary'} loading={marketBusy === r.slug} onClick={() => installMarketPlugin(r)}>更新</Button> : null}
+                  {inst ? <Button size="mini" onClick={() => { setUninstallKeepData(false); setMarketUninstallTarget(r); }}>卸载</Button> : null}
+                </Space>
+              );
+            } }
+          ]}
+        /> : (
+          <div className="ncm-market-empty">
+            <div>{marketEntries.length ? '没有符合当前筛选条件的插件。' : '当前插件源没有可用索引。'}</div>
+            <Space style={{ marginTop: 12 }}>
+              {marketEntries.length ? <Button size="small" onClick={resetMarketFilters}>重置筛选</Button> : <Button size="small" onClick={loadMarket}>刷新索引</Button>}
+            </Space>
+          </div>
+        )}
+      </Card>
+    </>
+  );
+
+  const settingsView = (
+    <>
+      <Card title="文件位置"><div className="ncm-muted" style={{ marginBottom: 10 }}>插件、数据目录和导出的诊断文件。</div><Space><Button onClick={() => openFolder('plugins')}>打开插件目录</Button><Button onClick={() => openFolder('data')}>打开数据目录</Button><Button onClick={() => openFolder('manager')}>打开管理器目录</Button></Space></Card>
+      <Card style={{ marginTop: 16 }} title="管理器快捷键">
+        <div className="ncm-muted" style={{ marginBottom: 10 }}>在客户端运行时按快捷键打开独立管理器窗口（格式如 Ctrl+Alt+Shift+M）。</div>
+        <Space>
+          <Input style={{ width: 260 }} value={settingsHotkey} onChange={setSettingsHotkey} placeholder="Ctrl+Alt+Shift+M" />
+          <Button type="primary" loading={settingsSaving} onClick={saveSettings}>保存</Button>
+        </Space>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>保存后客户端内 5 秒内生效（无需重载）。</div>
+      </Card>
+      <Card style={{ marginTop: 16 }} title="开发者选项">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Switch checked={keepUninstallBackup} onChange={toggleKeepUninstallBackup} />
+          <span>卸载插件时保留文件备份到 _uninstalled</span>
+        </div>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭：卸载会永久删除插件文件。仅插件开发者需要留档时开启。</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
+          <Switch checked={showClientPanel} onChange={toggleShowClientPanel} />
+          <span>显示客户端内悬浮面板（排查用）</span>
+        </div>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭，框架不修改客户端界面；开启后重载客户端页面，才会出现旧版「插件」悬浮按钮。</div>
+      </Card>
+      <Card style={{ marginTop: 16 }} title="启动器">
+        <div className="ncm-muted" style={{ marginBottom: 8 }}>客户端路径：{ctx ? (ctx.clientPath || '-') : '-'}</div>
+        <div className="ncm-muted" style={{ marginBottom: 12 }}>管理器通过「以注入模式重启」启动客户端时自动注入；未注入时插件不会运行。</div>
+        <Space>
+          <Button status="warning" onClick={restartClient} disabled={clientBusy}>以注入模式重启客户端</Button>
+          <Button onClick={reloadPage} disabled={clientBusy}>重载客户端页面</Button>
+        </Space>
+      </Card>
+    </>
+  );
+
+  const configCandidates = plugins.filter((p) => p.ok && !p.nativePlugin && (p.configSchema || p.configPage || (p.apiVersion !== 2 && p.hasConfigPage)));
+  const selectedConfig = configCandidates.find((p) => p.slug === configSlug) || null;
+  const fullConfigPage = !!(selectedConfig && selectedConfig.configPage && !(selectedConfig.configSchema && selectedConfig.configSchema.properties));
+  useEffect(() => {
+    function onMessage(e) {
+      const frame = configFrameRef.current;
+      if (!frame || e.source !== frame.contentWindow) return;
+      const d = e.data || {};
+      const type = String(d.type || '');
+      if (type === 'extrancm:ready') {
+        setConfigFrameStatus({ state: 'ready', error: '' });
+        return;
+      }
+      if (type === 'extrancm:save' && selectedConfig) {
+        const next = d.payload && d.payload.config ? d.payload.config : d.config;
+        if (!next || typeof next !== 'object' || Array.isArray(next)) return;
+        let size = 0;
+        try { size = JSON.stringify(next).length; } catch (e) { return; }
+        if (size > 256 * 1024) { notify.error('配置过大，未保存'); return; }
+        setCfgValues(next);
+        apiPost('/api/plugin-config', { slug: selectedConfig.slug, config: next, notify: true })
+          .then((r) => { if (!r.ok) throw new Error(r.error || '保存失败'); notify.success('配置已保存'); load(); })
+          .catch((err) => notify.error('配置保存失败：' + err.message));
+      } else if (type === 'extrancm:notify' && d.payload) {
+        const level = d.payload.level === 'error' ? 'error' : (d.payload.level === 'warning' ? 'info' : 'success');
+        notify[level](String(d.payload.text || '').slice(0, 1000));
+      }
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [selectedConfig, notify, load]);
+
+  const configPageSrc = selectedConfig && selectedConfig.configPage ? (window.location.origin + '/local/plugins/' + encodeURIComponent(selectedConfig.slug) + '/' + String(selectedConfig.configPage).split('/').map(encodeURIComponent).join('/')) : '';
+  useEffect(() => {
+    if (!fullConfigPage || !configPageSrc) { setConfigFrameStatus({ state: 'idle', error: '' }); return; }
+    let cancelled = false;
+    setConfigFrameStatus({ state: 'loading', error: '' });
+    const timer = setTimeout(function () { if (!cancelled) setConfigFrameStatus({ state: 'error', error: '配置页加载超时' }); }, 12000);
+    configFrameTimer.current = timer;
+    fetch(configPageSrc, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+    }).catch(function (e) {
+      if (!cancelled) setConfigFrameStatus({ state: 'error', error: '配置页无法加载：' + String((e && e.message) || e) });
+    });
+    return function () { cancelled = true; clearTimeout(timer); if (configFrameTimer.current === timer) configFrameTimer.current = null; };
+  }, [configPageSrc, fullConfigPage, configFrameNonce]);
+  const handleConfigPageLoad = () => {
+    if (configFrameTimer.current) { clearTimeout(configFrameTimer.current); configFrameTimer.current = null; }
+    setConfigFrameStatus({ state: 'ready', error: '' });
+    sendConfigPageInit();
+  };
+
+  const sendConfigPageInit = () => {
+    try {
+      const frame = configFrameRef.current;
+      if (!frame || !selectedConfig) return;
+      frame.contentWindow.postMessage({ type: 'extrancm:init', payload: { plugin: { slug: selectedConfig.slug, name: selectedConfig.name, version: selectedConfig.version }, config: selectedConfig.config || cfgValues || {}, locale: 'zh-CN' } }, '*');
+    } catch (e) {}
+  };
+
+  const configRows = configCandidates.filter((p) => !q || ((p.name || '') + ' ' + (p.slug || '') + ' ' + (p.author || '')).toLowerCase().includes(String(q).toLowerCase()));
+  const renderConfigPageFrame = (style) => (
+    <iframe
+      key={configFrameNonce}
+      ref={configFrameRef}
+      src={configPageSrc}
+      sandbox="allow-scripts allow-forms allow-modals"
+      referrerPolicy="no-referrer"
+      onLoad={handleConfigPageLoad}
+      title={(selectedConfig.name || selectedConfig.slug) + ' 配置'}
+      style={style}
+    />
+  );
+
+  const configPageError = (style) => (
+    <div style={Object.assign({ padding: 24, border: '1px solid #4a3a2a', borderRadius: 8, background: '#221d18' }, style || {})}>
+      <div style={{ color: '#e8b27a', fontWeight: 600, marginBottom: 6 }}>配置页加载失败</div>
+      <div className="ncm-muted" style={{ marginBottom: 12, wordBreak: 'break-all' }}>{configFrameStatus.error}</div>
+      <Button size="mini" onClick={() => setConfigFrameNonce((n) => n + 1)}>重试</Button>
+    </div>
+  );
+
+  const configView = selectedConfig ? (
+    <Card>
+      {selectedConfig.configSchema && selectedConfig.configSchema.properties ? (() => {
+        const props = selectedConfig.configSchema.properties;
+        const groups = {};
+        Object.keys(props).forEach((name) => {
+          const schema = props[name] || {};
+          const group = String(schema.group || schema.section || '常规');
+          if (!groups[group]) groups[group] = [];
+          groups[group].push(name);
+        });
+        const resetDefaults = () => {
+          setCfgValues((prev) => {
+            const next = Object.assign({}, prev);
+            Object.keys(props).forEach((name) => {
+              const schema = props[name] || {};
+              if (schema.default !== undefined) next[name] = schema.default;
+              else delete next[name];
+            });
+            return next;
+          });
+        };
+        return (
+          <div>
+            {Object.keys(groups).map((group) => (
+              <div key={group} style={{ marginBottom: 18 }}>
+                {group !== '常规' ? <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 10 }}>{group}</div> : null}
+                {groups[group].map((name) => {
+                  const schema = props[name] || {};
+                  return (
+                    <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12, maxWidth: 980 }}>
+                      <div style={{ width: 180, color: '#9aa0a6', fontSize: 13, flexShrink: 0 }} title={schema.description || ''}>{schema.title || name}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>{renderSchemaFieldFor(selectedConfig, name, schema)}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            <Space>
+              <Button type="primary" loading={cfgSaving} onClick={() => saveConfigFor(selectedConfig)}>保存配置</Button>
+              <Button onClick={resetDefaults}>重置默认值</Button>
+            </Space>
+          </div>
+        );
+      })() : selectedConfig.configPage ? (
+        configFrameStatus.state === 'error' ? configPageError() : renderConfigPageFrame({ width: '100%', height: 'calc(100vh - 260px)', minHeight: 420, border: '1px solid #2a2b31', borderRadius: 8, background: '#17181b' })
+      ) : selectedConfig.apiVersion === 2 ? (
+        <div>
+          <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 8 }}>该 v2 插件未提供管理器可渲染的配置</div>
+          <div className="ncm-muted" style={{ marginBottom: 16, lineHeight: 1.7, maxWidth: 720 }}>
+            v2 插件必须使用 config.schema 或 config.page；旧版内置设置页不再作为 v2 的兼容配置方式。
+          </div>
+        </div>
+      ) : (
+        <div>
+          <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 8 }}>该插件使用旧版应用内设置页</div>
+          <div className="ncm-muted" style={{ marginBottom: 16, lineHeight: 1.7, maxWidth: 720 }}>
+            它没有声明管理器可渲染的标准配置，所以这里无法直接编辑。可以打开客户端内的旧版设置窗口进行修改。
+          </div>
+          <Button type="primary" onClick={() => openConfigPageFor(selectedConfig)}>打开应用旧配置窗口</Button>
+        </div>
+      )}
+    </Card>
+  ) : (
+    <>
+      <Table
+        rowKey="slug"
+        pagination={false}
+        data={configRows}
+        columns={[
+          { title: '插件', dataIndex: 'name', render: (v, r) => (
+            <div>
+              <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v || r.slug} {compatTag(r, runtimeStatus)}</div>
+              <div className="ncm-muted">{r.slug} · {TYPE_LABEL[r.type] || r.type || '扩展'}</div>
+            </div>
+          ) },
+          { title: '配置方式', width: 150, render: (_, r) => r.configSchema ? <Tag color="arcoblue">标准配置</Tag> : (r.configPage ? <Tag color="purple">自定义页</Tag> : (r.apiVersion === 2 ? <Tag color="orange">v2 未声明</Tag> : <Tag color="gray">旧版应用内</Tag>)) },
+          { title: '运行状态', width: 120, render: (_, r) => ((runtimeStatus.loaded || []).includes(r.slug) ? <Tag color="green">已加载</Tag> : <Tag color="gray">未加载</Tag>) },
+          { title: '操作', width: 120, render: (_, r) => <Button size="mini" type="primary" onClick={() => openConfigFor(r)}>配置</Button> }
+        ]}
+      />
+      {!configCandidates.length ? <div className="ncm-muted" style={{ padding: '24px 8px', textAlign: 'center' }}>没有可配置的插件。</div> : null}
+      <div className="ncm-footer ncm-muted">部分插件没有提供配置界面，因此不会显示在这里；可在「插件」页查看全部插件。</div>
+    </>
+  );
+  const otherView = () => {
+    if (view === 'config') return configView;
+    if (view === 'market') return marketView;
+    if (view === 'diagnostics') return <DiagnosticsView notify={notify} />;
+    return settingsView;
+  };
+
+  return (
+    <Layout className="ncm-shell">
+      <Sider className="ncm-sider" width={200}>
+        <div className="ncm-brand">ExtraNCM <span className="ncm-muted">管理器</span></div>
+        <Menu selectedKeys={[view]} onClickMenuItem={(k) => { if (k === 'config') setConfigSlug(null); setView(k); }}>
+          <Menu.Item key="plugins">插件</Menu.Item>
+          <Menu.Item key="config">配置</Menu.Item>
+          <Menu.Item key="market">市场</Menu.Item>
+          <Menu.Item key="diagnostics">诊断</Menu.Item>
+          <Menu.Item key="settings">设置</Menu.Item>
+        </Menu>
+      </Sider>
+      <Layout>
+        <div className="ncm-header">
+          {view === 'config' && selectedConfig ? (
+            <>
+              <Space>
+                <Button onClick={() => { if (configSlug) setConfigSlug(null); else setView('plugins'); }}>← 返回</Button>
+                <span style={{ color: '#e8e8ea', fontSize: 16, fontWeight: 600 }}>{selectedConfig ? (selectedConfig.name || selectedConfig.slug) : '配置'}</span>
+              </Space>
+            </>
+          ) : (
+            <>
+              <div className="ncm-title">{VIEW_TITLE[view]}</div>
+              <Space>
+                {(view === 'plugins' || view === 'config') ? <Input.Search allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} onChange={(v) => setQ(v)} /> : null}
+                <Button onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
+                <span className="ncm-muted ncm-safe-label">安全模式</span>
+                <Switch checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />
+                <Button status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>以注入模式重启</Button>
+                <Button type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>重载客户端页面</Button>
+              </Space>
+            </>
+          )}
+        </div>
+        <div className={'ncm-main' + (fullConfigPage ? ' ncm-main-full' : '')}>
+          {fullConfigPage ? (
+            <div className="ncm-config-page">{configFrameStatus.state === 'error' ? configPageError({ height: '100%' }) : renderConfigPageFrame({ width: '100%', height: '100%', border: 0, display: 'block', background: '#17181b' })}</div>
+          ) : (
+            <div className="ncm-content">
+            {error ? <Card style={{ marginBottom: 16 }}><Text type="danger">连接失败：{error}</Text></Card> : null}
+            {ctx && ctx.safeMode ? <Alert type="info" style={{ marginBottom: 12 }} content="安全模式已开启：插件不会加载。关闭后自动恢复。" /> : null}
+            {ctx && ctx.crashed ? <Alert type="error" style={{ marginBottom: 12 }} content="检测到渲染进程崩溃（最近一次）。建议开启安全模式排查，或导出诊断。" /> : null}
+            {ctx && ctx.lastLaunchError ? <Alert type="warning" style={{ marginBottom: 12 }} content={'最近一次客户端启动失败：' + ctx.lastLaunchError} /> : null}
+            {ctx && !ctx.attached ? <Alert type="warning" style={{ marginBottom: 16 }} content={(ctx.clientRunning ? '客户端正在运行，但没有以调试端口启动：插件不会运行。点右上角「以注入模式重启」即可。' : '客户端未运行：点右上角「以注入模式重启」启动并注入，或先手动打开客户端。') + (ctx.attachError ? ' 附加错误：' + ctx.attachError : '')} /> : null}
+            {view === 'plugins' ? pluginsView : otherView()}
+            </div>
+          )}
+        </div>
+      </Layout>
+      <Drawer width={560} title={detail ? (detail.name || detail.slug) : ''} visible={!!detail} autoFocus={false} onCancel={() => setDetail(null)} footer={null}>
+        {detail ? (
+          <div>
+            <div style={{ marginBottom: 16 }}><Text>{detail.description || '（无简介）'}</Text></div>
+            <div className="ncm-detail-grid" style={{ marginBottom: 16 }}>
+              {(() => {
+                const loaded = (runtimeStatus.loaded || []).includes(detail.slug);
+                const st = (runtimeStatus.statuses || {})[detail.slug];
+                const runText = !detail.ok ? ('包无效' + (detail.error ? '：' + detail.error : '')) : (detail.nativePlugin ? '不支持（原生插件）' : (detail.ncm3Compatible === false ? '非 3.x' : (detail.disabled ? '已禁用' : (!ctx || !ctx.attached ? '未注入' : (st && st.state === 'error' ? '加载失败' : (loaded ? '已加载' : '未加载'))))));
+                const applied = (hijackStatus.applied || []).filter((k) => String(k).indexOf(detail.slug + '::') === 0);
+                return (
+                  <>
+                    <div className="ncm-detail-row"><span className="ncm-detail-label">运行状态</span><span className="ncm-detail-value">{runText}</span></div>
+                    {st && st.error ? <div className="ncm-detail-row"><span className="ncm-detail-label">加载错误</span><span className="ncm-detail-value" style={{ color: '#f59e0b' }}>{st.error}</span></div> : null}
+                    <div className="ncm-detail-row"><span className="ncm-detail-label">Hijack</span><span className="ncm-detail-value">{applied.length ? applied.join(', ') : '未应用'}</span></div>
+                    {declaredPermissions(detail).length ? (
+                      <div className="ncm-detail-row">
+                        <span className="ncm-detail-label">权限</span>
+                        <span className="ncm-detail-value">
+                          {declaredPermissions(detail).map((perm, idx) => {
+                            const info = PERM_INFO[perm] || { title: perm, scope: '未识别的权限' };
+                            return (
+                              <div key={perm} style={{ marginTop: idx ? 8 : 0 }}>
+                                <div>{info.title} <span className="ncm-muted">{perm}</span></div>
+                                <div className="ncm-muted">{info.scope}</div>
+                              </div>
+                            );
+                          })}
+                          {detail.apiVersion !== 2 ? <div className="ncm-muted" style={{ marginTop: 6 }}>v1 兼容模式：权限仅作提示，不限制调用。</div> : null}
+                        </span>
+                      </div>
+                    ) : null}
+                  </>
+                );
+              })()}
+            </div>
+            {(() => {
+              const deps = (detail.requirements && detail.requirements.length) ? detail.requirements : ((detail.marketSource && detail.marketSource.dependencies) || []);
+              const dependents = plugins.filter((p) => (Array.isArray(p.requirements) && p.requirements.includes(detail.slug)) || (p.marketSource && Array.isArray(p.marketSource.dependencies) && p.marketSource.dependencies.includes(detail.slug)));
+              if (!deps.length && !dependents.length) return null;
+              return (
+                <div style={{ marginBottom: 16 }}>
+                  <div className="ncm-detail-grid">
+                    {deps.length ? (
+                      <div className="ncm-detail-row">
+                        <span className="ncm-detail-label">依赖</span>
+                        <span className="ncm-detail-value">
+                          {deps.map((slug) => {
+                            const dep = plugins.find((p) => p.slug === slug);
+                            return <Tag key={slug} color={!dep ? 'red' : (dep.disabled ? 'gray' : 'green')}>{slug}{!dep ? '（缺失）' : (dep.disabled ? '（已禁用）' : '')}</Tag>;
+                          })}
+                        </span>
+                      </div>
+                    ) : null}
+                    {dependents.length ? (
+                      <div className="ncm-detail-row">
+                        <span className="ncm-detail-label">被依赖</span>
+                        <span className="ncm-detail-value">{dependents.map((p) => <Tag key={p.slug} color="arcoblue">{p.slug}</Tag>)}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="ncm-detail-grid">
+              {[
+                ['API 版本', detail.apiVersion === 2 ? 'v2' : 'v1'],
+                ['类型', TYPE_LABEL[detail.type] || detail.type || '扩展'],
+                ['slug', detail.slug || '-'],
+
+                ['版本', detail.version || '-'],
+                ['作者', detail.author || '-'],
+                ...(detail.forkOf ? [['Fork 自', detail.forkOf]] : []),
+                ...(detail.requireRestart ? [['需要重启', '是']] : []),
+                ['来源', detail.source === 'dev' ? '开发目录' : '插件包'],
+                ...(detail.marketSource ? [['市场源', detail.marketSource.name + '（' + detail.marketSource.baseUrl + '）']] : []),
+                ['入口', detail.entry || '-'],
+                ['文件', detail.file || '-'],
+                ['文件大小', detail.fileSize ? Math.round(detail.fileSize / 1024) + ' KB' : '-'],
+                ['状态', detail.ok ? (detail.disabled ? '已禁用' : '已启用') : ('包无效：' + (detail.error || ''))],
+                ...(detail.engineError ? [['版本要求', detail.engineError]] : [])
+              ].map(([k, v]) => (
+                <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value">{String(v)}</span></div>
+              ))}
+              {detail.authorLink ? (
+                <div className="ncm-detail-row">
+                  <span className="ncm-detail-label">作者链接</span>
+                  <span className="ncm-detail-value"><a href="#" onClick={(e) => { e.preventDefault(); openUrl(detail.authorLink); }}>{detail.authorLink}</a></span>
+                </div>
+              ) : null}
+              {detail.nativePlugin ? <div className="ncm-detail-row"><span className="ncm-detail-label">原生插件</span><span className="ncm-detail-value">{detail.nativePlugin}（不支持）</span></div> : null}
+            </div>
+            <Space style={{ marginTop: 20 }}>
+              <Button type="primary" disabled={!detail.ok || !!detail.nativePlugin} onClick={() => { toggle(detail); setDetail(null); }}>{detail.disabled ? '启用' : '禁用'}</Button>
+              {(detail.configSchema || detail.configPage || (detail.apiVersion !== 2 && detail.hasConfigPage)) ? <Button onClick={() => { openConfigFor(detail); setDetail(null); }}>打开配置</Button> : null}
+              <Button onClick={reloadPage} disabled={clientBusy}>重载客户端页面</Button>
+              {detail.requireRestart ? <Button status="warning" onClick={restartClient} disabled={clientBusy}>重启客户端</Button> : null}
+              {detail.source !== 'dev' ? <Button status="danger" onClick={() => { setUninstallKeepData(false); setUninstallTarget(detail); }}>卸载插件</Button> : null}
+            </Space>
+          </div>
+        ) : null}
+      </Drawer>
+      <Modal
+        title="确认安装本地插件"
+        visible={!!localInstallPending}
+        onOk={async () => {
+          const p = localInstallPending;
+          setLocalInstallPending(null);
+          if (p) await doInstallLocal(p.base64, p.filename);
+        }}
+        onCancel={() => { setLocalInstallPending(null); if (localPluginInput.current) localPluginInput.current.value = ''; }}
+        okText="安装"
+        cancelText="取消"
+      >
+        {localInstallPending ? (
+          <div>
+            <div><b>{localInstallPending.manifest.name || localInstallPending.manifest.slug}</b> 声明了以下权限：</div>
+            <PermissionList permissions={localInstallPending.manifest.permissions} />
+            <div className="ncm-muted" style={{ marginTop: 10 }}>安装后插件只能使用这些能力，未声明的调用会被拒绝。</div>
+          </div>
+        ) : null}
+      </Modal>
+      <Modal
+        title="卸载市场插件？"
+        visible={!!marketUninstallTarget}
+        onOk={async () => {
+          const p = marketUninstallTarget;
+          setMarketUninstallTarget(null);
+          if (p) await uninstallMarketPlugin(p.slug, uninstallKeepData);
+        }}
+        onCancel={() => setMarketUninstallTarget(null)}
+        okText="卸载"
+        cancelText="取消"
+        okButtonProps={{ status: 'danger' }}
+      >
+        {marketUninstallTarget ? (
+          <div>
+            <div>确定卸载 <b>{marketUninstallTarget.name || marketUninstallTarget.slug}</b>？</div>
+            <div className="ncm-muted" style={{ marginTop: 8 }}>
+              {keepUninstallBackup ? '插件文件会移动到 ExtraNCM/_uninstalled，可手动恢复。' : '插件文件将被永久删除，不可恢复。'}被其他插件依赖时卸载会被拒绝。
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
+            </div>
+            <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会删除插件配置、密钥、权限、plugin-data 和框架缓存的插件存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
+          </div>
+        ) : null}
+      </Modal>
+      <Modal
+        title="卸载插件？"
+        visible={!!uninstallTarget}
+        onOk={async () => {
+          const p = uninstallTarget;
+          setUninstallTarget(null);
+          if (!p) return;
+          await uninstallMarketPlugin(p.slug, uninstallKeepData);
+          setDetail(null);
+        }}
+        onCancel={() => setUninstallTarget(null)}
+        okText="卸载"
+        cancelText="取消"
+        okButtonProps={{ status: 'danger' }}
+      >
+        {uninstallTarget ? (
+          <div>
+            <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
+            <div className="ncm-muted" style={{ marginTop: 8 }}>{keepUninstallBackup ? '插件文件会移动到 ExtraNCM/_uninstalled，可手动恢复。' : '插件文件将被永久删除，不可恢复。'}被其他插件依赖时卸载会被拒绝。</div>
+            <div style={{ marginTop: 12 }}>
+              <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
+            </div>
+            <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会删除插件配置、密钥、权限、plugin-data 和框架缓存的插件存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
+          </div>
+        ) : null}
+      </Modal>
+      <Modal
+        title="以注入模式重启客户端？"
+        visible={restartConfirmOpen}
+        onOk={confirmRestartClient}
+        onCancel={() => setRestartConfirmOpen(false)}
+        confirmLoading={restarting}
+        okText="确定"
+        cancelText="取消"
+        okButtonProps={{ status: 'danger' }}
+      >
+        <div>会关闭当前网易云音乐，并以调试端口重新启动；未保存的播放状态会丢失。</div>
+      </Modal>
+      <Modal
+        title={previewEntry ? (previewEntry.name + ' · 预览') : '预览'}
+        visible={!!previewEntry}
+        footer={null}
+        onCancel={() => setPreviewEntry(null)}
+        style={{ width: 'min(760px, calc(100vw - 80px))' }}
+      >
+        {previewEntry ? (
+          <div>
+            {previewImage.loading ? <div className="ncm-muted">正在加载预览图…</div> : null}
+            {!previewImage.loading && previewImage.dataUrl ? (
+              <img
+                src={previewImage.dataUrl}
+                alt={previewEntry.name}
+                style={{ display: 'block', maxWidth: '100%', maxHeight: '60vh', margin: '0 auto', borderRadius: 8, background: 'rgba(255,255,255,0.04)' }}
+              />
+            ) : null}
+            {!previewImage.loading && !previewImage.dataUrl && !previewEntry.description ? <div className="ncm-muted">{previewImage.error || '该插件没有预览图和描述。'}</div> : null}
+            {previewEntry.description ? <div className="ncm-muted" style={{ marginTop: 12, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{previewEntry.description}</div> : null}
+          </div>
+        ) : null}
+      </Modal>
+      <Modal
+        title={installPlanState && installPlanState.entry.installed ? '确认更新' : '确认安装'}
+        visible={!!installPlanState}
+        onOk={() => {
+          const st = installPlanState;
+          if (!st || (st.plan.conflicts || []).length) return;
+          setInstallPlanState(null);
+          runInstall(st.entry);
+        }}
+        onCancel={() => setInstallPlanState(null)}
+        okText={installPlanState && installPlanState.entry.installed ? '更新' : '安装'}
+        cancelText="取消"
+        okButtonProps={{ disabled: !!(installPlanState && (installPlanState.plan.conflicts || []).length) }}
+      >
+        {installPlanState ? (
+          <div>
+            <div style={{ marginBottom: 10 }}>
+              安装 <b>{installPlanState.entry.name}</b> 时会一并处理以下依赖：
+            </div>
+            <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
+              {(installPlanState.plan.entries || []).map((e) => (
+                <div className="ncm-detail-row" key={e.slug}>
+                  <span className="ncm-detail-label">{e.slug === installPlanState.entry.slug ? '插件' : '依赖'}</span>
+                  <span className="ncm-detail-value">
+                    {e.name || e.slug} · {e.version}
+                    {' '}<Tag color={e.slug === installPlanState.entry.slug ? 'arcoblue' : (e.installed ? 'green' : 'gray')}>{e.slug === installPlanState.entry.slug ? '目标' : (e.installed ? '已安装 ' + (e.installedVersion || '') : '将安装')}</Tag>
+                    {e.ncm3Compatible ? <Tag color="green">3.x</Tag> : <Tag color="orange">索引未声明</Tag>}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {(installPlanState.plan.entries || []).some((e) => declaredPermissions(e).length) ? (
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 6 }}>权限声明</div>
+                {(installPlanState.plan.entries || []).map((e) => {
+                  const perms = declaredPermissions(e);
+                  if (!perms.length) return null;
+                  const removed = (e.installedPermissions || []).filter((x) => perms.indexOf(x) < 0);
+                  return (
+                    <div key={e.slug} style={{ marginBottom: 8 }}>
+                      <div className="ncm-muted">{e.name || e.slug} {e.version}</div>
+                      <PermissionList permissions={perms} added={e.addedPermissions} />
+                      {removed.length ? <div className="ncm-muted">更新后将移除权限：{removed.join('、')}</div> : null}
+                    </div>
+                  );
+                })}
+                <div className="ncm-muted">安装后只能使用这里声明的能力；未声明的调用会被拒绝。</div>
+              </div>
+            ) : null}
+            {(installPlanState.plan.themesToDisable || []).length ? (
+              <Alert
+                type="warning"
+                style={{ marginBottom: 12 }}
+                content={'安装该主题后，现有主题会被禁用并移出插件目录：' + installPlanState.plan.themesToDisable.map((x) => x.name || x.slug).join('、')}
+              />
+            ) : null}
+            {(installPlanState.plan.conflicts || []).length ? (
+              <Alert
+                type="error"
+                content={'源冲突：' + installPlanState.plan.conflicts.map((c) => c.slug + '（来自 ' + c.source + '）').join(', ') + '。请先卸载这些插件，再切换来源安装。'}
+              />
+            ) : (
+              <div className="ncm-muted">依赖来自当前插件源：{installPlanState.plan.sourceName || installPlanState.plan.source}</div>
+            )}
+          </div>
+        ) : null}
+      </Modal>
+      <Modal
+        title="索引未声明 3.x 兼容"
+        visible={!!installConfirmEntry}
+        onOk={() => { const entry = installConfirmEntry; setInstallConfirmEntry(null); if (entry) installMarketPlugin(entry, true); }}
+        onCancel={() => setInstallConfirmEntry(null)}
+        okText="仍然安装"
+        cancelText="取消"
+        okButtonProps={{ status: 'warning' }}
+      >
+        <div>该插件在市场索引中未声明网易云 3.x 兼容，可能无法正常工作，甚至导致客户端页面异常。</div>
+        {installConfirmEntry ? <div className="ncm-muted" style={{ marginTop: 8 }}>{installConfirmEntry.name} · {installConfirmEntry.version}</div> : null}
+        <div style={{ marginTop: 12 }}>确定要继续安装吗？</div>
+      </Modal>
+      <div className="ncm-toasts">
+        {toasts.map((t) => <div key={t.id} className={'ncm-toast ' + t.type}>{t.content}</div>)}
+      </div>
+    </Layout>
+  );
+}

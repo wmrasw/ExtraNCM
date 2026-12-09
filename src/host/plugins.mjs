@@ -1,0 +1,195 @@
+import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { unzipSync, strFromU8 } from 'fflate';
+import { validateV2Manifest } from './plugin-validate.mjs';
+
+function safeReaddir(dir) {
+  try { return readdirSync(dir); } catch { return []; }
+}
+
+function normalizeRelPath(value) {
+  return String(value || '').replace(/\\/g, '/').replace(/^\.\/+/ , '');
+}
+
+function findZipKey(entries, relPath) {
+  const want = normalizeRelPath(relPath);
+  if (!want) return null;
+  return Object.keys(entries).find(function (k) {
+    const key = normalizeRelPath(k);
+    return key === want || key.endsWith('/' + want);
+  }) || null;
+}
+
+function readManifestFromZip(file) {
+  const buf = new Uint8Array(readFileSync(file));
+  const entries = unzipSync(buf);
+  if (!entries['manifest.json']) {
+    const nested = Object.keys(entries).filter((k) => /(^|\/)manifest\.json$/.test(k));
+    throw new Error(nested.length ? 'manifest.json 不在压缩包根目录（发现 ' + nested[0] + '）' : '压缩包内没有 manifest.json');
+  }
+  return JSON.parse(strFromU8(entries['manifest.json']));
+}
+
+function normalizeConfigSchema(cfg) {
+  if (!cfg || typeof cfg !== 'object') return null;
+  if (cfg.schema && typeof cfg.schema === 'object') return cfg.schema;
+  if (cfg.properties && typeof cfg.properties === 'object') return cfg;
+  return null;
+}
+
+function normalizeInjects(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  Object.keys(raw).slice(0, 32).forEach(function (key) {
+    const list = Array.isArray(raw[key]) ? raw[key] : [raw[key]];
+    const files = list.map(function (item) {
+      const file = typeof item === 'string' ? item : (item && item.file);
+      return normalizeRelPath(file || '');
+    }).filter(function (file) { return file && /\.(js|mjs)$/i.test(file); }).slice(0, 32);
+    if (files.length) out[String(key)] = files;
+  });
+  return Object.keys(out).length ? out : null;
+}
+
+function normalize(manifest) {
+  const isV2 = Number(manifest.manifest_version) === 2;
+  const name = manifest.name ? String(manifest.name) : '';
+  const slug = manifest.slug ? String(manifest.slug) : name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const injects = manifest.injects || {};
+  const mainList = injects.Main || injects['/pub/app.html'] || [];
+  const v2Entry = isV2 && manifest.entry && typeof manifest.entry === 'object' ? manifest.entry : {};
+  const mainFile = Array.isArray(mainList) && mainList.length ? (typeof mainList[0] === 'string' ? mainList[0] : mainList[0].file) : null;
+  const firstEntry = isV2 ? (v2Entry.main ? String(v2Entry.main) : (mainFile ? String(mainFile) : null)) : (mainFile ? String(mainFile) : null);
+  return {
+    slug: slug,
+    name: name || slug,
+    version: manifest.version ? String(manifest.version) : '0.0.0',
+    author: manifest.author ? String(manifest.author) : 'unknown',
+    description: manifest.description ? String(manifest.description) : '',
+    type: manifest.type ? String(manifest.type) : 'extension',
+    manifestVersion: manifest.manifest_version,
+    ncm3Compatible: manifest['ncm3-compatible'] === true ? true : (manifest['ncm3-compatible'] === false ? false : null),
+    ncmVersionReq: manifest['ncm-version-req'] ? String(manifest['ncm-version-req']) : null,
+    betterncmVersion: manifest.betterncm_version ? String(manifest.betterncm_version) : null,
+    apiVersion: isV2 ? 2 : 1,
+    engines: (manifest.engines && typeof manifest.engines === 'object' && !Array.isArray(manifest.engines)) ? { ncm: manifest.engines.ncm ? String(manifest.engines.ncm) : null, extrancm: manifest.engines.extrancm ? String(manifest.engines.extrancm) : null, api: manifest.engines.api ? String(manifest.engines.api) : null } : null,
+    entry: firstEntry ? normalizeRelPath(firstEntry) : null,
+    startupScript: isV2 ? (v2Entry.startup ? normalizeRelPath(String(v2Entry.startup)) : (manifest.startup_script === false ? null : normalizeRelPath(manifest.startup_script || 'startup_script.js'))) : (manifest.startup_script === false ? null : normalizeRelPath(manifest.startup_script || 'startup_script.js')),
+    preview: manifest.preview ? normalizeRelPath(String(manifest.preview)) : null,
+    authorLink: manifest.author_link ? String(manifest.author_link) : (Array.isArray(manifest.author_links) && manifest.author_links.length ? String(manifest.author_links[0]) : null),
+    forkOf: manifest.fork_of ? String(manifest.fork_of) : null,
+    requireRestart: manifest.require_restart === true || !!manifest.native_plugin,
+    noDevReload: manifest.noDevReload === true,
+    configSchema: normalizeConfigSchema(manifest.config),
+    configPage: isV2 && manifest.config && manifest.config.page ? normalizeRelPath(manifest.config.page) : null,
+    injects: normalizeInjects(manifest.injects),
+    hijacks: (manifest.hijacks && typeof manifest.hijacks === 'object' && !Array.isArray(manifest.hijacks)) ? manifest.hijacks : null,
+    permissions: Array.isArray(manifest.permissions) ? Array.from(new Set(manifest.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [],
+    nativePlugin: manifest.native_plugin ? String(manifest.native_plugin) : null,
+    requirements: Array.isArray(manifest.requirements) ? Array.from(new Set(manifest.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],
+    loadAfter: Array.isArray(manifest.loadAfter) ? Array.from(new Set(manifest.loadAfter.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],
+    loadBefore: Array.isArray(manifest.loadBefore) ? Array.from(new Set(manifest.loadBefore.filter((x) => typeof x === 'string' && x).slice(0, 64))) : []
+  };
+}
+
+function findPluginRecord(pluginsDir, devDir, slug) {
+  const scan = scanPlugins(pluginsDir, devDir);
+  return scan.plugins.find((p) => p.slug === slug || (p.source === 'packed' && p.file.endsWith('/' + slug + '.plugin'))) || null;
+}
+
+export function readPluginAsset(pluginsDir, devDir, slug, filePath) {
+  const rec = findPluginRecord(pluginsDir, devDir, slug);
+  if (!rec || !rec.ok) return null;
+  const rel = String(filePath || '').replace(/^\.\//, '');
+  if (!rel || rel.indexOf('..') >= 0) return null;
+  if (rec.source === 'dev') {
+    const abs = join(rec.file, rel);
+    if (!existsSync(abs)) return null;
+    try { return { slug: rec.slug, file: rel, code: readFileSync(abs, 'utf8'), source: 'dev' }; } catch { return null; }
+  }
+  const entries = unzipSync(new Uint8Array(readFileSync(rec.file)));
+  const key = findZipKey(entries, rel);
+  if (!key) return null;
+  return { slug: rec.slug, file: rel, code: strFromU8(entries[key]), source: 'packed' };
+}
+
+export function readPluginCode(pluginsDir, devDir, slug) {
+  const scan = scanPlugins(pluginsDir, devDir);
+  const rec = scan.plugins.find((p) => p.slug === slug || (p.source === 'packed' && p.file.endsWith('/' + slug + '.plugin')));
+  if (!rec) throw new Error('plugin not found: ' + slug);
+  if (!rec.ok) throw new Error('plugin invalid: ' + (rec.error || 'unknown'));
+  const entry = rec.entry;
+  if (!entry) throw new Error('manifest 缺少 injects.Main 入口');
+  if (rec.source === 'dev') {
+    const code = readFileSync(join(rec.file, entry), 'utf8');
+    return { slug: rec.slug, entry: entry, code: code, source: 'dev' };
+  }
+  const entries = unzipSync(new Uint8Array(readFileSync(rec.file)));
+  const key = findZipKey(entries, entry);
+  if (!key) throw new Error('插件包内找不到入口文件: ' + entry);
+  return { slug: rec.slug, entry: entry, code: strFromU8(entries[key]), source: 'packed' };
+}
+
+export function scanPlugins(pluginsDir, devDir) {
+  const plugins = [];
+  const warnings = [];
+
+  for (const name of safeReaddir(pluginsDir)) {
+    if (!name.endsWith('.plugin')) continue;
+    const file = join(pluginsDir, name);
+    const rec = { source: 'packed', file: file, ok: false, error: null };
+    try {
+      rec.fileSize = statSync(file).size;
+      const manifest = readManifestFromZip(file);
+      Object.assign(rec, normalize(manifest));
+      const manifestVersion = Number(manifest.manifest_version);
+      if (manifestVersion !== 1 && manifestVersion !== 2) {
+        rec.ok = false;
+        rec.error = '不支持的 manifest_version: ' + String(manifest.manifest_version);
+      } else if (manifestVersion === 2) {
+        const entries = unzipSync(new Uint8Array(readFileSync(file)));
+        const errors = validateV2Manifest(manifest, function (rel) { return !!findZipKey(entries, rel); });
+        rec.validationErrors = errors;
+        rec.ok = errors.length === 0;
+        if (errors.length) rec.error = errors[0];
+      } else {
+        rec.ok = true;
+      }
+    } catch (e) {
+      rec.error = String((e && e.message) || e);
+      rec.slug = name.slice(0, -7);
+      rec.name = rec.slug;
+    }
+    plugins.push(rec);
+  }
+
+  for (const name of safeReaddir(devDir)) {
+    const dir = join(devDir, name);
+    let st = null;
+    try { st = statSync(dir); } catch { continue; }
+    if (!st.isDirectory()) continue;
+    const manifestPath = join(dir, 'manifest.json');
+    const rec = { source: 'dev', file: dir, ok: false, error: null };
+    if (!existsSync(manifestPath)) { rec.error = '缺少 manifest.json'; rec.slug = name; rec.name = name; plugins.push(rec); continue; }
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      Object.assign(rec, normalize(manifest));
+      const mv = Number(manifest.manifest_version);
+      rec.ok = mv === 1 || mv === 2;
+      if (!rec.ok) rec.error = '不支持的 manifest_version: ' + String(manifest.manifest_version);
+      else if (mv === 2) {
+        const errors = validateV2Manifest(manifest, function (rel) { return existsSync(join(dir, rel)); });
+        rec.validationErrors = errors;
+        rec.ok = errors.length === 0;
+        if (errors.length) rec.error = errors[0];
+      }
+    } catch (e) {
+      rec.error = String((e && e.message) || e);
+      rec.slug = name; rec.name = name;
+    }
+    plugins.push(rec);
+  }
+
+  plugins.sort((a, b) => String(a.name).localeCompare(String(b.name), 'zh-Hans-CN'));
+  return { plugins: plugins, warnings: warnings };
+}

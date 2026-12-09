@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "note": "客户端选择器注册表：probes 用于兼容巡检；aliases 用于后续 DOM 适配层（旧选择器 -> 候选新选择器）。",
+  "probes": [
+    ".cmd-icon-setting",
+    "#main-player",
+    "section.g-mn",
+    "[class^=LeftScrollContainer_]",
+    "[class^=RightContainer_]",
+    "[class^=AppScrollContainer_]",
+    "[class^=DefaultPlayerContainer_]",
+    "[class^=MiniModeIconBar_]",
+    "[title*=设置]",
+    ".btn-share",
+    ".j-search-input"
+  ],
+  "knownDead": {
+    "3.1.41": [
+      "#main-player",
+      "section.g-mn"
+    ]
+  },
+  "aliases": [
+    {
+      "legacy": "#main-player",
+      "candidates": [
+        "[class^=DefaultPlayerContainer_]"
+      ],
+      "confidence": "low",
+      "note": "播放页容器，候选来自 3.1.x class 前缀；需真机确认"
+    },
+    {
+      "legacy": "section.g-mn",
+      "candidates": [
+        "[class^=LeftScrollContainer_]"
+      ],
+      "confidence": "low",
+      "note": "侧栏容器，旧结构已不存在"
+    },
+    {
+      "legacy": ".cmd-icon-setting",
+      "candidates": [
+        ".cmd-icon-setting",
+        "[title*=设置]"
+      ],
+      "confidence": "medium",
+      "note": "设置入口：3.1.41.205564 上 .cmd-icon-setting 仍命中 1 个，但更稳的是 title 兜底"
+    },
+    {
+      "legacy": ".m-player",
+      "candidates": [
+        "[class^=DefaultPlayerContainer_]"
+      ],
+      "confidence": "low",
+      "note": "2.x 播放器容器"
+    },
+    {
+      "legacy": ".j-search-input",
+      "candidates": [
+        ".j-search-input",
+        ".searchbox .cmd-input"
+      ],
+      "confidence": "medium",
+      "note": "搜索框"
+    }
+  ]
+}

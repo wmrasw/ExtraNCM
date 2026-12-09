@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "wooden-fish-page",
+  "name": "电子木鱼（自定义配置页）",
+  "version": "1.0.0",
+  "author": "ExtraNCM Examples",
+  "description": "同一个电子木鱼，改用 config.page 自定义设置页，演示全屏 iframe 与 postMessage 配置协议。",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "config": {
+    "page": "settings.html"
+  },
+  "permissions": [],
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=0.2.0"
+  }
+}

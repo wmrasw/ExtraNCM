@@ -1,0 +1,133 @@
+// 启动遮罩：首帧前盖住窗口；reload 后自动重建；淡出前保持深色背景，避免拆除瞬间白闪
+import { log, state } from './core.js';
+
+var mask = null;
+var bgStyle = null;
+var hideTimer = null;
+var pollTimer = null;
+var fadeTimer = null;
+var hideScheduled = false;
+var startedAt = Date.now();
+var RECOVER_KEY = '__ncm_core_boot_recover_at__';
+
+function ensureDarkBackground() {
+  if (bgStyle) return;
+  try {
+    bgStyle = document.createElement('style');
+    bgStyle.id = '__ncm_core_boot_bg__';
+    bgStyle.textContent = 'html,body{background:#17181b !important}';
+    (document.head || document.documentElement).appendChild(bgStyle);
+  } catch (e) { bgStyle = null; }
+}
+
+function removeDarkBackground() {
+  try { if (bgStyle && bgStyle.parentNode) bgStyle.parentNode.removeChild(bgStyle); } catch (e) {}
+  bgStyle = null;
+}
+
+function rootReady() {
+  try {
+    var root = document.getElementById('root');
+    if (!root || !root.children || root.children.length === 0) return false;
+    if (document.readyState !== 'complete') return false;
+    if (!document.body || document.body.innerText.length < 20) return false;
+    return true;
+  } catch (e) { return false; }
+}
+
+function maybeRecover() {
+  if (Date.now() - startedAt < 15000) return;
+  try {
+    var last = Number(sessionStorage.getItem(RECOVER_KEY) || 0);
+    if (last && Date.now() - last < 60000) {
+      if (mask && mask.__label) mask.__label.textContent = '页面加载失败，请重启客户端';
+      return;
+    }
+    sessionStorage.setItem(RECOVER_KEY, String(Date.now()));
+    log('页面长时间未渲染，请求宿主禁用 hijack 并重载');
+    try {
+      fetch(state.hostUrl + '/api/runtime/recover', { method: 'POST', headers: { 'x-extrancm-token': state.token } })
+        .then(function () {})
+        .catch(function () { try { location.reload(); } catch (e) {} });
+    } catch (e) { try { location.reload(); } catch (e2) {} }
+  } catch (e) {}
+}
+
+function createMask() {
+  if (mask) return;
+  try {
+    var host = document.documentElement;
+    if (!host) return;
+    ensureDarkBackground();
+    mask = document.createElement('div');
+    mask.id = '__extrancm_boot_mask__';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#17181b;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#cfd2d6;font:13px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Microsoft YaHei,sans-serif;pointer-events:auto;opacity:1;transition:opacity .22s ease;';
+    var spinner = document.createElement('div');
+    spinner.style.cssText = 'width:28px;height:28px;border:3px solid #2c2d33;border-top-color:#1db954;border-radius:50%;animation:__ncm_boot_spin .9s linear infinite';
+    var style = document.createElement('style');
+    style.textContent = '@keyframes __ncm_boot_spin{to{transform:rotate(360deg)}}';
+    var label = document.createElement('div');
+    label.textContent = '正在加载网易云…';
+    mask.__label = label;
+    mask.appendChild(style);
+    mask.appendChild(spinner);
+    mask.appendChild(label);
+    host.appendChild(mask);
+    log('boot mask shown');
+    hideTimer = setTimeout(function () { if (rootReady()) scheduleHide(); }, 12000);
+    pollTimer = setInterval(function () {
+      try {
+        if (rootReady()) { try { sessionStorage.removeItem(RECOVER_KEY); } catch (e) {} scheduleHide(); return; }
+        maybeRecover();
+      } catch (e) {}
+    }, 150);
+  } catch (e) {}
+}
+
+export function setBootMaskLabel(text) {
+  try { if (mask && mask.__label && text) mask.__label.textContent = String(text); } catch (e) {}
+}
+
+export function showBootMask() {
+  try {
+    if (location.protocol === 'orpheus:' && String(location.href).indexOf('/pub/app.html') < 0) return;
+    hideScheduled = false;
+    if (document.documentElement) { createMask(); return; }
+    var obs = new MutationObserver(function () {
+      if (document.documentElement) { obs.disconnect(); createMask(); }
+    });
+    obs.observe(document, { childList: true, subtree: true });
+  } catch (e) {}
+}
+
+function finishHide() {
+  try { if (mask && mask.parentNode) mask.parentNode.removeChild(mask); } catch (e) {}
+  mask = null;
+  removeDarkBackground();
+  log('boot mask hidden');
+}
+
+function scheduleHide() {
+  if (hideScheduled || !mask) return;
+  if (!rootReady()) return;
+  hideScheduled = true;
+  if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      fadeTimer = setTimeout(function () {
+        try { if (mask) mask.style.opacity = '0'; } catch (e) {}
+        fadeTimer = setTimeout(finishHide, 260);
+      }, 260);
+    });
+  });
+}
+
+export function hideBootMask() {
+  if (mask) { try { if (mask.parentNode) mask.parentNode.removeChild(mask); } catch (e) {} mask = null; }
+  removeDarkBackground();
+  if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
+  hideScheduled = false;
+}

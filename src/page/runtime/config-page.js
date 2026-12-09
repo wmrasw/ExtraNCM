@@ -1,0 +1,94 @@
+// 旧插件 onConfig 配置页：在客户端页面内以普通 DOM 浮层渲染（让插件自身 CSS 生效）
+import { loadedPlugins, log } from './core.js';
+
+var hostEl = null;
+var currentSlug = null;
+
+function close() {
+  try { if (hostEl && hostEl.parentNode) hostEl.parentNode.removeChild(hostEl); } catch (e) {}
+  hostEl = null;
+  currentSlug = null;
+  try { document.removeEventListener('keydown', onKey); } catch (e) {}
+}
+
+function onKey(e) { if (e && e.key === 'Escape') close(); }
+
+function ensureHost() {
+  if (hostEl) return hostEl;
+  hostEl = document.createElement('div');
+  hostEl.id = '__ncm_core_config_page__';
+  hostEl.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;';
+
+  var panel = document.createElement('div');
+  panel.style.cssText = 'width:640px;max-width:calc(100vw - 60px);max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:#1b1c21;color:#e8e8ea;border:1px solid #2a2b31;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.5);font-family:"Microsoft YaHei UI",system-ui,sans-serif;';
+
+  var head = document.createElement('div');
+  head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #2a2b31;font-size:14px;font-weight:600;flex-shrink:0;';
+  var title = document.createElement('span');
+  title.textContent = '插件设置';
+  var btn = document.createElement('button');
+  btn.textContent = '×';
+  btn.style.cssText = 'cursor:pointer;border:none;background:transparent;color:#9aa0a6;font-size:20px;line-height:1;padding:0 4px;';
+  btn.addEventListener('click', close);
+  head.appendChild(title);
+  head.appendChild(btn);
+
+  var body = document.createElement('div');
+  body.style.cssText = 'padding:16px;overflow:auto;font-size:13px;color:#cfd2d6;';
+
+  panel.appendChild(head);
+  panel.appendChild(body);
+  hostEl.appendChild(panel);
+  hostEl.__body = body;
+  hostEl.__title = title;
+  document.documentElement.appendChild(hostEl);
+  try { document.addEventListener('keydown', onKey); } catch (e) {}
+  return hostEl;
+}
+
+function render(slug, ctx, content) {
+  var host = ensureHost();
+  currentSlug = slug;
+  var name = (ctx.manifest && ctx.manifest.name) || slug;
+  host.__title.textContent = name + ' · 设置';
+  var body = host.__body;
+  body.innerHTML = '';
+  if (content && content.nodeType === 1) body.appendChild(content);
+  else if (typeof content === 'string') { var d = document.createElement('div'); d.textContent = content; body.appendChild(d); }
+  else { var e = document.createElement('div'); e.style.cssText = 'color:#9aa0a6;padding:24px 0;text-align:center;'; e.textContent = '该插件没有返回配置页面内容。'; body.appendChild(e); }
+}
+
+export function openPluginConfigPage(slug) {
+  currentSlug = slug;
+  var ctx = loadedPlugins[slug];
+  if (!ctx) { log('插件未加载，无法打开设置:', slug); return false; }
+  var hook = ctx.__hooks && ctx.__hooks.config;
+  if (typeof hook !== 'function') {
+    var host = ensureHost();
+    host.__title.textContent = ((ctx.manifest && ctx.manifest.name) || slug) + ' · 设置';
+    host.__body.innerHTML = '';
+    var e = document.createElement('div');
+    e.style.cssText = 'color:#9aa0a6;padding:24px 0;text-align:center;';
+    e.textContent = '该插件没有提供 onConfig 配置页。';
+    host.__body.appendChild(e);
+    return false;
+  }
+  try {
+    var result = hook.call(ctx);
+    if (result && typeof result.then === 'function') {
+      result.then(function (content) { render(slug, ctx, content); }).catch(function (e) { log('onConfig 失败:', slug, e); });
+    } else {
+      render(slug, ctx, result);
+    }
+    return true;
+  } catch (e) {
+    log('onConfig 失败:', slug, e);
+    return false;
+  }
+}
+
+export function closePluginConfigPage(slug) {
+  if (slug && currentSlug && slug !== currentSlug) return false;
+  close();
+  return true;
+}

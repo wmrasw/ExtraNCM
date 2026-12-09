@@ -1,0 +1,33 @@
+name: Compatibility report
+description: 报告某个插件的兼容情况（帮助补兼容矩阵）
+title: "[compat] <插件名>@<版本> on <客户端版本>"
+labels: ["compat", "triage"]
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: 插件名 + 版本（slug 更好）
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: 客户端版本
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: 兼容等级
+      options:
+        - 已验证（核心功能可用）
+        - 兼容模式（能加载，部分功能失效）
+        - 不支持（已失效）
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 现象 / 日志 / 截图
+    validations:
+      required: true

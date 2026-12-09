@@ -1,0 +1,414 @@
+import http from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
+import { join } from 'node:path';
+
+const MIME = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm'
+};
+
+function mimeFor(file) {
+  const i = file.lastIndexOf('.');
+  return i >= 0 ? (MIME[file.slice(i).toLowerCase()] || 'application/octet-stream') : 'application/octet-stream';
+}
+
+const PLUGIN_PAGE_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none';";
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*',
+  'access-control-allow-methods': 'GET,POST,OPTIONS'
+};
+
+function sendJSON(res, code, obj) {
+  res.writeHead(code, Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, CORS));
+  res.end(JSON.stringify(obj));
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; if (raw.length > 4 * 1024 * 1024) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(raw || '{}')); } catch { resolve({}); } });
+  });
+}
+
+export function startHost(opts) {
+  const token = opts.token;
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (req.method === 'OPTIONS') { sendJSON(res, 204, {}); return; }
+    const route = url.pathname;
+    if (route.indexOf('/mount/') === 0) {
+      const m = route.match(/^\/mount\/([^/]+)\/([fd])\/([^/]+)(?:\/(.*))?$/);
+      if (!m || m[1] !== token) { sendJSON(res, 403, { ok: false, error: 'forbidden' }); return; }
+      const r = opts.mountResolve(m[2], m[3], m[4] || '');
+      if (!r || !r.ok) { sendJSON(res, 404, { ok: false, error: (r && r.error) || 'not found' }); return; }
+      try {
+        res.writeHead(200, { 'content-type': mimeFor(r.file), 'cache-control': 'no-store' });
+        res.end(readFileSync(r.file));
+      } catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/hijacks') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getHijackStatus())); return; }
+    if (route === '/api/health') { sendJSON(res, 200, { ok: true, uptime: process.uptime() }); return; }
+    if (route.indexOf('/local/') === 0) {
+      try {
+        const rel = decodeURIComponent(route.slice('/local/'.length));
+        const root = resolve(opts.localDir || '');
+        let file = resolve(root, rel);
+        if (file.indexOf(root) === 0 && !existsSync(file) && rel.indexOf('plugins/') === 0) {
+          const pluginSlug = rel.split('/')[1];
+          if (opts.ensurePluginFiles) await opts.ensurePluginFiles(pluginSlug);
+          file = resolve(root, rel);
+        }
+        if (!opts.localDir || file.indexOf(root) !== 0 || !existsSync(file)) { sendJSON(res, 404, { ok: false, error: 'not found' }); return; }
+        let content = readFileSync(file);
+        let mime = mimeFor(file);
+        res.writeHead(200, { 'content-type': mime, 'cache-control': 'no-store', 'content-security-policy': PLUGIN_PAGE_CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+        res.end(content);
+      } catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/ui') { res.writeHead(302, { location: '/ui/' }); res.end(); return; }
+    if (route.indexOf('/ui/') === 0) {
+      try {
+        const rel = route.slice(4) || 'index.html';
+        const root = resolve(opts.uiDir);
+        const file = resolve(root, rel);
+        if (file.indexOf(root) !== 0) { sendJSON(res, 403, { ok: false, error: 'forbidden' }); return; }
+        if (!existsSync(file)) {
+          sendJSON(res, 503, { ok: false, error: '管理器官网资源未构建，请运行: npm run build:ui' });
+          return;
+        }
+        const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json; charset=utf-8' };
+        res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+        res.end(readFileSync(file));
+      } catch (e) {
+        sendJSON(res, 500, { ok: false, error: 'manager ui error: ' + String((e && e.message) || e) });
+      }
+      return;
+    }
+    if (route.indexOf('/api/') === 0 && req.headers['x-extrancm-token'] !== token && req.headers['betterncm_api_key'] !== token) {
+      sendJSON(res, 401, { ok: false, error: 'bad token' }); return;
+    }
+    if (typeof opts.noteActivity === 'function') { try { opts.noteActivity(); } catch (e) {} }
+    if (route === '/api/fs/read_file_text' && req.method === 'GET') {
+      try {
+        const filePath = url.searchParams.get('path') || '';
+        const text = opts.pluginFs.readFileText(filePath);
+        res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(String(text));
+      } catch (e) { sendJSON(res, 404, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/fs/write_file_text' && req.method === 'POST') {
+      try {
+        const filePath = url.searchParams.get('path') || '';
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        opts.pluginFs.writeFileText(filePath, Buffer.concat(chunks).toString('utf8'));
+        res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); res.end('ok');
+      } catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/app/open-folder' && req.method === 'POST') {
+      try { const body = await readBody(req); sendJSON(res, 200, { ok: true, result: await opts.openFolder(String(body.kind || 'data')) }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/app/open-url' && req.method === 'POST') {
+      try { const body = await readBody(req); sendJSON(res, 200, { ok: true, result: opts.openExternalUrl(String(body.url || '')) }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/diagnostics/export' && req.method === 'POST') {
+      try { sendJSON(res, 200, { ok: true, result: opts.exportDiagnostics() }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugins/install-local' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const buf = Buffer.from(String(body.fileBase64 || ''), 'base64');
+        if (!buf.length) throw new Error('空文件');
+        sendJSON(res, 200, { ok: true, result: opts.installLocalPlugin(buf, String(body.filename || '')) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/app/show-console' && req.method === 'POST') {
+      try { sendJSON(res, 200, { ok: true, result: !!(await opts.showClientConsole()) }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/app/rounded-corner' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        sendJSON(res, 200, { ok: true, result: opts.setWindowRoundedCorner(!!body.enable) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/helper/status') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getHelperStatus())); return; }
+    if (route === '/api/helper/rpc' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        if (body.slug) opts.requirePermission(String(body.slug), 'helper.overlay');
+        const method = String(body.method || '');
+        if (!method) { sendJSON(res, 200, { ok: false, error: 'missing method' }); return; }
+        const result = await opts.helperCall(method, body.params || {});
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/safety') { sendJSON(res, 200, { ok: true, state: opts.getSafety() }); return; }
+    if (route === '/api/safety/mode' && req.method === 'POST') {
+      const body = await readBody(req);
+      sendJSON(res, 200, { ok: true, state: opts.setSafeMode(!!body.safeMode) });
+      return;
+    }
+    if (route === '/api/client/status') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getClientStatus())); return; }
+    if (route === '/api/client/start' && req.method === 'POST') {
+      try { sendJSON(res, 200, Object.assign({ ok: true }, await opts.launchClient())); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/client/stop' && req.method === 'POST') {
+      try { sendJSON(res, 200, Object.assign({ ok: true }, opts.stopClient())); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugins/toggle' && req.method === 'POST') {
+      const body = await readBody(req);
+      sendJSON(res, 200, { ok: true, state: opts.setPluginDisabled(String(body.slug || ''), !!body.disabled) });
+      return;
+    }
+    if (route === '/api/plugin-capabilities' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        sendJSON(res, 200, { ok: opts.setPluginCapabilities(String(body.slug || ''), body.capabilities || {}) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugin-data' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const slug = String(body.slug || '');
+        if (!slug) throw new Error('缺少 slug');
+        opts.requirePermission(slug, 'files');
+        sendJSON(res, 200, { ok: true, result: opts.pluginData.run(slug, String(body.op || ''), body) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugins/inspect-local' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const buf = Buffer.from(String(body.fileBase64 || ''), 'base64');
+        if (!buf.length) throw new Error('空文件');
+        sendJSON(res, 200, { ok: true, result: opts.inspectLocalPlugin(buf, String(body.filename || '')) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/sources' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.getMarketSources() }); return; }
+    if (route === '/api/market/sources' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const result = body.action === 'remove' ? opts.removeMarketSource(body.id) : opts.addMarketSource(body.baseUrl, body.name);
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/index') {
+      try {
+        const result = await opts.marketIndex(url.searchParams.get('source') || '', url.searchParams.get('refresh') === '1');
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/plan') {
+      try { sendJSON(res, 200, { ok: true, result: await opts.marketPlan(url.searchParams.get('slug') || '', url.searchParams.get('source') || '') }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/updates') {
+      try { sendJSON(res, 200, { ok: true, result: await opts.marketUpdates(url.searchParams.get('source') || '') }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/preview' && req.method === 'GET') {
+      try {
+        const result = await opts.marketPreview(url.searchParams.get('source') || '', url.searchParams.get('path') || '');
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/install' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        sendJSON(res, 200, { ok: true, result: await opts.marketInstall(String(body.slug || ''), body.source || '') });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/uninstall' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        sendJSON(res, 200, { ok: true, result: await opts.marketUninstall(String(body.slug || ''), body) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/market/rollback' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        sendJSON(res, 200, { ok: true, result: opts.marketRollback(String(body.slug || '')) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/net/fetch' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        if (body.slug) opts.requirePermission(String(body.slug), 'net.fetch');
+        const result = await opts.netFetch(body);
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/secrets/list') {
+      try {
+        if (url.searchParams.get('slug')) opts.requirePermission(url.searchParams.get('slug'), 'secrets');
+        sendJSON(res, 200, { ok: true, keys: opts.listSecrets(url.searchParams.get('prefix') || '') });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/secrets/get' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        if (body.slug) opts.requirePermission(String(body.slug), 'secrets');
+        sendJSON(res, 200, { ok: true, value: opts.getSecret(body.key) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/secrets/set' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        if (body.slug) opts.requirePermission(String(body.slug), 'secrets');
+        sendJSON(res, 200, { ok: true, saved: opts.setSecret(body.key, body.value) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/secrets/remove' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        if (body.slug) opts.requirePermission(String(body.slug), 'secrets');
+        sendJSON(res, 200, { ok: true, removed: opts.removeSecret(body.key) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugin-config' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        if (!body.slug) { sendJSON(res, 200, { ok: false, error: 'missing slug' }); return; }
+        const saved = opts.setPluginConfig(String(body.slug), body.config || {}, !!body.notify);
+        sendJSON(res, 200, { ok: true, config: saved });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/runtime/actions') { sendJSON(res, 200, { ok: true, actions: opts.takeRuntimeActions() }); return; }
+    if (route === '/api/runtime/config-page' && req.method === 'POST') {
+      const body = await readBody(req);
+      if (!body.slug) { sendJSON(res, 200, { ok: false, error: 'missing slug' }); return; }
+      const n = opts.pushRuntimeAction({ type: 'config-page', slug: String(body.slug) });
+      sendJSON(res, 200, { ok: true, queued: n });
+      return;
+    }
+    if (route === '/api/runtime/plugin-status' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        if (opts.setPluginRuntimeStatus) opts.setPluginRuntimeStatus(body);
+        sendJSON(res, 200, { ok: true });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/runtime/recover' && req.method === 'POST') {
+      try { sendJSON(res, 200, Object.assign({ ok: true }, opts.recoverRuntime())); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/runtime/reload-reason' && req.method === 'GET') {
+      try { sendJSON(res, 200, Object.assign({ ok: true }, opts.getPageReloadReason())); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/runtime/reload' && req.method === 'POST') {
+      try { const result = await opts.reloadPage(); sendJSON(res, 200, Object.assign({ ok: true }, result)); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/manager/open' && req.method === 'POST') {
+      try { sendJSON(res, 200, Object.assign({ ok: true }, opts.openManager())); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    try {
+      if (route === '/api/diagnostics') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getDiagnostics())); return; }
+    if (route === '/api/context') { sendJSON(res, 200, opts.getContext()); return; }
+      if (route === '/api/plugins') { sendJSON(res, 200, opts.getPlugins()); return; }
+      if (route === '/api/plugin-source') {
+        const slug = url.searchParams.get('slug') || '';
+        const file = url.searchParams.get('file') || '';
+        try { if (opts.ensurePluginFiles) await opts.ensurePluginFiles(slug); } catch (e) {}
+        const asset = opts.getPluginSource(slug, file);
+        if (!asset) sendJSON(res, 200, { ok: false, error: 'plugin file not found' });
+        else sendJSON(res, 200, Object.assign({ ok: true }, asset));
+        return;
+      }
+      if (route === '/api/app/info') { sendJSON(res, 200, { ok: true, info: opts.getAppInfo() }); return; }
+      if (route === '/api/app/config') {
+        const body = await readBody(req);
+        if (body.op === 'write') {
+          const writeResult = opts.fs.configWrite(String(body.key), body.value);
+          if (opts.onConfigWrite) { try { opts.onConfigWrite(String(body.key), body.value); } catch (e) {} }
+          sendJSON(res, 200, { ok: true, result: writeResult });
+        }
+        else { sendJSON(res, 200, { ok: true, result: opts.fs.configRead(String(body.key), body.def) }); }
+        return;
+      }
+      if (route === '/api/app/exec' && req.method === 'POST') {
+        const body = await readBody(req);
+        const ok = await opts.execAppCommand(body);
+        sendJSON(res, 200, { ok: true, result: !!ok });
+        return;
+      }
+      if (route.indexOf('/api/fs/') === 0) {
+        const body = await readBody(req);
+        const op = route.slice('/api/fs/'.length);
+        const fsImpl = opts.pluginFs || opts.fs;
+        const map = {
+          readDir: () => fsImpl.readDir(body.path),
+          watchSnapshot: () => fsImpl.snapshotDir(body.path),
+          readFileText: () => fsImpl.readFileText(body.path),
+          writeFileText: () => fsImpl.writeFileText(body.path, body.content),
+          readFileBase64: () => fsImpl.readFileBase64(body.path),
+          writeFileBase64: () => fsImpl.writeFileBase64(body.path, body.base64),
+          rename: () => fsImpl.rename(body.path, body.dest),
+          exists: () => fsImpl.exists(body.path),
+          mkdir: () => fsImpl.mkdir(body.path),
+          remove: () => fsImpl.remove(body.path),
+          unzip: () => fsImpl.unzip(body.zip || body.path, body.dest)
+        };
+        if (!map[op]) { sendJSON(res, 404, { ok: false, error: 'unknown fs op: ' + op }); return; }
+        sendJSON(res, 200, { ok: true, result: map[op]() });
+        return;
+      }
+      sendJSON(res, 404, { ok: false, error: 'not found' });
+    } catch (e) {
+      sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) });
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ port: server.address().port, close: () => server.close() });
+    });
+  });
+}

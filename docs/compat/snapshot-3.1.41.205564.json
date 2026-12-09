@@ -1,0 +1,28 @@
+{
+  "appver": "3.1.41.205564",
+  "packageVersion": "83304b1",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.41.205564",
+  "react": "16.14.0",
+  "channelKeys": 13,
+  "dbgCommands": 12,
+  "webpackJsonp": true,
+  "ready": "complete",
+  "w": 1057,
+  "h": 752,
+  "selectors": {
+    ".cmd-icon-setting": 1,
+    "#main-player": 0,
+    "section.g-mn": 0,
+    "[class^=LeftScrollContainer_]": 1,
+    "[class^=RightContainer_]": 0,
+    "[class^=AppScrollContainer_]": 0,
+    "[class^=DefaultPlayerContainer_]": 4,
+    "[class^=MiniModeIconBar_]": 1,
+    "[title*=设置]": 1,
+    ".btn-share": 0,
+    ".j-search-input": 0
+  },
+  "cef": "Chrome/91.0.4472.169",
+  "capturedAt": "2026-12-08T05:15:51.160Z",
+  "port": 9223
+}

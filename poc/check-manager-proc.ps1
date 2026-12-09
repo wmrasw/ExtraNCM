@@ -1,0 +1,1 @@
+Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*manager-browser*' } | Select-Object -First 1 ProcessId, @{n='Cmd';e={$_.CommandLine.Substring(0, [Math]::Min(160, $_.CommandLine.Length))}} | Format-List

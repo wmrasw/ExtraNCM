@@ -1,0 +1,12 @@
+ExtraNCM
+Copyright 2026 The ExtraNCM contributors
+
+This product is an independent, clean-room reimplementation of a plugin
+framework that is compatible with the BetterNCM plugin ecosystem.
+
+It contains NO source code from BetterNCM / chromatic and is not affiliated
+with NetEase, Inc. or with the BetterNCM / chromatic authors.
+
+Third-party dependencies and their licenses are listed in:
+  - package-lock.json (JavaScript dependencies)
+  - THIRD-PARTY-NOTICES.md (when native/runtime components are added)

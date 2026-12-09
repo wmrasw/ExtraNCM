@@ -1,0 +1,70 @@
+// 网易云客户端启动与探测（Windows）
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import net from 'node:net';
+
+const CANDIDATES = [
+  process.env.NCM_PATH,
+  'C:/Program Files/Netease/CloudMusic/cloudmusic.exe',
+  'C:/Program Files (x86)/Netease/CloudMusic/cloudmusic.exe',
+  'D:/CloudMusic/cloudmusic.exe',
+  'E:/CloudMusic/cloudmusic.exe'
+].filter(Boolean);
+
+export function findClientPath() {
+  return CANDIDATES.find((p) => existsSync(p)) || null;
+}
+
+export function isClientRunning() {
+  if (process.platform !== 'win32') return false;
+  try {
+    const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq cloudmusic.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true });
+    return /cloudmusic\.exe/i.test(out);
+  } catch { return false; }
+}
+
+export function killClient() {
+  if (process.platform !== 'win32') return false;
+  try {
+    execFileSync('taskkill', ['/IM', 'cloudmusic.exe', '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    return true;
+  } catch { return false; }
+}
+
+export function listClientPids() {
+  if (process.platform !== 'win32') return [];
+  try {
+    const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq cloudmusic.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true });
+    return out.split(/\r?\n/).map((line) => {
+      const m = line.match(/^"[^"]+","(\d+)"/);
+      return m ? Number(m[1]) : null;
+    }).filter((x) => Number.isInteger(x) && x > 0);
+  } catch { return []; }
+}
+
+export function pickPort() {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', () => resolve(9223));
+    srv.listen(0, '127.0.0.1', () => {
+      const port = srv.address().port;
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+export function startClientInjected({ exe, port }) {
+  const child = spawn(exe, ['--remote-debugging-port=' + port], { detached: true, stdio: 'ignore' });
+  child.unref();
+  return child.pid;
+}
+
+export async function cdpAlive(port, timeoutMs = 1500) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const r = await fetch('http://127.0.0.1:' + port + '/json/version', { signal: ac.signal });
+    return r.ok;
+  } catch { return false; } finally { clearTimeout(t); }
+}

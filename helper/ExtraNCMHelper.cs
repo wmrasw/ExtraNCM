@@ -1,0 +1,542 @@
+// ExtraNCM 伴生助手：桌面歌词/悬浮窗（无 SDK，用 .NET Framework csc 编译）
+// 协议：stdin/stdout 每行一个 JSON：{id, method, params} -> {id, ok, result|error}
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Diagnostics;
+using System.Drawing.Imaging;
+
+namespace ExtraNCMHelper
+{
+    internal static class Program
+    {
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
+        [STAThread]
+        private static void Main(string[] args)
+        {
+            try { SetProcessDPIAware(); } catch { }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            var form = new HiddenForm();
+            var rpc = new RpcHost(form);
+            var reader = new Thread(rpc.ReadLoop) { IsBackground = true };
+            reader.Start();
+            Application.Run(form);
+        }
+    }
+
+    internal class HiddenForm : Form
+    {
+        private const int WM_HOTKEY = 0x0312;
+        private const int HOTKEY_ID = 0x4E43;
+        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+        [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        private string hotkeyUrl;
+        private string hotkeyToken;
+        public OverlayForm Overlay;
+        public bool RegisterHotkey(int modifiers, int vk, string url, string token) {
+            UnregisterHotkey();
+            hotkeyUrl = url; hotkeyToken = token;
+            return RegisterHotKey(Handle, HOTKEY_ID, (uint)modifiers, (uint)vk);
+        }
+        public bool UnregisterHotkey() { try { return UnregisterHotKey(Handle, HOTKEY_ID); } catch { return false; } }
+        protected override void WndProc(ref Message m) {
+            if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == HOTKEY_ID) {
+                try {
+                    System.Threading.ThreadPool.QueueUserWorkItem(delegate {
+                        try {
+                            using (var wc = new WebClient()) {
+                                wc.Headers["x-extrancm-token"] = hotkeyToken;
+                                wc.Headers["content-type"] = "application/json";
+                                wc.UploadString(hotkeyUrl, "POST", "{}");
+                            }
+                        } catch { }
+                    });
+                } catch { }
+            }
+            base.WndProc(ref m);
+        }
+
+        public HiddenForm()
+        {
+            ShowInTaskbar = false;
+            WindowState = FormWindowState.Minimized;
+            FormBorderStyle = FormBorderStyle.None;
+            Opacity = 0;
+        }
+        public OverlayForm EnsureOverlay()
+        {
+            if (Overlay == null || Overlay.IsDisposed)
+            {
+                Overlay = new OverlayForm();
+            }
+            return Overlay;
+        }
+    }
+
+    internal class OverlayForm : Form
+    {
+        private const int WS_EX_LAYERED = 0x80000;
+        private const int WS_EX_TRANSPARENT = 0x20;
+        private int GWL_EXSTYLE = -20;
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private const uint SWP_NOMOVE = 0x2;
+        private const uint SWP_NOSIZE = 0x1;
+        private const uint SWP_SHOWWINDOW = 0x40;
+
+        private readonly Label label;
+        public bool ClickThrough { get; private set; }
+
+        public OverlayForm()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Color.FromArgb(24, 24, 28);
+            Opacity = 0.88;
+            Width = 900;
+            Height = 72;
+            label = new Label();
+            label.AutoSize = false;
+            label.Dock = DockStyle.Fill;
+            label.TextAlign = ContentAlignment.MiddleCenter;
+            label.ForeColor = Color.White;
+            label.BackColor = Color.Transparent;
+            label.Font = new Font("Microsoft YaHei UI", 22f, FontStyle.Bold);
+            label.Text = "";
+            Controls.Add(label);
+            var wa = Screen.PrimaryScreen.WorkingArea;
+            Left = wa.Left + (wa.Width - Width) / 2;
+            Top = wa.Bottom - Height - 80;
+            Show();
+            SetClickThrough(false);
+            SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+        }
+
+        public void SetClickThrough(bool enabled)
+        {
+            ClickThrough = enabled;
+            int ex = GetWindowLong(Handle, GWL_EXSTYLE);
+            if (enabled) ex |= WS_EX_LAYERED | WS_EX_TRANSPARENT;
+            else ex &= ~WS_EX_TRANSPARENT;
+            SetWindowLong(Handle, GWL_EXSTYLE, ex);
+        }
+
+        public void UpdateOverlay(string text, int? x, int? y, int? w, int? h, int? fontSize, double? opacity)
+        {
+            if (text != null) label.Text = text;
+            if (fontSize.HasValue && fontSize.Value > 0) label.Font = new Font("Microsoft YaHei UI", Math.Max(8, Math.Min(72, fontSize.Value)), FontStyle.Bold);
+            if (opacity.HasValue) Opacity = Math.Max(0.05, Math.Min(1.0, opacity.Value));
+            if (w.HasValue && w.Value > 0) Width = Math.Max(100, w.Value);
+            if (h.HasValue && h.Value > 0) Height = Math.Max(30, h.Value);
+            if (x.HasValue) Left = x.Value;
+            if (y.HasValue) Top = y.Value;
+            if (!Visible) Show();
+            SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+        }
+    }
+
+    internal sealed class WindowOwner : IWin32Window
+    {
+        public WindowOwner(IntPtr handle) { Handle = handle; }
+        public IntPtr Handle { get; private set; }
+    }
+
+    internal static class NcmWindow
+    {
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+        private delegate bool ThreadEnumProc(IntPtr hWnd, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool EnumThreadWindows(uint dwThreadId, ThreadEnumProc lpfn, IntPtr lParam);
+        [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private const uint SWP_NOMOVE = 0x0002;
+        private const uint SWP_NOSIZE = 0x0001;
+        private const uint SWP_SHOWWINDOW = 0x0040;
+        private const uint SWP_NOACTIVATE = 0x0010;
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHParseDisplayName(string pszName, IntPtr pbc, out IntPtr ppidl, uint sfgaoIn, out uint psfgaoOut);
+        [DllImport("shell32.dll")] private static extern int SHOpenFolderAndSelectItems(IntPtr pidlFolder, uint cidl, IntPtr[] apidl, uint dwFlags);
+        [DllImport("ole32.dll")] private static extern void CoTaskMemFree(IntPtr pv);
+
+        private static IntPtr FindForProcess(int pid)
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows(delegate(IntPtr hwnd, IntPtr lparam)
+            {
+                uint winPid = 0;
+                GetWindowThreadProcessId(hwnd, out winPid);
+                if (winPid == (uint)pid && IsWindowVisible(hwnd)) { found = hwnd; return false; }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        public static HashSet<int> ReadPids(object raw)
+        {
+            var set = new HashSet<int>();
+            var arr = raw as System.Collections.IEnumerable;
+            if (arr == null) return set;
+            foreach (var item in arr) { try { set.Add(Convert.ToInt32(item)); } catch { } }
+            return set;
+        }
+
+        public static IntPtr FindNcmWindow(HashSet<int> clientPids)
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows(delegate(IntPtr hwnd, IntPtr lparam)
+            {
+                if (!IsWindowVisible(hwnd)) return true;
+                uint pid = 0;
+                GetWindowThreadProcessId(hwnd, out pid);
+                if (pid == 0) return true;
+                string procName = "";
+                try { procName = Process.GetProcessById((int)pid).ProcessName; } catch { }
+                var title = new StringBuilder(512);
+                try { GetWindowText(hwnd, title, title.Capacity); } catch { }
+                bool pidHit = clientPids != null && clientPids.Count > 0 && clientPids.Contains((int)pid);
+                bool hit = pidHit
+                    || String.Equals(procName, "cloudmusic", StringComparison.OrdinalIgnoreCase)
+                    || (title.Length > 0 && (title.ToString().Contains("网易云音乐") || title.ToString().Contains("CloudMusic")));
+                if (!hit) return true;
+                RECT r;
+                if (!GetWindowRect(hwnd, out r)) return true;
+                if (r.Right - r.Left < 200 || r.Bottom - r.Top < 100) return true;
+                found = hwnd;
+                return false;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        public static object GetRect(HashSet<int> clientPids)
+        {
+            IntPtr hwnd = FindNcmWindow(clientPids);
+            if (hwnd == IntPtr.Zero) throw new Exception("找不到网易云音乐窗口");
+            RECT r;
+            if (!GetWindowRect(hwnd, out r)) throw new Exception("GetWindowRect 失败");
+            return new Dictionary<string, object> { { "x", r.Left }, { "y", r.Top }, { "width", r.Right - r.Left }, { "height", r.Bottom - r.Top }, { "hwnd", hwnd.ToInt64() } };
+        }
+
+        public static object SetRoundedCorner(bool enable, HashSet<int> clientPids)
+        {
+            IntPtr hwnd = FindNcmWindow(clientPids);
+            if (hwnd == IntPtr.Zero) throw new Exception("找不到网易云音乐窗口");
+            int value = enable ? 2 : 1;
+            int hr = DwmSetWindowAttribute(hwnd, 33, ref value, sizeof(int));
+            return new Dictionary<string, object> { { "ok", hr == 0 }, { "hresult", hr }, { "enabled", enable }, { "hwnd", hwnd.ToInt64() } };
+        }
+
+        private static IntPtr FindDialogOnCurrentThread()
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumThreadWindows(GetCurrentThreadId(), delegate(IntPtr hwnd, IntPtr lparam)
+            {
+                try
+                {
+                    if (!IsWindowVisible(hwnd)) return true;
+                    var cls = new StringBuilder(128);
+                    GetClassName(hwnd, cls, cls.Capacity);
+                    if (cls.ToString() == "#32770") { found = hwnd; return false; }
+                }
+                catch { }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        public static object OpenFolderNative(string folder)
+        {
+            IntPtr pidl = IntPtr.Zero;
+            uint attrs = 0;
+            int hr = SHParseDisplayName(folder, IntPtr.Zero, out pidl, 0, out attrs);
+            if (hr != 0) return new Dictionary<string, object> { { "ok", false }, { "hresult", hr }, { "via", "parse" } };
+            try
+            {
+                int r = SHOpenFolderAndSelectItems(pidl, 0, null, 0);
+                return new Dictionary<string, object> { { "ok", r == 0 }, { "hresult", r }, { "via", "shell" } };
+            }
+            finally { CoTaskMemFree(pidl); }
+        }
+
+        public static object OpenFileDialog(string filter, string initialDir, HashSet<int> clientPids)
+        {
+            string selected = "";
+            Exception failure = null;
+            var thread = new Thread(delegate()
+            {
+                try
+                {
+                    using (var owner = new Form())
+                    {
+                        owner.FormBorderStyle = FormBorderStyle.None;
+                        owner.ShowInTaskbar = false;
+                        owner.StartPosition = FormStartPosition.Manual;
+                        owner.Width = 1;
+                        owner.Height = 1;
+                        owner.Opacity = 0.01;
+                        owner.TopMost = true;
+                        var wa = Screen.PrimaryScreen.WorkingArea;
+                        owner.Left = wa.Left + wa.Width / 2;
+                        owner.Top = wa.Top + wa.Height / 2;
+                        owner.Show();
+                        owner.Activate();
+                        SetForegroundWindow(owner.Handle);
+                        using (var dlg = new OpenFileDialog())
+                        {
+                            if (!String.IsNullOrEmpty(initialDir)) dlg.InitialDirectory = initialDir;
+                            if (!String.IsNullOrEmpty(filter))
+                            {
+                                if (filter.Contains("|")) dlg.Filter = filter;
+                                else if (filter.StartsWith(".")) dlg.Filter = "文件 (*" + filter + ")|*" + filter + "|所有文件 (*.*)|*.*";
+                                else dlg.Filter = filter + "|*" + filter + "|所有文件 (*.*)|*.*";
+                            }
+                            else dlg.Filter = "所有文件 (*.*)|*.*";
+                            var topTimer = new System.Windows.Forms.Timer { Interval = 120 };
+                            bool brought = false;
+                            topTimer.Tick += delegate
+                            {
+                                try
+                                {
+                                    IntPtr popup = FindDialogOnCurrentThread();
+                                    if (popup != IntPtr.Zero)
+                                    {
+                                        SetWindowPos(popup, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                                        if (!brought) { brought = true; SetForegroundWindow(popup); }
+                                    }
+                                }
+                                catch { }
+                            };
+                            topTimer.Start();
+                            try { if (dlg.ShowDialog(owner) == DialogResult.OK) selected = dlg.FileName; }
+                            finally { topTimer.Stop(); topTimer.Dispose(); }
+                        }
+                    }
+                }
+                catch (Exception ex) { failure = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            if (failure != null) throw failure;
+            return new Dictionary<string, object> { { "path", selected } };
+        }
+
+        public static object CaptureScreen(int maxWidth)
+        {
+            var bounds = Screen.PrimaryScreen.Bounds;
+            using (var bmp = new Bitmap(bounds.Width, bounds.Height))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, bounds.Size);
+                Bitmap output = bmp;
+                try
+                {
+                    if (maxWidth > 0 && bmp.Width > maxWidth)
+                    {
+                        int h = (int)Math.Round(bmp.Height * (maxWidth / (double)bmp.Width));
+                        output = new Bitmap(bmp, maxWidth, h);
+                    }
+                    using (var ms = new MemoryStream())
+                    {
+                        output.Save(ms, ImageFormat.Png);
+                        return new Dictionary<string, object> { { "mime", "image/png" }, { "base64", Convert.ToBase64String(ms.ToArray()) }, { "width", output.Width }, { "height", output.Height } };
+                    }
+                }
+                finally
+                {
+                    if (output != bmp) output.Dispose();
+                }
+            }
+        }
+    }
+
+    internal class RpcHost
+    {
+        private readonly HiddenForm form;
+        private readonly JavaScriptSerializer json = new JavaScriptSerializer();
+        private readonly object writeLock = new object();
+        private readonly StreamWriter stdout;
+
+        public RpcHost(HiddenForm form)
+        {
+            this.form = form;
+            stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+            stdout.AutoFlush = true;
+        }
+
+        public void ReadLoop()
+        {
+            var stdin = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
+            string line;
+            while ((line = stdin.ReadLine()) != null)
+            {
+                if (line.Trim().Length == 0) continue;
+                object id = null;
+                try
+                {
+                    var msg = json.Deserialize<Dictionary<string, object>>(line);
+                    id = msg.ContainsKey("id") ? msg["id"] : null;
+                    var method = msg.ContainsKey("method") ? Convert.ToString(msg["method"]) : "";
+                    var parameters = msg.ContainsKey("params") && msg["params"] is Dictionary<string, object> ? (Dictionary<string, object>)msg["params"] : new Dictionary<string, object>();
+                    var result = Dispatch(method, parameters);
+                    Write(new Dictionary<string, object> { { "id", id }, { "ok", true }, { "result", result } });
+                }
+                catch (Exception ex)
+                {
+                    Write(new Dictionary<string, object> { { "id", id }, { "ok", false }, { "error", ex.Message } });
+                }
+            }
+            try { form.BeginInvoke((Action)(() => Application.ExitThread())); } catch { }
+        }
+
+        private object Dispatch(string method, Dictionary<string, object> p)
+        {
+            if (method == "ping") return new Dictionary<string, object> { { "pong", true }, { "pid", System.Diagnostics.Process.GetCurrentProcess().Id } };
+            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "version", "0.3.0" } };
+            if (method == "quit") { form.BeginInvoke((Action)(() => Application.ExitThread())); return new Dictionary<string, object> { { "quitting", true } }; }
+            if (method == "overlay.create" || method == "overlay.update" || method == "overlay.show" || method == "overlay.hide" || method == "overlay.close" || method == "overlay.setClickThrough")
+            {
+                object result = null;
+                form.Invoke((Action)(() =>
+                {
+                    var ov = form.EnsureOverlay();
+                    if (method == "overlay.close")
+                    {
+                        ov.Close();
+                        form.Overlay = null;
+                        result = new Dictionary<string, object> { { "closed", true } };
+                        return;
+                    }
+                    if (method == "overlay.hide") { ov.Hide(); result = new Dictionary<string, object> { { "hidden", true } }; return; }
+                    if (method == "overlay.setClickThrough")
+                    {
+                        bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
+                        ov.SetClickThrough(enabled);
+                        result = new Dictionary<string, object> { { "clickThrough", enabled } };
+                        return;
+                    }
+                    string text = p.ContainsKey("text") ? Convert.ToString(p["text"]) : null;
+                    int? x = ToInt(p, "x"), y = ToInt(p, "y"), w = ToInt(p, "width"), h = ToInt(p, "height"), fs = ToInt(p, "fontSize");
+                    double? opacity = p.ContainsKey("opacity") ? Convert.ToDouble(p["opacity"]) : (double?)null;
+                    ov.UpdateOverlay(text, x, y, w, h, fs, opacity);
+                    result = new Dictionary<string, object> { { "hwnd", ov.Handle.ToInt64() }, { "visible", ov.Visible }, { "left", ov.Left }, { "top", ov.Top }, { "width", ov.Width }, { "height", ov.Height } };
+                }));
+                return result;
+            }
+            if (method == "app.openFolder")
+            {
+                string folder = p.ContainsKey("path") ? Convert.ToString(p["path"]) : "";
+                if (String.IsNullOrEmpty(folder)) throw new Exception("缺少目录路径");
+                object result = null;
+                form.Invoke((Action)(() =>
+                {
+                    object shellResult = NcmWindow.OpenFolderNative(folder);
+                    var dict = shellResult as Dictionary<string, object>;
+                    if (dict != null && Convert.ToBoolean(dict["ok"])) { dict["path"] = folder; result = dict; return; }
+                    try
+                    {
+                        var proc = Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = "\"" + folder + "\"", UseShellExecute = false });
+                        var fallback = new Dictionary<string, object> { { "ok", proc != null }, { "path", folder }, { "via", "explorer" }, { "shell", shellResult } };
+                        result = fallback;
+                    }
+                    catch (Exception ex)
+                    {
+                        try
+                        {
+                            var proc2 = Process.Start(new ProcessStartInfo { FileName = "cmd.exe", Arguments = "/c start \"\" \"" + folder + "\"", UseShellExecute = false, CreateNoWindow = true });
+                            result = new Dictionary<string, object> { { "ok", proc2 != null }, { "path", folder }, { "via", "cmd" }, { "firstError", ex.Message }, { "shell", shellResult } };
+                        }
+                        catch (Exception ex2)
+                        {
+                            throw new Exception(ex.Message + " / " + ex2.Message);
+                        }
+                    }
+                }));
+                return result;
+            }
+            if (method == "app.windowRect")
+            {
+                object result = null;
+                var pids = NcmWindow.ReadPids(p.ContainsKey("clientPids") ? p["clientPids"] : null);
+                form.Invoke((Action)(() => { result = NcmWindow.GetRect(pids); }));
+                return result;
+            }
+            if (method == "app.setRoundedCorner")
+            {
+                object result = null;
+                bool enable = !p.ContainsKey("enable") || Convert.ToBoolean(p["enable"]);
+                var pids = NcmWindow.ReadPids(p.ContainsKey("clientPids") ? p["clientPids"] : null);
+                form.Invoke((Action)(() => { result = NcmWindow.SetRoundedCorner(enable, pids); }));
+                return result;
+            }
+            if (method == "app.openFileDialog")
+            {
+                object result = null;
+                string filter = p.ContainsKey("filter") ? Convert.ToString(p["filter"]) : "";
+                string initialDir = p.ContainsKey("initialDir") ? Convert.ToString(p["initialDir"]) : "";
+                var pids = NcmWindow.ReadPids(p.ContainsKey("clientPids") ? p["clientPids"] : null);
+                result = NcmWindow.OpenFileDialog(filter, initialDir, pids);
+                return result;
+            }
+            if (method == "app.captureScreen")
+            {
+                object result = null;
+                int maxWidth = p.ContainsKey("maxWidth") ? Convert.ToInt32(p["maxWidth"]) : 1920;
+                form.Invoke((Action)(() => { result = NcmWindow.CaptureScreen(maxWidth); }));
+                return result;
+            }
+            if (method == "hotkey.register")
+            {
+                int mods = p.ContainsKey("mods") ? Convert.ToInt32(p["mods"]) : 0;
+                int vk = p.ContainsKey("vk") ? Convert.ToInt32(p["vk"]) : 0;
+                string url = p.ContainsKey("url") ? Convert.ToString(p["url"]) : "";
+                string token = p.ContainsKey("token") ? Convert.ToString(p["token"]) : "";
+                bool ok = false;
+                form.Invoke((Action)(() => { ok = form.RegisterHotkey(mods, vk, url, token); }));
+                return new Dictionary<string, object> { { "registered", ok } };
+            }
+            if (method == "hotkey.unregister")
+            {
+                bool ok = false;
+                form.Invoke((Action)(() => { ok = form.UnregisterHotkey(); }));
+                return new Dictionary<string, object> { { "unregistered", ok } };
+            }
+            throw new Exception("unknown method: " + method);
+        }
+
+        private static int? ToInt(Dictionary<string, object> p, string key)
+        {
+            if (!p.ContainsKey(key) || p[key] == null) return null;
+            return Convert.ToInt32(p[key]);
+        }
+
+        private void Write(Dictionary<string, object> response)
+        {
+            lock (writeLock) { stdout.WriteLine(json.Serialize(response)); }
+        }
+    }
+}

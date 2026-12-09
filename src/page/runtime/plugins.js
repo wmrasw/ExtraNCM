@@ -1,0 +1,325 @@
+// 页面运行时 - 插件加载与生命周期
+import { apiGet, hostPost, log, state, pluginStatus, loadedPlugins, runtimeFlags, hooks } from './core.js';
+import { createCleanupTracker } from './cleanup.js';
+import { sortPluginRecords } from './plugin-order.js';
+import { closePluginConfigPage } from './config-page.js';
+
+  function createTarget() {
+    var et = new EventTarget();
+    return {
+      addEventListener: function (t, fn, o) { return et.addEventListener(t, fn, o); },
+      removeEventListener: function (t, fn, o) { return et.removeEventListener(t, fn, o); },
+      dispatchEvent: function (e) { return et.dispatchEvent(e); }
+    };
+  }
+
+  function readStore(slug) {
+    try { return JSON.parse(localStorage.getItem('config.betterncm.' + slug) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function writeStore(slug, obj) {
+    try { localStorage.setItem('config.betterncm.' + slug, JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+
+  function makePluginContext(rec) {
+    var hooks = { load: [], allLoaded: [], unload: [], uninstall: [], config: null, configChanged: [] };
+    var ctx = createTarget();
+    ctx.slug = rec.slug;
+    ctx.apiVersion = rec.apiVersion || 1;
+    ctx.ctx = ctx;
+    var pagePath = String((window.location && location.pathname) || '');
+    ctx.target = pagePath.indexOf('/pub/subApp.html') >= 0 ? 'subApp' : (pagePath.indexOf('/pub/app.html') >= 0 ? 'main' : pagePath);
+    ctx.logger = {
+      debug: function () { try { log.apply(null, ['[' + rec.slug + ']'].concat(Array.prototype.slice.call(arguments))); } catch (e) {} },
+      info: function () { try { console.info.apply(console, ['[' + rec.slug + ']'].concat(Array.prototype.slice.call(arguments))); } catch (e) {} },
+      warn: function () { try { console.warn.apply(console, ['[' + rec.slug + ']'].concat(Array.prototype.slice.call(arguments))); } catch (e) {} },
+      error: function () { try { console.error.apply(console, ['[' + rec.slug + ']'].concat(Array.prototype.slice.call(arguments))); } catch (e) {} }
+    };
+    ctx.dispose = function (fn) { if (typeof fn === 'function') hooks.unload.push(fn); };
+    ctx.manifest = {
+      name: rec.name, version: rec.version, author: rec.author, description: rec.description, slug: rec.slug,
+      type: rec.type, native_plugin: rec.nativePlugin, 'ncm3-compatible': rec.ncm3Compatible, permissions: rec.permissions || [],
+      betterncm_version: rec.betterncmVersion, injects: rec.injects || undefined
+    };
+    var filesRoot = (window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.pluginFilesDir) || '';
+    ctx.pluginPath = (rec.source === 'packed' && filesRoot) ? (filesRoot + '\\' + rec.slug) : (rec.file || rec.slug);
+    ctx.path = rec.file || '';
+    ctx.mainPlugin = createTarget();
+    ctx.onLoad = function (fn) { if (typeof fn === 'function') hooks.load.push(fn); };
+    ctx.onAllPluginsLoaded = function (fn) { if (typeof fn === 'function') hooks.allLoaded.push(fn); };
+    ctx.onConfig = function (fn) { if (typeof fn === 'function') hooks.config = fn; };
+    ctx.onConfigChange = function (fn) { if (typeof fn === 'function') hooks.configChanged.push(fn); };
+    ctx.onUninstall = function (fn) { if (typeof fn === 'function') hooks.uninstall.push(fn); };
+    ctx.onUnload = function (fn) { if (typeof fn === 'function') hooks.unload.push(fn); };
+    ctx.onDisable = ctx.onUnload;
+    ctx.getConfig = function (key, def) { var s = readStore(rec.slug); return Object.prototype.hasOwnProperty.call(s, key) ? s[key] : def; };
+    ctx.setConfig = function (key, val) {
+      var s = readStore(rec.slug);
+      s[key] = val;
+      var ok = writeStore(rec.slug, s);
+      try { hostPost('/api/plugin-config', { slug: rec.slug, config: s, notify: false }).catch(function () {}); } catch (e) {}
+      return ok;
+    };
+    ctx.storage = {
+      get: function (key, def) { var s = readStore(rec.slug); return Object.prototype.hasOwnProperty.call(s, key) ? s[key] : def; },
+      set: function (key, val) { var s = readStore(rec.slug); s[key] = val; return writeStore(rec.slug, s); },
+      remove: function (key) { var s = readStore(rec.slug); delete s[key]; return writeStore(rec.slug, s); }
+    };
+    ctx.saveConfig = function (next) {
+      try { writeStore(rec.slug, next || {}); hostPost('/api/plugin-config', { slug: rec.slug, config: next || {}, notify: false }).catch(function () {}); return true; } catch (e) { return false; }
+    };
+    try { ctx.config = readStore(rec.slug); } catch (e) { ctx.config = {}; }
+    ctx.assets = {
+      url: function (file) { try { return state.hostUrl + '/local/plugins/' + encodeURIComponent(rec.slug) + '/' + String(file || '').replace(/^\/+/, ''); } catch (e) { return ''; } }
+    };
+    ctx.hasPermission = function (perm) {
+      if (ctx.apiVersion === 2) return Promise.resolve((ctx.manifest.permissions || []).indexOf(String(perm)) >= 0);
+      return Promise.resolve(true);
+    };
+    ctx.host = {
+      netFetch: function (url, opts) { return hostPost('/api/net/fetch', Object.assign({}, opts || {}, { url: url, slug: rec.slug })); },
+      overlay: {
+        showText: function (text, opts) { return hostPost('/api/helper/rpc', { method: 'overlay.create', params: Object.assign({ text: String(text == null ? '' : text) }, opts || {}), slug: rec.slug }); },
+        update: function (text, opts) { return hostPost('/api/helper/rpc', { method: 'overlay.update', params: Object.assign({ text: String(text == null ? '' : text) }, opts || {}), slug: rec.slug }); },
+        hide: function () { return hostPost('/api/helper/rpc', { method: 'overlay.hide', params: {}, slug: rec.slug }); },
+        close: function () { return hostPost('/api/helper/rpc', { method: 'overlay.close', params: {}, slug: rec.slug }); }
+      }
+    };
+    try {
+      ctx.http = { fetch: function (url, opts) { return ctx.host.netFetch(url, opts); } };
+      ctx.ncm = window.betterncm && window.betterncm.ncm ? window.betterncm.ncm : null;
+      ctx.services = window.betterncm && window.betterncm.services ? window.betterncm.services : null;
+    } catch (e) {}
+    ctx.fs = {
+      readDir: function (p) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'readDir', path: p }); },
+      readFileText: function (p) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'readFileText', path: p }); },
+      writeFileText: function (p, text) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'writeFileText', path: p, content: text }); },
+      readFile: function (p) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'readFileBase64', path: p }).then(function (b64) { var bin = atob(String(b64 || '')); var bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new Blob([bytes]); }); },
+      writeFile: function (p, blob) { return blob.arrayBuffer().then(function (buf) { var bytes = new Uint8Array(buf); var bin = ''; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return hostPost('/api/plugin-data', { slug: rec.slug, op: 'writeFileBase64', path: p, base64: btoa(bin) }); }); },
+      exists: function (p) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'exists', path: p }); },
+      mkdir: function (p) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'mkdir', path: p }); },
+      remove: function (p) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'remove', path: p }); },
+      unzip: function (zip, dest) { return hostPost('/api/plugin-data', { slug: rec.slug, op: 'unzip', zip: zip, dest: dest }); }
+    };
+    ctx.secrets = {
+      get: function (name) { return hostPost('/api/secrets/get', { key: 'plugin.' + rec.slug + '.' + name, slug: rec.slug }).then(function (r) { return r && r.value; }).catch(function () { return null; }); },
+      set: function (name, value) { return hostPost('/api/secrets/set', { key: 'plugin.' + rec.slug + '.' + name, value: value, slug: rec.slug }).then(function (r) { return !!(r && r.ok); }); },
+      remove: function (name) { return hostPost('/api/secrets/remove', { key: 'plugin.' + rec.slug + '.' + name, slug: rec.slug }).then(function (r) { return !!(r && r.ok); }); }
+    };
+    ctx.__hooks = hooks;
+    return ctx;
+  }
+
+  function hydrateConfig(rec) {
+    try {
+      if (rec && rec.config && typeof rec.config === 'object') {
+        localStorage.setItem('config.betterncm.' + rec.slug, JSON.stringify(rec.config));
+      }
+    } catch (e) {}
+  }
+
+  var AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+  function injectFilesForPage(rec) {
+    var path = String((window.location && location.pathname) || '');
+    var href = String((window.location && location.href) || '');
+    var map = rec.injects && typeof rec.injects === 'object' ? rec.injects : null;
+    var isMain = path.indexOf('/pub/app.html') >= 0;
+    if (!map) return (isMain && rec.entry) ? [rec.entry] : [];
+    var keys = [];
+    if (isMain) keys.push('Main', '/pub/app.html');
+    keys.push(path, href);
+    for (var i = 0; i < keys.length; i++) {
+      var list = map[keys[i]];
+      if (Array.isArray(list) && list.length) return list.slice();
+    }
+    var names = Object.keys(map);
+    for (var j = 0; j < names.length; j++) {
+      var k = names[j];
+      if (k && (path.indexOf(k) >= 0 || href.indexOf(k) >= 0)) {
+        var files = map[k];
+        if (Array.isArray(files) && files.length) return files.slice();
+      }
+    }
+    return [];
+  }
+
+  function loadOne(rec, done) {
+    hydrateConfig(rec);
+    var files = injectFilesForPage(rec);
+    if (!files.length) { done(); return; }
+    var requests = files.map(function (file) {
+      return apiGet('/api/plugin-source?slug=' + encodeURIComponent(rec.slug) + '&file=' + encodeURIComponent(file));
+    });
+    Promise.all(requests).then(function (sources) {
+      for (var i = 0; i < sources.length; i++) { if (!sources[i] || !sources[i].ok) throw new Error((sources[i] && sources[i].error) || 'no source: ' + files[i]); }
+      var ctx = makePluginContext(rec);
+      var tracker = createCleanupTracker(rec.slug);
+      ctx.__cleanup = tracker;
+      try {
+        var requireFn = function (name) {
+          if (name === 'betterncm') return window.betterncm;
+          throw new Error('require 只支持 betterncm: ' + name);
+        };
+        tracker.begin();
+        var chain = Promise.resolve();
+        sources.forEach(function (src) {
+          chain = chain.then(function () {
+            var fn = new AsyncFunction('plugin', 'require', 'betterncm', src.code);
+            return fn(ctx, requireFn, window.betterncm);
+          });
+        });
+        return chain.then(function () {
+          try {
+            Object.defineProperty(window.loadedPlugins, rec.slug, { value: ctx, configurable: true, enumerable: true, writable: true });
+          } catch (e) { window.loadedPlugins[rec.slug] = ctx; }
+          pluginStatus[rec.slug] = { state: 'loaded', error: null };
+          ctx.__hooks.load.forEach(function (cb) {
+            try {
+              var r = cb.call(ctx, ctx);
+              if (r && r.catch) r.catch(function (e) { pluginStatus[rec.slug] = { state: 'error', error: 'onLoad: ' + String((e && e.message) || e) }; });
+            } catch (e) { pluginStatus[rec.slug] = { state: 'error', error: 'onLoad: ' + String((e && e.message) || e) }; }
+          });
+          tracker.end();
+          scheduleRuntimeStatus();
+          try {
+            if (rec.apiVersion === 2) hostPost('/api/plugin-capabilities', { slug: rec.slug, capabilities: { hasConfigPage: false } }).catch(function () {});
+            else if (ctx.__hooks && typeof ctx.__hooks.config === 'function') hostPost('/api/plugin-capabilities', { slug: rec.slug, capabilities: { hasConfigPage: true } }).catch(function () {});
+          } catch (e) {}
+        }).catch(function (e) {
+          tracker.end();
+          pluginStatus[rec.slug] = { state: 'error', error: String((e && e.message) || e) };
+          log('plugin load failed:', rec.slug, pluginStatus[rec.slug].error);
+          scheduleRuntimeStatus();
+        });
+      } catch (e) {
+        tracker.end();
+        pluginStatus[rec.slug] = { state: 'error', error: String((e && e.message) || e) };
+        log('plugin load failed:', rec.slug, pluginStatus[rec.slug].error);
+        scheduleRuntimeStatus();
+      }
+    }).catch(function (e) {
+      pluginStatus[rec.slug] = { state: 'error', error: String((e && e.message) || e) };
+      log('plugin source load failed:', rec.slug, pluginStatus[rec.slug].error);
+      scheduleRuntimeStatus();
+    }).then(function () { done(); });
+  }
+
+export var runtimeStatusTimer = null;
+function scheduleRuntimeStatus() {
+  if (runtimeStatusTimer) return;
+  runtimeStatusTimer = setTimeout(function () {
+    runtimeStatusTimer = null;
+    try {
+      var statuses = {};
+      Object.keys(pluginStatus).forEach(function (k) { statuses[k] = pluginStatus[k]; });
+      hostPost('/api/runtime/plugin-status', { loaded: Object.keys(window.loadedPlugins), statuses: statuses }).catch(function () {});
+    } catch (e) {}
+  }, 200);
+}
+
+function unloadPlugin(slug) {
+    var ctx = window.loadedPlugins[slug];
+    if (!ctx) return false;
+    try {
+      (ctx.__hooks && ctx.__hooks.unload ? ctx.__hooks.unload : []).forEach(function (cb) {
+        try { cb.call(ctx, ctx); } catch (e) { log('onUnload 失败', slug, e); }
+      });
+    } catch (e) {}
+    try { if (ctx.__cleanup) ctx.__cleanup.run(); } catch (e) {}
+    delete window.loadedPlugins[slug];
+    delete pluginStatus[slug];
+    try { closePluginConfigPage(slug); } catch (e) {}
+    log('plugin unloaded:', slug);
+    scheduleRuntimeStatus();
+    return true;
+  }
+
+  function finishPlugins() {
+    Object.keys(window.loadedPlugins).forEach(function (slug) {
+      var ctx = window.loadedPlugins[slug];
+      (ctx.__hooks.allLoaded || []).forEach(function (cb) {
+        try { var r = cb.call(ctx); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+      });
+    });
+    runtimeFlags.pluginsLoading = false;
+    state.pluginsLoaded = true;
+    var errors = Object.keys(pluginStatus).filter(function (k) { return pluginStatus[k] && pluginStatus[k].state === 'error'; });
+    if (errors.length) errors.forEach(function (k) { log('plugin error:', k, pluginStatus[k].error); });
+    log('plugins loaded:', Object.keys(window.loadedPlugins).length);
+    scheduleRuntimeStatus();
+    if (hooks.onPluginsLoaded) hooks.onPluginsLoaded();
+    startPluginWatcher();
+  }
+
+  var watcherTimer = null;
+  var watcherBusy = false;
+
+  function shouldLoad(p) {
+    if (!p || !p.ok || p.disabled || p.nativePlugin || p.engineError) return false;
+    return injectFilesForPage(p).length > 0;
+  }
+
+  function watcherTick() {
+    if (watcherBusy || !state.pluginsLoaded) return;
+    watcherBusy = true;
+    apiGet('/api/plugins').then(function (res) {
+      var safe = !!res.safeMode;
+      if (safe !== state.safeMode) { state.safeMode = safe; }
+      var all = res.plugins || [];
+      var should = {};
+      all.forEach(function (p) { if (!safe && shouldLoad(p)) should[p.slug] = p; });
+      var changed = false;
+      Object.keys(window.loadedPlugins).forEach(function (slug) {
+        if (!should[slug]) { if (unloadPlugin(slug)) changed = true; }
+      });
+      var pending = all.filter(function (p) { return should[p.slug] && !window.loadedPlugins[p.slug]; });
+      var pendingSorted = sortPluginRecords(pending);
+      if (pendingSorted.cyclic.length) log('动态加载插件依赖成环，按原始顺序加载:', pendingSorted.cyclic);
+      pending = pendingSorted.order;
+      var batchLoaded = [];
+      var i = 0;
+      function next() {
+        if (i >= pending.length) {
+          batchLoaded.forEach(function (slug) {
+            var ctx = window.loadedPlugins[slug];
+            if (!ctx) return;
+            (ctx.__hooks && ctx.__hooks.allLoaded ? ctx.__hooks.allLoaded : []).forEach(function (cb) {
+              try { var r = cb.call(ctx); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+            });
+          });
+          watcherBusy = false;
+          if (changed && hooks.onPluginsLoaded) hooks.onPluginsLoaded();
+          return;
+        }
+        var rec = pending[i++];
+        loadOne(rec, function () { changed = true; batchLoaded.push(rec.slug); next(); });
+      }
+      next();
+    }).catch(function () { watcherBusy = false; });
+  }
+
+  export function startPluginWatcher() {
+    if (watcherTimer) return;
+    watcherTimer = setInterval(watcherTick, 4000);
+  }
+
+export function loadPlugins() {
+    if (runtimeFlags.pluginsLoading || state.pluginsLoaded) return;
+    runtimeFlags.pluginsLoading = true;
+    apiGet('/api/plugins').then(function (res) {
+      state.safeMode = !!res.safeMode;
+      var list = state.safeMode ? [] : (res.plugins || []).filter(shouldLoad);
+      var sorted = sortPluginRecords(list);
+      if (sorted.cyclic.length) log('插件加载依赖成环，按原始顺序加载:', sorted.cyclic);
+      list = sorted.order;
+      var i = 0;
+      function next() {
+        if (i >= list.length) { finishPlugins(); return; }
+        loadOne(list[i++], next);
+      }
+      next();
+    }).catch(function (e) {
+      runtimeFlags.pluginsLoading = false;
+      pluginStatus.__load_error = String((e && e.message) || e);
+    });
+  }

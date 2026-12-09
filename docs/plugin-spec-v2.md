@@ -1,0 +1,231 @@
+# ExtraNCM 插件规范 v2
+
+> 状态：基础运行时已落地（2026-12）；本规范仍按实现状态逐步扩展。
+> v1 BetterNCM 插件继续按 [plugin-spec.md](plugin-spec.md) 兼容；v2 新插件建议从本文件开始。
+
+## 0. 定位
+
+v2 的目标不是重写 BetterNCM 的插件写法，而是在**尽量不改变开发习惯**的前提下：
+
+- manifest 更严格、可校验；
+- 配置、权限、清理、多页面有正式接口；
+- 旧的危险/含糊能力不再作为 v2 正式 API；
+- v1 插件继续可用。
+
+## 1. 包与 manifest
+
+`.plugin` 仍是 ZIP，根目录必须有 `manifest.json`。
+
+```json
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "hello-plugin",
+  "name": "Hello Plugin",
+  "version": "1.0.0",
+  "author": "you",
+  "description": "最小示例",
+  "injects": {
+    "Main": [{ "file": "main.js" }]
+  },
+  "config": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "title": "启用", "default": true }
+      }
+    }
+  },
+  "permissions": ["storage", "net.fetch"],
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=0.2.0"
+  }
+}
+```
+
+### 必填
+
+- `manifest_version: 2`
+- `slug`：小写字母开头，只含 `a-z0-9._-`
+- `version`：严格 semver
+- `injects.Main[0].file`（或兼容旧式 `entry.main`）
+
+`name` / `author` / `description` 建议填写，管理器会使用；当前校验器不强制。
+
+### 可选
+
+- `entry.startup` / `startup_script`
+- `config.schema` 或 `config.page`
+- `permissions`
+- `requirements` / `loadAfter` / `loadBefore`
+- 额外页面 `injects`，例如 `"subApp": [{ "file": "subapp.js" }]`
+
+v2 兼容 `injects.Main` 老写法，因此 v1 插件迁移成本很低。
+
+## 2. 运行时写法
+
+继续使用 BetterNCM 风格：
+
+```js
+plugin.onLoad(function (ctx) {
+  ctx.logger.info('loaded', ctx.target);
+  ctx.storage.set('hello', 1);
+
+  ctx.dispose(function () {
+    // 清理定时器、事件、DOM
+  });
+});
+
+plugin.onAllPluginsLoaded(function (ctx) {
+  // 所有插件加载完成
+});
+
+plugin.onUninstall(function (ctx) {
+  // 可选：清理插件自己的外部存储/自定义 localStorage 键
+});
+
+plugin.onConfigChange(function (ctx, next) {
+  // 管理器保存配置后热更新
+});
+
+plugin.onUnload(function (ctx) {
+  // 兼容 v1 的清理回调；新代码建议用 ctx.dispose
+});
+```
+
+`plugin.onLoad` 回调会收到 `ctx`，同时可以访问 `plugin.ctx`。
+旧 v1 回调参数会被忽略，不需要改代码。
+
+## 3. 已实现的 ctx 能力
+
+| 成员 | 状态 | 说明 |
+|---|---|---|
+| `ctx.slug` | ✅ | 插件 slug |
+| `ctx.apiVersion` | ✅ | v2 为 2 |
+| `ctx.manifest` | ✅ | 规范化 manifest |
+| `ctx.target` | ✅ | `main` / `subApp` / 其他页面路径 |
+| `ctx.logger` | ✅ | debug/info/warn/error，带 slug 前缀 |
+| `ctx.storage` | ✅ | get/set/remove，插件命名空间 |
+| `ctx.config` | ✅ | 当前配置快照 |
+| `ctx.saveConfig(next)` | ✅ | 保存配置 |
+| `ctx.http.fetch()` | ✅ | 走 host HTTPS 代理，需 `net.fetch` |
+| `ctx.ncm` | ✅ | 复用 betterncm.ncm 的播放/客户端能力 |
+| `ctx.services` | ✅ | 托盘/通知/热键等现有 services |
+| `ctx.fs` | ✅ | 插件数据目录读写，需 `files` 权限 |
+| `ctx.assets.url(file)` | ✅ | 插件包内只读资源 URL |
+| `ctx.dispose(fn)` | ✅ | 注册卸载清理 |
+| `ctx.onConfigChange(fn)` | ✅ | 管理器保存配置后热更新，回调 `(ctx, next)` |
+| `ctx.onUninstall(fn)` | ✅ | 卸载前调用，用于清理插件自定义数据 |
+
+
+## 4. 配置
+
+配置是**可选**的：不需要配置的插件可以完全不写 `config`，管理器不会显示配置入口，这一点和旧版插件一致。
+
+需要配置时，v2 只允许两种配置方式：
+
+1. `config.schema`：管理器自动渲染表单（稳定）；
+2. `config.page`：插件自定义管理器内嵌页（基础沙箱已接入：iframe + postMessage）。管理器提供整个右侧内容区域，外层不滚动，padding/布局/内部滚动由插件页面自己决定。协议详见 [plugin-config.md](plugin-config.md)。
+
+### v2 的破坏性规则
+
+> **v2 插件不提供旧版 `onConfig` 配置页兼容。**
+
+即使 v2 代码调用了 `plugin.onConfig`，管理器也不会上报/提供旧版配置窗口。
+v2 插件必须声明 `config.schema` 或 `config.page`；否则管理器会提示“未提供管理器可渲染的配置”。
+
+旧插件（manifest_version 1）继续保留 `onConfig` 兼容。
+
+### schema 子集
+
+- `type`: object/string/number/integer/boolean
+- `enum` → 下拉框
+- `title` / `description`
+- `default`
+- `group` / `section`
+- `secret: true` / `format: "password"`
+
+## 5. 权限与信任
+
+插件是可执行本地代码，权限不是安全沙箱。v2 的权限模型是：
+
+> **manifest 声明即申请；安装/更新时确认；安装后不再逐项授权；运行时只允许声明过的能力。**
+
+| 权限 | 含义 | 生效点 |
+|---|---|---|
+| `files` | 插件数据目录读写 | `/api/plugin-data` + `ctx.fs` |
+| `net.fetch` | HTTPS 外网请求 | `/api/net/fetch` + `ctx.http.fetch` |
+| `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
+| `helper.overlay` | 伴生助手悬浮窗 | `/api/helper/rpc` |
+
+`storage` 是基线能力，不需要声明。v2 插件调用未声明的能力会被 host 拒绝；没有“待授权”加载阻塞。安装和更新的权限确认见 [permissions.md](permissions.md)。v1 旧插件只显示权限提示，不做调用限制。
+
+## 6. 多页面
+
+继续使用 `injects`：
+
+```json
+"injects": {
+  "Main": [{ "file": "main.js" }],
+  "subApp": [{ "file": "subapp.js" }],
+  "/pub/some-page.html": [{ "file": "page.js" }]
+}
+```
+
+- 主页面：`Main`；
+- 额外页面：路径或 `subApp` 别名；
+- 插件通过 `ctx.target` 区分页面；
+- 同一页面多个文件按声明顺序执行。
+
+## 7. 依赖与版本
+
+- `requirements: ["slug"]` 为硬依赖；
+- `loadAfter` / `loadBefore` 为顺序提示；
+- 依赖环按原顺序回退并记录诊断；
+- `engines.ncm` / `engines.extrancm` / `engines.api` 会在加载前校验；当前 API 版本为 `2.0.0`，不满足时显示「版本不满足」并阻止加载。
+
+## 8. 校验规则
+
+1. `manifest_version` 必须为 2；
+2. `slug` 必填且符合安全字符规则；
+3. `injects.Main` 或 `entry.main` 至少有一个；
+4. 入口文件存在于包内；
+5. 所有路径归一化后不能越出包根；
+6. `config.page` 路径必须存在；
+7. `permissions` 必须在已知列表内；
+8. 包大小/解压后大小受上限约束。
+
+扫描器当前会校验 slug、semver、入口、injects 路径、config、权限和 engines 类型；不合法插件不会加载。
+
+## 9. v1 → v2 最小迁移
+
+```diff
+- "manifest_version": 1,
++ "manifest_version": 2,
++ "api_version": "2.0",
+  "slug": "my-plugin",
+  "version": "1.0.0",
+  "injects": { "Main": [{ "file": "main.js" }] }
+```
+
+然后：
+
+- 仍然可以用 `plugin.onLoad(function () { ... })`；
+- 想用新能力时改成 `plugin.onLoad(function (ctx) { ... })`；
+- 把旧配置页迁移到 `config.schema`；
+- v2 不再依赖旧版配置页。
+
+## 10. 实现状态
+
+| 能力 | 状态 |
+|---|---|
+| v2 manifest + injects.Main 扫描 | ✅ |
+| ctx 基础对象 / logger / storage / config | ✅ |
+| onLoad 传参 / onUnload | ✅ |
+| schema 配置表单 | ✅ |
+| v2 禁用旧版配置页 | ✅ |
+| config.page 沙箱 | ✅ 基础版（sandbox iframe + postMessage save/notify） |
+| ctx.fs 数据目录隔离 | ✅ |
+| engines 强制拦截 | ✅ ncm / extrancm / api |
+| 严格 slug/版本/入口/权限/路径校验 | ✅ 基础完成 |

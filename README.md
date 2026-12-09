@@ -1,0 +1,188 @@
+# ExtraNCM
+
+网易云音乐 3.1.x PC 客户端的**插件框架 / 注入器 / 管理器**（Windows，clean-room 实现）。定位类似 LSPosed：只提供「加载器 + 管理器 + 插件 API」，**框架本身不内置任何美化、优化、歌词、播放页功能**；主题、歌词、播放页、工具等全部由插件提供。未来官方功能也必须以标准 `.plugin` 插件形式安装、可禁用、可卸载，不使用框架私有权限。
+
+- 当前版本：**0.2.0**
+- 兼容目标：网易云音乐 **3.1.x** PC 客户端（验证基线 3.1.41.205564），仅 Windows，不支持 2.x
+- 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
+- 许可：Apache-2.0；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
+- 分发形态：源码 + Node.js（**暂无安装器/便携包**）
+
+插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md)
+兼容性策略：[docs/compatibility-policy.md](docs/compatibility-policy.md)
+
+## 核心 vs 插件
+
+- **核心（不可卸载）**：注入器、管理器宿主与 UI、页面运行时、插件 API / 兼容层、权限与诊断、市场客户端。核心不内置任何美化/优化功能。
+- **插件（标准 .plugin，可禁用/卸载）**：主题、美化、歌词、播放页、工具等一切功能；我们未来发布的官方功能也必须是标准插件。
+- **插件 UI**：推荐使用管理器 schema 配置页或 v2 `config.page` 沙箱；插件也可以自写页面，但需要隔离容器、无全局副作用、可清理、资源有界。详见 [docs/02-boundary.md](docs/02-boundary.md)。
+
+## 主要能力
+
+### 注入与页面运行时
+
+- **CDP 注入**：附加/重连、document-start 注入、页面刷新与客户端重启后自动重挂。
+- **hijack**：通过 CDP Debugger 改写客户端脚本（版本区间 / URL 前缀 / replace / regex / append / prepend），内置规则在 `data/hijack-builtins.json`，`getSucceededHijacks` 可查询应用结果。
+- **多 target 注入**：主页面之外，自动注入 `orpheus://orpheus/pub/*.html` 的其它页面（subApp、桌面歌词、迷你窗等），每个 target 独立挂载运行时与 hijack；过滤启动页 / crashrestore 页面。
+- **稳定性**：启动遮罩、页面健康检查、渲染进程崩溃检测、注入恢复；hijack 失败时自动以注入模式重启客户端。
+- **BetterNCM v1 兼容**：`betterncm.*`、`plugin.onLoad/onConfig/onAllPluginsLoaded`、`loadedPlugins`、`startup_script`、`hijacks`、`requirements/loadAfter/loadBefore` 稳定拓扑排序、插件热启用/禁用与资源清理。
+- **v2 插件规范**：严格 manifest 校验（slug / semver / 入口 / injects 路径 / config / 权限 / engines）、`injects.Main` 入口、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose）、`config.page` iframe 沙箱、按插件隔离的 `ctx.fs`；`engines.ncm` / `engines.extrancm` 在加载前强制校验。
+- **开发期能力**：`plugins_dev` 递归监听 + 防抖自动重载，`manifest.noDevReload` 可关闭；管理器支持安装本地 `.plugin`。
+
+### 管理器（WebView2 独立窗口）
+
+- 使用 **WebView2 WinForms 独立宿主**（`build/manager-host/ExtraNCMManager.exe`），不是 Edge/Chrome app 模式；单实例，重复打开会聚焦已有窗口。
+- 页面：**插件 / 配置 / 市场 / 诊断 / 设置**。
+- **插件页**：状态卡（客户端版本、注入状态、插件有效数、已禁用数）、搜索与分类（全部/扩展/主题/已禁用）、启用开关、详情抽屉（运行状态、加载错误、Hijack 规则、依赖关系、市场来源、权限、作者链接）、卸载（确认 + 被依赖保护）、安装本地 `.plugin`、打开插件目录。
+- **市场页**：多插件源与当前源选择、刷新索引、全部/可更新/已安装/3.x 兼容/索引未声明筛选、预览图、安装/更新/卸载、依赖计划、主题互斥、安全更新判定（不把 3.x 已安装插件自动更新到未声明目标）、安装/更新权限确认。
+- **配置页**：`config.schema` 自动表单（string/number/boolean/enum/group/section/secret）、v2 `config.page` iframe 沙箱；v1 旧插件的 `onConfig` 仍可在客户端内兼容打开。
+- **诊断/设置**：诊断信息展示与 JSON 导出、打开客户端 DevTools、安全模式、全局热键配置、打开插件/数据/管理器目录、以注入模式重启客户端、重载页面、卸载保留备份。
+- **主题单例**：同一时间只允许启用一个主题，安装/启用主题时自动停用其他主题。
+- **全局热键**（默认 `Ctrl+Alt+Shift+M`）：helper 全局注册 + 客户端页面 DOM 兜底，可在设置页修改，保存后 5 秒内生效。
+
+### 插件 API 与服务
+
+- 原生能力：`fs`（含二进制、unzip、mountFile/mountDir、watchDirectory）、`app`（路径/版本/配置/exec/重启/截图/窗口位置/文件对话框/圆角）、`ncm`（版本、findApiFunction、播放状态与控制、歌词 API）、`utils`、`dom`、h/f React 桥、`betterncm_native` 同步桥。
+- 播放状态与控制：`getPlayingSong` / `getPlaying` / `getPlayingProgress` / `play` / `pause` / `togglePlay` / `next` / `prev` 已实现（基于页面 store 快照）。
+- 受控能力：`host.net.fetch` HTTPS 代理（仅公网 + 大小/超时限制）、`host.secrets` / 插件命名空间密钥、`fs.mount*` 本地资源挂载、manifest 权限声明与安装/更新确认；运行时只允许声明过的能力。
+- **伴生助手（可选）**：`npm run build:helper` 编译 `helper/bin/extrancm-helper.exe`，提供悬浮窗/截图/窗口位置/文件对话框/圆角/全局热键；未构建或缺失时相关 API 返回 `available:false`，不影响主框架。
+
+### 测试与回归
+
+- `npm test`：node:test 单元测试（构建后运行）。
+- `npm run smoke`：端到端冒烟回归，当前 **17 项**（host / context / attach / hijack / runtime / 管理器 UI / 页面 / 遮罩 / API 表面 / 插件 / 主题 / RNP / v2 / 诊断等；会临时创建并清理一个 v2 插件；需客户端已运行并注入）。
+- `npm run soak`：可选长时间稳定性巡检，输出 `runtime/soak.log` 与 `runtime/soak-last.json`。
+- CI：GitHub Actions（Node 22 / 24）执行 `npm run check` + `npm test`。
+
+## 架构与目录
+
+```text
+网易云客户端 (3.1.x)
+   │ CDP 注入 / hijack
+   ▼
+页面运行时 (src/page/runtime) ──HTTP──▶ Host 单例 (src/main.mjs + src/host/*)
+   │ 加载 .plugin                          ├─ /ui/ 管理器 UI (ui/ → ui/dist)
+   └─ BetterNCM v1 / v2 插件               ├─ WebView2 管理器宿主 (manager-host/)
+                                           └─ 可选伴生 helper (helper/)
+```
+
+    src/main.mjs        入口：单例 host + loader + 插件扫描
+    src/host/           本地 HTTP API：插件扫描/校验、市场、配置、权限、密钥、文件、网络代理、安全模式
+    src/loader/         CDP 连接/注入/hijack/多 target/重连与恢复
+    src/page/runtime/   页面内运行时（ESM，构建成 build/runtime.js 注入）
+    src/client/         网易云客户端路径探测/启动
+    src/shared/         semver 与通用工具
+    ui/                 Vite + React + Arco 管理器 UI（构建到 ui/dist，由 host /ui/ 提供）
+    manager-host/       WebView2 WinForms 宿主源码（构建到 build/manager-host/ExtraNCMManager.exe）
+    helper/             可选伴生助手源码（构建到 helper/bin/extrancm-helper.exe）
+    scripts/            构建/检查/冒烟/soak/调试/打开管理器等脚本
+    test/               node:test 单元测试
+    data/               客户端矩阵、hijack 内置规则、选择器数据
+    docs/               设计、规范、兼容与排障文档
+    spec/               插件契约行为规格
+    poc/                探针与实验脚本
+    build/ runtime/     构建产物与运行期文件（不提交）
+    recon/              调研参考快照（不提交）
+
+## 安装与运行
+
+### 环境
+
+- Windows 10 / 11
+- Node.js **>= 20**（CI 22/24；开发机验证 24）
+- 网易云音乐 3.1.x（验证基线 3.1.41.205564）
+- WebView2 Runtime（Win10/11 一般自带；管理器宿主需要）
+- 首次构建管理器宿主需要 .NET Framework 4.x `csc`（Windows 自带）并联网下载 WebView2 SDK 到 `.cache/`
+
+### 构建与启动
+
+    npm install
+    npm run build               # 页面运行时 build/runtime.js + 管理 UI ui/dist
+    npm run build:manager-host  # 首次需要：下载 WebView2 SDK 并编译 ExtraNCMManager.exe
+    npm start                   # 构建并启动 host；客户端未运行则自动以注入模式启动，已运行则附加 9223
+
+只想管理插件、不启动客户端：
+
+    npm run manager             # 启动/复用 host + 打开管理器窗口；首次会自动构建管理器宿主
+
+其它常用命令：
+
+    npm run attach              # 手动附加到已带 9223 调试端口的客户端
+    npm run stop                # 停止 host 并清理单例锁
+    npm run build:helper        # 可选：构建伴生助手
+    npm run dev:ui              # 开发管理器 UI（Vite dev server）
+    npm run check               # 全量语法检查
+    npm test                    # 单元测试（会先构建）
+    npm run smoke               # 冒烟回归（需客户端已运行并注入）
+    npm run soak -- --minutes 2 --interval 5
+
+客户端内默认**不显示**悬浮面板，也不修改客户端界面。打开管理器请使用全局热键 `Ctrl+Alt+Shift+M`（可在管理器设置页修改）。如需旧版排查面板，可在管理器「设置 → 开发者选项」开启「显示客户端内悬浮面板」，开启后重载客户端页面生效。
+
+### 生命周期
+
+- Host 是单例后台服务（`runtime/host.lock` + PID 健康检查）；管理器、插件、市场、配置都在 host 里；第二个实例会复用/退出。
+- 客户端退出只停止注入，host 和管理器继续可用；客户端启动/重启后自动 attach 并注入。
+- 空闲回收：无客户端且管理器 10 分钟无活动时自动退出（`--idle-timeout=<秒>` 可调；`--keep-alive` / `npm run start:keep` 禁用）。
+- `runtime/runtime.json` 记录 host 端口、token、CDP 端口与插件目录；管理器 URL 为 `http://127.0.0.1:<hostPort>/ui/?token=<token>`。
+
+## 插件开发
+
+- 包格式：`.plugin` 仍是 ZIP，根目录必须有 `manifest.json`。
+- **v1**：BetterNCM 兼容，见 [docs/plugin-spec.md](docs/plugin-spec.md)；**v2**：新插件规范，见 [docs/plugin-spec-v2.md](docs/plugin-spec-v2.md)，建议新插件从 v2 开始；迁移见 [docs/plugin-migration-v1-v2.md](docs/plugin-migration-v1-v2.md)。
+- **v2 要点**：`manifest_version: 2`、`injects.Main` 入口、严格 slug/semver/入口/路径/权限校验、`engines.ncm` / `engines.extrancm` 强制、`config.schema` 或 `config.page`、`ctx.*` 与 `ctx.dispose`、`ctx.fs` 按插件数据目录隔离。
+- **开发目录**：`%LOCALAPPDATA%/ExtraNCM/plugins_dev/<目录>/manifest.json`，递归监听 + 防抖自动重载；`manifest.noDevReload` 可关闭自动重载。
+- **已验证的 v1 基线插件**：RefinedNowPlayingNext 3.0.2；MaterialYouTheme 固定 v1.0.4 兼容构建（官方 v1.0.8 的设置菜单在 3.1.41 无法渲染）；LyricBar 已从基线移除，等待插件自身完成 3.x 适配。
+- **兼容范围**：只支持网易云 3.x；2.x 专用插件不做适配；原生 DLL 插件（`native_plugin`）不支持。详见 [docs/compatibility-policy.md](docs/compatibility-policy.md) 与 [docs/plugin-matrix.md](docs/plugin-matrix.md)。
+
+## 数据目录与运行期文件
+
+| 位置 | 内容 |
+|---|---|
+| `%LOCALAPPDATA%/ExtraNCM/plugins/` | 正式 `.plugin` 文件 |
+| `%LOCALAPPDATA%/ExtraNCM/plugins_dev/` | 开发目录插件 |
+| `%LOCALAPPDATA%/ExtraNCM/plugin-data/<slug>/` | v2 `ctx.fs` 插件数据 |
+| `%LOCALAPPDATA%/ExtraNCM/config.json` | host 配置（含插件配置） |
+| `%LOCALAPPDATA%/ExtraNCM/plugin-state.json` | 插件启用/禁用状态 |
+| `%LOCALAPPDATA%/ExtraNCM/secrets.json` | 密钥（按插件 slug 命名空间） |
+| `%LOCALAPPDATA%/ExtraNCM/market-sources.json` / `plugin-sources.json` | 市场源 / 安装来源记录 |
+| `%LOCALAPPDATA%/ExtraNCM/safety.json` | 安全模式与崩溃/启动失败记录 |
+| `%LOCALAPPDATA%/ExtraNCM/exports/` | 导出的诊断 JSON |
+| `runtime/runtime.json` | host 端口、token、CDP 端口、插件目录（运行期） |
+| `build/`、`ui/dist/`、`build/manager-host/`、`helper/bin/` | 构建产物（不提交） |
+
+## 诊断与排障
+
+- 管理器「诊断」页展示运行时/客户端/Hijack/插件/助手/管理器/热键状态，可导出诊断 JSON，并可打开客户端 DevTools。
+- **安全模式**：开启后插件不会加载，用于排除插件导致的问题；崩溃与启动失败记录在 `safety.json`。
+- **客户端没有注入 / 遮罩不出现**：常见原因是遗留的多个框架进程在用旧运行时注入；先 `npm run stop`，再重新 `npm start`。
+- **管理器窗口打不开**：先 `npm run build:manager-host`（首次需联网下载 WebView2 SDK），并确认已安装 WebView2 Runtime。
+- **页面白屏 / 插件不加载**：先重载客户端页面；仍异常时查看诊断页的 Hijack 与插件错误，必要时开启安全模式。
+
+## 已知限制
+
+- 仅 Windows；仅网易云音乐 3.1.x。3.1.44 尚未复验，2.x 不支持。
+- 不支持原生 DLL 插件（`native_plugin`），依赖原生 DLL 的插件无法使用。
+- `config.page` 仍为基础沙箱（sandbox iframe + postMessage 保存/通知），复杂自定义交互能力有限。
+- 暂无安装器/便携包；运行框架需要 Node.js（>= 20）。
+- 权限模型是透明展示 + API 生效点检查，**不是安全沙箱**；插件是可执行本地代码，请只安装可信插件。
+- hijack 与 DOM 兼容依赖客户端内部实现，客户端更新后可能失效，需要更新 `data/` 适配数据与兼容矩阵。
+- helper 为可选组件，需 `npm run build:helper` 构建；未构建时相关 API 返回 `available:false`。
+- 管理器宿主首次构建需要联网下载 WebView2 SDK；离线环境需自行预置 `.cache/`。
+- 不提供去广告、绕过会员/DRM、破解类能力，核心也不内置美化功能。
+
+## 文档
+
+- 文档总索引：[docs/README.md](docs/README.md)
+- 插件示例与打包：[docs/plugin-examples/](docs/plugin-examples/)（`npm run build:examples`）
+- 插件规范 v2：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md)（v1 见 [docs/plugin-spec.md](docs/plugin-spec.md)，迁移见 [docs/plugin-migration-v1-v2.md](docs/plugin-migration-v1-v2.md)）
+- 兼容性：[docs/compatibility-policy.md](docs/compatibility-policy.md) · [docs/plugin-matrix.md](docs/plugin-matrix.md) · [docs/compat-baseline.md](docs/compat-baseline.md)
+- 管理器 / 市场 / 配置 / API 覆盖：[docs/manager-ui.md](docs/manager-ui.md) · [docs/market.md](docs/market.md) · [docs/plugin-config.md](docs/plugin-config.md) · [docs/api-coverage.md](docs/api-coverage.md)
+- 边界 / 权限 / 稳定性：[docs/02-boundary.md](docs/02-boundary.md) · [docs/permissions.md](docs/permissions.md) · [docs/soak.md](docs/soak.md)
+- 版本变更记录：[CHANGELOG.md](CHANGELOG.md)
+
+## 贡献与安全
+
+- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)（提交需要 DCO 签署）；行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+- 安全问题请按 [SECURITY.md](SECURITY.md) 私密报告，不要在公开 issue 披露。
+- 不接受的贡献：把功能写进核心、GPL/AGPL 代码、绕过客户端校验/DRM/会员、为特定插件开后门。
+- 本项目是 clean-room 重写，与网易、BetterNCM / chromatic 作者无关联。

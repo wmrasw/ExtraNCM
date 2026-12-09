@@ -1,0 +1,64 @@
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
+body { background: #17181b; }
+.ncm-shell { height: 100vh; min-height: 0; overflow: hidden; background: #17181b; }
+.ncm-sider { height: 100vh; overflow-y: auto; background: #1b1c21; border-right: 1px solid #2a2b31; }
+.ncm-brand { padding: 16px 18px; color: #e8e8ea; font-weight: 700; font-size: 15px; }
+.ncm-shell > .arco-layout { height: 100vh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ncm-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid #2a2b31; background: #1b1c21; flex-shrink: 0; }
+.ncm-title { font-size: 16px; font-weight: 600; color: #e8e8ea; }
+.ncm-main { width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.ncm-main-full { overflow: hidden; }
+.ncm-config-page { width: 100%; height: 100%; min-height: 0; display: flex; }
+.ncm-content { width: 100%; max-width: 1200px; margin: 0 auto; padding: 20px 22px; }
+.ncm-muted { color: #9aa0a6; font-size: 12px; }
+.ncm-stat { font-size: 20px; color: #e8e8ea; }
+.ncm-footer { margin-top: 16px; text-align: center; }
+.ncm-market-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; padding: 10px 12px; background: #1b1c21; border: 1px solid #2a2b31; border-radius: 6px; }
+.ncm-filter-label { color: #9aa0a6; font-size: 12px; margin-left: 4px; }
+.ncm-market-empty { padding: 36px 12px; text-align: center; border: 1px dashed #2a2b31; border-radius: 6px; color: #9aa0a6; }
+.ncm-market-desc { display: block; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.arco-table { background: transparent; }
+.ncm-detail-grid { display: flex; flex-direction: column; border: 1px solid #2a2b31; border-radius: 4px; }
+.ncm-detail-row { display: flex; border-bottom: 1px solid #2a2b31; font-size: 13px; }
+.ncm-detail-row:last-child { border-bottom: none; }
+.ncm-detail-label { width: 96px; padding: 8px 10px; color: #9aa0a6; background: #1b1c21; flex-shrink: 0; }
+.ncm-detail-value { padding: 8px 10px; color: #e8e8ea; word-break: break-all; }
+
+.ncm-toasts { position: fixed; top: 16px; right: 18px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.ncm-toast { pointer-events: auto; max-width: 420px; padding: 10px 14px; border-radius: 8px; background: #22242a; color: #e8e8ea; border: 1px solid #34363d; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 13px; line-height: 1.5; }
+.ncm-toast.success { border-color: #2f5f3f; background: #1c2a22; }
+.ncm-toast.error { border-color: #6b3030; background: #2a1d1d; }
+
+* { box-sizing: border-box; }
+.ncm-header { gap: 12px; }
+.ncm-header .ncm-title { flex-shrink: 0; white-space: nowrap; }
+.ncm-header .arco-space { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
+.ncm-header .arco-input-search { width: min(240px, 30vw) !important; }
+
+.arco-drawer { max-width: calc(100vw - 32px); }
+@media (max-width: 1000px) {
+  .ncm-header { flex-wrap: wrap; }
+  .ncm-header .ncm-title { width: 100%; }
+  .ncm-header .arco-space { width: 100%; justify-content: flex-start; }
+  .ncm-header .arco-input-search { width: 100% !important; max-width: 320px; }
+  .ncm-safe-label { display: none; }
+  .ncm-content { padding: 14px; }
+  .ncm-sider { width: 168px !important; min-width: 168px !important; }
+}
+@media (max-width: 760px) {
+  .ncm-sider { width: 64px !important; min-width: 64px !important; }
+  .ncm-brand { padding: 14px 8px; font-size: 0; text-align: center; }
+  .ncm-brand::before { content: 'NCM'; font-size: 13px; }
+  .ncm-content { padding: 10px; }
+  .ncm-header { padding: 10px 12px; }
+  .ncm-header .arco-input-search { max-width: none; }
+}
+
+.ncm-detail-value a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.ncm-detail-value a:hover { color: #e8e8ea; }
+
+.ncm-perm-prompt-list { margin: 8px 0; }
+.ncm-perm-prompt-row { padding: 8px 10px; margin-bottom: 6px; border: 1px solid #2a2b31; border-radius: 6px; background: #1b1c21; }
+.ncm-perm-prompt-title { color: #e8e8ea; font-size: 13px; }
+.ncm-perm-new { color: #d8b98e; font-size: 11px; margin-left: 8px; }
+

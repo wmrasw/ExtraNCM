@@ -1,0 +1,14 @@
+import { spawn, execFileSync } from 'node:child_process';
+const p = spawn('helper/bin/extrancm-helper.exe', [], { stdio: ['pipe', 'pipe', 'inherit'] });
+let buf = ''; const waiters = new Map(); let seq = 0;
+p.stdout.on('data', (d) => { buf += d.toString(); let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue; try { const m = JSON.parse(line); const w = waiters.get(String(m.id)); if (w) { waiters.delete(String(m.id)); w(m); } } catch (e) {} } });
+const rpc = (method, params) => new Promise((resolve, reject) => { const id = ++seq; const t = setTimeout(() => reject(new Error('timeout ' + method)), 5000); waiters.set(String(id), (m) => { clearTimeout(t); resolve(m); }); p.stdin.write(JSON.stringify({ id, method, params: params || {} }) + '\n'); });
+const ping = await rpc('ping');
+console.log('pid:', ping.result.pid);
+console.log('create:', JSON.stringify(await rpc('overlay.create', { text: 'OPACITY TEST 100%', opacity: 1.0, fontSize: 30 })));
+await new Promise((r) => setTimeout(r, 1200));
+const out = execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'poc/list-windows.ps1', '-TargetPid', String(ping.result.pid)], { encoding: 'utf8' });
+console.log('windows:', out.trim());
+execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'poc/screenshot-screen.ps1', '-Out', 'poc/artifacts/helper-overlay-debug.png'], { stdio: 'ignore' });
+await rpc('quit');
+await new Promise((r) => setTimeout(r, 500));

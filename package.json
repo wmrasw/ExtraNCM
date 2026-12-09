@@ -1,0 +1,55 @@
+{
+  "name": "extrancm",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "ExtraNCM — NetEase Cloud Music plugin framework, injector and manager",
+  "scripts": {
+    "build": "npm run build:runtime && npm run build:ui",
+    "prestart": "npm run build",
+    "start": "node src/main.mjs",
+    "start:launch": "node src/main.mjs --launch",
+    "check": "node scripts/check.mjs",
+    "pretest": "npm run build",
+    "test": "node --test \"test/*.test.mjs\"",
+    "probe": "node poc/state.mjs",
+    "compat": "node scripts/compat.mjs",
+    "build:runtime": "node scripts/build.mjs",
+    "build:ui": "vite build --config ui/vite.config.mjs",
+    "dev:ui": "vite --config ui/vite.config.mjs",
+    "manager": "node scripts/open-manager.mjs",
+    "stop": "node scripts/stop.mjs",
+    "attach": "node src/main.mjs --attach",
+    "build:helper": "node scripts/build-helper.mjs",
+    "start:keep": "node src/main.mjs --keep-alive",
+    "start:host": "node src/main.mjs --no-launch",
+    "build:manager-host": "node scripts/build-manager-host.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "client:console": "node scripts/client-console.mjs",
+    "client:devtools": "node scripts/open-client-devtools.mjs",
+    "soak": "node scripts/soak.mjs",
+    "build:examples": "node scripts/build-examples.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@arco-design/web-react": "^2.66.19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wmrasw/ExtraNCM.git"
+  },
+  "homepage": "https://github.com/wmrasw/ExtraNCM",
+  "bugs": {
+    "url": "https://github.com/wmrasw/ExtraNCM/issues"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "builtin:redux-dispatch-hook": {
+    "type": "replace",
+    "match": "all",
+    "from": "\"sagaEffects.put\"),",
+    "to": "\"sagaEffects.put\"),window?.rnpDispatchHook?.(n),",
+    "note": "RNP-Next 3.x 的 redux action 观察钩子",
+    "chunks": [
+      "orpheus://orpheus/pub/hybrid/vendors~app~subApp"
+    ]
+  },
+  "builtin:lyrics-hook": {
+    "type": "replace",
+    "match": "all",
+    "from": "if(!e.lrc&&!e.yrc)return t;",
+    "to": "if(window.onProcessLyrics){try{var _ncmP=window.onProcessLyrics(e);if(_ncmP&&(_ncmP.lrc||_ncmP.yrc||_ncmP.tlyric||typeof _ncmP==='string'))e=_ncmP;}catch(_ncmE){try{console.warn('[extrancm] onProcessLyrics threw',_ncmE);}catch(_e2){}}}if(!e.lrc&&!e.yrc)return t;",
+    "note": "客户端歌词管线 → window.onProcessLyrics",
+    "chunks": [
+      "orpheus://orpheus/pub/hybrid/app.chunk",
+      "orpheus://orpheus/pub/hybrid/subApp.chunk"
+    ]
+  }
+}
