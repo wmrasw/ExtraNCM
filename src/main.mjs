@@ -27,7 +27,7 @@ import { findClientPath, isClientRunning, refreshClientProcess, killClient, list
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const CORE_VERSION = '0.3.0';
+const CORE_VERSION = '0.3.1';
 
 async function cdpPageReady(port) {
   try {

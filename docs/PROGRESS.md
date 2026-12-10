@@ -57,13 +57,13 @@
 - v1 是信任模式，raw fs/exec 不做沙箱；v2 才做权限收窄；
 - helper 为可选组件；音频 FFT 依赖 NAudio 和本机音频输出；
 - 网易云圆角为客户端自绘，DWM 圆角 API 仅为 v1 兼容占位；
-- 完整兼容矩阵仍需在 0.3.0 上逐插件复测；批量同时安装不能作为矩阵结论。
-- 0.3.0 的 7 插件基线 smoke 已通过。
+- 完整兼容矩阵仍需在 0.3.x 上逐插件复测；批量同时安装不能作为矩阵结论。
+- 0.3.x 的 7 插件基线 smoke 已通过。
 - 修复 `require_restart` 插件安装时被错误页面重载导致 jp-furigana 客户端退出；修复后安装/加载正常。
 
 ## 下一步
 
-1. 使用 [regression.md](./quality/regression.md) 在 0.3.0 上做完整回归，更新 [COMPATIBILITY.md](../COMPATIBILITY.md)；
-2. 发布 0.3.0 的 GitHub Release / 发布说明；
+1. 使用 [regression.md](./quality/regression.md) 在 0.3.x 上做完整回归，更新 [COMPATIBILITY.md](../COMPATIBILITY.md)；
+2. 发布 0.3.1 的 GitHub Release / 发布说明；
 3. 准备 `create-extrancm-plugin` npm 发布（需要 npm token）；
 4. 补示例截图、插件作者文档与市场内容。

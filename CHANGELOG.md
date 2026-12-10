@@ -2,20 +2,21 @@
 
 ## [Unreleased]
 
-### 修复
-
-- 修复 npm 发布包缺少 `pack.mjs` 导致 `npx extrancm-pack` 失败；发布 `create-extrancm-plugin@0.1.1`。
+## [0.3.1] - 2026-12-10
 
 ### 修复
 
 - 页面切换时头部两个按钮偶发颜色互换：为条件渲染的搜索框和工具按钮补稳定 key，避免 React 重新挂载错位。
 - 管理器窗口匹配改为精确标题，避免 Edge 页面标题包含 `ExtraNCM` 时全局快捷键聚焦到浏览器而不是管理器。
+- 去掉注入状态卡片下冗余提示。
+- 修复 npm 发布包缺少 `pack.mjs` 导致 `npx extrancm-pack` 失败；发布 `create-extrancm-plugin@0.1.1`。
 
 ### 文档
 
 - 文档按 `plugin/`、`framework/`、`quality/`、`compatibility/`、`archive/` 重组，新增当前状态页与链接检查。
 - 新增根目录 `AGENTS.md`，面向 LLM coding agent。
 - 校对 v1/v2 规范、API 覆盖、边界、兼容状态与示例版本。
+- CI 增加文档链接检查。
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本号遵循 SemVer。
 
