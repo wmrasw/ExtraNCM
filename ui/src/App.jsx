@@ -1137,20 +1137,20 @@ export default function App() {
           {view === 'config' && selectedConfig ? (
             <>
               <Space>
-                <Button onClick={() => { if (configSlug) setConfigSlug(null); else setView('plugins'); }}>← 返回</Button>
-                <span style={{ color: '#e8e8ea', fontSize: 16, fontWeight: 600 }}>{selectedConfig ? (selectedConfig.name || selectedConfig.slug) : '配置'}</span>
+                <Button key="back-config" onClick={() => { if (configSlug) setConfigSlug(null); else setView('plugins'); }}>← 返回</Button>
+                <span key="config-title" style={{ color: '#e8e8ea', fontSize: 16, fontWeight: 600 }}>{selectedConfig ? (selectedConfig.name || selectedConfig.slug) : '配置'}</span>
               </Space>
             </>
           ) : (
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}</div>
               <Space>
-                {(view === 'plugins' || view === 'config') ? <Input.Search allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} onChange={(v) => setQ(v)} /> : null}
-                <Button onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
-                <span className="ncm-muted ncm-safe-label">安全模式</span>
-                <Switch checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />
-                <Button status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>以注入模式重启</Button>
-                <Button type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>重载客户端页面</Button>
+                {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} onChange={(v) => setQ(v)} /> : null}
+                <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
+                <span key="safe-label" className="ncm-muted ncm-safe-label">安全模式</span>
+                <Switch key="safe-mode" checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />
+                <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>以注入模式重启</Button>
+                <Button key="reload-client-page" type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>重载客户端页面</Button>
               </Space>
             </>
           )}
