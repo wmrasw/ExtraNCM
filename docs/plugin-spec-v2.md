@@ -247,6 +247,43 @@ await ctx.market.removeSource("revive");
 
 DowngradeOK 属于此类；v2 不会提供等价能力。
 
+
+## 5.4 音频可视化能力（计划，helper 代劳）
+
+如果确实需要频谱，建议由可选伴生 helper 采集和计算，而不是让插件读客户端私有实现。
+
+manifest：
+
+~~~json
+{
+  "permissions": ["audio.fft"]
+}
+~~~
+
+运行时：
+
+~~~js
+const stream = await ctx.audio.openFFT({
+  bins: 64,
+  fps: 30,
+  source: "netease"
+});
+stream.onData((bins) => { /* Float32Array */ });
+await stream.close();
+~~~
+
+约束：
+
+- helper 未构建/未运行时返回 available: false，插件必须降级；
+- 优先只采集网易云进程音频（Windows 进程 loopback），退化为默认输出 loopback；
+- 默认只返回 FFT bins，不返回原始 PCM；
+- 采样率/帧率/带宽有上限；
+- 只在有消费者时采集，插件关闭/禁用立即停止；
+- 安装时明确提示“捕获音频用于可视化”，用户确认后才授予；
+- 不依赖网易云官方可视化内部事件，也不读取客户端私有 store。
+
+AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只做歌词/封面/进度同步。
+
 ## 6. 多页面
 
 继续使用 `injects`：
