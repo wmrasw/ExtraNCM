@@ -90,6 +90,7 @@ export function setBootMaskLabel(text) {
 
 export function showBootMask() {
   try {
+    if (window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.extraTarget) return;
     if (location.protocol === 'orpheus:' && String(location.href).indexOf('/pub/app.html') < 0) return;
     hideScheduled = false;
     if (document.documentElement) { createMask(); return; }

@@ -50,7 +50,7 @@
 | 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 📦 | 日推记录，未测 |
 | 27 | jp-furigana | 1.2.1 | - | ✅ | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
 | 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | ✅ | 设置、振假名、RNP 歌词显示正常 |
-| 29 | ncm-comment-filter | 0.2.5 | - | ✅ | 📦 | 评论过滤，未测 |
+| 29 | ncm-comment-filter | 0.2.5 | - | ✅ | ⚠️ | 评论界面过滤面板正常显示；黑名单实测未进行（用户不愿拉黑），功能待后续覆盖 |
 | 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ✅ | 📦 | 需要 Yomitan 外部环境，未测 |
 
 ## 框架已修复的问题
@@ -69,18 +69,22 @@
    在浅色主题下，插件自己的白色控件配浅色文字，看起来像空白。
    现在配置浮层继承客户端 body 的背景色和文字色。
 
-4. **app.getNCMPath 返回了 exe 路径而不是安装目录**
+4. **客户端内置外部网页窗口被误注入 runtime，出现加载遮罩/触发重载**
+   多 target 发现逻辑把其它以 app.html 打开的客户端外部页面窗口也当成可注入页面；这些窗口没有主应用 root，boot mask 15 秒后误触发 /api/runtime/recover，表现为黑色“正在加载网易云/页面加载失败”，并可能导致主客户端重载。
+   已修复：额外 target 排除 app.html；extraTarget 注入 config 标记，boot mask 对标记页面直接跳过。
+
+5. **app.getNCMPath 返回了 exe 路径而不是安装目录**
    BetterNCM 约定 getNCMPath 返回网易云安装目录；ExtraNCM 之前返回 cloudmusic.exe 路径，导致 ZoomNCM 拼成 cloudmusic.exe\\cloudmusic.exe。已修正，并同步 betterncm_native.app.ncmpath。
 
-5. **v1 配置页 z-index 盖住插件自绘 tooltip**
+6. **v1 配置页 z-index 盖住插件自绘 tooltip**
    Furigana 的提示框是 append 到 body 的 fixed 元素，z-index 99999；配置浮层原来的 z-index 是 2147483000，导致提示框在设置窗口下面。
    现在配置浮层降到 99990，低于常见插件 tooltip 的 99999，同时仍高于客户端 UI。
 
-6. **管理器“打开配置”不能把客户端主窗口带到前台**
+7. **管理器“打开配置”不能把客户端主窗口带到前台**
    focus-client.ps1 之前取 cloudmusic 的 MainWindowHandle，开启桌面歌词后可能选中 DesktopLyrics 窗口；同时脚本最后又把主窗口设回 not-topmost，桌面歌词会重新盖住。
    现在按窗口类名选择 OrpheusBrowserHost，用 HWND_TOP + SetForegroundWindow 临时抬起，活动结束后不会保持 topmost；已验证 exstyle 为 0（非始终置顶）。
 
-7. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
+8. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
    HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
    现在改为无 timeout 的隐藏 exec，并 drain stdout/stderr；既不会弹出 cmd，也不会在 30 秒后杀掉 daemon。
 
