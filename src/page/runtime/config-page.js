@@ -28,7 +28,7 @@ function ensureHost() {
   if (hostEl) return hostEl;
   hostEl = document.createElement('div');
   hostEl.id = '__ncm_core_config_page__';
-  hostEl.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;';
+  hostEl.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;';
 
   var theme = clientTheme();
   var panel = document.createElement('div');

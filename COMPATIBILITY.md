@@ -33,7 +33,7 @@
 | 9 | easy-audio-visualizer | 0.3.2 | - | ✅ | 📦 | 音频可视化，未测 |
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
 | 11 | JapaneseFonts | 1.0.3 | - | ✅ | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
-| 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 📦 | 日语注音，未测 |
+| 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | ✅ | 本地词典注音、字体、逐字歌词正常；设置页自绘提示框曾因配置浮层 z-index 过高被盖住，已修复 |
 | 13 | HideLyric | 1.1.3 | - | ✅ | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
 | 14 | LyricBarNext | 1.3.0 | - | ✅ | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ✅ | ✅ | 主题、设置正常 |
@@ -69,11 +69,15 @@
    在浅色主题下，插件自己的白色控件配浅色文字，看起来像空白。
    现在配置浮层继承客户端 body 的背景色和文字色。
 
-4. **管理器“打开配置”不能把客户端主窗口带到前台**
+4. **v1 配置页 z-index 盖住插件自绘 tooltip**
+   Furigana 的提示框是 append 到 body 的 fixed 元素，z-index 99999；配置浮层原来的 z-index 是 2147483000，导致提示框在设置窗口下面。
+   现在配置浮层降到 99990，低于常见插件 tooltip 的 99999，同时仍高于客户端 UI。
+
+5. **管理器“打开配置”不能把客户端主窗口带到前台**
    focus-client.ps1 之前取 cloudmusic 的 MainWindowHandle，开启桌面歌词后可能选中 DesktopLyrics 窗口；同时脚本最后又把主窗口设回 not-topmost，桌面歌词会重新盖住。
    现在按窗口类名选择 OrpheusBrowserHost，用 HWND_TOP + SetForegroundWindow 临时抬起，活动结束后不会保持 topmost；已验证 exstyle 为 0（非始终置顶）。
 
-5. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
+6. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
    HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
    现在改为无 timeout 的隐藏 exec，并 drain stdout/stderr；既不会弹出 cmd，也不会在 30 秒后杀掉 daemon。
 
