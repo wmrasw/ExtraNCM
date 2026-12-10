@@ -4,6 +4,10 @@
 
 ### 修复
 
+- 修复 npm 发布包缺少 `pack.mjs` 导致 `npx extrancm-pack` 失败；发布 `create-extrancm-plugin@0.1.1`。
+
+### 修复
+
 - 页面切换时头部两个按钮偶发颜色互换：为条件渲染的搜索框和工具按钮补稳定 key，避免 React 重新挂载错位。
 - 管理器窗口匹配改为精确标题，避免 Edge 页面标题包含 `ExtraNCM` 时全局快捷键聚焦到浏览器而不是管理器。
 
