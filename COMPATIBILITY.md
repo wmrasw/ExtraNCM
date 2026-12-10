@@ -36,6 +36,10 @@
 - 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵，0.3.0 需要按插件逐个隔离复测。
 - 不要把多个插件（尤其主题/播放页/已声明不兼容插件）同时装入同一实例后页面的结果当作兼容结论；这种批量加载会互相覆盖 DOM、主题和音频/页面能力，只适合冒烟。
 - 0.3.0 的发布门槛是：7 个基线 smoke 通过 + 关键插件抽测；完整 30 项矩阵在发布后继续更新。
+- 2026-12-10 隔离复测：22 个安全插件全部 **安装 / 加载 / 页面健康 PASS**（使用 `npm run compat:isolated`，每插件独立数据目录 + host/client）：
+  - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
+  - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
+- 其余 8 个未自动复测：amll-ws-connector（原生依赖阻断）、DowngradeOK / PluginMarket（永久不支持）、RevivedSource（依赖 PluginMarket）、rnp-video-background / HideLyric / ZoomNCM / ncm-yotiman（带外部进程/快捷方式/daemon，隔离测试有副作用）。
 - 0.3.0 抽测记录：
   - DSTrans 0.7.2：安装、加载、配置页打开正常；翻译功能仍需 RNP + LLM API 才能验证，维持 ⚠️。
   - JapaneseFonts 1.0.3：安装、加载正常；远程注音服务仍属插件外部问题，维持 ⚠️。
