@@ -247,6 +247,8 @@ v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；
 
 结论：**不支持**。ExtraNCM 的插件安装/卸载必须由宿主管理器执行；v2 也不会提供插件直接写 plugins 目录、绕过市场确认的能力。
 
+补充：v1 兼容层确实暴露了这些底层操作——`betterncm.fs.*` 可读写 ExtraNCM 数据目录（包括 `plugins/`）、`betterncm.app.exec` 可执行命令、`betterncm_native.app.restart` 可触发启动。PluginMarket 正是用这些原始 API 自己实现安装/卸载，而不是调用官方管理器 API。v1 是信任兼容模式，不能当安全边界；v2 用能力票据/宿主安装器收掉这些入口。
+
 ### DowngradeOK
 
 这个插件不是普通功能插件，而是一个**降级/阻止更新工具**：
