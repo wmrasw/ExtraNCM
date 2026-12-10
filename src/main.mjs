@@ -858,16 +858,17 @@ host = await startHost({
     return new Promise(function (resolve) {
       try {
         // 插件可能用 app.exec 启动长期后台 daemon（例如 HideLyric.exe daemon）。
-        // 这里必须 detached，不能带 timeout：带超时的 exec 会在 30 秒后杀掉 daemon，
-        // 导致插件只能 hide、无法再 show。
-        const child = spawn(String(payload && payload.command || ''), {
-          shell: true,
-          detached: true,
-          stdio: 'ignore',
-          windowsHide: !(payload && payload.showWindow)
-        });
+        // 这里不能用带 timeout 的 exec，否则 30 秒后 daemon 会被杀掉。
+        // 同时必须保持 windowsHide，避免弹出 cmd 控制台窗口；stdout/stderr
+        // 统一 drain 掉，避免 daemon 日志把管道写满后阻塞。
+        const child = exec(String(payload && payload.command || ''), {
+          windowsHide: !(payload && payload.showWindow),
+          maxBuffer: 1024 * 1024
+        }, function () {});
+        try { if (child.stdout) child.stdout.resume(); } catch (e) {}
+        try { if (child.stderr) child.stderr.resume(); } catch (e) {}
         child.once('error', function () { resolve(false); });
-        child.once('spawn', function () { try { child.unref(); } catch (e) {} resolve(true); });
+        child.once('spawn', function () { resolve(true); });
         setTimeout(function () { resolve(true); }, 150);
       } catch (e) { resolve(false); }
     });

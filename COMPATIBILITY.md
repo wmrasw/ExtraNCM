@@ -71,7 +71,7 @@
 
 4. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
    HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
-   现在改为 detached spawn + unref，不设超时。
+   现在改为无 timeout 的隐藏 exec，并 drain stdout/stderr；既不会弹出 cmd，也不会在 30 秒后杀掉 daemon。
 
 ## 给插件开发者
 
