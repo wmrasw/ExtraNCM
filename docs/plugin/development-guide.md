@@ -222,6 +222,7 @@ npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plug
 - 不 taskkill 客户端、不自建快捷方式；
 - 客户端启动参数用 `client.launch`；
 - 插件数据只写 `plugin-data/<slug>/`；
+- v2 插件应使用 `ctx.storage` / `ctx.config` / `ctx.fs` / `ctx.secrets`，不要用客户端 `localStorage` 做持久化；
 - 不把密钥写入 localStorage/插件包；
 - 插件是可执行可信代码，权限不是安全沙箱；
 - 原生 DLL 插件（`native_plugin`）不受支持。

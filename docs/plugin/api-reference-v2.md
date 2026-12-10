@@ -88,6 +88,28 @@ ctx.logger.error('...');
 
 不要用 storage 存 API key；密钥使用 `ctx.secrets`。
 
+## 存储选择：不要用 localStorage
+
+v2 插件技术上仍能访问客户端的全局 `localStorage`（与客户端页面同 origin），但**不建议把它当作插件持久化存储**：
+
+- 与网易云客户端、v1 插件和其他 v2 插件共用命名空间，容易冲突；
+- 生命周期不受 ExtraNCM 管理：卸载插件不会可靠清理，客户端清缓存/重置也可能清掉；
+- 没有插件隔离、权限校验、配置导出或 schema 支持；
+- 同步 API 可能阻塞页面主线程，容量和淘汰行为不可控；
+- 不适合放 API key、token 等敏感数据。
+
+推荐替代：
+
+| 需求 | 使用 |
+|---|---|
+| 插件自己的小型键值状态 | `ctx.storage` |
+| 用户可见设置 | `config.schema` + `ctx.config` / `ctx.saveConfig` |
+| 较大文件、缓存、导出 | `ctx.fs`（声明 `files` 权限） |
+| API key / token / 密钥 | `ctx.secrets`（声明 `secrets` 权限） |
+| 页面内临时状态 | 普通 JS 变量 / 内存状态 |
+
+如果确实要读写客户端 `localStorage`（仅限兼容/诊断），必须使用带插件 slug 前缀的独立 key，并在 `plugin.onUninstall` 中自行清理；不要把客户端内部 key 当作公共 API。
+
 ## 配置
 
 ### `ctx.config`

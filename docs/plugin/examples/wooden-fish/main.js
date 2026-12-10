@@ -4,8 +4,7 @@ plugin.onLoad(function (ctx) {
   var DEFAULTS = { enabled: true, showCount: true, size: 'medium', label: '功德', sound: true };
   var SIZES = { small: 'ncm-fish-small', medium: 'ncm-fish-medium', large: 'ncm-fish-large' };
   var cfg = normalize(ctx.config);
-  var MERIT_KEY = 'extrancm.wooden-fish.merit';
-  var count = (function () { try { return Number(localStorage.getItem(MERIT_KEY) || 0) || 0; } catch (e) { return 0; } })();
+  var count = Number(ctx.storage.get('merit', 0)) || 0;
   var audioCtx = null;
 
   var host = document.createElement('div');
@@ -83,7 +82,7 @@ plugin.onLoad(function (ctx) {
   function knock() {
     count += 1;
     renderCount();
-    try { localStorage.setItem(MERIT_KEY, String(count)); } catch (e) {}
+    ctx.storage.set('merit', count);
     fish.classList.remove('hit');
     void fish.offsetWidth;
     fish.classList.add('hit');
@@ -96,7 +95,7 @@ plugin.onLoad(function (ctx) {
   fish.addEventListener('click', knock);
   plugin.onConfigChange(function (_ctx, next) { applyConfig(next); });
   plugin.onUninstall(function () {
-    try { localStorage.removeItem(MERIT_KEY); } catch (e) {}
+    ctx.storage.remove('merit');
   });
   ctx.dispose(function () {
     try { fish.removeEventListener('click', knock); } catch (e) {}

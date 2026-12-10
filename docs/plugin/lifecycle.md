@@ -56,8 +56,8 @@ plugin.onUnload(function () {
 - `config.json` 中的 `plugin.<slug>`；
 - 插件权限、密钥、禁用状态；
 - `plugin-data/<slug>/`；
-- 框架缓存的 `config.betterncm.<slug>` localStorage；
-- 调用 `plugin.onUninstall(ctx)`，让插件清理自己的自定义 localStorage/外部键。
+- 框架缓存的插件配置（v2 使用 `ctx.storage` / `config.*`，不要依赖客户端 localStorage）；
+- 调用 `plugin.onUninstall(ctx)`，让插件清理自己创建的外部资源；v2 的 `ctx.storage` 会随插件配置清理，不需要自行维护客户端 localStorage。
 
 如果用户在卸载确认框勾选「保留配置和插件数据」，则只移除插件文件，配置、密钥、权限、`plugin-data` 和插件自定义数据都保留，方便重装恢复。
 

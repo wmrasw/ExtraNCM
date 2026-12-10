@@ -3,7 +3,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 
 const PORT = Number(process.env.CDP_PORT || 9223);
-const OUT_DIR = 'docs/compat';
+const OUT_DIR = 'docs/compatibility';
 
 async function httpJSON(url) {
   const ac = new AbortController();

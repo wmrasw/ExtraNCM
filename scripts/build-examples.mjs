@@ -1,4 +1,4 @@
-// 把 docs/plugin-examples 下的 v2 示例打包成可安装的 .plugin
+// 把 docs/plugin/examples 下的 v2 示例打包成可安装的 .plugin
 // 用法：npm run build:examples
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, rmSync } from 'node:fs';
 import { join, relative, dirname, basename } from 'node:path';
@@ -7,7 +7,7 @@ import { zipSync } from 'fflate';
 import { validateV2Manifest } from '../src/host/plugin-validate.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const EXAMPLES = join(ROOT, 'docs', 'plugin-examples');
+const EXAMPLES = join(ROOT, 'docs', 'plugin', 'examples');
 const OUT = join(ROOT, 'build', 'examples');
 const SKIP = new Set(['README.md', '.DS_Store']);
 const encoder = new TextEncoder();

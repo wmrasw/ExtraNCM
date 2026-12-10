@@ -46,4 +46,5 @@ build/examples/permission-demo-1.0.0.plugin
 
 - 示例插件默认不随核心框架安装；
 - 示例只演示规范，不是官方功能；
+- v2 示例使用 `ctx.storage` / `ctx.config` / `ctx.fs`，不要使用客户端 `localStorage` 做持久化；
 - 自定义配置页示例使用 sandbox iframe + postMessage，页面自己控制 padding 和滚动。

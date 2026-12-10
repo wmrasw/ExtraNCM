@@ -6,7 +6,7 @@
 - `plugin.onLoad(ctx)`；
 - `config.schema` 管理器配置；
 - `plugin.onConfigChange` 热更新；
-- 独立 localStorage key 保存功德数（避免和配置对象互相覆盖）；
+- `ctx.storage` 保存功德数（插件命名空间，不污染客户端 localStorage）；
 - `ctx.dispose` 清理 DOM 与音频上下文；
 - `plugin.onUninstall` 清理功德数；
 - Shadow DOM 隔离样式。

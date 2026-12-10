@@ -363,3 +363,5 @@ AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只
 | client.launch | ✅ 白名单 --force-device-scale-factor；详情展示与冲突提示 |
 | market.sources | ✅ HTTPS-only、ownerSlug、数量限制、禁用/卸载清理 |
 | audio.fft | ✅ helper WASAPI + FFT bins；无 helper 时 available:false |
+
+> **存储约定**：v2 插件不要用客户端 `localStorage` 做持久化。使用 `ctx.storage`（插件命名空间）、`config.schema`（用户设置）、`ctx.fs`（数据文件）和 `ctx.secrets`（密钥）。原因与替代方案见 [api-reference-v2.md](api-reference-v2.md)。

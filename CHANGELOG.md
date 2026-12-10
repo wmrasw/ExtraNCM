@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 文档
+
+- 补充 v2 插件存储建议：不建议使用客户端 `localStorage`，改用 `ctx.storage` / `ctx.config` / `ctx.fs` / `ctx.secrets`；示例木鱼同步改用 `ctx.storage`。
+
 ## [0.3.1] - 2026-12-10
 
 ### 修复
