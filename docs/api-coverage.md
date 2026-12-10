@@ -133,7 +133,7 @@
 | `config.page` 沙箱 | ✅ 基础版 | 管理器 iframe `sandbox="allow-scripts allow-forms allow-modals"`，postMessage 初始化 / 保存 / 通知 |
 | v2 禁用旧版 `onConfig` | ✅ | v1 插件保留 |
 | `engines` 强制拦截 | ✅ | `ncm` / `extrancm` / `api` 均加载前校验 |
-| 严格校验 | ✅ 基础 | slug / semver / 入口 / injects 路径 / config.page 存在 / permissions / engines / 依赖字段类型；包大小上限尚未实现 |
+| 严格校验 | ✅ 基础 | slug / semver / 入口 / injects 路径 / config.page 存在 / permissions / engines / 依赖字段类型；压缩包有大小和解压上限 |
 
 实现细节与校验规则见 [plugin-spec-v2.md](plugin-spec-v2.md)。
 

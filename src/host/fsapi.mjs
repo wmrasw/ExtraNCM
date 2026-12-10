@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync, statSync } from 'node:fs';
 import { join, resolve, sep, isAbsolute, dirname } from 'node:path';
-import { unzipSync } from 'fflate';
+import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
 
 function safeJSON(file, fallback) {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; }
@@ -36,10 +36,10 @@ export function createFsApi(opts) {
     unzip(zipPath, destPath) {
       const zip = checkPath(zipPath);
       const dest = checkPath(destPath);
-      const entries = unzipSync(new Uint8Array(readFileSync(zip)));
+      const entries = safeUnzip(new Uint8Array(readFileSync(zip)));
       Object.keys(entries).forEach(function (name) {
-        const rel = String(name).replace(/\\/g, '/').replace(/^\.\//, '');
-        if (!rel || rel.indexOf('..') >= 0 || rel.endsWith('/')) return;
+        const rel = safeEntryRel(name);
+        if (!rel) return;
         const target = join(dest, rel);
         mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, entries[name]);

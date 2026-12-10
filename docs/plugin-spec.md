@@ -219,7 +219,7 @@ export default {
 | 加载顺序/依赖 | ✅ | ✅（复用） |
 | 生命周期 | ✅ 兼容事件 | 🚧 onLoad/onAllPluginsLoaded 已通，onEnable/onDisable/onUnload 完善中 |
 | 配置 schema 表单 | ✅ | ✅（复用） |
-| config.page 沙箱 | ❌ | 🚧 规范已定，管理器渲染未实现 |
+| config.page 沙箱 | ❌ | ✅ 管理器 iframe + CSP + init/save/notify |
 | 权限展示 | ✅ | ✅（列表已展示；exec 细粒度授权待补） |
 | 多 target | ✅ | ✅（main/subApp） |
 | 诊断 | 🚧 基础 | 🚧 基础 |

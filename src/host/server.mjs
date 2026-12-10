@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
+import { extname, resolve, relative, isAbsolute, sep } from 'node:path';
 import { join } from 'node:path';
 
 const MIME = {
@@ -22,6 +22,11 @@ const CORS = {
   'access-control-allow-headers': '*',
   'access-control-allow-methods': 'GET,POST,OPTIONS'
 };
+
+function isInside(root, file) {
+  const rel = relative(root, file);
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel));
+}
 
 function sendJSON(res, code, obj) {
   res.writeHead(code, Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, CORS));
@@ -60,12 +65,12 @@ export function startHost(opts) {
         const rel = decodeURIComponent(route.slice('/local/'.length));
         const root = resolve(opts.localDir || '');
         let file = resolve(root, rel);
-        if (file.indexOf(root) === 0 && !existsSync(file) && rel.indexOf('plugins/') === 0) {
+        if (isInside(root, file) && !existsSync(file) && rel.indexOf('plugins/') === 0) {
           const pluginSlug = rel.split('/')[1];
           if (opts.ensurePluginFiles) await opts.ensurePluginFiles(pluginSlug);
           file = resolve(root, rel);
         }
-        if (!opts.localDir || file.indexOf(root) !== 0 || !existsSync(file)) { sendJSON(res, 404, { ok: false, error: 'not found' }); return; }
+        if (!opts.localDir || !isInside(root, file) || !existsSync(file)) { sendJSON(res, 404, { ok: false, error: 'not found' }); return; }
         let content = readFileSync(file);
         let mime = mimeFor(file);
         res.writeHead(200, { 'content-type': mime, 'cache-control': 'no-store', 'content-security-policy': PLUGIN_PAGE_CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
@@ -79,7 +84,7 @@ export function startHost(opts) {
         const rel = route.slice(4) || 'index.html';
         const root = resolve(opts.uiDir);
         const file = resolve(root, rel);
-        if (file.indexOf(root) !== 0) { sendJSON(res, 403, { ok: false, error: 'forbidden' }); return; }
+        if (!isInside(root, file)) { sendJSON(res, 403, { ok: false, error: 'forbidden' }); return; }
         if (!existsSync(file)) {
           sendJSON(res, 503, { ok: false, error: '管理器官网资源未构建，请运行: npm run build:ui' });
           return;

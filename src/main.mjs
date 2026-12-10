@@ -2,7 +2,7 @@ import { readFileSync, mkdirSync, writeFileSync, existsSync, unlinkSync, rmSync,
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { unzipSync } from 'fflate';
+import { safeUnzip, safeEntryRel } from './shared/zip.mjs';
 import { spawn, execFile, execFileSync, exec } from 'node:child_process';
 import { startHost } from './host/server.mjs';
 import { acquireHostLock, releaseHostLock } from './host/singleton.mjs';
@@ -571,10 +571,10 @@ function ensurePluginFiles(slug) {
     if (devRec) {
       cpSync(devRec.file, dest, { recursive: true });
     } else {
-      const entries = unzipSync(new Uint8Array(readFileSync(rec.file)));
+      const entries = safeUnzip(new Uint8Array(readFileSync(rec.file)));
       Object.keys(entries).forEach(function (name) {
-        const norm = String(name).replace(/\\/g, '/').replace(/^\.\//, '');
-        if (!norm || norm.indexOf('..') >= 0) return;
+        const norm = safeEntryRel(name);
+        if (!norm) return;
         const target = join(dest, norm);
         mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, entries[name]);

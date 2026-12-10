@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { unzipSync, strFromU8 } from 'fflate';
+import { strFromU8 } from 'fflate';
+import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
 
 function safeReaddir(dir) {
@@ -22,7 +23,7 @@ function findZipKey(entries, relPath) {
 
 function readManifestFromZip(file) {
   const buf = new Uint8Array(readFileSync(file));
-  const entries = unzipSync(buf);
+  const entries = safeUnzip(buf);
   if (!entries['manifest.json']) {
     const nested = Object.keys(entries).filter((k) => /(^|\/)manifest\.json$/.test(k));
     throw new Error(nested.length ? 'manifest.json 不在压缩包根目录（发现 ' + nested[0] + '）' : '压缩包内没有 manifest.json');
@@ -100,14 +101,14 @@ function findPluginRecord(pluginsDir, devDir, slug) {
 export function readPluginAsset(pluginsDir, devDir, slug, filePath) {
   const rec = findPluginRecord(pluginsDir, devDir, slug);
   if (!rec || !rec.ok) return null;
-  const rel = String(filePath || '').replace(/^\.\//, '');
-  if (!rel || rel.indexOf('..') >= 0) return null;
+  const rel = safeEntryRel(String(filePath || ''));
+  if (!rel) return null;
   if (rec.source === 'dev') {
     const abs = join(rec.file, rel);
     if (!existsSync(abs)) return null;
     try { return { slug: rec.slug, file: rel, code: readFileSync(abs, 'utf8'), source: 'dev' }; } catch { return null; }
   }
-  const entries = unzipSync(new Uint8Array(readFileSync(rec.file)));
+  const entries = safeUnzip(new Uint8Array(readFileSync(rec.file)));
   const key = findZipKey(entries, rel);
   if (!key) return null;
   return { slug: rec.slug, file: rel, code: strFromU8(entries[key]), source: 'packed' };
@@ -124,7 +125,7 @@ export function readPluginCode(pluginsDir, devDir, slug) {
     const code = readFileSync(join(rec.file, entry), 'utf8');
     return { slug: rec.slug, entry: entry, code: code, source: 'dev' };
   }
-  const entries = unzipSync(new Uint8Array(readFileSync(rec.file)));
+  const entries = safeUnzip(new Uint8Array(readFileSync(rec.file)));
   const key = findZipKey(entries, entry);
   if (!key) throw new Error('插件包内找不到入口文件: ' + entry);
   return { slug: rec.slug, entry: entry, code: strFromU8(entries[key]), source: 'packed' };
@@ -147,7 +148,7 @@ export function scanPlugins(pluginsDir, devDir) {
         rec.ok = false;
         rec.error = '不支持的 manifest_version: ' + String(manifest.manifest_version);
       } else if (manifestVersion === 2) {
-        const entries = unzipSync(new Uint8Array(readFileSync(file)));
+        const entries = safeUnzip(new Uint8Array(readFileSync(file)));
         const errors = validateV2Manifest(manifest, function (rel) { return !!findZipKey(entries, rel); });
         rec.validationErrors = errors;
         rec.ok = errors.length === 0;

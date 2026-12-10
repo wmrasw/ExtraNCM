@@ -1,8 +1,9 @@
 // 插件市场：兼容 BetterNCM PluginMarket 的 plugins.json 索引格式
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync, readdirSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { zipSync, strFromU8, strToU8 } from 'fflate';
+import { safeUnzip } from '../shared/zip.mjs';
 import { scanPlugins } from './plugins.mjs';
 
 const DEFAULT_SOURCES = [
@@ -51,7 +52,7 @@ export function compareVersions(a, b) {
 
 export function inspectPackage(buffer, expectedSlug) {
   let entries;
-  try { entries = unzipSync(new Uint8Array(buffer)); } catch { return { ok: false, error: '不是合法的 zip' }; }
+  try { entries = safeUnzip(new Uint8Array(buffer)); } catch (e) { return { ok: false, error: '不是合法的 zip: ' + String((e && e.message) || e) }; }
   if (!entries['manifest.json']) return { ok: false, error: 'manifest.json 不在压缩包根目录' };
   let manifest;
   try { manifest = JSON.parse(strFromU8(entries['manifest.json'])); } catch { return { ok: false, error: 'manifest.json 解析失败' }; }
@@ -196,7 +197,7 @@ export function createMarket(opts) {
     if (!check.manifest.slug) {
       // 兼容老插件：manifest 没写 slug 时，按市场索引 slug 补全，保证安装/更新/卸载一致
       try {
-        const files = unzipSync(new Uint8Array(buf));
+        const files = safeUnzip(new Uint8Array(buf));
         files['manifest.json'] = strToU8(JSON.stringify(Object.assign({}, check.manifest, { slug: entry.slug })));
         finalBuf = Buffer.from(zipSync(files));
         check.manifest.slug = entry.slug;
@@ -227,6 +228,13 @@ export function createMarket(opts) {
     const result = { installed: [], themesDisabled: [], backupDir: stampDir };
     const planSlugs = new Set(packages.map((p) => p.entry.slug));
     const themesToDisable = [];
+    const undo = [];
+    const tempFiles = [];
+    const move = function (from, to) {
+      mkdirSync(dirname(to), { recursive: true });
+      renameSync(from, to);
+      undo.push(function () { if (existsSync(to)) renameSync(to, from); });
+    };
     for (const p of packages) {
       if (p.entry.type === 'theme') {
         for (const rec of installed.values()) {
@@ -234,27 +242,36 @@ export function createMarket(opts) {
         }
       }
     }
-    for (const rec of themesToDisable) {
-      if (!existsSync(rec.file)) continue;
-      mkdirSync(join(uninstalledDir, stamp), { recursive: true });
-      const dest = join(uninstalledDir, stamp, basename(rec.file));
-      renameSync(rec.file, dest);
-      result.themesDisabled.push(rec.slug);
-    }
-    for (const pkg of packages) {
-      const target = join(pluginsDir, pkg.fileName);
-      const tmp = join(pluginsDir, '.extrancm-tmp-' + pkg.entry.slug + '.tmp');
-      const existing = installed.get(pkg.entry.slug);
-      writeFileSync(tmp, pkg.buffer);
-      if (existing && existsSync(existing.file)) {
-        mkdirSync(stampDir, { recursive: true });
-        const dest = join(stampDir, basename(existing.file));
-        renameSync(existing.file, dest);
+    try {
+      for (const rec of themesToDisable) {
+        if (!existsSync(rec.file)) continue;
+        const dest = join(uninstalledDir, stamp, basename(rec.file));
+        move(rec.file, dest);
+        result.themesDisabled.push(rec.slug);
       }
-      if (existsSync(target)) { try { rmSync(target, { force: true }); } catch {} }
-      renameSync(tmp, target);
-      try { pluginState.setDisabled(pkg.entry.slug, false); } catch {}
-      result.installed.push({ slug: pkg.entry.slug, version: pkg.entry.version, action: existing ? 'updated' : 'installed' });
+      for (const pkg of packages) {
+        const target = join(pluginsDir, pkg.fileName);
+        const tmp = join(pluginsDir, '.extrancm-tmp-' + pkg.entry.slug + '.tmp');
+        const existing = installed.get(pkg.entry.slug);
+        tempFiles.push(tmp);
+        writeFileSync(tmp, pkg.buffer);
+        if (existing && existsSync(existing.file)) {
+          const dest = join(stampDir, basename(existing.file));
+          move(existing.file, dest);
+        }
+        if (existsSync(target)) {
+          const dest = join(stampDir, basename(target));
+          move(target, dest);
+        }
+        renameSync(tmp, target);
+        undo.push(function () { if (existsSync(target)) rmSync(target, { force: true }); });
+        try { pluginState.setDisabled(pkg.entry.slug, false); } catch {}
+        result.installed.push({ slug: pkg.entry.slug, version: pkg.entry.version, action: existing ? 'updated' : 'installed' });
+      }
+    } catch (e) {
+      for (const fn of undo.reverse()) { try { fn(); } catch (err) {} }
+      for (const tmp of tempFiles) { try { rmSync(tmp, { force: true }); } catch (err) {} }
+      throw e;
     }
     try {
       const prov = readProvenance();

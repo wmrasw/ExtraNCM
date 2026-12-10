@@ -9,7 +9,7 @@
 - 插件：v1 BetterNCM 插件直接兼容；新插件建议使用 [v2 规范](plugin-spec-v2.md)（当前代码版本 0.2.0）。
 - 管理器：WebView2 独立窗口宿主；插件市场、权限、配置 schema / config.page、诊断已接入。
 - 能力状态以 [api-coverage.md](api-coverage.md) 为准；v2 实现状态以 [plugin-spec-v2.md](plugin-spec-v2.md) §10 为准。
-- 仍不支持：native DLL 插件、`force-install/update/uninstall`、v2 `engines.api` 强制拦截、2.x 兼容。
+- 仍不支持：native DLL 插件、`force-install/update/uninstall`、2.x 兼容。
 
 ## 按角色阅读
 

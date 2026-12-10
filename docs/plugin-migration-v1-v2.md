@@ -57,7 +57,7 @@ plugin.onLoad(function (ctx) {
 }
 ```
 
-复杂 UI 以后使用 `config.page`（实验性，管理器沙箱尚未实现）。
+复杂 UI 使用 `config.page`（管理器 iframe 沙箱已实现，支持 init/save/notify）。
 
 ## 4. 旧能力
 
