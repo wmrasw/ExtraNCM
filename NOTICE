@@ -7,6 +7,11 @@ framework that is compatible with the BetterNCM plugin ecosystem.
 It contains NO source code from BetterNCM / chromatic and is not affiliated
 with NetEase, Inc. or with the BetterNCM / chromatic authors.
 
+Documentation, README files and documentation images are licensed under
+Creative Commons Attribution 4.0 International (CC BY 4.0):
+  https://creativecommons.org/licenses/by/4.0/
+See LICENSE-DOCS. Plugin example code remains Apache-2.0.
+
 Third-party dependencies and their licenses are listed in:
   - package-lock.json (JavaScript dependencies)
   - THIRD-PARTY-NOTICES.md (when native/runtime components are added)

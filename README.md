@@ -5,10 +5,10 @@
 - 当前版本：**0.3.0**
 - 兼容目标：网易云音乐 **3.1.x** PC 客户端（验证基线 3.1.41.205564），仅 Windows，不支持 2.x
 - 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
-- 许可：Apache-2.0；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
+- 许可：代码 **Apache-2.0**；文档与文档图片 **CC BY 4.0**；插件示例代码 Apache-2.0。见 [LICENSE](LICENSE) / [LICENSE-DOCS](LICENSE-DOCS)；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
 - 分发形态：源码 + Node.js（**暂无安装器/便携包**）
 
-插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md) · **开发指南/脚手架**：[docs/plugin-dev-guide.md](docs/plugin-dev-guide.md) · **v2 API 参考**：[docs/api-reference-v2.md](docs/api-reference-v2.md) · 分类/独占槽位：[docs/plugin-categories.md](docs/plugin-categories.md) · v2 能力示例：[docs/plugin-examples/v2-capabilities.md](docs/plugin-examples/v2-capabilities.md)
+插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md) · **开发指南/脚手架**：[docs/plugin-dev-guide.md](docs/plugin-dev-guide.md) · **v2 API 参考**：[docs/api-reference-v2.md](docs/api-reference-v2.md) · **打包/上架**：[docs/plugin-publishing.md](docs/plugin-publishing.md) · 分类/独占槽位：[docs/plugin-categories.md](docs/plugin-categories.md) · v2 能力示例：[docs/plugin-examples/v2-capabilities.md](docs/plugin-examples/v2-capabilities.md)
 兼容性矩阵：[COMPATIBILITY.md](COMPATIBILITY.md) · 兼容性策略：[docs/compatibility-policy.md](docs/compatibility-policy.md)
 
 ## 核心 vs 插件
@@ -188,6 +188,7 @@
 ## 贡献与安全
 
 - 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)（提交需要 DCO 签署）。
+- 许可：代码按 Apache-2.0，文档按 CC BY 4.0；重新分发文档时请保留署名与许可链接。
 - 安全问题请按 [SECURITY.md](SECURITY.md) 私密报告，不要在公开 issue 披露。
 - 不接受的贡献：把功能写进核心、GPL/AGPL 代码、绕过客户端校验/DRM/会员、为特定插件开后门。
 - 本项目是 clean-room 重写，与网易、BetterNCM / chromatic 作者无关联。

@@ -21,7 +21,8 @@
 - `npm run create:plugin`：v2 插件脚手架（extension/theme/player/combo/library）与 `types/extrancm-plugin.d.ts` 类型声明。
 - 独立脚手架包 `packages/create-extrancm-plugin`：`create-extrancm-plugin` + `extrancm-pack`，可脱离 ExtraNCM 仓库生成和打包插件。
 - `npm run pack:plugin`：manifest 校验 + `.plugin` 打包。
-- 新插件开发指南：`docs/plugin-dev-guide.md`；v2 API 参考：`docs/api-reference-v2.md`。
+- 新插件开发指南：`docs/plugin-dev-guide.md`；v2 API 参考：`docs/api-reference-v2.md`；打包/上架：`docs/plugin-publishing.md`。
+- 文档授权改为 CC BY 4.0：新增 `LICENSE-DOCS`；代码仍为 Apache-2.0。
 
 ### Changed
 

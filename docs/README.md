@@ -1,6 +1,7 @@
 # 文档索引
 
 > ExtraNCM（网易云音乐 3.1.x 插件框架 / 注入器 / 管理器）的文档入口。
+> 文档授权：CC BY 4.0（见根目录 [LICENSE-DOCS](../LICENSE-DOCS)）。
 > 项目总览、安装与运行见根目录 [README](../README.md)；版本变更见 [CHANGELOG](../CHANGELOG.md)；开发环境与贡献流程见 [CONTRIBUTING](../CONTRIBUTING.md)。
 
 ## 当前状态（2026-12）
@@ -11,7 +12,7 @@
 - v2 能力：slots、library/userVisible、client.launch、market.sources、audio.fft 已实现；详见 [plugin-spec-v2.md](plugin-spec-v2.md)。
 - 性能/稳定性：[performance.md](performance.md)；回归清单：[regression.md](regression.md)。
 - 能力状态以 [api-coverage.md](api-coverage.md) 为准；v2 实现状态以 [plugin-spec-v2.md](plugin-spec-v2.md) §10 为准。
-- 新插件从 [plugin-dev-guide.md](plugin-dev-guide.md) 开始；脚手架：`npm run create:plugin`；打包：`npm run pack:plugin`。
+- 新插件从 [plugin-dev-guide.md](plugin-dev-guide.md) 开始；脚手架：`npm run create:plugin`；打包：`npm run pack:plugin`；上架：[plugin-publishing.md](plugin-publishing.md)。
 - 仍不支持：native DLL 插件、`force-install/update/uninstall`、2.x 兼容。
 
 ## 按角色阅读
