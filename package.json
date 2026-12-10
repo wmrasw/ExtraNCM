@@ -28,7 +28,8 @@
     "client:console": "node scripts/client-console.mjs",
     "client:devtools": "node scripts/open-client-devtools.mjs",
     "soak": "node scripts/soak.mjs",
-    "build:examples": "node scripts/build-examples.mjs"
+    "build:examples": "node scripts/build-examples.mjs",
+    "compat:isolated": "node scripts/compat-isolated.mjs"
   },
   "engines": {
     "node": ">=20"

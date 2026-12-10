@@ -559,10 +559,10 @@ function startLoaderOnPort(port) {
 async function waitClientExit(timeoutMs) {
   const end = Date.now() + (timeoutMs || 6000);
   while (Date.now() < end) {
-    if (!isClientRunning()) return true;
+    try { if (!(await refreshClientProcess()).running) return true; } catch (e) {}
     await sleep(200);
   }
-  return !isClientRunning();
+  try { return !(await refreshClientProcess()).running; } catch (e) { return false; }
 }
 
 function collectClientLaunchArgs() {

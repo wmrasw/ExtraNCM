@@ -23,6 +23,16 @@ build: runtime / ui 成功
 build:helper: helper/bin/extrancm-helper.exe
 ```
 
+## 1.5 隔离插件复测（推荐）
+
+~~~bash
+npm run compat:isolated -- --plugins jp-furigana,StyleSnippet,TinyNCM
+~~~
+
+每个插件使用独立数据目录、独立 host/client，输出 `runtime/compat-isolated/<stamp>/report.{json,md}`。
+
+> 不要批量安装多个插件后再判断兼容性；主题、玩家页和已声明不兼容插件会互相覆盖，结果不可信。
+
 ## 2. 启动隔离环境
 
 ~~~bash
