@@ -49,6 +49,7 @@
 
 ### 测试与回归
 
+- 完整回归清单：[docs/regression.md](docs/regression.md)
 - `npm test`：node:test 单元测试（构建后运行）。
 - `npm run smoke`：端到端冒烟回归，当前 **17 项**（host / context / attach / hijack / runtime / 管理器 UI / 页面 / 遮罩 / API 表面 / 插件 / 主题 / RNP / v2 / 诊断等；会临时创建并清理一个 v2 插件；需客户端已运行并注入）。
 - `npm run soak`：可选长时间稳定性巡检，输出 `runtime/soak.log` 与 `runtime/soak-last.json`。
