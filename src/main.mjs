@@ -21,6 +21,7 @@ import { createMountResolver } from './host/mount.mjs';
 import { createSecretStore } from './host/secrets.mjs';
 import { createNetProxy } from './host/net.mjs';
 import { createMarket, inspectPackage } from './host/market.mjs';
+import { createStorageAudit } from './host/storage-audit.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep } from './shared/util.mjs';
 import { findClientPath, isClientRunning, refreshClientProcess, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
@@ -108,6 +109,41 @@ let host = null;
 let loader = null;
 let runtimeActions = [];
 let pluginRuntimeStatus = { loaded: [], statuses: {}, at: null };
+
+function pageStorageKeys() {
+  return '(function(){try{return JSON.stringify({ok:true,keys:Object.keys(localStorage)})}catch(e){return JSON.stringify({ok:false,error:String(e)})}})()';
+}
+function pageRemoveStorageKeys(keys) {
+  return '(function(){var keys=' + JSON.stringify(Array.isArray(keys) ? keys : []) + ';var removed=[],errors=[];keys.forEach(function(k){try{localStorage.removeItem(k);removed.push(k)}catch(e){errors.push({key:k,error:String(e)})}});return JSON.stringify({ok:true,removed:removed,errors:errors});})()';
+}
+async function readPageStorageKeys() {
+  if (!loader || !loader.status || !loader.status.attached || !loader.evalPage) return null;
+  try {
+    const result = await Promise.race([
+      loader.evalPage(pageStorageKeys()),
+      new Promise(function (resolve) { setTimeout(function () { resolve({ ok: false, error: 'timeout' }); }, 2500); })
+    ]);
+    if (!result || !result.ok) return null;
+    const parsed = JSON.parse(String(result.value || '{}'));
+    return parsed.ok && Array.isArray(parsed.keys) ? parsed.keys : null;
+  } catch (e) { return null; }
+}
+async function removePageStorageKeys(keys) {
+  if (!loader || !loader.status || !loader.status.attached || !loader.evalPage) return { ok: false, error: 'client not attached' };
+  try {
+    const result = await Promise.race([
+      loader.evalPage(pageRemoveStorageKeys(keys)),
+      new Promise(function (resolve) { setTimeout(function () { resolve({ ok: false, error: 'timeout' }); }, 2500); })
+    ]);
+    if (!result || !result.ok) return { ok: false, error: (result && result.error) || 'page cleanup failed' };
+    return JSON.parse(String(result.value || '{}'));
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+}
+const storageAudit = createStorageAudit({
+  dataDir: DATA_DIR,
+  readKeys: readPageStorageKeys,
+  removeKeys: async function (keys) { return await removePageStorageKeys(keys); }
+});
 let lastResumeAt = null;
 let lastPowerTick = Date.now();
 const pluginCapabilities = new Map();
@@ -872,14 +908,17 @@ async function uninstallPlugin(slug, options) {
   const result = market.uninstall(String(slug || ''));
   const sourceCleanup = market.removeSourcesByOwner(String(slug || ''));
   let runtimeCleanup = false;
+  let storageResidue = null;
   if (!keepData) {
     runtimeCleanup = await cleanupPluginPage(slug);
     cleanupPluginHostData(slug);
+    try { storageResidue = await storageAudit.residue(slug); } catch (e) { storageResidue = { ok: false, error: String((e && e.message) || e) }; }
   } else {
+    storageAudit.clearBaseline(slug);
     runtimeActions.push({ at: Date.now(), type: 'plugin-uninstalled', slug: slug, keepData: true });
   }
   schedulePluginReload('uninstall:' + slug);
-  return Object.assign({}, result, { sourcesRemoved: sourceCleanup.removed, dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup });
+  return Object.assign({}, result, { sourcesRemoved: sourceCleanup.removed, dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup, storageResidue: storageResidue });
 }
 
 enforceSlotConflicts('startup');
@@ -964,8 +1003,9 @@ host = await startHost({
     if (!res || !res.ok || !res.bodyBase64) throw new Error('预览图下载失败');
     return { mime: res.contentType || 'application/octet-stream', base64: res.bodyBase64 };
   },
-  marketInstall: async (slug, baseUrl) => { const r = await market.install(slug, baseUrl); schedulePluginReload('install:' + slug); return r; },
+  marketInstall: async (slug, baseUrl) => { try { await storageAudit.capture(String(slug || '')); } catch (e) {} const r = await market.install(slug, baseUrl); schedulePluginReload('install:' + slug); return r; },
   marketUninstall: (slug, options) => uninstallPlugin(slug, options),
+  cleanupPluginStorage: (slug) => storageAudit.cleanup(slug),
   marketRollback: (slug) => { const r = market.rollback(slug); schedulePluginReload('rollback:' + slug); return r; },
   getSecret: (key) => secrets.get(String(key)),
   setSecret: (key, value) => secrets.set(String(key), value),
@@ -1023,7 +1063,7 @@ host = await startHost({
   openFolder: (kind) => openFolder(kind),
   openExternalUrl: (u) => openExternalUrl(u),
   exportDiagnostics: () => exportDiagnosticsFile(),
-  installLocalPlugin: (buffer, fileName) => { const r = market.installLocal(buffer, fileName); schedulePluginReload('local-install:' + r.slug); return r; },
+  installLocalPlugin: async (buffer, fileName) => { const check = inspectPackage(buffer, ''); const slug = String((check.manifest && check.manifest.slug) || ''); if (slug) { try { await storageAudit.capture(slug); } catch (e) {} } const r = market.installLocal(buffer, fileName); schedulePluginReload('local-install:' + r.slug); return r; },
   showClientConsole: () => openClientDevTools(),
   helperCall: (method, params) => {
     const p = Object.assign({}, params || {});

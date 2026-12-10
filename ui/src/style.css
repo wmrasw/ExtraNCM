@@ -62,3 +62,7 @@ body { background: #17181b; }
 .ncm-perm-prompt-title { color: #e8e8ea; font-size: 13px; }
 .ncm-perm-new { color: #d8b98e; font-size: 11px; margin-left: 8px; }
 
+
+.ncm-residue-list { max-height: 260px; overflow: auto; margin-top: 10px; border: 1px solid #2a2b31; border-radius: 6px; background: #17181b; }
+.ncm-residue-key { padding: 6px 10px; border-bottom: 1px solid #2a2b31; color: #e8e8ea; font: 12px/1.5 ui-monospace, Consolas, monospace; word-break: break-all; }
+.ncm-residue-key:last-child { border-bottom: none; }

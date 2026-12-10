@@ -62,3 +62,7 @@ plugin.onUnload(function () {
 如果用户在卸载确认框勾选「保留配置和插件数据」，则只移除插件文件，配置、密钥、权限、`plugin-data` 和插件自定义数据都保留，方便重装恢复。
 
 注意：v1 插件如果直接写任意外部文件，框架无法自动追踪；这类数据只能由插件自行清理或声明。
+
+## 卸载残留
+
+管理器在安装前记录 localStorage key 基线，卸载时提示“安装后新增且仍存在”的 key，用户确认后清理。该检测只覆盖 v1 自定义 localStorage；v2 插件应使用 `ctx.storage` / `ctx.fs` / `ctx.secrets`。

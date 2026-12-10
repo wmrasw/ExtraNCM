@@ -167,7 +167,7 @@ export function startHost(opts) {
         const body = await readBody(req);
         const buf = Buffer.from(String(body.fileBase64 || ''), 'base64');
         if (!buf.length) throw new Error('空文件');
-        sendJSON(res, 200, { ok: true, result: opts.installLocalPlugin(buf, String(body.filename || '')) });
+        sendJSON(res, 200, { ok: true, result: await opts.installLocalPlugin(buf, String(body.filename || '')) });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
@@ -325,6 +325,13 @@ export function startHost(opts) {
       try {
         const result = await opts.marketPreview(url.searchParams.get('source') || '', url.searchParams.get('path') || '');
         sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugin-storage/cleanup' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        sendJSON(res, 200, await opts.cleanupPluginStorage(String(body.slug || '')));
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }

@@ -221,6 +221,7 @@ export default function App() {
   const [marketUninstallTarget, setMarketUninstallTarget] = useState(null);
   const [keepUninstallBackup, setKeepUninstallBackup] = useState(false);
   const [uninstallKeepData, setUninstallKeepData] = useState(false);
+  const [storageResidue, setStorageResidue] = useState(null);
   const [localInstalling, setLocalInstalling] = useState(false);
   const [localInstallPending, setLocalInstallPending] = useState(null);
   const localPluginInput = useRef(null);
@@ -498,10 +499,24 @@ export default function App() {
       const tail = kept ? '（配置和插件数据已保留）' : '（配置和插件数据已清理）';
       notify.success('已卸载 ' + slug + (deleted ? '（插件文件已删除）' : '（插件文件已备份到 _uninstalled）') + tail);
       if (!kept && result.runtimeCleanup === false) notify.info('客户端未注入，插件自定义页面数据可能未清理。');
+      if (!kept && result.storageResidue && result.storageResidue.ok && (result.storageResidue.keys || []).length) {
+        setStorageResidue({ slug, keys: result.storageResidue.keys });
+      }
       await load();
       await loadMarket();
     } catch (e) { notify.error('卸载失败：' + e.message); }
     finally { setMarketBusy(''); setUninstallKeepData(false); }
+  };
+
+  const cleanupStorageResidue = async () => {
+    if (!storageResidue) return;
+    try {
+      const r = await apiPost('/api/plugin-storage/cleanup', { slug: storageResidue.slug });
+      if (!r.ok) throw new Error(r.error || '清理失败');
+      const removed = (r.removed || []).length;
+      notify.success('已清理 ' + removed + ' 个残留 localStorage key');
+      setStorageResidue(null);
+    } catch (e) { notify.error('清理失败：' + e.message); }
   };
 
   const openDetail = (r) => {
@@ -1355,6 +1370,26 @@ export default function App() {
               <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
             </div>
             <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会删除插件配置、密钥、权限、plugin-data 和框架缓存的插件存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
+          </div>
+        ) : null}
+      </Modal>
+      <Modal
+        title="发现 localStorage 残留"
+        visible={!!storageResidue}
+        onCancel={() => setStorageResidue(null)}
+        footer={[
+          <Button key="keep" onClick={() => setStorageResidue(null)}>保留</Button>,
+          <Button key="clean" type="primary" onClick={cleanupStorageResidue}>清理残留</Button>
+        ]}
+        style={{ width: 'min(640px, calc(100vw - 80px))' }}
+      >
+        {storageResidue ? (
+          <div>
+            <div>卸载 <b>{storageResidue.slug}</b> 后，检测到以下 key 是安装前不存在、卸载后仍存在的：</div>
+            <div className="ncm-residue-list">
+              {storageResidue.keys.map((k) => <div key={k} className="ncm-residue-key">{k}</div>)}
+            </div>
+            <div className="ncm-muted" style={{ marginTop: 10 }}>只清理本次对比新增的 key，不会删除网易云或其他插件的已有数据。清理前建议确认没有被其他插件共用。</div>
           </div>
         ) : null}
       </Modal>

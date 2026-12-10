@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 管理器增加 v1 插件 localStorage 残留检测：安装前记录 key 基线，卸载时提示用户清理本次新增的残留 key；只处理差异 key，不碰网易云和其他插件数据。
+
 ### 文档
 
 - 补充 v2 插件存储建议：不建议使用客户端 `localStorage`，改用 `ctx.storage` / `ctx.config` / `ctx.fs` / `ctx.secrets`；示例木鱼同步改用 `ctx.storage`。
