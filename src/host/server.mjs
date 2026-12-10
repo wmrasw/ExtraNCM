@@ -244,6 +244,7 @@ export function startHost(opts) {
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+    if (route === '/api/audio/fft/status' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.audioFftStatus() }); return; }
     if (route === '/api/audio/fft/stream' && req.method === 'GET') {
       try {
         if (url.searchParams.get('token') !== token) throw new Error('forbidden');

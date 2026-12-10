@@ -156,16 +156,17 @@ let audioFftBusy = false;
 let audioFftSeq = 0;
 let audioFftId = 0;
 
-function stopAudioFftLoop() {
+function stopAudioFftLoop(reason) {
   if (audioFftTimer) { clearInterval(audioFftTimer); audioFftTimer = null; }
   audioFftLatest = null;
   audioFftBusy = false;
+  if (reason) log('audio.fft stop:', reason, 'id=' + audioFftId);
 }
 
 async function audioFft(action, params) {
   const p = params || {};
   if (action === 'start') {
-    stopAudioFftLoop();
+    stopAudioFftLoop('restart');
     const seq = ++audioFftSeq;
     const bins = Math.max(8, Math.min(256, Number(p.bins) || 64));
     const fps = Math.max(1, Math.min(30, Number(p.fps) || 20));
@@ -198,7 +199,7 @@ async function audioFft(action, params) {
   }
   if (action === 'stop') {
     if (p.streamId != null && Number(p.streamId) !== audioFftId) return { stopped: false, stale: true };
-    stopAudioFftLoop();
+    stopAudioFftLoop('client stop:' + p.streamId);
     try { return await helper.request('audio.fft.stop', {}, 4000); }
     catch (e) { return { stopped: false, error: String((e && e.message) || e) }; }
   }
@@ -919,6 +920,7 @@ host = await startHost({
   addMarketSource: (baseUrl, name) => market.addSource(baseUrl, name),
   removeMarketSource: (id) => market.removeSource(id),
   audioFft: audioFft,
+  audioFftStatus: () => ({ seq: audioFftSeq, id: audioFftId, timer: !!audioFftTimer, busy: audioFftBusy, latestAt: audioFftLatest && audioFftLatest.at || null, latestAge: audioFftLatest && audioFftLatest.at ? Date.now() - audioFftLatest.at : null }),
   pluginMarketSource: (slug, body) => {
     const action = String((body && body.action) || 'list');
     if (action === 'add') return market.addSource(body.url || body.baseUrl, body.name, { ownerSlug: slug });
