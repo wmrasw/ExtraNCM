@@ -123,7 +123,8 @@ export function startHost(opts) {
       }
       return;
     }
-    if (route.indexOf('/api/') === 0 && req.headers['x-extrancm-token'] !== token && req.headers['betterncm_api_key'] !== token) {
+    const queryTokenOk = route === '/api/audio/fft/stream' && req.method === 'GET' && url.searchParams.get('token') === token;
+    if (route.indexOf('/api/') === 0 && !queryTokenOk && req.headers['x-extrancm-token'] !== token && req.headers['betterncm_api_key'] !== token) {
       sendJSON(res, 401, { ok: false, error: 'bad token' }); return;
     }
     if (typeof opts.noteActivity === 'function') { try { opts.noteActivity(); } catch (e) {} }
@@ -241,6 +242,38 @@ export function startHost(opts) {
         const result = await opts.audioFft(action, body.params || {});
         sendJSON(res, 200, { ok: true, result: result });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/audio/fft/stream' && req.method === 'GET') {
+      try {
+        if (url.searchParams.get('token') !== token) throw new Error('forbidden');
+        const cap = opts.resolveCapability(url.searchParams.get('capability') || '');
+        if (!cap) throw new Error('无效的插件能力票据');
+        opts.requirePermission(cap.slug, 'audio.fft');
+        res.writeHead(200, Object.assign({}, CORS, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache, no-transform',
+          'connection': 'keep-alive',
+          'x-accel-buffering': 'no'
+        }));
+        res.write(': connected\n\n');
+        let closed = false;
+        let busy = false;
+        const send = function () {
+          if (closed || busy) return;
+          busy = true;
+          Promise.resolve(opts.audioFft('read', {})).then(function (result) {
+            if (!closed) res.write('data: ' + JSON.stringify(result || {}) + '\n\n');
+          }).catch(function (e) {
+            if (!closed) res.write('data: ' + JSON.stringify({ available: false, error: String((e && e.message) || e) }) + '\n\n');
+          }).finally(function () { busy = false; });
+        };
+        const timer = setInterval(send, 25);
+        send();
+        req.on('close', function () { closed = true; clearInterval(timer); });
+      } catch (e) {
+        sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) });
+      }
       return;
     }
     if (route === '/api/plugin/market-sources' && req.method === 'POST') {

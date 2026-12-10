@@ -123,28 +123,29 @@ import { closePluginConfigPage } from './config-page.js';
             }
             var closed = false;
             var streamId = started.streamId != null ? started.streamId : null;
-            var timer = null;
-            var inFlight = false;
-            var intervalMs = Math.max(16, Math.floor(1000 / fps));
-            function tick() {
-              if (closed || inFlight) return;
-              inFlight = true;
-              ctxPost('/api/audio/fft', { action: 'read', slug: rec.slug }).then(function (r) {
+            var es = null;
+            try {
+              var esUrl = state.hostUrl + '/api/audio/fft/stream?token=' + encodeURIComponent(state.token) + '&capability=' + encodeURIComponent(capability);
+              es = new EventSource(esUrl);
+              es.onmessage = function (ev) {
                 if (closed) return;
+                var r = null;
+                try { r = JSON.parse(ev.data); } catch (e) { return; }
                 if (r && r.available && typeof options.onData === 'function') {
                   try { options.onData(r.bins || [], { at: r.at || null, streamId: streamId }); } catch (e) {}
                 }
-              }).catch(function () {}).finally(function () { inFlight = false; });
+              };
+            } catch (e) {
+              if (es && es.close) es.close();
+              return { available: false, error: String((e && e.message) || e), close: function () { return Promise.resolve(false); } };
             }
-            timer = setInterval(tick, intervalMs);
-            tick();
             return {
               available: true,
               streamId: streamId,
               close: function () {
                 if (closed) return Promise.resolve(false);
                 closed = true;
-                if (timer) { clearInterval(timer); timer = null; }
+                if (es) { try { es.close(); } catch (e) {} es = null; }
                 return ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () { return false; });
               }
             };
