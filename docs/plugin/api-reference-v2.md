@@ -90,6 +90,8 @@ ctx.logger.error('...');
 
 ## 存储选择：不要用 localStorage
 
+> 实现说明：`ctx.storage` / `ctx.config` 当前物理上写入客户端 localStorage 的受管 key `config.betterncm.<slug>`，由框架负责命名空间和默认卸载清理；它和插件自行写任意客户端 localStorage key 不同。`
+
 v2 插件技术上仍能访问客户端的全局 `localStorage`（与客户端页面同 origin），但**不建议把它当作插件持久化存储**：
 
 - 与网易云客户端、v1 插件和其他 v2 插件共用命名空间，容易冲突；
