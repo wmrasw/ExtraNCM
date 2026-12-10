@@ -30,7 +30,7 @@
 | 6 | ncm-better-mv | 1.1.0 | - | ✅ | ✅ | 3D MV、流畅度、配置页正常 |
 | 7 | DSTrans | 0.7.2 | - | ✅ | 📦 | 需要 LLM API 配置，未测 |
 | 8 | DowngradeOK | 0.0.5 | - | ✅ | 📦 | 涉及客户端降级行为，未测 |
-| 9 | easy-audio-visualizer | 0.3.2 | - | ✅ | 📦 | 音频可视化，未测 |
+| 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ✅ | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
 | 11 | JapaneseFonts | 1.0.3 | - | ✅ | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
 | 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | ✅ | 本地词典注音、字体、逐字歌词正常；设置页自绘提示框曾因配置浮层 z-index 过高被盖住，已修复 |
@@ -193,6 +193,21 @@ https://convert-kuromoji-xhbfvqbgdc.cn-shenzhen.fcapp.run
 - 无法被管理器感知、无法自动撤销。
 
 v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；不要自己操作进程/快捷方式。
+
+### easy-audio-visualizer
+
+配置页正常，但没有绘制频谱。
+
+数据源有两种：
+
+1. loadedPlugins.LibFrontendPlay.getFFTData()；
+2. 页面里的 audio/video 元素。
+
+当前客户端使用 C++ 原生音频后端，页面里没有 audio/video；同时未安装 LibFrontendPlay，manifest 的 requirements 也是空的。
+
+结果：插件拿不到音频数据，只显示配置页。
+
+建议：显式声明 LibFrontendPlay 依赖，或为 3.1.41 的原生音频后端提供数据源；没有数据源时应在配置页提示，而不是静默不显示。
 
 ### ActionEnhancement
 
