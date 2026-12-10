@@ -12,12 +12,10 @@
 | ✅ | 手动验证功能正常 |
 | ⚠️ | 可以使用，但存在插件自身的设计/适配缺陷 |
 | ❌ | 手动验证不可用或明显破坏客户端功能 |
-| 📦 | 安装、加载成功；尚未做手动功能验证 |
-| 🧪 | 正在测试 |
 | ⛔ | 永久不支持 / 不建议运行 |
 
 > **重要：加载成功不等于功能正常。**
-> 下表的“加载”列只代表 ExtraNCM 能安装并执行插件；是否真的可用看“手动验证”列。
+> 30/30 插件已完成安装并加载成功；下表只列手动验证结果，避免把“能加载”误看成“功能正常”。
 
 ## 结果概览
 
@@ -32,38 +30,38 @@
 
 ## 总览
 
-| # | 插件 | 版本 | 依赖 | 加载 | 手动验证 | 结论 / 备注 |
-|---|---|---|---|---|---|---|
-| 1 | amll-ws-connector | 0.1.4 | InfLinkrs | ✅ | ❌ | 配置页正常，但依赖 InfLinkrs；InfLinkrs 是 native_plugin: backend.dll，ExtraNCM 不支持原生插件，连接会一直等待，功能不可用 |
-| 2 | ActionEnhancement | 0.1.9 | - | ✅ | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
-| 3 | advanced-playbar | 1.3.0 | - | ✅ | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
-| 4 | AppleNowPlaying | 0.5.70 | - | ✅ | ✅ | 动画、设置正常 |
-| 5 | BGEnhanced | 0.3.8 | - | ✅ | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
-| 6 | ncm-better-mv | 1.1.0 | - | ✅ | ✅ | 3D MV、流畅度、配置页正常 |
-| 7 | DSTrans | 0.7.2 | RefinedNowPlayingNext | ✅ | ⚠️ | 配置页文本对比度已修复（v1 配置浮层挂到 body + 补 ncm-light-theme）；翻译未验证，需要 RNP + LLM API |
-| 8 | DowngradeOK | 0.0.5 | - | ✅ | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
-| 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ✅ | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
-| 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
-| 11 | JapaneseFonts | 1.0.3 | - | ✅ | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
-| 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | ✅ | 本地词典注音、字体、逐字歌词正常；设置页自绘提示框曾因配置浮层 z-index 过高被盖住，已修复 |
-| 13 | HideLyric | 1.1.3 | - | ✅ | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
-| 14 | LyricBarNext | 1.3.0 | - | ✅ | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
-| 15 | md3e-glass-theme | 1.0.12 | - | ✅ | ✅ | 主题、设置正常 |
-| 16 | material-u-theme-ncmv3 | v1.0.8 | - | ✅ | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
-| 17 | MiniLyrics | 0.9.11 | - | ✅ | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
-| 18 | PluginMarket | 0.8.4 | - | ✅ | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
-| 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ✅ | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
-| 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
-| 21 | remove-tracking-attribute | 1.0.2 | - | ✅ | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
-| 22 | RevivedSource | 0.1.1 | PluginMarket（未声明） | ✅ | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
-| 23 | StyleSnippet | 0.2.2 | - | ✅ | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |
-| 24 | TinyNCM | 1.0.3 | - | ✅ | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
-| 25 | ZoomNCM | 0.2.0 | - | ✅ | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
-| 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | ✅ | 配置、记录、当前账号/日期统计正常 |
-| 27 | jp-furigana | 1.2.1 | - | ✅ | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
-| 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | ✅ | 设置、振假名、RNP 歌词显示正常 |
-| 29 | ncm-comment-filter | 0.2.5 | - | ✅ | ⚠️ | 评论界面过滤面板正常显示；黑名单实测未进行（用户不愿拉黑），功能待后续覆盖 |
-| 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ✅ | ⚠️ | 配置页正常；自带 Yomitan/CloudmusicYomitan.exe，诊断 helperExists=true；实际查词未验证，需要启用并导入词典 |
+| # | 插件 | 版本 | 依赖 | 手动验证 | 结论 / 备注 |
+|---|---|---|---|---|---|
+| 1 | amll-ws-connector | 0.1.4 | InfLinkrs | ❌ | 配置页正常，但依赖 InfLinkrs；InfLinkrs 是 native_plugin: backend.dll，ExtraNCM 不支持原生插件，连接会一直等待，功能不可用 |
+| 2 | ActionEnhancement | 0.1.9 | - | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
+| 3 | advanced-playbar | 1.3.0 | - | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
+| 4 | AppleNowPlaying | 0.5.70 | - | ✅ | 动画、设置正常 |
+| 5 | BGEnhanced | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
+| 6 | ncm-better-mv | 1.1.0 | - | ✅ | 3D MV、流畅度、配置页正常 |
+| 7 | DSTrans | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页文本对比度已修复（v1 配置浮层挂到 body + 补 ncm-light-theme）；翻译未验证，需要 RNP + LLM API |
+| 8 | DowngradeOK | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
+| 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
+| 10 | FluentProgressBar-Optimized | 1.0.5 | - | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
+| 11 | JapaneseFonts | 1.0.3 | - | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
+| 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 本地词典注音、字体、逐字歌词正常；设置页自绘提示框曾因配置浮层 z-index 过高被盖住，已修复 |
+| 13 | HideLyric | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
+| 14 | LyricBarNext | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
+| 15 | md3e-glass-theme | 1.0.12 | - | ✅ | 主题、设置正常 |
+| 16 | material-u-theme-ncmv3 | v1.0.8 | - | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
+| 17 | MiniLyrics | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
+| 18 | PluginMarket | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
+| 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
+| 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
+| 21 | remove-tracking-attribute | 1.0.2 | - | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
+| 22 | RevivedSource | 0.1.1 | PluginMarket（未声明） | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
+| 23 | StyleSnippet | 0.2.2 | - | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |
+| 24 | TinyNCM | 1.0.3 | - | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
+| 25 | ZoomNCM | 0.2.0 | - | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
+| 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 配置、记录、当前账号/日期统计正常 |
+| 27 | jp-furigana | 1.2.1 | - | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
+| 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | 设置、振假名、RNP 歌词显示正常 |
+| 29 | ncm-comment-filter | 0.2.5 | - | ⚠️ | 评论界面过滤面板正常显示；黑名单实测未进行（用户不愿拉黑），功能待后续覆盖 |
+| 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ⚠️ | 配置页正常；自带 Yomitan/CloudmusicYomitan.exe，诊断 helperExists=true；实际查词未验证，需要启用并导入词典 |
 
 ## 框架已修复的问题
 
