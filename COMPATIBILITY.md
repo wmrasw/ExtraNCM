@@ -71,7 +71,7 @@
 
 4. **客户端内置外部网页窗口被误注入 runtime，出现加载遮罩/触发重载**
    多 target 发现逻辑把其它以 app.html 打开的客户端外部页面窗口也当成可注入页面；这些窗口没有主应用 root，boot mask 15 秒后误触发 /api/runtime/recover，表现为黑色“正在加载网易云/页面加载失败”，并可能导致主客户端重载。
-   已修复：额外 target 排除 app.html；extraTarget 注入 config 标记，boot mask 对标记页面直接跳过。
+   已修复：runtime 只在顶层 frame 初始化（iframe 不再创建 boot mask）；额外 target 注入 config 标记 extraTarget，boot mask 对标记页面跳过，不再误触发全局 recover。仍保留 app.html#/desktop-lyrics 等合法额外 target。
 
 5. **app.getNCMPath 返回了 exe 路径而不是安装目录**
    BetterNCM 约定 getNCMPath 返回网易云安装目录；ExtraNCM 之前返回 cloudmusic.exe 路径，导致 ZoomNCM 拼成 cloudmusic.exe\\cloudmusic.exe。已修正，并同步 betterncm_native.app.ncmpath。

@@ -4,6 +4,10 @@ import { pollMount } from './ui.js';
 import { showBootMask, setBootMaskLabel } from './boot-mask.js';
 
 (function () {
+  // CDP 的 addScriptToEvaluateOnNewDocument 会进入目标页所有 frame；
+  // 客户端很多窗口/会员页是 iframe 套外部页面，这里只允许顶层页面初始化，
+  // 否则 iframe 会创建 boot mask、误触发 recover，并重复挂载 runtime。
+  try { if (window.top !== window) return; } catch (e) { return; }
   if (window.__EXTRANCM__ && window.__EXTRANCM__.mountedOnce) return;
   try { showBootMask(); } catch (e) {}
   try { if (window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.reloadText) setBootMaskLabel(window.__EXTRANCM_CONFIG__.reloadText); } catch (e) {}

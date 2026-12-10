@@ -8,9 +8,6 @@ export function isExtraTarget(target) {
   if (u.indexOf('orpheus://') !== 0) return false;
   if (/crashrestore/i.test(u)) return false;
   if (/\/devtools\//i.test(u)) return false;
-  // app.html 是主客户端页面；其它以 app.html 打开的窗口通常是客户端内置的
-  // 外部网页/活动窗口，不应注入 runtime，否则 boot mask 会误判并触发全局恢复。
-  if (/\/pub\/app\.html(?:[?#]|$)/i.test(u)) return false;
   return /\/pub\/[^?#\s]+\.html(?:[?#]|$)/i.test(u);
 }
 
