@@ -8,6 +8,7 @@
 - 目标客户端：网易云音乐 **3.1.41.205564**（CEF 91）
 - 定位：独立的 BetterNCM 兼容框架 + WebView2 管理器 + 可选伴生助手
 - 测试：`npm test` 57 pass / `npm run check` 0 failed
+- 冒烟：`npm run smoke` 17 项通过（0.3.0 测试实例，7 个基线插件 + hijack + 管理器 UI）
 
 ## 已完成
 
