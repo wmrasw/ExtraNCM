@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 文档
+
+- 补充开发目录 `plugins_dev/` 的扫描、监听、防抖重载、`noDevReload` 和清理说明。
+
 ### Added
 
 - 管理器增加 v1 插件 localStorage 残留检测：安装前记录 key 基线，卸载时提示用户清理本次新增的残留 key；只处理差异 key，并过滤已知网易云客户端前缀，不碰客户端已有数据。

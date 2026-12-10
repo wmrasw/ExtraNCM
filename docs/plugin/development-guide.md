@@ -208,6 +208,27 @@ npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plug
 
 打包前会运行 v2 manifest 校验；输出 `.plugin` 是 ZIP，根目录必须有 `manifest.json`。
 
+
+## 8.1 开发目录机制
+
+开发期可以把未打包的插件目录放在：
+
+~~~text
+%LOCALAPPDATA%\ExtraNCM\plugins_dev\<slug>\
+  manifest.json
+  main.js
+~~~
+
+机制：
+
+- host 递归监听 `plugins_dev/`，打包插件目录 `plugins/` 与开发目录同时参与扫描；
+- 文件变化经过约 700ms 防抖后自动重载客户端页面；
+- 开发目录中的 manifest 同样要符合 v1/v2 校验；
+- 插件声明 `"noDevReload": true` 时，host 跳过该目录的自动重载；
+- 开发目录插件没有管理器卸载入口，删除对应目录即可；
+- 调试时建议使用独立 `LOCALAPPDATA`，避免污染日常插件数据；
+- 发布前仍然要打包成 `.plugin`，开发目录不是发行形态。
+
 ## 8. 调试
 
 1. 把目录放到数据目录的 `plugins_dev/`；host 会监听变化并自动重载；
