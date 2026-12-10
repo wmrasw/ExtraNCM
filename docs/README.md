@@ -18,7 +18,7 @@
 
 | 角色 | 建议顺序 |
 |---|---|
-| 新插件作者 | [plugin-dev-guide.md](plugin-dev-guide.md) → [plugin-spec-v2.md](plugin-spec-v2.md) → [plugin-migration-v1-v2.md](plugin-migration-v1-v2.md) → [hello-v2 示例](plugin-examples/hello-v2/) |
+| 新插件作者 | [plugin-dev-guide.md](plugin-dev-guide.md) → [api-reference-v2.md](api-reference-v2.md) → [plugin-spec-v2.md](plugin-spec-v2.md) → [plugin-migration-v1-v2.md](plugin-migration-v1-v2.md) → [hello-v2 示例](plugin-examples/hello-v2/) |
 | 存量插件作者 / 迁移 | [plugin-spec.md](plugin-spec.md) → [api-coverage.md](api-coverage.md) → [plugin-migration-v1-v2.md](plugin-migration-v1-v2.md) |
 | 兼容性 / 注入开发者 | [compatibility-policy.md](compatibility-policy.md) → [02-boundary.md](02-boundary.md) → [hijacks-plan.md](hijacks-plan.md) → [incidents.md](incidents.md) |
 | 管理器 / 市场开发 | [manager-ui.md](manager-ui.md) → [market.md](market.md) → [permissions.md](permissions.md) → [plugin-config.md](plugin-config.md) |

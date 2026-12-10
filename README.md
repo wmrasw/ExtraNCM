@@ -8,7 +8,7 @@
 - 许可：Apache-2.0；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
 - 分发形态：源码 + Node.js（**暂无安装器/便携包**）
 
-插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md) · **开发指南/脚手架**：[docs/plugin-dev-guide.md](docs/plugin-dev-guide.md) · 分类/独占槽位：[docs/plugin-categories.md](docs/plugin-categories.md) · v2 能力示例：[docs/plugin-examples/v2-capabilities.md](docs/plugin-examples/v2-capabilities.md)
+插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md) · **开发指南/脚手架**：[docs/plugin-dev-guide.md](docs/plugin-dev-guide.md) · **v2 API 参考**：[docs/api-reference-v2.md](docs/api-reference-v2.md) · 分类/独占槽位：[docs/plugin-categories.md](docs/plugin-categories.md) · v2 能力示例：[docs/plugin-examples/v2-capabilities.md](docs/plugin-examples/v2-capabilities.md)
 兼容性矩阵：[COMPATIBILITY.md](COMPATIBILITY.md) · 兼容性策略：[docs/compatibility-policy.md](docs/compatibility-policy.md)
 
 ## 核心 vs 插件

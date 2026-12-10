@@ -1,7 +1,7 @@
 # ExtraNCM 插件规范 v2
 
 > 状态：基础运行时已落地（2026-12）；本规范仍按实现状态逐步扩展。
-> v1 BetterNCM 插件继续按 [plugin-spec.md](plugin-spec.md) 兼容；v2 新插件建议先读 [plugin-dev-guide.md](plugin-dev-guide.md)。
+> v1 BetterNCM 插件继续按 [plugin-spec.md](plugin-spec.md) 兼容；v2 新插件建议先读 [plugin-dev-guide.md](plugin-dev-guide.md)，API 细节见 [api-reference-v2.md](api-reference-v2.md)。
 
 ## 0. 定位
 

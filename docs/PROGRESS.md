@@ -14,6 +14,7 @@
 - 隔离工具：`npm run compat:isolated` 已实现；22 个安全插件隔离加载/页面健康全部 PASS
 - 脚手架：`npm run create:plugin` + `npm run pack:plugin` + `types/extrancm-plugin.d.ts` + `docs/plugin-dev-guide.md`；生成插件已端到端安装/加载验证
 - 独立脚手架包：`packages/create-extrancm-plugin`（create + pack）
+- API 文档：`docs/api-reference-v2.md` 已补齐 ctx 生命周期、storage/config/fs/http/secrets/overlay/audio/market 与清理检查表
 
 ## 已完成
 

@@ -7,7 +7,7 @@
 - [BetterNCM Plugin Library](https://github.com/BetterNCM/BetterNCM-Plugins) / [manifest 格式](https://raw.githubusercontent.com/BetterNCM/BetterNCM-Plugins/master/README.md)：v1 manifest 的历史语义来源；
 - [BetterNCM Wiki](https://github.com/MicroCBer/BetterNCM/wiki)：BetterNCM JavaScript / Native API 对照；
 - [VS Code Extension API](https://code.visualstudio.com/api)：成熟的插件生命周期、激活事件、命令/配置分层思路；
-- ExtraNCM 自身文档：[v2 规范](plugin-spec-v2.md)、[v1 兼容规范](plugin-spec.md)、[API 覆盖](api-coverage.md)、[权限](permissions.md)、[配置](plugin-config.md)。
+- ExtraNCM 自身文档：[v2 规范](plugin-spec-v2.md)、[v2 API 参考](api-reference-v2.md)、[v1 兼容规范](plugin-spec.md)、[API 覆盖](api-coverage.md)、[权限](permissions.md)、[配置](plugin-config.md)。
 
 ExtraNCM 不复制 BetterNCM 源码；manifest 和 v1 API 是为了兼容存量插件，v2 则是独立规范。
 
