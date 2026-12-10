@@ -123,16 +123,21 @@ import { closePluginConfigPage } from './config-page.js';
             }
             var closed = false;
             var timer = null;
+            var intervalMs = Math.max(16, Math.floor(1000 / fps));
+            function schedule() {
+              if (closed) return;
+              timer = setTimeout(tick, intervalMs);
+            }
             function tick() {
               if (closed) return;
+              timer = null;
               ctxPost('/api/audio/fft', { action: 'read', slug: rec.slug }).then(function (r) {
                 if (closed) return;
                 if (r && r.available && typeof options.onData === 'function') {
                   try { options.onData(r.bins || []); } catch (e) {}
                 }
-              }).catch(function () {});
+              }).catch(function () {}).then(schedule);
             }
-            timer = setInterval(tick, Math.max(16, Math.floor(1000 / fps)));
             tick();
             return {
               available: true,
