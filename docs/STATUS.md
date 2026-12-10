@@ -17,9 +17,9 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 59 pass / 0 fail |
+| `npm test` | 60 pass / 0 fail |
 | `npm run smoke` | 17/17（7 插件基线） |
-| CI / Windows build | `v0.3.1` 发布后由 CI 验证 |
+| CI / Windows build | 最新 `v0.3.1` 提交 success |
 | 隔离兼容 | 22 个安全插件加载/页面健康 PASS |
 | 完整功能矩阵 | 仍以 0.2.x 人工结果为主；0.3.x 待逐插件复测 |
 
