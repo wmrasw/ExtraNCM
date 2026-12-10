@@ -17,7 +17,7 @@
 | 7 | `DSTrans` | 0.7.2 | - | ✅ | ⏳ | 需要 LLM API / 配置 |
 | 8 | `DowngradeOK` | 0.0.5 | - | ✅ | ⏳ | 涉及客户端降级行为 |
 | 9 | `easy-audio-visualizer` | 0.3.2 | - | ✅ | ⏳ | 视觉/音频可视化 |
-| 10 | `FluentProgressBar-Optimized` | 1.0.5 | - | ✅ | ⏳ | 进度条视觉 |
+| 10 | `FluentProgressBar-Optimized` | 1.0.5 | - | ✅ | ❌ | 安装后进度条不动、拖动不跳转；卸载后立即恢复。插件按旧版 `.prg .has` 结构做视觉/指针接管，未适配 3.1.41 的 `.slider-default`，判断为插件自身问题 |
 | 11 | `JapaneseFonts` | 1.0.3 | - | ✅ | ⏳ | 日文字体 |
 | 12 | `FuriganaapifixedJanpaneseFonts` | 1.2.0 | - | ✅ | ⏳ | 日语歌词注音 |
 | 13 | `HideLyric` | 1.1.3 | - | ✅ | ⏳ | 隐藏歌词 |
