@@ -14,6 +14,7 @@
 - 隔离工具：`npm run compat:isolated` 已实现；22 个安全插件隔离加载/页面健康全部 PASS
 - 脚手架：`npm run create:plugin` + `npm run pack:plugin` + `types/extrancm-plugin.d.ts` + `docs/plugin-dev-guide.md`；生成插件已端到端安装/加载验证
 - 独立脚手架包：`packages/create-extrancm-plugin`（create + pack）
+- 真实模板：theme tint、player 当前歌曲卡片/控制、combo 组合，已在客户端验证
 - API 文档：`docs/api-reference-v2.md` 已补齐；打包/上架：`docs/plugin-publishing.md`
 - 许可：代码 Apache-2.0；文档 CC BY 4.0（`LICENSE-DOCS`）
 

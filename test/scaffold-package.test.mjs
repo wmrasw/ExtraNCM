@@ -18,10 +18,12 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
       assert.equal(created.slug, slug);
       const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
       assert.deepEqual(validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel))), []);
-      if (template === 'theme') assert.deepEqual(manifest.slots, ['theme']);
-      if (template === 'player') assert.deepEqual(manifest.slots, ['player']);
-      if (template === 'combo') assert.deepEqual(manifest.slots, ['theme', 'player']);
+      const main = readFileSync(join(dir, 'main.js'), 'utf8');
+      if (template === 'theme') { assert.deepEqual(manifest.slots, ['theme']); assert.match(main, /extrancm-template-theme-tint/); }
+      if (template === 'player') { assert.deepEqual(manifest.slots, ['player']); assert.match(main, /extrancm-template-player-card/); }
+      if (template === 'combo') { assert.deepEqual(manifest.slots, ['theme', 'player']); assert.match(main, /extrancm-template-theme-tint/); assert.match(main, /extrancm-template-player-card/); }
       if (template === 'library') assert.equal(manifest.type, 'library');
+      if (template === 'theme' || template === 'player' || template === 'combo') assert.ok(manifest.config && manifest.config.schema);
       const out = join(work, slug + '.plugin');
       const packed = packPlugin(dir, { out });
       assert.ok(packed.bytes > 0);
