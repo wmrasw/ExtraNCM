@@ -61,6 +61,8 @@ POST /api/plugins/inspect-local
 
 ## 5. 运行时检查
 
+v2 的 `ctx.*` 调用会携带宿主签发的插件能力票据；host 根据票据解析 slug，再检查 manifest 声明。v1 兼容层继续使用宿主 token，不受这套能力票据限制。
+
 host 收到带 slug 的能力调用时：
 
 ```text

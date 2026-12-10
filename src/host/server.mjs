@@ -28,6 +28,32 @@ function isInside(root, file) {
   return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel));
 }
 
+function requestCapability(req, opts) {
+  try {
+    const ticket = req.headers['x-extrancm-capability'];
+    if (!ticket) return null;
+    const cap = opts.resolveCapability ? opts.resolveCapability(String(ticket)) : null;
+    if (!cap) throw new Error('无效的插件能力票据');
+    return cap;
+  } catch (e) { throw e; }
+}
+
+function requireSlugPermission(req, opts, body, permission) {
+  const cap = requestCapability(req, opts);
+  const bodySlug = String((body && body.slug) || '');
+  if (cap) {
+    if (bodySlug && bodySlug !== cap.slug) throw new Error('插件能力票据与 slug 不匹配');
+    opts.requirePermission(cap.slug, permission);
+    return cap.slug;
+  }
+  if (bodySlug) opts.requirePermission(bodySlug, permission);
+  return bodySlug;
+}
+
+function rejectV2CompatApi(req, opts) {
+  if (requestCapability(req, opts)) throw new Error('v2 插件不能调用 v1 兼容 API');
+}
+
 function sendJSON(res, code, obj) {
   res.writeHead(code, Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, CORS));
   res.end(JSON.stringify(obj));
@@ -160,7 +186,7 @@ export function startHost(opts) {
     if (route === '/api/helper/rpc' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        if (body.slug) opts.requirePermission(String(body.slug), 'helper.overlay');
+        requireSlugPermission(req, opts, body, 'helper.overlay');
         const method = String(body.method || '');
         if (!method) { sendJSON(res, 200, { ok: false, error: 'missing method' }); return; }
         const result = await opts.helperCall(method, body.params || {});
@@ -200,9 +226,8 @@ export function startHost(opts) {
     if (route === '/api/plugin-data' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        const slug = String(body.slug || '');
+        const slug = requireSlugPermission(req, opts, body, 'files');
         if (!slug) throw new Error('缺少 slug');
-        opts.requirePermission(slug, 'files');
         sendJSON(res, 200, { ok: true, result: opts.pluginData.run(slug, String(body.op || ''), body) });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
@@ -273,7 +298,7 @@ export function startHost(opts) {
     if (route === '/api/net/fetch' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        if (body.slug) opts.requirePermission(String(body.slug), 'net.fetch');
+        requireSlugPermission(req, opts, body, 'net.fetch');
         const result = await opts.netFetch(body);
         sendJSON(res, 200, { ok: true, result: result });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
@@ -281,7 +306,7 @@ export function startHost(opts) {
     }
     if (route === '/api/secrets/list') {
       try {
-        if (url.searchParams.get('slug')) opts.requirePermission(url.searchParams.get('slug'), 'secrets');
+        requireSlugPermission(req, opts, { slug: url.searchParams.get('slug') || '' }, 'secrets');
         sendJSON(res, 200, { ok: true, keys: opts.listSecrets(url.searchParams.get('prefix') || '') });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
@@ -289,7 +314,7 @@ export function startHost(opts) {
     if (route === '/api/secrets/get' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        if (body.slug) opts.requirePermission(String(body.slug), 'secrets');
+        requireSlugPermission(req, opts, body, 'secrets');
         sendJSON(res, 200, { ok: true, value: opts.getSecret(body.key) });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
@@ -297,7 +322,7 @@ export function startHost(opts) {
     if (route === '/api/secrets/set' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        if (body.slug) opts.requirePermission(String(body.slug), 'secrets');
+        requireSlugPermission(req, opts, body, 'secrets');
         sendJSON(res, 200, { ok: true, saved: opts.setSecret(body.key, body.value) });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
@@ -305,7 +330,7 @@ export function startHost(opts) {
     if (route === '/api/secrets/remove' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        if (body.slug) opts.requirePermission(String(body.slug), 'secrets');
+        requireSlugPermission(req, opts, body, 'secrets');
         sendJSON(res, 200, { ok: true, removed: opts.removeSecret(body.key) });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
@@ -314,6 +339,8 @@ export function startHost(opts) {
       try {
         const body = await readBody(req);
         if (!body.slug) { sendJSON(res, 200, { ok: false, error: 'missing slug' }); return; }
+        const cap = requestCapability(req, opts);
+        if (cap && String(body.slug) !== cap.slug) throw new Error('插件能力票据与 slug 不匹配');
         const saved = opts.setPluginConfig(String(body.slug), body.config || {}, !!body.notify);
         sendJSON(res, 200, { ok: true, config: saved });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
@@ -380,12 +407,14 @@ export function startHost(opts) {
         return;
       }
       if (route === '/api/app/exec' && req.method === 'POST') {
+        rejectV2CompatApi(req, opts);
         const body = await readBody(req);
         const ok = await opts.execAppCommand(body);
         sendJSON(res, 200, { ok: true, result: !!ok });
         return;
       }
       if (route.indexOf('/api/fs/') === 0) {
+        rejectV2CompatApi(req, opts);
         const body = await readBody(req);
         const op = route.slice('/api/fs/'.length);
         const fsImpl = opts.pluginFs || opts.fs;

@@ -107,6 +107,24 @@ let pluginRuntimeStatus = { loaded: [], statuses: {}, at: null };
 let lastResumeAt = null;
 let lastPowerTick = Date.now();
 const pluginCapabilities = new Map();
+const pluginTickets = new Map();
+const ticketSlugs = new Map();
+
+function capabilityForPlugin(p) {
+  if (!p || Number(p.apiVersion) !== 2 || !p.slug) return null;
+  const slug = String(p.slug);
+  const existing = pluginTickets.get(slug);
+  if (existing) return existing;
+  const ticket = randomBytes(18).toString('hex');
+  pluginTickets.set(slug, ticket);
+  ticketSlugs.set(ticket, slug);
+  return ticket;
+}
+
+function resolveCapability(ticket) {
+  const slug = ticketSlugs.get(String(ticket || ''));
+  return slug ? { slug: slug } : null;
+}
 let currentCdpPort = FORCED_PORT || 9223;
 
 const MANAGER_HOST_EXE = join(ROOT, 'build', 'manager-host', 'ExtraNCMManager.exe');
@@ -280,7 +298,7 @@ function pluginsReport() {
   const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
   const st = pluginState.list();
   const provenance = market.installedProvenance();
-  const plugins = scan.plugins.map((p) => Object.assign({}, p, { disabled: !!st.disabled[p.slug], config: fsApi.configRead('plugin.' + p.slug, {}) || {}, marketSource: provenance[p.slug] || null, engineError: engineErrorFor(p), hasConfigPage: !!(pluginCapabilities.get(p.slug) && pluginCapabilities.get(p.slug).hasConfigPage) }));
+  const plugins = scan.plugins.map((p) => Object.assign({}, p, { disabled: !!st.disabled[p.slug], config: fsApi.configRead('plugin.' + p.slug, {}) || {}, marketSource: provenance[p.slug] || null, engineError: engineErrorFor(p), capability: capabilityForPlugin(p), hasConfigPage: !!(pluginCapabilities.get(p.slug) && pluginCapabilities.get(p.slug).hasConfigPage) }));
   return {
     dir: PLUGINS_DIR,
     devDir: PLUGINS_DEV_DIR,
@@ -723,6 +741,7 @@ function cleanupPluginHostData(slug) {
   try { secrets.list('plugin.' + slug + '.').forEach(function (key) { secrets.remove(key); }); } catch (e) {}
   try { pluginDataStore.clear(slug); } catch (e) {}
   try { pluginCapabilities.delete(slug); } catch (e) {}
+  try { const t = pluginTickets.get(slug); if (t) { pluginTickets.delete(slug); ticketSlugs.delete(t); } } catch (e) {}
   try { rmSync(join(DATA_DIR, 'local', 'plugins', slug), { recursive: true, force: true }); } catch (e) {}
   runtimeActions.push({ at: Date.now(), type: 'plugin-uninstalled', slug: slug });
 }
@@ -752,6 +771,7 @@ host = await startHost({
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
   setPluginRuntimeStatus: (payload) => { pluginRuntimeStatus = { loaded: Array.isArray(payload && payload.loaded) ? payload.loaded : [], statuses: (payload && payload.statuses) || {}, at: Date.now() }; return true; },
   getPluginSource: (slug, file) => file ? readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, slug, file) : readPluginCode(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
+  resolveCapability: resolveCapability,
   uiDir: join(ROOT, 'ui', 'dist'),
   openManager: openManagerWindow,
   setPluginDisabled: (slug, disabled) => {

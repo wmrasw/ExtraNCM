@@ -61,6 +61,20 @@ export function hostPost(path, body) {
     });
   }
 
+export function hostPostCap(path, body, capability) {
+    return fetch(state.hostUrl + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-extrancm-token': state.token, 'x-extrancm-capability': String(capability || '') },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || 'host error');
+      return j.result;
+    });
+  }
+
 export function syncNative(path, body) {
     try {
       var xhr = new XMLHttpRequest();
