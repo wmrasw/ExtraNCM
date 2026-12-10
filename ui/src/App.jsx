@@ -1376,7 +1376,7 @@ export default function App() {
         {installPlanState ? (
           <div>
             <div style={{ marginBottom: 10 }}>
-              安装 <b>{installPlanState.entry.name}</b> 时会一并处理以下依赖：
+              安装 <b>{installPlanState.entry.name}</b>{(installPlanState.plan.entries || []).some((e) => e.slug !== installPlanState.entry.slug) ? ' 时会一并处理以下依赖：' : '：'}
             </div>
             <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
               {(installPlanState.plan.entries || []).map((e) => (
