@@ -439,3 +439,42 @@ v2 的正确做法：
 - 重启客户端 → 宿主受控重启；
 - 插件数据 → plugin-data/<slug>/；
 - 客户端本体 → 只读。
+
+## 插件侧可以自行修复的问题
+
+这些不需要框架改代码，插件改实现即可：
+
+| 插件 | 插件侧问题 | 建议修法 |
+|---|---|---|
+| material-u-theme-ncmv3 | 3.1.41 设置入口消失 | 更新打开设置的选择器/插入点 |
+| BGEnhanced | 只主页生效、按钮 hover 才显示、不能恢复默认 | 补页面容器适配、常显按钮、增加恢复默认 |
+| LyricBarNext | 未声明 RNPNext 依赖、与 RNP 冲突 | 声明 requirements，或打包自己的布局 CSS；和 RNP 协调 |
+| FluentProgressBar | 仍按旧 .prg .has 写样式/指针 | 改适配 .slider-default，不覆盖旧结构，拖动调用原生 seek |
+| HideLyric | 关闭客户端桌面歌词后仍 show；卸载时序 | show 前检查客户端开关；卸载时取消 worker/检查 launcher |
+| MiniLyrics | 无时间戳 JSON 歌词原样显示 | 解析 JSON/无时间戳格式，过滤制作信息 |
+| JapaneseFonts | 远程注音云函数失效 | 换本地词典/新接口，或明确只保留字体功能 |
+| TinyNCM | 颜色列表请求旧 skin.ls.css 404 | 改读取当前客户端颜色来源；失败时隐藏颜色区 |
+| remove-tracking-attribute | 只删 userid，不删 uct2 | 用 URLSearchParams 删除已知追踪参数或可配置列表 |
+| ActionEnhancement | 搜索/分享/React store 全是旧选择器 | 更新选择器，改用 betterncm.ncm API，不读 React 内部 |
+| easy-audio-visualizer | 没有数据源 | 声明 LibFrontendPlay 依赖，或适配原生音频；无源时显式提示 |
+| StyleSnippet | 取消 prompt 生成 null.less；editor URL 假设旧 pluginPath | 处理空 prompt；使用正确的插件资源 URL |
+| rnp-video-background | 卸载竞态触发 WSH 找不到 launcher.vbs | onUnload 取消 worker；启动前检查文件是否存在 |
+| RevivedSource | 依赖 PluginMarket 却未声明 | 声明依赖；或迁移到正式插件源 API（需框架能力） |
+| ZoomNCM | 生成 LF 换行 .bat，变量为空 | 改用 CRLF；但更根本应改走宿主启动参数，不再自建 bat/快捷方式 |
+
+### 不能通过“插件改实现”变成支持
+
+- **PluginMarket**：它就是另一套管理器，要支持只能把它改成普通插件并调用宿主安装 API，不再是原插件；
+- **DowngradeOK**：改客户端安装包/DLL 的行为本身不在支持范围，修 iframe 也没用。
+
+### 有些仍然必须框架修
+
+- RNPNext 启动后安装的 hijack 断点刷新；
+- v1 index.css 自动注入；
+- v1 配置浮层主题/body 挂载/z-index；
+- app.exec 长进程不被超时杀掉；
+- getNCMPath 返回安装目录；
+- 外部网页窗口/iframe 不被误注入；
+- 管理器打开配置时正确聚焦主窗口。
+
+这些已经修掉，不应要求插件自己绕。
