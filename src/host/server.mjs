@@ -179,7 +179,7 @@ export function startHost(opts) {
     if (route === '/api/app/rounded-corner' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        sendJSON(res, 200, { ok: true, result: opts.setWindowRoundedCorner(!!body.enable) });
+        sendJSON(res, 200, { ok: true, result: await opts.setWindowRoundedCorner(!!body.enable) });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
@@ -432,7 +432,7 @@ export function startHost(opts) {
       return;
     }
     if (route === '/api/manager/open' && req.method === 'POST') {
-      try { sendJSON(res, 200, Object.assign({ ok: true }, opts.openManager())); }
+      try { sendJSON(res, 200, Object.assign({ ok: true }, await opts.openManager())); }
       catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }

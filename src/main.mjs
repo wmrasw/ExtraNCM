@@ -3,7 +3,7 @@ import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { safeUnzip, safeEntryRel } from './shared/zip.mjs';
-import { spawn, execFile, execFileSync, exec } from 'node:child_process';
+import { spawn, execFile, exec } from 'node:child_process';
 import { startHost } from './host/server.mjs';
 import { acquireHostLock, releaseHostLock } from './host/singleton.mjs';
 import { startLoader } from './loader/index.mjs';
@@ -131,22 +131,22 @@ let currentCdpPort = FORCED_PORT || 9223;
 
 const MANAGER_HOST_EXE = join(ROOT, 'build', 'manager-host', 'ExtraNCMManager.exe');
 
-function openManagerWindow() {
+async function openManagerWindow() {
   if (!existsSync(MANAGER_HOST_EXE)) throw new Error('管理器宿主未构建，请先运行: npm run build:manager-host');
   const url = 'http://127.0.0.1:' + host.port + '/ui/?token=' + encodeURIComponent(TOKEN);
   // 已有同 URL 的 WebView2 管理器窗口：置顶聚焦，不重建。
   const marker = readManagerMarker();
   if (marker && marker.url === url) {
-    const focusedCount = Number.parseInt(runManagerAction('focus'), 10) || 0;
+    const focusedCount = Number.parseInt(await runManagerAction('focus'), 10) || 0;
     if (focusedCount > 0) return { url: url, browser: 'webview2', focused: true };
   }
-  runManagerAction('close');
+  await runManagerAction('close');
   const dataDir = join(RUNTIME_DIR, 'webview2');
   try { mkdirSync(dataDir, { recursive: true }); } catch (e) {}
   const child = spawn(MANAGER_HOST_EXE, ['--url', url, '--data', dataDir], { detached: true, stdio: 'ignore' });
   child.unref();
   writeManagerMarker(url);
-  setTimeout(function () { try { runManagerAction('focus'); } catch (e) {} }, 900);
+  setTimeout(function () { runManagerAction('focus').catch(function () {}); }, 900);
   return { url: url, browser: 'webview2', focused: false };
 }
 
@@ -296,9 +296,18 @@ const FOCUS_SCRIPT = join(ROOT, 'scripts', 'focus-client.ps1');
 const CLOSE_MANAGERS_SCRIPT = join(ROOT, 'scripts', 'manager-window.ps1');
 const MANAGER_MARKER = join(RUNTIME_DIR, 'manager-window.json');
 
-function runManagerAction(action) {
+function runPowerShell(args, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass'].concat(args), { encoding: 'utf8', windowsHide: true, timeout: timeoutMs || 15000 }, function (err, stdout) {
+      if (err) reject(err);
+      else resolve(String(stdout || ''));
+    });
+  });
+}
+
+async function runManagerAction(action) {
   try {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', CLOSE_MANAGERS_SCRIPT, '-Action', action], { encoding: 'utf8', windowsHide: true });
+    const out = await runPowerShell(['-File', CLOSE_MANAGERS_SCRIPT, '-Action', action], 15000);
     return String(out || '').trim();
   } catch (e) { return ''; }
 }
@@ -337,6 +346,7 @@ function shutdown(reason) {
   try { host && host.close(); } catch (e) {}
   try { if (existsSync(RUNTIME_FILE)) unlinkSync(RUNTIME_FILE); } catch (e) {}
   try { releaseHostLock(LOCK_FILE); } catch (e) {}
+  try { eventLoopMonitor.stop(); } catch (e) {}
   setTimeout(function () { process.exit(0); }, 400);
 }
 
@@ -413,7 +423,8 @@ function context() {
     plugins: pr.plugins,
     pluginCount: pr.pluginCount,
     pluginsOkCount: pr.okCount,
-    lastResumeAt: lastResumeAt
+    lastResumeAt: lastResumeAt,
+    eventLoop: eventLoopMonitor.snapshot()
   };
 }
 
@@ -437,6 +448,7 @@ function diagnosticsReport() {
   const loaded = [];
   return {
     generatedAt: new Date().toISOString(),
+    eventLoop: eventLoopMonitor.snapshot(),
     runtime: {
       version: c.runtimeVersion, bootId: c.bootId, uptimeSeconds: Math.round(process.uptime()),
       hostPort: c.hostPort, node: process.version, platform: process.platform + ' ' + process.arch,
@@ -477,7 +489,7 @@ function folderPath(kind) {
 async function openFolder(kind) {
   const dir = folderPath(kind);
   try {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(ROOT, 'scripts', 'open-folder.ps1'), '-Path', dir], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    const out = await runPowerShell(['-File', join(ROOT, 'scripts', 'open-folder.ps1'), '-Path', dir], 15000);
     const line = String(out || '').trim().split(/\r?\n/).filter(Boolean).pop() || '{}';
     let parsed = {};
     try { parsed = JSON.parse(line); } catch (e) {}
@@ -514,9 +526,9 @@ function exportDiagnosticsFile() {
   return { path: file };
 }
 
-function setWindowRoundedCorner(enable) {
+async function setWindowRoundedCorner(enable) {
   try {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(ROOT, 'scripts', 'window-rounded.ps1'), '-Enable', enable ? '1' : '0'], { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+    const out = await runPowerShell(['-File', join(ROOT, 'scripts', 'window-rounded.ps1'), '-Enable', enable ? '1' : '0'], 15000);
     const line = String(out || '').trim().split(/\r?\n/).filter(Boolean).pop() || '{}';
     return JSON.parse(line);
   } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
