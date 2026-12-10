@@ -3,7 +3,7 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 // HOST 事件循环延迟监控：用于发现同步调用/GC 造成的周期性阻塞。
 export function createEventLoopMonitor(options) {
   const opts = options || {};
-  const histogram = monitorEventLoopDelay({ resolution: Number(opts.resolution) || 20 });
+  const histogram = monitorEventLoopDelay({ resolution: Number(opts.resolution) || 5 });
   histogram.enable();
   const startedAt = Date.now();
   let maxMs = 0;

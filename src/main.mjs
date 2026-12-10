@@ -1025,6 +1025,7 @@ applyGlobalHotkey();
 startDevWatcher();
 writeRuntimeFile();
 
+await refreshClientProcess();
 log('host listening on 127.0.0.1:' + host.port);
 log('plugins dir:', PLUGINS_DIR);
 log('client path:', NCM_PATH, '| running:', isClientRunning());
