@@ -674,7 +674,7 @@ export default function App() {
       {enabledThemes.length > 1 ? <Alert type="warning" style={{ marginBottom: 12 }} content={'检测到多个主题同时启用：' + enabledThemes.map((p) => p.name || p.slug).join('、') + '。一次只能启用一个主题，请禁用多余主题。'} /> : null}
       <Row gutter={16}>
         <Col span={6}><Card><Text className="ncm-muted">客户端版本</Text><div className="ncm-stat">{ctx ? ctx.clientVersion || '未知' : '-'}</div></Card></Col>
-        <Col span={6}><Card><Text className="ncm-muted">注入状态</Text><div className="ncm-stat">{ctx ? (ctx.attached ? '已注入' : (ctx.clientRunning ? '运行中（未注入）' : '未运行')) : '-'}</div><div className="ncm-muted">{ctx && !ctx.attached ? '点「以注入模式重启」即可' : ''}</div></Card></Col>
+        <Col span={6}><Card><Text className="ncm-muted">注入状态</Text><div className="ncm-stat">{ctx ? (ctx.attached ? '已注入' : (ctx.clientRunning ? '运行中（未注入）' : '未运行')) : '-'}</div></Card></Col>
         <Col span={6}><Card><Text className="ncm-muted">插件（有效/总数）</Text><div className="ncm-stat">{plugins.length ? okCount + ' / ' + plugins.length : '-'}</div></Card></Col>
         <Col span={6}><Card><Text className="ncm-muted">已禁用</Text><div className="ncm-stat">{disabledCount}</div></Card></Col>
       </Row>
