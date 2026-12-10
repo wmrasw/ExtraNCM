@@ -1,0 +1,25 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Cache WebView2 NuGet
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: webview2-${{ runner.os }}-${{ hashFiles('scripts/build-manager-host.mjs') }}
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build:manager-host
+      - run: npm run build:helper
