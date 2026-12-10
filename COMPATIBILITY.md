@@ -71,7 +71,7 @@
 
 4. **管理器“打开配置”不能把客户端主窗口带到前台**
    focus-client.ps1 之前取 cloudmusic 的 MainWindowHandle，开启桌面歌词后可能选中 DesktopLyrics 窗口；同时脚本最后又把主窗口设回 not-topmost，桌面歌词会重新盖住。
-   现在按窗口类名选择 OrpheusBrowserHost，并保持主窗口 topmost。
+   现在按窗口类名选择 OrpheusBrowserHost，用 HWND_TOP + SetForegroundWindow 临时抬起，活动结束后不会保持 topmost；已验证 exstyle 为 0（非始终置顶）。
 
 5. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
    HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。

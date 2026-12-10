@@ -27,7 +27,7 @@ public class WinFocus {
     uint fgPid; uint fgThread = GetWindowThreadProcessId(fg, out fgPid);
     uint cur = GetCurrentThreadId();
     AttachThreadInput(fgThread, cur, true);
-    SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x40);
+    SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x1 | 0x2 | 0x40);
     BringWindowToTop(h);
     SetForegroundWindow(h);
     AttachThreadInput(fgThread, cur, false);
