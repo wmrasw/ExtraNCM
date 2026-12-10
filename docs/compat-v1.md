@@ -12,7 +12,7 @@
 | 2 | `ActionEnhancement` | 0.1.9 | - | ✅ | ⏳ | 右键/搜索增强 |
 | 3 | `advanced-playbar` | 1.3.0 | - | ✅ | ⏳ | 播放栏 |
 | 4 | `AppleNowPlaying` | 0.5.70 | - | ✅ | ⏳ | 播放页视觉 |
-| 5 | `BGEnhanced` | 0.3.8 | - | ✅ | ⏳ | 背景视觉 |
+| 5 | `BGEnhanced` | 0.3.8 | - | ✅ | ⏳ | 修复 v1 CSS 未注入后复测：背景/设置样式已恢复 |
 | 6 | `ncm-better-mv` | 1.1.0 | - | ✅ | ⏳ | MV 页面增强 |
 | 7 | `DSTrans` | 0.7.2 | - | ✅ | ⏳ | 需要 LLM API / 配置 |
 | 8 | `DowngradeOK` | 0.0.5 | - | ✅ | ⏳ | 涉及客户端降级行为 |
@@ -49,7 +49,7 @@
 - `rnp-video-background`：需要 RNP + 视频文件；加载时自动 doctor 会启动 `tools/launcher.vbs`，测试时不能在它完成前卸载；
 - `md3e-glass-theme`：主题切换、整体视觉；
 - `material-u-theme-ncmv3`：主题切换、动态取色；
-- `BGEnhanced`：背景显示；
+- `BGEnhanced`：背景显示；**已发现框架问题：v1 插件 index.css 未注入，修复后复测。**
 - `AppleNowPlaying`：播放页视觉；
 - `advanced-playbar`：播放栏布局；
 - `TinyNCM` / `ZoomNCM`：缩放是否正常；

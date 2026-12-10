@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- 页面运行时自动注入 v1 插件包内的 `index.css`/`style.css`/`styles.css`，修复 BGEnhanced 等 v1 插件无背景、配置页无样式的问题。
+
 - 页面 reload 时重新安装 hijack 断点：修复启动后才安装带 hijack 规则插件时 Hijack 错误/规则未生效。
 
 - 开发目录监听在启动时忽略旧文件事件，避免刚启动就无意义重载客户端一次。

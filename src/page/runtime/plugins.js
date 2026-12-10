@@ -145,6 +145,22 @@ import { closePluginConfigPage } from './config-page.js';
     return [];
   }
 
+  function injectV1Styles(rec) {
+    if (rec.apiVersion === 2) return Promise.resolve();
+    var candidates = ['index.css', 'style.css', 'styles.css'];
+    return candidates.reduce(function (chain, file) {
+      return chain.then(function () {
+        return apiGet('/api/plugin-source?slug=' + encodeURIComponent(rec.slug) + '&file=' + encodeURIComponent(file)).then(function (src) {
+          if (!src || !src.ok || !src.code) return;
+          var style = document.createElement('style');
+          style.setAttribute('data-extrancm-plugin-style', rec.slug);
+          style.textContent = src.code;
+          (document.head || document.documentElement).appendChild(style);
+        }).catch(function () {});
+      });
+    }, Promise.resolve());
+  }
+
   function loadOne(rec, done) {
     hydrateConfig(rec);
     var files = injectFilesForPage(rec);
@@ -163,6 +179,7 @@ import { closePluginConfigPage } from './config-page.js';
           throw new Error('require 只支持 betterncm: ' + name);
         };
         tracker.begin();
+        var stylesReady = injectV1Styles(rec);
         var chain = Promise.resolve();
         sources.forEach(function (src) {
           chain = chain.then(function () {
@@ -170,7 +187,7 @@ import { closePluginConfigPage } from './config-page.js';
             return fn(ctx, requireFn, window.betterncm);
           });
         });
-        return chain.then(function () {
+        return stylesReady.then(function () { return chain; }).then(function () {
           try {
             Object.defineProperty(window.loadedPlugins, rec.slug, { value: ctx, configurable: true, enumerable: true, writable: true });
           } catch (e) { window.loadedPlugins[rec.slug] = ctx; }
