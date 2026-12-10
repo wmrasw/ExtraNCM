@@ -263,7 +263,7 @@ export function startHost(opts) {
           if (closed || busy) return;
           busy = true;
           Promise.resolve(opts.audioFft('read', {})).then(function (result) {
-            if (!closed) res.write('data: ' + JSON.stringify(result || {}) + '\n\n');
+            if (!closed) res.write('data: ' + JSON.stringify(Object.assign({}, result || {}, { sentAt: Date.now() })) + '\n\n');
           }).catch(function (e) {
             if (!closed) res.write('data: ' + JSON.stringify({ available: false, error: String((e && e.message) || e) }) + '\n\n');
           }).finally(function () { busy = false; });

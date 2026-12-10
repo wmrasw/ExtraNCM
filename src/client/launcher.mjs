@@ -1,5 +1,5 @@
 // 网易云客户端启动与探测（Windows）
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import net from 'node:net';
 
@@ -13,6 +13,15 @@ const CANDIDATES = [
 
 export function findClientPath() {
   return CANDIDATES.find((p) => existsSync(p)) || null;
+}
+
+export function isClientRunningAsync() {
+  if (process.platform !== 'win32') return Promise.resolve(false);
+  return new Promise(function (resolve) {
+    execFile('tasklist', ['/FI', 'IMAGENAME eq cloudmusic.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true }, function (err, stdout) {
+      resolve(!err && /cloudmusic\.exe/i.test(String(stdout || '')));
+    });
+  });
 }
 
 export function isClientRunning() {

@@ -132,7 +132,7 @@ import { closePluginConfigPage } from './config-page.js';
                 var r = null;
                 try { r = JSON.parse(ev.data); } catch (e) { return; }
                 if (r && r.available && typeof options.onData === 'function') {
-                  try { options.onData(r.bins || [], { at: r.at || null, streamId: streamId }); } catch (e) {}
+                  try { options.onData(r.bins || [], { at: r.at || null, sentAt: r.sentAt || null, receivedAt: Date.now(), streamId: streamId }); } catch (e) {}
                 }
               };
             } catch (e) {

@@ -22,7 +22,7 @@ import { createNetProxy } from './host/net.mjs';
 import { createMarket, inspectPackage } from './host/market.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep } from './shared/util.mjs';
-import { findClientPath, isClientRunning, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
+import { findClientPath, isClientRunning, isClientRunningAsync, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -1029,7 +1029,7 @@ const CLIENT_POLL_MS = 3000;
 setInterval(async function () {
   if (shuttingDown || launchInProgress) return;
   let running = false;
-  try { running = isClientRunning(); } catch (e) { return; }
+  try { running = await isClientRunningAsync(); } catch (e) { return; }
   if (running) {
     let attached = false;
     try { attached = !!(loader && loader.status && loader.status.attached); } catch (e) {}
