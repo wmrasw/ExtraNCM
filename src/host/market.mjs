@@ -90,11 +90,12 @@ export function createMarket(opts) {
     writeFileSync(sourcesFile, JSON.stringify(list, null, 2) + '\n', 'utf8');
     return list;
   }
-  function normalizeSource(baseUrl, name) {
+  function normalizeSource(baseUrl, name, ownerSlug) {
     const url = new URL(String(baseUrl || ''));
     if (url.protocol !== 'https:') throw new Error('源必须是 https');
+    if (url.username || url.password) throw new Error('源地址不能包含凭据');
     const base = url.toString().endsWith('/') ? url.toString() : url.toString() + '/';
-    return { id: createHash('sha1').update(base).digest('hex').slice(0, 8), name: String(name || url.hostname), baseUrl: base };
+    return { id: createHash('sha1').update(base).digest('hex').slice(0, 8), name: String(name || url.hostname), baseUrl: base, ownerSlug: ownerSlug ? String(ownerSlug) : null };
   }
   function readProvenance() {
     try {
@@ -112,17 +113,41 @@ export function createMarket(opts) {
   }
 
   function getSources() { return { sources: readSources(), current: String(opts.defaultSourceId || 'packed-github') }; }
-  function addSource(baseUrl, name) {
+  function addSource(baseUrl, name, options) {
+    const ownerSlug = options && options.ownerSlug ? String(options.ownerSlug) : null;
     const list = readSources();
-    const src = normalizeSource(baseUrl, name);
-    if (!list.some((s) => s.baseUrl === src.baseUrl)) list.push(src);
+    if (ownerSlug) {
+      const owned = list.filter(function (s) { return s.ownerSlug === ownerSlug; });
+      if (owned.length >= 8) throw new Error('插件最多添加 8 个插件源');
+    }
+    const src = normalizeSource(baseUrl, name, ownerSlug);
+    const existing = list.find(function (s) { return s.baseUrl === src.baseUrl; });
+    if (existing) throw new Error('插件源已存在: ' + existing.name);
+    list.push(src);
     saveSources(list);
-    return { sources: list };
+    return { source: src, sources: list };
   }
-  function removeSource(id) {
-    const list = readSources().filter((s) => s.id !== String(id));
-    saveSources(list.length ? list : DEFAULT_SOURCES.slice());
+  function removeSource(id, ownerSlug) {
+    const list = readSources();
+    const target = list.find(function (s) { return s.id === String(id); });
+    if (!target) throw new Error('插件源不存在');
+    if (ownerSlug && target.ownerSlug !== String(ownerSlug)) throw new Error('不能移除其他插件添加的源');
+    const next = list.filter(function (s) { return s.id !== target.id; });
+    saveSources(next.length ? next : DEFAULT_SOURCES.slice());
     return { sources: readSources() };
+  }
+  function listOwnSources(ownerSlug) {
+    return { sources: readSources().filter(function (s) { return s.ownerSlug === String(ownerSlug || ''); }) };
+  }
+  function removeSourcesByOwner(ownerSlug) {
+    const owner = String(ownerSlug || '');
+    if (!owner) return { removed: [], sources: readSources() };
+    const list = readSources();
+    const removed = list.filter(function (s) { return s.ownerSlug === owner; }).map(function (s) { return s.id; });
+    if (!removed.length) return { removed: [], sources: list };
+    const next = list.filter(function (s) { return s.ownerSlug !== owner; });
+    saveSources(next.length ? next : DEFAULT_SOURCES.slice());
+    return { removed: removed, sources: readSources() };
   }
   async function fetchIndex(baseUrl, refresh) {
     const base = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
@@ -441,5 +466,5 @@ export function createMarket(opts) {
     return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, pluginsToDisable, themesToDisable, blocked: nativeEntries.length > 0, blockedReason: nativeEntries.length ? ('依赖包含原生插件：' + nativeEntries.map(function (e) { return e.slug; }).join(', ') + '；ExtraNCM 不支持原生插件') : null };
   }
 
-  return { readSources, getSources, addSource, removeSource, fetchIndex, indexFor, install, planInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };
+  return { readSources, getSources, addSource, removeSource, listOwnSources, removeSourcesByOwner, fetchIndex, indexFor, install, planInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };
 }

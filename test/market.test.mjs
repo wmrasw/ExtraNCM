@@ -291,3 +291,17 @@ test('market: 原生插件依赖阻断安装', async () => {
     assert.equal(scan.plugins.length, 0);
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
+
+test('market: 插件源 owner 添加/列出/清理', () => {
+  const fixture = makeMarketFixture([], {});
+  try {
+    const added = fixture.market.addSource('https://example.com/plugin-source/', 'Source', { ownerSlug: 'my-plugin' });
+    assert.equal(added.source.ownerSlug, 'my-plugin');
+    assert.deepEqual(fixture.market.listOwnSources('my-plugin').sources.map((s) => s.name), ['Source']);
+    assert.throws(() => fixture.market.addSource('https://example.com/plugin-source/', 'Again', { ownerSlug: 'my-plugin' }), /已存在/);
+    assert.throws(() => fixture.market.removeSource(added.source.id, 'other'), /其他插件/);
+    const removed = fixture.market.removeSourcesByOwner('my-plugin');
+    assert.deepEqual(removed.removed, [added.source.id]);
+    assert.equal(fixture.market.listOwnSources('my-plugin').sources.length, 0);
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});

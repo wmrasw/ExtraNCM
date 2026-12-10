@@ -15,6 +15,7 @@ const PERM_INFO = {
   'secrets': { title: '读写密钥存储', scope: '只允许读写本插件的密钥命名空间' },
   'helper.overlay': { title: '使用伴生助手', scope: '桌面悬浮窗等客户端伴生能力' },
   'client.launch': { title: '申请客户端启动参数', scope: '仅白名单参数，由宿主启动客户端时应用；不接触进程/快捷方式' },
+  'market.sources': { title: '添加插件源', scope: '只允许添加 HTTPS 源，带 owner 标记；禁用/卸载时自动移除' },
   'exec': { title: '执行外部程序', scope: '高风险能力，v2 不提供正式 API' }
 };
 const declaredPermissions = (p) => ((p && p.permissions) || []).filter((x) => x !== 'storage');
@@ -777,6 +778,7 @@ export default function App() {
             {marketSources.map((s) => (
               <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
                 <Tag color="arcoblue">{s.name}</Tag>
+                {s.ownerSlug ? <Tag color="purple">插件 {s.ownerSlug}</Tag> : null}
                 <span className="ncm-muted" style={{ flex: 1, wordBreak: 'break-all' }}>{s.baseUrl}</span>
                 <Button size="mini" onClick={() => removeMarketSource(s.id)}>移除</Button>
               </div>

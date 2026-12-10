@@ -769,6 +769,7 @@ function cleanupPluginHostData(slug) {
 async function uninstallPlugin(slug, options) {
   const keepData = !!(options && options.keepData);
   const result = market.uninstall(String(slug || ''));
+  const sourceCleanup = market.removeSourcesByOwner(String(slug || ''));
   let runtimeCleanup = false;
   if (!keepData) {
     runtimeCleanup = await cleanupPluginPage(slug);
@@ -777,7 +778,7 @@ async function uninstallPlugin(slug, options) {
     runtimeActions.push({ at: Date.now(), type: 'plugin-uninstalled', slug: slug, keepData: true });
   }
   schedulePluginReload('uninstall:' + slug);
-  return Object.assign({}, result, { dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup });
+  return Object.assign({}, result, { sourcesRemoved: sourceCleanup.removed, dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup });
 }
 
 host = await startHost({
@@ -796,6 +797,7 @@ host = await startHost({
   openManager: openManagerWindow,
   setPluginDisabled: (slug, disabled) => {
     const r = pluginState.setDisabled(slug, disabled);
+    const sourcesRemoved = disabled ? market.removeSourcesByOwner(String(slug || '')).removed : [];
     const disabledPlugins = [];
     if (!disabled) {
       const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
@@ -814,7 +816,7 @@ host = await startHost({
       return !!(rec && (rec.slots || []).indexOf('theme') >= 0);
     });
     schedulePluginReload('toggle:' + slug);
-    return Object.assign({}, r, { disabledPlugins: disabledPlugins, disabledThemes: disabledThemes });
+    return Object.assign({}, r, { disabledPlugins: disabledPlugins, disabledThemes: disabledThemes, sourcesRemoved: sourcesRemoved });
   },
   reloadPage: async () => {
     if (launchInProgress) throw new Error('客户端正在重启，请稍候');
@@ -842,6 +844,12 @@ host = await startHost({
   getMarketSources: () => market.getSources(),
   addMarketSource: (baseUrl, name) => market.addSource(baseUrl, name),
   removeMarketSource: (id) => market.removeSource(id),
+  pluginMarketSource: (slug, body) => {
+    const action = String((body && body.action) || 'list');
+    if (action === 'add') return market.addSource(body.url || body.baseUrl, body.name, { ownerSlug: slug });
+    if (action === 'remove') return market.removeSource(body.id, slug);
+    return market.listOwnSources(slug);
+  },
   marketIndex: (baseUrl, refresh) => market.indexFor(baseUrl, refresh),
   marketUpdates: (baseUrl) => market.updates(baseUrl),
   marketPlan: (slug, baseUrl) => market.planInstall(slug, baseUrl),

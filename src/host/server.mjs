@@ -232,6 +232,15 @@ export function startHost(opts) {
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+    if (route === '/api/plugin/market-sources' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const slug = requireSlugPermission(req, opts, body, 'market.sources');
+        if (!slug) throw new Error('缺少 slug');
+        sendJSON(res, 200, { ok: true, result: opts.pluginMarketSource(slug, body) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
     if (route === '/api/plugins/inspect-local' && req.method === 'POST') {
       try {
         const body = await readBody(req);

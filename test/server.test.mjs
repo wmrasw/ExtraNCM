@@ -8,7 +8,7 @@ import { startHost } from '../src/host/server.mjs';
 test('host server: v2 capability 票据和 v1 兼容通道', async () => {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-server-'));
   const token = 'test-token';
-  const permissions = { 'cap-v2': ['files'] };
+  const permissions = { 'cap-v2': ['files', 'market.sources'] };
   const calls = [];
   const host = await startHost({
     token,
@@ -18,6 +18,7 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     requirePermission: (slug, perm) => { calls.push(['perm', slug, perm]); if ((permissions[slug] || []).indexOf(perm) < 0) throw new Error('插件未声明权限: ' + perm); },
     resolveCapability: (ticket) => { if (ticket === 'ticket-ok') return { slug: 'cap-v2' }; throw new Error('无效的插件能力票据'); },
     pluginData: { run: (slug, op, body) => { calls.push(['data', slug, op, body.path]); return true; } },
+    pluginMarketSource: (slug, body) => { calls.push(['market-source', slug, body.action]); return { source: { ownerSlug: slug } }; },
     netFetch: async (body) => { calls.push(['net', body.url]); return { ok: true }; },
     helperCall: async () => ({ ok: true }),
     pluginFs: { readFileText: () => 'v1-file' },
@@ -47,6 +48,14 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     let r = await post('/api/plugin-data', { slug: 'cap-v2', op: 'readFileText', path: 'x' });
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(calls.pop(), ['data', 'cap-v2', 'readFileText', 'x']);
+
+    r = await post('/api/plugin/market-sources', { slug: 'cap-v2', action: 'add', url: 'https://example.com/' });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(calls.pop(), ['market-source', 'cap-v2', 'add']);
+
+    r = await post('/api/plugin/market-sources', { slug: 'other', action: 'add', url: 'https://example.com/' });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /slug 不匹配/);
 
     r = await post('/api/net/fetch', { slug: 'cap-v2', url: 'https://example.com/' });
     assert.equal(r.ok, false);

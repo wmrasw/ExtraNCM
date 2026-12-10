@@ -193,9 +193,9 @@ files 权限 = 只能读写 plugin-data/<slug>/
 需要重启客户端时，使用宿主的受控重启流程，而不是插件自己 taskkill/启动 exe。
 
 
-## 5.2 插件源管理（计划）
+## 5.2 插件源管理
 
-v2 插件如果需要向管理器添加插件源，必须显式声明权限：
+已实现。v2 插件如果需要向管理器添加插件源，必须显式声明权限：
 
 ~~~json
 {
@@ -212,7 +212,10 @@ await ctx.market.addSource({
   url: "https://example.com/plugins/"
 });
 await ctx.market.removeSource("revive");
+await ctx.market.listOwnSources();
 ~~~
+
+当前 host 实现：HTTPS-only、每插件最多 8 个、ownerSlug 标记、禁用/卸载自动移除；不允许覆盖已存在源。
 
 规则：
 

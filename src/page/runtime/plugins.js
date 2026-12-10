@@ -107,6 +107,20 @@ import { closePluginConfigPage } from './config-page.js';
       set: function (name, value) { return ctxPost('/api/secrets/set', { key: 'plugin.' + rec.slug + '.' + name, value: value, slug: rec.slug }).then(function (r) { return !!(r && r.ok); }); },
       remove: function (name) { return ctxPost('/api/secrets/remove', { key: 'plugin.' + rec.slug + '.' + name, slug: rec.slug }).then(function (r) { return !!(r && r.ok); }); }
     };
+    if (ctx.apiVersion === 2) {
+      ctx.market = {
+        addSource: function (input) {
+          var src = input || {};
+          return ctxPost('/api/plugin/market-sources', { action: 'add', slug: rec.slug, id: src.id || '', name: src.name || '', url: src.url || src.baseUrl || '' });
+        },
+        removeSource: function (id) {
+          return ctxPost('/api/plugin/market-sources', { action: 'remove', slug: rec.slug, id: id });
+        },
+        listOwnSources: function () {
+          return ctxPost('/api/plugin/market-sources', { action: 'list', slug: rec.slug });
+        }
+      };
+    }
     ctx.__hooks = hooks;
     return ctx;
   }

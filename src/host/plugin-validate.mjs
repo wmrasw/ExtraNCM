@@ -3,7 +3,7 @@ import { SLOT_VALUES } from '../shared/plugin-slots.mjs';
 import { validateLaunchArgs } from '../shared/plugin-launch.mjs';
 
 const SAFE_SLUG = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch']);
+const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch', 'market.sources']);
 
 function safeRel(value, errors, label) {
   const rel = String(value == null ? '' : value).replace(/\\/g, '/');
