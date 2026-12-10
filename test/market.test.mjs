@@ -86,6 +86,18 @@ function makeMarketFixture(entries, packagesByUrl, extraOptions) {
   return { root, dataDir, pluginsDir, market };
 }
 
+test('market: 内置官方源排在最后且当前源仍是 BetterNCM GitHub', () => {
+  const fixture = makeMarketFixture([], {});
+  try {
+    const state = fixture.market.getSources();
+    assert.equal(state.current, 'packed-github');
+    assert.equal(state.sources[state.sources.length - 1].id, 'extrancm');
+    assert.equal(state.sources[state.sources.length - 1].baseUrl, 'https://wmrasw.github.io/ExtraNCM-plugins/');
+    const added = fixture.market.addSource('https://example.com/custom/', 'Custom');
+    assert.equal(added.sources[added.sources.length - 1].name, 'Custom');
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
 test('market: 依赖递归安装 / 缺失依赖 / 成环', async () => {
   const dep = makePluginZip('dep', '1.0.0');
   const demo = makePluginZip('demo', '1.0.0');

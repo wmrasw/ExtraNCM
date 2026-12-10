@@ -84,3 +84,11 @@
 卸载默认清理插件文件、配置、权限、密钥和 `plugin-data`；管理器卸载确认框可勾选保留配置/数据用于重装恢复。开发目录插件不提供管理器卸载入口，删除目录即可。
 
 插件可通过 v2 `plugin.onUninstall(function (ctx) { ... })` 清理自己的自定义 localStorage 键或外部文件。
+
+## 内置插件源
+
+- BetterNCM 官方插件库（GitHub / unpkg）
+- BetterNCM 社区镜像 / v3
+- ExtraNCM 官方插件源：`https://wmrasw.github.io/ExtraNCM-plugins/`
+
+ExtraNCM 官方源位于列表最后，默认仍选择 BetterNCM 官方源。下拉顺序就是配置中的数组顺序：内置源按定义顺序，手动添加的源追加到末尾；移除后重新添加会排到最后。

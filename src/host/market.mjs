@@ -8,7 +8,8 @@ import { scanPlugins } from './plugins.mjs';
 const DEFAULT_SOURCES = [
   { id: 'packed-github', name: 'BetterNCM 官方插件库（GitHub）', baseUrl: 'https://raw.githubusercontent.com/BetterNCM/BetterNCM-Packed-Plugins/master/' },
   { id: 'packed-unpkg', name: 'BetterNCM 官方插件库（unpkg）', baseUrl: 'https://unpkg.com/betterncm-packed-plugins/' },
-  { id: 'leafmy', name: 'BetterNCM 插件市场（社区镜像 / v3）', baseUrl: 'https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/master/' }
+  { id: 'leafmy', name: 'BetterNCM 插件市场（社区镜像 / v3）', baseUrl: 'https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/master/' },
+  { id: 'extrancm', name: 'ExtraNCM 官方插件源', baseUrl: 'https://wmrasw.github.io/ExtraNCM-plugins/' }
 ];
 const SAFE_SLUG = /^[A-Za-z0-9._-]+$/;
 const INDEX_TTL = 10 * 60 * 1000;
