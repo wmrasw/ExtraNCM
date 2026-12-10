@@ -192,6 +192,38 @@ files 权限 = 只能读写 plugin-data/<slug>/
 
 需要重启客户端时，使用宿主的受控重启流程，而不是插件自己 taskkill/启动 exe。
 
+
+## 5.2 插件源管理（计划）
+
+v2 插件如果需要向管理器添加插件源，必须显式声明权限：
+
+~~~json
+{
+  "permissions": ["market.sources"]
+}
+~~~
+
+运行时通过宿主 API 操作，不直接改管理器配置：
+
+~~~js
+await ctx.market.addSource({
+  id: "revive",
+  name: "Revive 源",
+  url: "https://example.com/plugins/"
+});
+await ctx.market.removeSource("revive");
+~~~
+
+规则：
+
+- 安装/更新确认时，明确显示“添加插件源”权限和权限说明；
+- 只允许 HTTPS 插件源根地址，不允许本地路径、file://、带凭据 URL；
+- 插件添加的源带 ownerSlug，在管理器源列表里显示“由插件 X 添加”；
+- 插件禁用/卸载时自动移除它添加的源，或明确询问用户是否保留；
+- 每个插件有源数量上限，不能覆盖内置源；
+- 源索引和安装包仍由宿主下载、校验、记录来源，插件不能绕过安装确认；
+- 不提供「静默写入任意管理器配置」的通用 API。
+
 ## 6. 多页面
 
 继续使用 `injects`：
