@@ -20,7 +20,7 @@
 - `npm run compat:isolated`：每个插件独立数据目录/host/client 的隔离兼容测试，输出 JSON/Markdown 报告。
 - `npm run create:plugin`：v2 插件脚手架（extension/theme/player/combo/library）与 `types/extrancm-plugin.d.ts` 类型声明。
 - 独立脚手架包 `packages/create-extrancm-plugin`：`create-extrancm-plugin` + `extrancm-pack`，可脱离 ExtraNCM 仓库生成和打包插件。
-- 真实 theme/player/combo 模板：可配置 tint 主题；player 模板改为**播放页接管**（仅在 `#vinyl-page-container` 可见时覆盖播放页区域），组合模板叠加两者；生成产物已在真实客户端加载验证。
+- 真实 theme/player/combo 模板：theme 提供启用/强调色/强度表单；player 提供启用/显示进度/显示专辑名/强调色表单；player 模板改为**播放页接管**（仅在 `#vinyl-page-container` 可见时覆盖播放页区域）；生成产物已在真实客户端加载验证。
 - 播放页模板修复：覆盖层改为完全不透明；收起时立即隐藏覆盖层，并尝试点击客户端原生 `.close-btn`/标题控件与 Escape，避免“闪一下又出现”。
 - `npm run pack:plugin`：manifest 校验 + `.plugin` 打包。
 - 新插件开发指南：`docs/plugin-dev-guide.md`；v2 API 参考：`docs/api-reference-v2.md`；打包/上架：`docs/plugin-publishing.md`。

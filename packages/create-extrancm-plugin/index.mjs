@@ -49,7 +49,7 @@ const themeMain = lines(
 const playerMain = lines(
   "plugin.onLoad(function (ctx) {",
   "  if (!ctx.ncm || !ctx.ncm.getPlayingSong) return;",
-  "  var DEFAULTS = { enabled: true, showProgress: true, accent: '#6ea8fe' };",
+  "  var DEFAULTS = { enabled: true, showProgress: true, showAlbum: true, accent: '#6ea8fe' };",
   "  var enabled = true;",
   "  function vinylPage() {",
   "    var el = document.getElementById('vinyl-page-container');",
@@ -125,7 +125,10 @@ const playerMain = lines(
   "  function apply(cfg) {",
   "    cfg = Object.assign({}, DEFAULTS, cfg || {});",
   "    enabled = cfg.enabled !== false;",
-  "    root.style.setProperty('--extrancm-accent', String(cfg.accent || DEFAULTS.accent));",
+  "    var accent = String(cfg.accent || DEFAULTS.accent);",
+  "    root.style.setProperty('--extrancm-accent', accent);",
+  "    root.style.backgroundImage = 'radial-gradient(circle at 25% 20%, ' + accent + '55, rgba(12,14,22,0) 62%)';",
+  "    album.style.display = cfg.showAlbum === false ? 'none' : 'block';",
   "    progress.style.display = cfg.showProgress === false ? 'none' : 'block';",
   "    times.style.display = cfg.showProgress === false ? 'none' : 'flex';",
   "    layout();",
@@ -211,7 +214,9 @@ function manifestFor(template, slug, name, author, description) {
     m.slots = ['player'];
     m.config = { schema: { type: 'object', properties: {
       enabled: { type: 'boolean', title: '启用', default: true },
-      showProgress: { type: 'boolean', title: '显示进度', default: true }
+      showProgress: { type: 'boolean', title: '显示进度', default: true },
+      showAlbum: { type: 'boolean', title: '显示专辑名', default: true },
+      accent: { type: 'string', title: '强调色', default: '#6ea8fe' }
     } } };
   }
   if (template === 'combo') {
@@ -220,7 +225,8 @@ function manifestFor(template, slug, name, author, description) {
       enabled: { type: 'boolean', title: '启用', default: true },
       accent: { type: 'string', title: '强调色', default: '#6ea8fe' },
       intensity: { type: 'number', title: '强度', default: 0.18 },
-      showProgress: { type: 'boolean', title: '显示进度', default: true }
+      showProgress: { type: 'boolean', title: '显示进度', default: true },
+      showAlbum: { type: 'boolean', title: '显示专辑名', default: true }
     } } };
   }
   if (template === 'library') { m.userVisible = false; m.slots = []; }

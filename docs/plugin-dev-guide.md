@@ -37,8 +37,8 @@ npm create extrancm-plugin@latest my-plugin
 | 模板 | 用途 | manifest 特征 |
 |---|---|---|
 | `extension` | 普通功能插件 | `type: extension` + `config.schema` 示例 |
-| `theme` | 主题：可配置强调色/强度 tint 层 + 清理 | `type: theme`, `slots: ["theme"]` |
-| `player` | 播放页接管：仅在打开播放页时覆盖播放页区域，提供歌曲/封面/进度/控制 | `slots: ["player"]` |
+| `theme` | 主题：schema 表单（启用/强调色/强度）+ tint 层 | `type: theme`, `slots: ["theme"]` |
+| `player` | 播放页接管：schema 表单（启用/进度/专辑名/强调色）+ 歌曲/封面/进度/控制 | `slots: ["player"]` |
 | `combo` | 主题 tint + 播放页接管组合 | `slots: ["theme", "player"]` |
 | `library` | 纯共享库 | `type: library`, `userVisible: false`, `slots: []` |
 
