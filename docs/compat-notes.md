@@ -3,7 +3,7 @@
 > 配套矩阵：[COMPATIBILITY.md](../COMPATIBILITY.md)
 > 环境：网易云音乐 3.1.41.205564 / ExtraNCM 0.2.0
 
-以下按插件记录具体原因、插件侧修法或框架侧已修问题。
+以下按插件记录具体原因和插件侧修法。
 
 ### FluentProgressBar-Optimized
 
@@ -56,9 +56,9 @@ window.currentLyrics
 
 问题 1：启用后桌面歌词不显示，关闭隐藏设置也不恢复。
 
-原因不是窗口隐藏逻辑本身，而是插件用 app.exec 启动 HideLyric.exe daemon，框架旧实现会在 30 秒后杀掉它。daemon 先执行 hide，随后被 kill，后续 show 请求无法到达，窗口区域保持隐藏。
+插件用 app.exec 启动 HideLyric.exe daemon；daemon 被 kill 后 show 请求无法到达，窗口区域会保持隐藏。
 
-建议：插件侧也可以在启动 daemon 时记录 PID，在设置切换时确认 daemon 存活；不过 ExtraNCM 已修复 app.exec 的长进程行为。
+建议：插件在启动 daemon 时记录 PID，在设置切换时确认 daemon 存活；app.exec 现在支持长期运行的 daemon。
 
 问题 2：配置页预览图加载失败。
 
@@ -98,9 +98,7 @@ https://convert-kuromoji-xhbfvqbgdc.cn-shenzhen.fcapp.run
 
 配置页正常，但“创建快捷方式并重启网易云音乐”不生效。
 
-框架侧发现并修复了一个兼容问题：BetterNCM 的 app.getNCMPath() 约定返回安装目录，ExtraNCM 之前返回 cloudmusic.exe 全路径，导致插件拼出 cloudmusic.exe\\cloudmusic.exe。
-
-修复后仍有一个插件侧问题：插件写出的重启 .bat 使用 LF 换行。cmd.exe 对 LF-only 批处理解析异常，出现变量为空、快捷方式参数为空；转成 CRLF 后同样的 bat 可以正确生成快捷方式。
+BetterNCM 的 app.getNCMPath() 约定返回安装目录，当前 ExtraNCM 已按这个约定提供。插件侧问题：写出的重启 .bat 使用 LF 换行。cmd.exe 对 LF-only 批处理解析异常，出现变量为空、快捷方式参数为空；转成 CRLF 后同样的 bat 可以正确生成快捷方式。
 
 建议：插件生成 .bat 时使用 CRLF；或在写文件后自行验证快捷方式 Arguments。
 
@@ -192,15 +190,7 @@ v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；
 body.ncm-light-theme .llmt-root{color:#1f1f23}
 ~~~
 
-但 ExtraNCM v1 配置浮层原来直接挂到 `document.documentElement`，不在 `<body>` 内，所以 `body.ncm-light-theme .llmt-root` 永远不匹配；同时浅色客户端也没有自动加 `ncm-light-theme` 类。
-
-已修复框架侧：
-
-- 配置浮层挂到 body；
-- 根据客户端背景亮度临时加 `ncm-light-theme`；
-- 关闭配置页时移除临时类。
-
-现在 DSTrans 配置文字为深色，和浅色面板匹配。
+ExtraNCM 的 v1 配置浮层会挂到 `<body>` 下，并根据客户端背景亮度同步浅色主题类，因此插件使用 `body.ncm-light-theme` 分支即可正确显示。当前 DSTrans 配置文字为深色，和浅色面板匹配。
 
 ### amll-ws-connector
 

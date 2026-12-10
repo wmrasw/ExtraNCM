@@ -38,7 +38,7 @@
 | 4 | AppleNowPlaying | 0.5.70 | - | ✅ | 动画、设置正常 |
 | 5 | BGEnhanced | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
 | 6 | ncm-better-mv | 1.1.0 | - | ✅ | 3D MV、流畅度、配置页正常 |
-| 7 | DSTrans | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页文本对比度已修复（v1 配置浮层挂到 body + 补 ncm-light-theme）；翻译未验证，需要 RNP + LLM API |
+| 7 | DSTrans | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页对比度正常；翻译未验证，需要 RNP + LLM API |
 | 8 | DowngradeOK | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
 | 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
@@ -62,45 +62,6 @@
 | 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | 设置、振假名、RNP 歌词显示正常 |
 | 29 | ncm-comment-filter | 0.2.5 | - | ⚠️ | 评论界面过滤面板正常显示；黑名单实测未进行（用户不愿拉黑），功能待后续覆盖 |
 | 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ⚠️ | 配置页正常；自带 Yomitan/CloudmusicYomitan.exe，诊断 helperExists=true；实际查词未验证，需要启用并导入词典 |
-
-## 框架已修复的问题
-
-这些是 ExtraNCM 自身的问题，已修复，不应当归到插件：
-
-1. **启动后安装带 hijack 的插件，断点不刷新**
-   之前先启动客户端、后安装 RefinedNowPlayingNext 会出现 Hijack 错误。
-   已改为页面 reload 时重新注册 hijack 断点。
-
-2. **v1 插件的 index.css 没有自动注入**
-   影响 BGEnhanced 等插件：JS 执行了，但背景和设置页没有样式。
-   现在运行时自动尝试注入 index.css / style.css / styles.css。
-
-3. **v1 onConfig 配置浮层强制深色**
-   在浅色主题下，插件自己的白色控件配浅色文字，看起来像空白。
-   现在配置浮层继承客户端 body 的背景色和文字色。
-
-4. **v1 配置浮层挂在 documentElement 下，插件 body 主题类选择器不生效**
-   DSTrans 用 `body.ncm-light-theme .llmt-root` 切浅色文字；配置浮层原来 append 到 `<html>`，不在 body 内，选择器不匹配，导致白字浅底。
-   已修复：浮层挂到 body，并根据客户端背景亮度临时补 `ncm-light-theme`，关闭时移除。
-
-5. **客户端内置外部网页窗口被误注入 runtime，出现加载遮罩/触发重载**
-   多 target 发现逻辑把其它以 app.html 打开的客户端外部页面窗口也当成可注入页面；这些窗口没有主应用 root，boot mask 15 秒后误触发 /api/runtime/recover，表现为黑色“正在加载网易云/页面加载失败”，并可能导致主客户端重载。
-   已修复：runtime 只在顶层 frame 初始化（iframe 不再创建 boot mask）；额外 target 注入 config 标记 extraTarget，boot mask 对标记页面跳过，不再误触发全局 recover。仍保留 app.html#/desktop-lyrics 等合法额外 target。
-
-6. **app.getNCMPath 返回了 exe 路径而不是安装目录**
-   BetterNCM 约定 getNCMPath 返回网易云安装目录；ExtraNCM 之前返回 cloudmusic.exe 路径，导致 ZoomNCM 拼成 cloudmusic.exe\\cloudmusic.exe。已修正，并同步 betterncm_native.app.ncmpath。
-
-7. **v1 配置页 z-index 盖住插件自绘 tooltip**
-   Furigana 的提示框是 append 到 body 的 fixed 元素，z-index 99999；配置浮层原来的 z-index 是 2147483000，导致提示框在设置窗口下面。
-   现在配置浮层降到 99990，低于常见插件 tooltip 的 99999，同时仍高于客户端 UI。
-
-8. **管理器“打开配置”不能把客户端主窗口带到前台**
-   focus-client.ps1 之前取 cloudmusic 的 MainWindowHandle，开启桌面歌词后可能选中 DesktopLyrics 窗口；同时脚本最后又把主窗口设回 not-topmost，桌面歌词会重新盖住。
-   现在按窗口类名选择 OrpheusBrowserHost，用 HWND_TOP + SetForegroundWindow 临时抬起，活动结束后不会保持 topmost；已验证 exstyle 为 0（非始终置顶）。
-
-9. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
-   HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
-   现在改为无 timeout 的隐藏 exec，并 drain stdout/stderr；既不会弹出 cmd，也不会在 30 秒后杀掉 daemon。
 
 ## 详细插件问题
 
