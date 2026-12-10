@@ -42,7 +42,7 @@
 | 18 | PluginMarket | 0.8.4 | - | ✅ | 📦 | 与 ExtraNCM 管理器功能重叠，未测 |
 | 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ✅ | 📦 | 需要视频文件；加载时自动 doctor 会启动 launcher.vbs |
 | 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
-| 21 | remove-tracking-attribute | 1.0.2 | - | ✅ | 📦 | 分享链接清理，未测 |
+| 21 | remove-tracking-attribute | 1.0.2 | - | ✅ | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
 | 22 | RevivedSource | 0.1.1 | - | ✅ | 📦 | 音源恢复，未测 |
 | 23 | StyleSnippet | 0.2.2 | - | ✅ | 📦 | CSS 片段，未测 |
 | 24 | TinyNCM | 1.0.3 | - | ✅ | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
@@ -193,6 +193,24 @@ https://convert-kuromoji-xhbfvqbgdc.cn-shenzhen.fcapp.run
 - 无法被管理器感知、无法自动撤销。
 
 v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；不要自己操作进程/快捷方式。
+
+### remove-tracking-attribute
+
+插件 hook 了 channel.call 的 winhelper.setClipBoardData，钩子确实生效，但只执行：
+
+~~~js
+replacedString.replace(/&?userid=\d+/, '')
+~~~
+
+当前网易云分享链接使用的是 uct2 等新追踪参数，例如：
+
+~~~text
+https://music.163.com/song?id=26115988&uct2=U2FsdGVkX1...
+~~~
+
+因此插件不会移除 uct2，链接看起来没有变化。
+
+建议：改为用 URLSearchParams 移除已知追踪参数（userid、uct2 等），或提供可配置参数列表；不要只匹配 userid。
 
 ### material-u-theme-ncmv3
 
