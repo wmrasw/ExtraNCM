@@ -39,7 +39,7 @@
 | 15 | md3e-glass-theme | 1.0.12 | - | ✅ | ✅ | 主题、设置正常 |
 | 16 | material-u-theme-ncmv3 | v1.0.8 | - | ✅ | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
 | 17 | MiniLyrics | 0.9.11 | - | ✅ | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
-| 18 | PluginMarket | 0.8.4 | - | ✅ | 📦 | 与 ExtraNCM 管理器功能重叠，未测 |
+| 18 | PluginMarket | 0.8.4 | - | ✅ | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
 | 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ✅ | 📦 | 需要视频文件；加载时自动 doctor 会启动 launcher.vbs |
 | 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
 | 21 | remove-tracking-attribute | 1.0.2 | - | ✅ | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
@@ -231,6 +231,21 @@ v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；
 所以三项都不应算插件能力；插件没有配置页，也没有其他可见功能。
 
 建议：更新选择器，改用 betterncm.ncm 的播放/搜索 API，不要直接读 React 内部 store。
+
+### PluginMarket
+
+它不是普通扩展，而是 BetterNCM 自己的一套插件市场管理器。源码里直接做这些事：
+
+- `betterncm.fs.writeFile("./plugins/" + file, blob)` 直接安装;
+- `betterncm.fs.remove("./plugins/" + file)` 直接卸载;
+- 直接删 `loadedPlugins[slug].pluginPath`;
+- `betterncm_native.app.restart()` 重启客户端;
+- 自己维护插件源、版本比较、依赖解析、安装状态；
+- manifest 带 `hide: true` / `force-update: "*"`。
+
+它绕过 ExtraNCM 管理器的市场源、权限确认、主题互斥、版本判定和插件状态记录。配置页加载插件表失败不是单纯 bug，而是这类“替代管理器”插件本身不应兼容。
+
+结论：**不支持**。ExtraNCM 的插件安装/卸载必须由宿主管理器执行；v2 也不会提供插件直接写 plugins 目录、绕过市场确认的能力。
 
 ### DowngradeOK
 
