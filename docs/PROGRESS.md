@@ -30,6 +30,10 @@
 - v2 示例插件 theme-example / player-example 打包到插件仓库 examples；
 - 文档链接检查进入 `npm run check:links` 与 CI。
 
+### 兼容复测
+
+- 2026-12-10：0.3.1 P0 10 个插件隔离安装/加载/页面健康全部 PASS。
+
 ### 稳定性
 
 - 启动遮罩、页面健康检查、崩溃/卡死恢复；

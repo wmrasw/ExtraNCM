@@ -39,6 +39,10 @@
 - 2026-12-10 隔离复测：22 个安全插件全部 **安装 / 加载 / 页面健康 PASS**（使用 `npm run compat:isolated`，每插件独立数据目录 + host/client）：
   - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
+- 2026-12-10 0.3.1 **P0 隔离复测：10/10 通过**（安装 / 加载 / 页面健康，每插件独立数据目录 + host/client）：
+  - advanced-playbar 1.3.0、AppleNowPlaying 0.5.70、ncm-better-mv 1.1.0、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5
+  - 报告：`runtime/compat-isolated/2026-12-10T14-20-49-075Z/report.md`
+  - 注：本轮验证的是安装/加载/页面健康；具体交互和视觉功能结论仍沿用下表的 0.2.x 人工验证，后续补测。
 - 其余 8 个未自动复测：amll-ws-connector（原生依赖阻断）、DowngradeOK / PluginMarket（永久不支持）、RevivedSource（依赖 PluginMarket）、rnp-video-background / HideLyric / ZoomNCM / ncm-yotiman（带外部进程/快捷方式/daemon，隔离测试有副作用）。
 - 0.3.0 抽测记录：
   - DSTrans 0.7.2：安装、加载、配置页打开正常；翻译功能仍需 RNP + LLM API 才能验证，维持 ⚠️。
