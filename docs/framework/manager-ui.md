@@ -69,6 +69,8 @@ Arco Design 确实是字节跳动的开源项目（Apache-2.0）。可选方案�
 - 安装插件前由页面 runtime 记录 localStorage key 快照；
 - 卸载时对比快照，只把“安装前不存在、卸载后仍存在”的 key 视为疑似残留；
 - 管理器弹出确认框，展示 key 名，用户可保留或清理；
-- 只清理该插件安装期间新增的 key，不碰网易云和其他插件的已有 key；
+- 只清理该插件安装期间新增的 key，并过滤已知的网易云客户端前缀（`WM_`、`config.*`、`currentTime_`、`playingInfo` 等），不碰客户端已有 key；
+- 基线文件：`<ExtraNCM data>/plugin-storage-baselines.json`，只保存 key 名，不保存值；
+- 无法保证识别所有客户端动态生成的未知 key，因此清理动作必须由用户确认；
 - 客户端未注入、安装前无快照、插件主动保留数据（`keepData`）时不会执行自动对比；
 - 该功能只覆盖 v1 插件自定义 localStorage；v2 优先 `ctx.storage` / `ctx.fs` / `ctx.secrets`。

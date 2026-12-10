@@ -139,10 +139,17 @@ async function removePageStorageKeys(keys) {
     return JSON.parse(String(result.value || '{}'));
   } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
 }
+function isKnownClientStorageKey(key) {
+  const k = String(key || '');
+  if (!k) return true;
+  if (k.indexOf('config.betterncm.') === 0) return true;
+  return /^(WM_|NM_|config\.|config$|app[A-Z]|app$|abtest|currentTime_|playingInfo|lastPlaying|lastSessid|autoLoginCookies@|anonimousCookies@|anonimousHost@|stateHost|ncmcore\.|smtc|tutorial|lyric|search|vinyl|volumeDignose|pushNotify|musicDesk|cloudShell|download360|keepAwake|radioOrderMap|latestPlayVoiceMap|fmPlayCacheConfig|zeroCooperation|wpsCooperation|default:wm_|_mwapm_uid)/.test(k);
+}
 const storageAudit = createStorageAudit({
   dataDir: DATA_DIR,
   readKeys: readPageStorageKeys,
-  removeKeys: async function (keys) { return await removePageStorageKeys(keys); }
+  removeKeys: async function (keys) { return await removePageStorageKeys(keys); },
+  ignoreKey: isKnownClientStorageKey
 });
 let lastResumeAt = null;
 let lastPowerTick = Date.now();

@@ -6,6 +6,7 @@ export function createStorageAudit(options) {
   const dataDir = options.dataDir;
   const readKeys = options.readKeys;
   const removeKeys = options.removeKeys;
+  const ignoreKey = typeof options.ignoreKey === 'function' ? options.ignoreKey : null;
   const file = join(dataDir, 'plugin-storage-baselines.json');
   const maxKeys = Math.max(1, Math.min(20000, Number(options.maxKeys) || 5000));
   const pending = new Map();
@@ -51,7 +52,7 @@ export function createStorageAudit(options) {
     try { current = await readKeys(); } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
     if (!Array.isArray(current)) return { ok: false, error: 'client not attached' };
     const before = new Set(baseline.keys.map(String));
-    const added = current.map(String).filter(function (k) { return !before.has(k); }).slice(0, maxKeys);
+    const added = current.map(String).filter(function (k) { return !before.has(k) && !(ignoreKey && ignoreKey(k)); }).slice(0, maxKeys);
     delete all[key];
     writeAll(all);
     if (added.length) pending.set(key, { keys: added, at: Date.now() });
