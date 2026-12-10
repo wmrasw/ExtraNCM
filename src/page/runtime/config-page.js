@@ -3,8 +3,11 @@ import { loadedPlugins, log } from './core.js';
 
 var hostEl = null;
 var currentSlug = null;
+var addedLightClass = false;
 
 function close() {
+  try { if (addedLightClass && document.body) document.body.classList.remove('ncm-light-theme'); } catch (e) {}
+  addedLightClass = false;
   try { if (hostEl && hostEl.parentNode) hostEl.parentNode.removeChild(hostEl); } catch (e) {}
   hostEl = null;
   currentSlug = null;
@@ -21,7 +24,12 @@ function clientTheme() {
     if (bs.backgroundColor && bs.backgroundColor !== 'rgba(0, 0, 0, 0)' && bs.backgroundColor !== 'transparent') bg = bs.backgroundColor;
     if (bs.color) fg = bs.color;
   } catch (e) {}
-  return { bg: bg, fg: fg };
+  var light = false;
+  try {
+    var m = String(bg).match(/rgba?\((\d+)\D+(\d+)\D+(\d+)/);
+    if (m) light = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) > 150;
+  } catch (e) {}
+  return { bg: bg, fg: fg, light: light };
 }
 
 function ensureHost() {
@@ -31,6 +39,12 @@ function ensureHost() {
   hostEl.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;';
 
   var theme = clientTheme();
+  try {
+    if (theme.light && document.body && !document.body.classList.contains('ncm-light-theme')) {
+      document.body.classList.add('ncm-light-theme');
+      addedLightClass = true;
+    }
+  } catch (e) {}
   var panel = document.createElement('div');
   panel.style.cssText = 'width:640px;max-width:calc(100vw - 60px);max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:' + theme.bg + ';color:' + theme.fg + ';border:1px solid rgba(127,127,127,.28);border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.5);font-family:"Microsoft YaHei UI",system-ui,sans-serif;';
 
@@ -53,7 +67,7 @@ function ensureHost() {
   hostEl.appendChild(panel);
   hostEl.__body = body;
   hostEl.__title = title;
-  document.documentElement.appendChild(hostEl);
+  (document.body || document.documentElement).appendChild(hostEl);
   try { document.addEventListener('keydown', onKey); } catch (e) {}
   return hostEl;
 }
