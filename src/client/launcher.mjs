@@ -15,6 +15,32 @@ export function findClientPath() {
   return CANDIDATES.find((p) => existsSync(p)) || null;
 }
 
+let processCache = { at: 0, running: false, pids: [] };
+
+function parsePids(out) {
+  return String(out || '').split(/\r?\n/).map((line) => {
+    const m = line.match(/^"[^"]+","(\d+)"/);
+    return m ? Number(m[1]) : null;
+  }).filter((x) => Number.isInteger(x) && x > 0);
+}
+
+export function getClientProcessCache() { return processCache; }
+
+export async function refreshClientProcess() {
+  if (process.platform !== 'win32') {
+    processCache = { at: Date.now(), running: false, pids: [] };
+    return processCache;
+  }
+  return new Promise(function (resolve) {
+    execFile('tasklist', ['/FI', 'IMAGENAME eq cloudmusic.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true }, function (err, stdout) {
+      const out = String(stdout || '');
+      const running = !err && /cloudmusic\.exe/i.test(out);
+      processCache = { at: Date.now(), running: running, pids: running ? parsePids(out) : [] };
+      resolve(processCache);
+    });
+  });
+}
+
 export function isClientRunningAsync() {
   if (process.platform !== 'win32') return Promise.resolve(false);
   return new Promise(function (resolve) {
@@ -26,9 +52,12 @@ export function isClientRunningAsync() {
 
 export function isClientRunning() {
   if (process.platform !== 'win32') return false;
+  if (processCache.at) return processCache.running;
   try {
     const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq cloudmusic.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true });
-    return /cloudmusic\.exe/i.test(out);
+    const running = /cloudmusic\.exe/i.test(out);
+    processCache = { at: Date.now(), running: running, pids: running ? parsePids(out) : [] };
+    return running;
   } catch { return false; }
 }
 
@@ -42,12 +71,12 @@ export function killClient() {
 
 export function listClientPids() {
   if (process.platform !== 'win32') return [];
+  if (processCache.at) return processCache.pids;
   try {
     const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq cloudmusic.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true });
-    return out.split(/\r?\n/).map((line) => {
-      const m = line.match(/^"[^"]+","(\d+)"/);
-      return m ? Number(m[1]) : null;
-    }).filter((x) => Number.isInteger(x) && x > 0);
+    const pids = parsePids(out);
+    processCache = { at: Date.now(), running: pids.length > 0, pids: pids };
+    return pids;
   } catch { return []; }
 }
 

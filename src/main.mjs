@@ -22,7 +22,7 @@ import { createNetProxy } from './host/net.mjs';
 import { createMarket, inspectPackage } from './host/market.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep } from './shared/util.mjs';
-import { findClientPath, isClientRunning, isClientRunningAsync, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
+import { findClientPath, isClientRunning, refreshClientProcess, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -573,6 +573,7 @@ async function launchClientInjected() {
   if (launchInProgress) throw new Error('客户端正在重启，请稍候');
   launchInProgress = true;
   try {
+  try { await refreshClientProcess(); } catch (e) {}
   if (process.platform !== 'win32') throw new Error('客户端自动启动目前仅支持 Windows');
   if (isClientRunning()) {
     log('关闭正在运行的客户端（注入模式重启）...');
@@ -1029,7 +1030,7 @@ const CLIENT_POLL_MS = 3000;
 setInterval(async function () {
   if (shuttingDown || launchInProgress) return;
   let running = false;
-  try { running = await isClientRunningAsync(); } catch (e) { return; }
+  try { running = (await refreshClientProcess()).running; } catch (e) { return; }
   if (running) {
     let attached = false;
     try { attached = !!(loader && loader.status && loader.status.attached); } catch (e) {}
