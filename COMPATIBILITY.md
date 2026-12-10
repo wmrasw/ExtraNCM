@@ -63,10 +63,6 @@
 | 29 | ncm-comment-filter | 0.2.5 | - | ⚠️ | 评论界面过滤面板正常显示；黑名单实测未进行（用户不愿拉黑），功能待后续覆盖 |
 | 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ⚠️ | 配置页正常；自带 Yomitan/CloudmusicYomitan.exe，诊断 helperExists=true；实际查词未验证，需要启用并导入词典 |
 
-## 详细插件问题
-
-按插件的具体原因、修法和复现说明见 [docs/compat-notes.md](docs/compat-notes.md)。
-
 ## 未声明 3.x 的插件
 
 - 市场索引未声明 `ncm3-compatible: true` 的条目不纳入本兼容矩阵；
@@ -109,7 +105,7 @@ v2 的正确做法：
 
 ## 插件侧可以自行修复的问题
 
-这些不需要框架改代码，插件改实现即可：
+这些不需要框架改代码，插件改实现即可。具体原因和复现说明见 [docs/compat-notes.md](docs/compat-notes.md)。
 
 | 插件 | 插件侧问题 | 建议修法 |
 |---|---|---|
@@ -133,15 +129,3 @@ v2 的正确做法：
 
 - **PluginMarket**：它就是另一套管理器，要支持只能把它改成普通插件并调用宿主安装 API，不再是原插件；
 - **DowngradeOK**：改客户端安装包/DLL 的行为本身不在支持范围，修 iframe 也没用。
-
-### 有些仍然必须框架修
-
-- RNPNext 启动后安装的 hijack 断点刷新；
-- v1 index.css 自动注入；
-- v1 配置浮层主题/body 挂载/z-index；
-- app.exec 长进程不被超时杀掉；
-- getNCMPath 返回安装目录；
-- 外部网页窗口/iframe 不被误注入；
-- 管理器打开配置时正确聚焦主窗口。
-
-这些已经修掉，不应要求插件自己绕。
