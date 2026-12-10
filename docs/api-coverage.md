@@ -27,7 +27,7 @@
 | `app.getDataPath()` / `app.getNCMPath()` | ✅ | host `/api/app/info` |
 | `app.readConfig(key, def)` / `app.writeConfig(key, value)` | ✅ | host `config.json` |
 | `app.showConsole(show)` | ✅ | host 经 CDP `/json/list` 取 `devtoolsFrontendUrl`，用系统浏览器打开客户端渲染进程 DevTools；`show === false` 直接返回 false，未注入 / CDP 不可用时返回 false（是渲染进程 DevTools，不是上游的主进程 console） |
-| `app.setRoundedCorner(enable)` | ✅ | helper DWM；系统不支持时返回 false |
+| `app.setRoundedCorner(enable)` | ✅ 兼容占位 | 始终返回 true，不执行实际操作；客户端自绘圆角，DWM 设置无效 |
 | `app.openFileDialog(filter, initialDir)` | ✅ | helper WinForms 文件对话框；取消返回空字符串 |
 | `app.isLightTheme()` | ✅ | `matchMedia('(prefers-color-scheme: light)')` |
 | `app.getSucceededHijacks()` | ✅ | host `/api/hijacks` 已应用记录数组 |

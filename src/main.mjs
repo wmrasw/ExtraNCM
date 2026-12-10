@@ -529,11 +529,8 @@ function exportDiagnosticsFile() {
 }
 
 async function setWindowRoundedCorner(enable) {
-  try {
-    const out = await runPowerShell(['-File', join(ROOT, 'scripts', 'window-rounded.ps1'), '-Enable', enable ? '1' : '0'], 15000);
-    const line = String(out || '').trim().split(/\r?\n/).filter(Boolean).pop() || '{}';
-    return JSON.parse(line);
-  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  // v1 兼容占位：客户端自绘窗口圆角，DWM 属性无视觉作用，不执行任何操作。
+  return { ok: true, noop: true, enabled: enable !== false, reason: '客户端自绘窗口圆角，DWM 设置无效' };
 }
 
 function writeRuntimeFile() {

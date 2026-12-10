@@ -100,13 +100,8 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './stor
       writeConfig: function (k, v) { return hostPost('/api/app/config', { op: 'write', key: k, value: v }); },
       exec: function (cmd, elevate, showWindow) { return hostPost('/api/app/exec', { command: String(cmd || ''), elevate: !!elevate, showWindow: !!showWindow }).then(function (r) { return r === true || !!r; }).catch(function () { return false; }); },
       setRoundedCorner: function (enable) {
-        var on = enable !== false;
-        return helperRpc('app.setRoundedCorner', { enable: on }).then(function (r) {
-          if (r && r.ok) return true;
-          return hostPost('/api/app/rounded-corner', { enable: on }).then(function (x) { return !!(x && x.ok); }).catch(function () { return false; });
-        }).catch(function () {
-          return hostPost('/api/app/rounded-corner', { enable: on }).then(function (x) { return !!(x && x.ok); }).catch(function () { return false; });
-        });
+        // 兼容占位：网易云 3.x 自绘窗口圆角，DWM 设置无效，不做实际操作。
+        return Promise.resolve(true);
       },
       takeBackgroundScreenshot: function () {
         return helperRpc('app.captureScreen', { maxWidth: 1920 }).then(function (r) {

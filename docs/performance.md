@@ -16,7 +16,8 @@ ExtraNCM host 同时负责 HTTP API、插件扫描、客户端注入、helper RP
 
 - 客户端 3 秒巡检改为异步 `refreshClientProcess()`；
 - `/api/context`、客户端状态查询读取缓存，不再同步 `tasklist`；
-- 管理器打开/关闭、打开目录、圆角设置改为异步 PowerShell；
+- 管理器打开/关闭、打开目录改为异步 PowerShell；
+- 圆角 API 改为无操作占位，不再启动 helper/PowerShell；
 - 启动客户端前主动异步刷新进程缓存；
 - 新增 `eventLoop` 监控，暴露在 `/api/context` 和诊断报告；
 - 新增性能保护测试，禁止 host 热路径重新出现 `execFileSync`。
