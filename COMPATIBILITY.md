@@ -51,10 +51,10 @@
   - `jp-furigana` 1.2.1：日语歌词振假名正常显示；
   - `FuriganaapifixedJanpaneseFonts` 1.2.0：日语歌词/制作信息振假名正常显示；
   - `daily-recommend-history-30` 2.2.1：访问每日推荐后成功写入本地历史记录；
-  - `TinyNCM` 1.0.3：加载正常，默认不修改页面；旧配置页本轮未完整验证；
-  - `jp-furigana-plus` 1.6.5：RNP 依赖与加载正常；测试时歌曲未进入播放，注音未观察到，待补测；
-  - `ncm-better-mv` 1.1.0：加载正常；MV 页面本轮未验证。
-  - 其余功能仍需逐项补测，未通过“能加载”推断为功能通过。
+  - `TinyNCM` 1.0.3：旧版配置页可打开；隐藏组件、字体修改生效；
+  - `jp-furigana-plus` 1.6.5：旧版配置正常；播放、RNP 页面、注音显示正常；
+  - `ncm-better-mv` 1.1.0：旧版配置正常；MV 播放正常。
+  - P0 10 个插件的加载/健康与功能抽测均已完成；详细人工复测仍可继续扩展到非 P0 插件。
 - 其余 8 个未自动复测：amll-ws-connector（原生依赖阻断）、DowngradeOK / PluginMarket（永久不支持）、RevivedSource（依赖 PluginMarket）、rnp-video-background / HideLyric / ZoomNCM / ncm-yotiman（带外部进程/快捷方式/daemon，隔离测试有副作用）。
 - 0.3.0 抽测记录：
   - DSTrans 0.7.2：安装、加载、配置页打开正常；翻译功能仍需 RNP + LLM API 才能验证，维持 ⚠️。
