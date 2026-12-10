@@ -87,7 +87,8 @@ if (await ctx.hasPermission('files')) {
 | `files` | 插件数据目录读写 | `/api/plugin-data` + `ctx.fs` |
 | `net.fetch` | HTTPS 外网请求 | `/api/net/fetch` + `ctx.http.fetch` |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
-| `helper.overlay` | 伴生助手悬浮窗 | `/api/helper/rpc` |
+| `helper.overlay` | 伴生助手悬浮窗（计划） | `/api/helper/rpc` |
+| `client.launch` | 申请客户端启动参数（白名单、宿主执行，计划） | 宿主启动器 |
 
 `storage` 是基线能力，配置/键值存储始终可用。
 
@@ -103,4 +104,6 @@ if (await ctx.hasPermission('files')) {
 - 权限检查发生在按插件提供的 host API 入口；插件与 v1 兼容运行时共享页面上下文和 host token，仍可通过 v1 兼容 API 或直接调用宿主接口绕过部分检查；
 - 这是调用检查，不是沙箱；
 - 插件仍可通过其他未带 slug 的兼容通道或页面全局对象绕过部分检查；
-- 不要把权限模型当作安全边界。
+- 不要把权限模型当作安全边界；
+- **v2 的 files 权限只到 plugin-data/<slug>/，即使有 files 也不允许写客户端安装目录；客户端本体始终视为只读。**
+- v2 不提供任意 app.exec；需要启动参数/重启时走宿主受控流程。

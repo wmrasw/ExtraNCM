@@ -161,6 +161,37 @@ v2 插件必须声明 `config.schema` 或 `config.page`；否则管理器会提�
 
 `storage` 是基线能力，不需要声明。v2 插件调用未声明的能力会被 host 拒绝；没有“待授权”加载阻塞。安装和更新的权限确认见 [permissions.md](permissions.md)。v1 旧插件只显示权限提示，不做调用限制。
 
+
+## 5.1 客户端启动参数与客户端本体保护
+
+v2 插件不直接杀客户端、创建快捷方式或写客户端目录。需要调整启动参数时，使用宿主提供的受控能力：
+
+~~~json
+{
+  "permissions": ["client.launch"],
+  "client": {
+    "launchArgs": ["--force-device-scale-factor=1.1"]
+  }
+}
+~~~
+
+规则：
+
+- 启动参数由 ExtraNCM 校验并使用白名单允许的 flag；
+- 参数持久化在插件状态里，只作用于 ExtraNCM 启动的客户端；
+- 插件禁用/卸载时自动移除它申请的启动参数；
+- 多个插件申请同一个参数时，安装/启用前提示冲突，不静默覆盖；
+- 插件不能通过 v2 API 获得任意 app.exec、任意路径写入或修改 cloudmusic.exe。
+
+客户端安装目录在 v2 中始终是只读的，即使用户给了 files 权限：
+
+~~~text
+files 权限 = 只能读写 plugin-data/<slug>/
+不包含客户端安装目录
+~~~
+
+需要重启客户端时，使用宿主的受控重启流程，而不是插件自己 taskkill/启动 exe。
+
 ## 6. 多页面
 
 继续使用 `injects`：
