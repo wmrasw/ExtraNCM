@@ -1,0 +1,33 @@
+name: DCO
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify Signed-off-by
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for commit in $(git rev-list "$BASE_SHA..$HEAD_SHA"); do
+            msg=$(git log -1 --format=%B "$commit")
+            if ! grep -qiE '^Signed-off-by: .+ <[^>]+@[^>]+>$' <<<"$msg"; then
+              echo "::error::Commit $commit is missing a DCO Signed-off-by line."
+              echo "$msg"
+              missing=1
+            fi
+          done
+          exit $missing
