@@ -32,7 +32,7 @@
 | 8 | DowngradeOK | 0.0.5 | - | ✅ | 📦 | 涉及客户端降级行为，未测 |
 | 9 | easy-audio-visualizer | 0.3.2 | - | ✅ | 📦 | 音频可视化，未测 |
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
-| 11 | JapaneseFonts | 1.0.3 | - | ✅ | 📦 | 日文字体，未测 |
+| 11 | JapaneseFonts | 1.0.3 | - | ✅ | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
 | 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 📦 | 日语注音，未测 |
 | 13 | HideLyric | 1.1.3 | - | ✅ | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
 | 14 | LyricBarNext | 1.3.0 | - | ✅ | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
@@ -143,6 +143,20 @@ window.currentLyrics
 客户端关闭桌面歌词后，DesktopLyrics 窗口只是被客户端隐藏，窗口本身仍存在。HideLyric daemon 在 show 分支里直接调用 ShowWindow/SetWindowRgn 恢复窗口，不检查客户端桌面歌词开关，于是把已经停更的旧窗口重新显示出来；因为客户端不再更新内容，就会一直卡在最后一句。
 
 建议：show 前检测客户端桌面歌词开关，或只在窗口本来就处于客户端允许显示状态时恢复；不要无条件 ShowWindow。
+
+### JapaneseFonts
+
+字体替换有效，但配置中多项被标为（失效）。
+
+插件依赖的远程注音接口：
+
+~~~text
+https://convert-kuromoji-xhbfvqbgdc.cn-shenzhen.fcapp.run
+~~~
+
+当前返回 400 InvalidArgument（子域名无效），云函数已下线/失效。因此振假名、逐字注音、汉字修正、缓存清除都不可用。
+
+这不是 ExtraNCM 的加载或 API 问题；插件需要换用可用接口，或明确标注仅支持字体替换。
 
 ### MiniLyrics
 
