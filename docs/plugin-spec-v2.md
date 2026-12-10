@@ -322,7 +322,9 @@ AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只
 5. 所有路径归一化后不能越出包根；
 6. `config.page` 路径必须存在；
 7. `permissions` 必须在已知列表内；
-8. 包大小/解压后大小受上限约束。
+8. `slots` 只能是 theme/player，不能重复；`userVisible` 必须是布尔；
+9. `client.launchArgs` 必须声明 `client.launch` 权限，且只允许白名单启动参数；
+10. 包大小/解压后大小受上限约束。
 
 扫描器当前会校验 slug、semver、入口、injects 路径、config、权限和 engines 类型；不合法插件不会加载。
 
@@ -357,3 +359,7 @@ AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只
 | ctx.fs 数据目录隔离 | ✅ |
 | engines 强制拦截 | ✅ ncm / extrancm / api |
 | 严格 slug/版本/入口/权限/路径校验 | ✅ 基础完成 |
+| slots / userVisible / library | ✅ manifest 校验、记录、启用与市场安装冲突、管理器分组 |
+| client.launch | ✅ 白名单 --force-device-scale-factor；详情展示与冲突提示 |
+| market.sources | ✅ HTTPS-only、ownerSlug、数量限制、禁用/卸载清理 |
+| audio.fft | ✅ helper WASAPI + FFT bins；无 helper 时 available:false |
