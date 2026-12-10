@@ -23,7 +23,7 @@
 | # | 插件 | 版本 | 依赖 | 加载 | 手动验证 | 结论 / 备注 |
 |---|---|---|---|---|---|---|
 | 1 | amll-ws-connector | 0.1.4 | InfLinkrs | ✅ | 📦 | 需要 AMLL 外部环境，未测 |
-| 2 | ActionEnhancement | 0.1.9 | - | ✅ | 📦 | 右键/搜索增强，未测 |
+| 2 | ActionEnhancement | 0.1.9 | - | ✅ | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
 | 3 | advanced-playbar | 1.3.0 | - | ✅ | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
 | 4 | AppleNowPlaying | 0.5.70 | - | ✅ | ✅ | 动画、设置正常 |
 | 5 | BGEnhanced | 0.3.8 | - | ✅ | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
@@ -193,6 +193,25 @@ https://convert-kuromoji-xhbfvqbgdc.cn-shenzhen.fcapp.run
 - 无法被管理器感知、无法自动撤销。
 
 v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；不要自己操作进程/快捷方式。
+
+### ActionEnhancement
+
+插件描述的三项功能：
+
+1. 粘贴歌曲链接自动搜索；
+2. 右键“分享”复制歌曲 ID；
+3. 鼠标在音量图标上滚轮调节音量。
+
+实际检查：
+
+- 粘贴搜索依赖 .j-search-input / .searchbox .cmd-input，当前客户端搜索框结构已经变化；
+- 右键分享依赖 .btn-share / span[aria-label=morefunctions]，当前分享入口不再匹配；
+- 获取 ID 还依赖 #root > *.__reactInst().pendingProps... 的旧 React 内部结构；
+- 滚轮音量本来就是客户端自带功能，与插件无关。
+
+所以三项都不应算插件能力；插件没有配置页，也没有其他可见功能。
+
+建议：更新选择器，改用 betterncm.ncm 的播放/搜索 API，不要直接读 React 内部 store。
 
 ### remove-tracking-attribute
 
