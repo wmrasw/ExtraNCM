@@ -122,6 +122,7 @@ import { closePluginConfigPage } from './config-page.js';
               return { available: false, error: started.error || 'helper 不可用', close: function () { return Promise.resolve(false); } };
             }
             var closed = false;
+            var streamId = started.streamId != null ? started.streamId : null;
             var timer = null;
             var intervalMs = Math.max(16, Math.floor(1000 / fps));
             function schedule() {
@@ -145,7 +146,7 @@ import { closePluginConfigPage } from './config-page.js';
                 if (closed) return Promise.resolve(false);
                 closed = true;
                 if (timer) { clearInterval(timer); timer = null; }
-                return ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug }).catch(function () { return false; });
+                return ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () { return false; });
               }
             };
           });

@@ -154,6 +154,7 @@ let audioFftTimer = null;
 let audioFftLatest = null;
 let audioFftBusy = false;
 let audioFftSeq = 0;
+let audioFftId = 0;
 
 function stopAudioFftLoop() {
   if (audioFftTimer) { clearInterval(audioFftTimer); audioFftTimer = null; }
@@ -171,6 +172,7 @@ async function audioFft(action, params) {
     try {
       const started = await helper.request('audio.fft.start', { bins: bins, fps: fps, source: p.source || 'netease' }, 10000);
       if (!started || started.available === false) return started || { available: false, error: 'helper 音频采集不可用' };
+      audioFftId = seq;
       audioFftLatest = Object.assign({}, started, { bins: new Array(bins).fill(0), at: Date.now() });
       const intervalMs = Math.max(20, Math.floor(1000 / fps));
       const poll = function () {
@@ -186,7 +188,7 @@ async function audioFft(action, params) {
       };
       audioFftTimer = setInterval(poll, intervalMs);
       poll();
-      return started;
+      return Object.assign({}, started, { streamId: seq });
     } catch (e) {
       return { available: false, error: String((e && e.message) || e) };
     }
@@ -195,6 +197,7 @@ async function audioFft(action, params) {
     return audioFftLatest || { available: false, error: 'audio.fft 未启动' };
   }
   if (action === 'stop') {
+    if (p.streamId != null && Number(p.streamId) !== audioFftId) return { stopped: false, stale: true };
     stopAudioFftLoop();
     try { return await helper.request('audio.fft.stop', {}, 4000); }
     catch (e) { return { stopped: false, error: String((e && e.message) || e) }; }
