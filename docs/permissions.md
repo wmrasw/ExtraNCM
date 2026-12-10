@@ -90,7 +90,7 @@ if (await ctx.hasPermission('files')) {
 | `helper.overlay` | 伴生助手悬浮窗（计划） | `/api/helper/rpc` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
-| `audio.fft` | 通过可选 helper 获取音频 FFT bins（计划） | helper 音频采集 |
+| `audio.fft` | 通过可选 helper 获取音频 FFT bins（已实现） | `/api/audio/fft` + helper WASAPI 采集 |
 
 `storage` 是基线能力，配置/键值存储始终可用。
 

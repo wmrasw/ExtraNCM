@@ -844,6 +844,11 @@ host = await startHost({
   getMarketSources: () => market.getSources(),
   addMarketSource: (baseUrl, name) => market.addSource(baseUrl, name),
   removeMarketSource: (id) => market.removeSource(id),
+  audioFft: (action, params) => {
+    return helper.request('audio.fft.' + action, params || {}, action === 'start' ? 10000 : 4000)
+      .then(function (result) { return result; })
+      .catch(function (e) { return { available: false, error: String((e && e.message) || e) }; });
+  },
   pluginMarketSource: (slug, body) => {
     const action = String((body && body.action) || 'list');
     if (action === 'add') return market.addSource(body.url || body.baseUrl, body.name, { ownerSlug: slug });

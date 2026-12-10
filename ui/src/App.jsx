@@ -16,6 +16,7 @@ const PERM_INFO = {
   'helper.overlay': { title: '使用伴生助手', scope: '桌面悬浮窗等客户端伴生能力' },
   'client.launch': { title: '申请客户端启动参数', scope: '仅白名单参数，由宿主启动客户端时应用；不接触进程/快捷方式' },
   'market.sources': { title: '添加插件源', scope: '只允许添加 HTTPS 源，带 owner 标记；禁用/卸载时自动移除' },
+  'audio.fft': { title: '获取音频频谱', scope: '通过可选伴生助手捕获音频并返回 FFT bins；不读取客户端内部实现' },
   'exec': { title: '执行外部程序', scope: '高风险能力，v2 不提供正式 API' }
 };
 const declaredPermissions = (p) => ((p && p.permissions) || []).filter((x) => x !== 'storage');

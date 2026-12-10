@@ -9,4 +9,5 @@ node_modules/
 
 # 伴生助手构建产物
 helper/bin/
+helper/lib/
 helper/obj/

@@ -232,6 +232,17 @@ export function startHost(opts) {
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+    if (route === '/api/audio/fft' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        requireSlugPermission(req, opts, body, 'audio.fft');
+        const action = String(body.action || '');
+        if (['start', 'read', 'stop'].indexOf(action) < 0) throw new Error('unknown action: ' + action);
+        const result = opts.audioFft(action, body.params || {});
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
     if (route === '/api/plugin/market-sources' && req.method === 'POST') {
       try {
         const body = await readBody(req);

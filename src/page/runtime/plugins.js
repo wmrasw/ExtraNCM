@@ -108,6 +108,47 @@ import { closePluginConfigPage } from './config-page.js';
       remove: function (name) { return ctxPost('/api/secrets/remove', { key: 'plugin.' + rec.slug + '.' + name, slug: rec.slug }).then(function (r) { return !!(r && r.ok); }); }
     };
     if (ctx.apiVersion === 2) {
+      ctx.audio = {
+        openFFT: function (opts) {
+          var options = opts || {};
+          var bins = Math.max(8, Math.min(256, Number(options.bins) || 64));
+          var fps = Math.max(1, Math.min(30, Number(options.fps) || 20));
+          return ctxPost('/api/audio/fft', {
+            action: 'start', slug: rec.slug,
+            params: { bins: bins, fps: fps, source: String(options.source || 'netease') }
+          }).then(function (res) {
+            if (!res || !res.ok) throw new Error((res && res.error) || 'audio.fft start failed');
+            var started = res.result || {};
+            if (started.available === false) {
+              return { available: false, error: started.error || 'helper 不可用', close: function () { return Promise.resolve(false); } };
+            }
+            var closed = false;
+            var timer = null;
+            function tick() {
+              if (closed) return;
+              ctxPost('/api/audio/fft', { action: 'read', slug: rec.slug }).then(function (r) {
+                if (closed) return;
+                if (r && r.ok && r.result && r.result.available && typeof options.onData === 'function') {
+                  try { options.onData(r.result.bins || []); } catch (e) {}
+                }
+              }).catch(function () {});
+            }
+            timer = setInterval(tick, Math.max(16, Math.floor(1000 / fps)));
+            tick();
+            return {
+              available: true,
+              close: function () {
+                if (closed) return Promise.resolve(false);
+                closed = true;
+                if (timer) { clearInterval(timer); timer = null; }
+                return ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug }).catch(function () { return false; });
+              }
+            };
+          });
+        }
+      };
+    }
+    if (ctx.apiVersion === 2) {
       ctx.market = {
         addSource: function (input) {
           var src = input || {};

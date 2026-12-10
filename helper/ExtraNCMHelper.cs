@@ -12,6 +12,8 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Diagnostics;
 using System.Drawing.Imaging;
+using NAudio.Wave;
+using NAudio.Dsp;
 
 namespace ExtraNCMHelper
 {
@@ -374,6 +376,152 @@ namespace ExtraNCMHelper
         }
     }
 
+
+    internal static class AudioFftCapture
+    {
+        private static readonly object gate = new object();
+        private static WasapiLoopbackCapture capture;
+        private static float[] bins = new float[64];
+        private static int targetBins = 64;
+        private static int fftSize = 1024;
+        private static int fftFill = 0;
+        private static float[] sampleBuffer = new float[1024];
+        private static int channels = 2;
+        private static int sampleRate = 44100;
+        private static long lastFrameTicks = 0;
+        private static long frameIntervalTicks = TimeSpan.TicksPerSecond / 30;
+        private static Complex[] fftComplex = new Complex[1024];
+
+        public static object Start(Dictionary<string, object> p)
+        {
+            int wantedBins = p.ContainsKey("bins") ? Convert.ToInt32(p["bins"]) : 64;
+            int wantedFps = p.ContainsKey("fps") ? Convert.ToInt32(p["fps"]) : 30;
+            if (wantedBins < 8 || wantedBins > 256) throw new Exception("bins 必须在 8..256");
+            if (wantedFps < 1 || wantedFps > 60) throw new Exception("fps 必须在 1..60");
+            Stop();
+            var cap = new WasapiLoopbackCapture();
+            var fmt = cap.WaveFormat;
+            if (fmt.Encoding != WaveFormatEncoding.IeeeFloat || fmt.BitsPerSample != 32)
+                throw new Exception("当前音频输出格式不是 32-bit float，无法分析: " + fmt);
+            lock (gate)
+            {
+                targetBins = wantedBins;
+                bins = new float[targetBins];
+                channels = Math.Max(1, fmt.Channels);
+                sampleRate = fmt.SampleRate;
+                fftSize = 1024;
+                fftFill = 0;
+                sampleBuffer = new float[fftSize];
+                fftComplex = new Complex[fftSize];
+                lastFrameTicks = 0;
+                frameIntervalTicks = TimeSpan.TicksPerSecond / wantedFps;
+                capture = cap;
+            }
+            cap.DataAvailable += OnData;
+            cap.RecordingStopped += OnStopped;
+            cap.StartRecording();
+            return new Dictionary<string, object> {
+                { "available", true }, { "bins", targetBins }, { "fps", wantedFps },
+                { "sampleRate", sampleRate }, { "channels", channels }
+            };
+        }
+
+        public static object Read()
+        {
+            lock (gate)
+            {
+                return new Dictionary<string, object> {
+                    { "available", capture != null }, { "bins", bins },
+                    { "sampleRate", sampleRate }, { "channels", channels }
+                };
+            }
+        }
+
+        public static object StopCapture()
+        {
+            Stop();
+            return new Dictionary<string, object> { { "stopped", true } };
+        }
+
+        private static void Stop()
+        {
+            WasapiLoopbackCapture cap;
+            lock (gate) { cap = capture; capture = null; }
+            if (cap != null)
+            {
+                try { cap.StopRecording(); } catch { }
+                try { cap.Dispose(); } catch { }
+            }
+        }
+
+        private static void OnStopped(object sender, StoppedEventArgs e)
+        {
+            lock (gate) { capture = null; }
+        }
+
+        private static void OnData(object sender, WaveInEventArgs e)
+        {
+            var cap = capture;
+            if (cap == null || e.BytesRecorded < 8) return;
+            var fmt = cap.WaveFormat;
+            int ch = Math.Max(1, fmt.Channels);
+            int frameBytes = 4 * ch;
+            if (fmt.Encoding != WaveFormatEncoding.IeeeFloat || fmt.BitsPerSample != 32) return;
+            var bytes = e.Buffer;
+            int frames = e.BytesRecorded / frameBytes;
+            lock (gate)
+            {
+                if (capture == null) return;
+                for (int i = 0; i < frames; i++)
+                {
+                    float sum = 0;
+                    for (int c = 0; c < ch; c++)
+                        sum += BitConverter.ToSingle(bytes, i * frameBytes + c * 4);
+                    if (fftFill < fftSize) sampleBuffer[fftFill++] = sum / ch;
+                }
+                long now = DateTime.UtcNow.Ticks;
+                if (fftFill >= fftSize && (lastFrameTicks == 0 || now - lastFrameTicks >= frameIntervalTicks))
+                {
+                    lastFrameTicks = now;
+                    Compute();
+                    fftFill = 0;
+                }
+            }
+        }
+
+        private static void Compute()
+        {
+            for (int i = 0; i < fftSize; i++)
+            {
+                double window = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (fftSize - 1)));
+                fftComplex[i].X = (float)(sampleBuffer[i] * window);
+                fftComplex[i].Y = 0;
+            }
+            FastFourierTransform.FFT(true, 10, fftComplex);
+            int half = fftSize / 2;
+            float[] result = new float[targetBins];
+            double minFreq = 40.0, maxFreq = Math.Min(16000.0, sampleRate / 2.0);
+            for (int b = 0; b < targetBins; b++)
+            {
+                double f0 = minFreq * Math.Pow(maxFreq / minFreq, (double)b / targetBins);
+                double f1 = minFreq * Math.Pow(maxFreq / minFreq, (double)(b + 1) / targetBins);
+                int i0 = Math.Max(1, (int)Math.Floor(f0 * fftSize / sampleRate));
+                int i1 = Math.Min(half - 1, Math.Max(i0, (int)Math.Ceiling(f1 * fftSize / sampleRate)));
+                double mag = 0;
+                int count = 0;
+                for (int i = i0; i <= i1; i++)
+                {
+                    double re = fftComplex[i].X, im = fftComplex[i].Y;
+                    mag = Math.Max(mag, Math.Sqrt(re * re + im * im));
+                    count++;
+                }
+                double v = Math.Log10(1.0 + mag * 20.0) / 2.5;
+                result[b] = (float)Math.Max(0.0, Math.Min(1.0, v));
+            }
+            bins = result;
+        }
+    }
+
     internal class RpcHost
     {
         private readonly HiddenForm form;
@@ -416,8 +564,11 @@ namespace ExtraNCMHelper
         private object Dispatch(string method, Dictionary<string, object> p)
         {
             if (method == "ping") return new Dictionary<string, object> { { "pong", true }, { "pid", System.Diagnostics.Process.GetCurrentProcess().Id } };
-            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "version", "0.3.0" } };
+            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "version", "0.4.0" } };
             if (method == "quit") { form.BeginInvoke((Action)(() => Application.ExitThread())); return new Dictionary<string, object> { { "quitting", true } }; }
+            if (method == "audio.fft.start") return AudioFftCapture.Start(p);
+            if (method == "audio.fft.read") return AudioFftCapture.Read();
+            if (method == "audio.fft.stop") return AudioFftCapture.StopCapture();
             if (method == "overlay.create" || method == "overlay.update" || method == "overlay.show" || method == "overlay.hide" || method == "overlay.close" || method == "overlay.setClickThrough")
             {
                 object result = null;

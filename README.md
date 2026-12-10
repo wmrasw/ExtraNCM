@@ -45,7 +45,7 @@
 - 原生能力：`fs`（含二进制、unzip、mountFile/mountDir、watchDirectory）、`app`（路径/版本/配置/exec/重启/截图/窗口位置/文件对话框/圆角）、`ncm`（版本、findApiFunction、播放状态与控制、歌词 API）、`utils`、`dom`、h/f React 桥、`betterncm_native` 同步桥。
 - 播放状态与控制：`getPlayingSong` / `getPlaying` / `getPlayingProgress` / `play` / `pause` / `togglePlay` / `next` / `prev` 已实现（基于页面 store 快照）。
 - 受控能力：`host.net.fetch` HTTPS 代理（仅公网 + 大小/超时限制）、`host.secrets` / 插件命名空间密钥、`fs.mount*` 本地资源挂载、manifest 权限声明与安装/更新确认；运行时只允许声明过的能力。
-- **伴生助手（可选）**：`npm run build:helper` 编译 `helper/bin/extrancm-helper.exe`，提供悬浮窗/截图/窗口位置/文件对话框/圆角/全局热键；未构建或缺失时相关 API 返回 `available:false`，不影响主框架。
+- **伴生助手（可选）**：`npm run build:helper` 编译 `helper/bin/extrancm-helper.exe`，提供悬浮窗/截图/窗口位置/文件对话框/圆角/全局热键/音频 FFT；音频 FFT 依赖 NAudio（构建时从 NuGet 下载，MIT）；未构建或缺失时相关 API 返回 `available:false`，不影响主框架。
 
 ### 测试与回归
 

@@ -8,7 +8,7 @@ import { startHost } from '../src/host/server.mjs';
 test('host server: v2 capability 票据和 v1 兼容通道', async () => {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-server-'));
   const token = 'test-token';
-  const permissions = { 'cap-v2': ['files', 'market.sources'] };
+  const permissions = { 'cap-v2': ['files', 'market.sources', 'audio.fft'] };
   const calls = [];
   const host = await startHost({
     token,
@@ -19,6 +19,7 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     resolveCapability: (ticket) => { if (ticket === 'ticket-ok') return { slug: 'cap-v2' }; throw new Error('无效的插件能力票据'); },
     pluginData: { run: (slug, op, body) => { calls.push(['data', slug, op, body.path]); return true; } },
     pluginMarketSource: (slug, body) => { calls.push(['market-source', slug, body.action]); return { source: { ownerSlug: slug } }; },
+    audioFft: (action, params) => { calls.push(['audio-fft', action, params.bins]); return { available: true, bins: [0, 0.5, 1] }; },
     netFetch: async (body) => { calls.push(['net', body.url]); return { ok: true }; },
     helperCall: async () => ({ ok: true }),
     pluginFs: { readFileText: () => 'v1-file' },
@@ -48,6 +49,10 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     let r = await post('/api/plugin-data', { slug: 'cap-v2', op: 'readFileText', path: 'x' });
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(calls.pop(), ['data', 'cap-v2', 'readFileText', 'x']);
+
+    r = await post('/api/audio/fft', { slug: 'cap-v2', action: 'start', params: { bins: 64, fps: 20 } });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(calls.pop(), ['audio-fft', 'start', 64]);
 
     r = await post('/api/plugin/market-sources', { slug: 'cap-v2', action: 'add', url: 'https://example.com/' });
     assert.equal(r.ok, true, JSON.stringify(r));

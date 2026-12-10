@@ -251,7 +251,7 @@ await ctx.market.listOwnSources();
 DowngradeOK 属于此类；v2 不会提供等价能力。
 
 
-## 5.4 音频可视化能力（计划，helper 代劳）
+## 5.4 音频可视化能力（helper 代劳，已实现）
 
 如果确实需要频谱，建议由可选伴生 helper 采集和计算，而不是让插件读客户端私有实现。
 
@@ -286,6 +286,8 @@ await stream.close();
 - 不依赖网易云官方可视化内部事件，也不读取客户端私有 store。
 
 AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只做歌词/封面/进度同步。
+
+当前实现：helper 通过 NAudio `WasapiLoopbackCapture` 采集默认输出，计算 FFT bins；host 路由 `/api/audio/fft` 需要 `audio.fft` 权限，只允许 start/read/stop；页面用 `ctx.audio.openFFT({ bins, fps, onData })` 轮询。
 
 ## 6. 多页面
 

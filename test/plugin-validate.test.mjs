@@ -25,7 +25,7 @@ test('v2 validator: 接受合法 injects/schema/page', () => {
     manifest_version: 2, slug: 'ok', version: '1.0.0', api_version: '2.0',
     injects: { Main: [{ file: 'main.js' }] },
     config: { page: 'settings.html' },
-    permissions: ['storage', 'files', 'client.launch'],
+    permissions: ['storage', 'files', 'client.launch', 'audio.fft', 'market.sources'],
     client: { launchArgs: ['--force-device-scale-factor=1.1'] },
     slots: ['theme', 'player'],
     userVisible: false,

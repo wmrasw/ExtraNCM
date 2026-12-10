@@ -1,0 +1,3 @@
+NAudio is licensed under the MIT License.
+Copyright (c) Mark Heath & Contributors
+https://github.com/naudio/NAudio
