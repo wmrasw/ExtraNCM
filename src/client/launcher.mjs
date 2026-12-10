@@ -54,8 +54,9 @@ export function pickPort() {
   });
 }
 
-export function startClientInjected({ exe, port }) {
-  const child = spawn(exe, ['--remote-debugging-port=' + port], { detached: true, stdio: 'ignore' });
+export function startClientInjected({ exe, port, extraArgs }) {
+  const args = ['--remote-debugging-port=' + port].concat(Array.isArray(extraArgs) ? extraArgs : []);
+  const child = spawn(exe, args, { detached: true, stdio: 'ignore' });
   child.unref();
   return child.pid;
 }

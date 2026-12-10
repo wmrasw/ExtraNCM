@@ -14,6 +14,7 @@ const PERM_INFO = {
   'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
   'secrets': { title: '读写密钥存储', scope: '只允许读写本插件的密钥命名空间' },
   'helper.overlay': { title: '使用伴生助手', scope: '桌面悬浮窗等客户端伴生能力' },
+  'client.launch': { title: '申请客户端启动参数', scope: '仅白名单参数，由宿主启动客户端时应用；不接触进程/快捷方式' },
   'exec': { title: '执行外部程序', scope: '高风险能力，v2 不提供正式 API' }
 };
 const declaredPermissions = (p) => ((p && p.permissions) || []).filter((x) => x !== 'storage');

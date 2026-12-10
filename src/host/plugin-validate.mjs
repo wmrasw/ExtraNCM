@@ -1,8 +1,9 @@
 import { parseVersion } from '../shared/semver.mjs';
 import { SLOT_VALUES } from '../shared/plugin-slots.mjs';
+import { validateLaunchArgs } from '../shared/plugin-launch.mjs';
 
 const SAFE_SLUG = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay']);
+const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch']);
 
 function safeRel(value, errors, label) {
   const rel = String(value == null ? '' : value).replace(/\\/g, '/');
@@ -55,6 +56,9 @@ export function validateV2Manifest(manifest, fileExists) {
   }
   if (m.userVisible != null && typeof m.userVisible !== 'boolean') errors.push('userVisible 必须是布尔值');
   const permissions = m.permissions == null ? [] : m.permissions;
+  const clientCfg = m.client;
+  if (clientCfg != null && (typeof clientCfg !== 'object' || Array.isArray(clientCfg))) errors.push('client 必须是对象');
+  else if (clientCfg && clientCfg.launchArgs != null) validateLaunchArgs(clientCfg.launchArgs, permissions).forEach(function (e) { errors.push(e); });
   if (!Array.isArray(permissions)) errors.push('permissions 必须是数组');
   else permissions.forEach(function (p) { if (!KNOWN_PERMISSIONS.has(String(p))) errors.push('未知权限: ' + p); });
   const cfg = m.config;

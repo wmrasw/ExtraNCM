@@ -177,5 +177,6 @@ v1 插件迁移到 v2 时：
 - [x] 市场安装阶段按槽位冲突计划并移入 _uninstalled；
 - [x] 管理器增加主题/播放页/组合/扩展/依赖库分组；
 - [x] 安装计划展示槽位冲突停用列表；
+- [x] client.launch 白名单启动参数（--force-device-scale-factor）
 - [x] v1 type=theme 兼容映射为 slots: ["theme"]；
 - [x] 单元测试覆盖 normalize / 冲突矩阵 / manifest 校验。

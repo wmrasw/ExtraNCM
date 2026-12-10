@@ -16,6 +16,8 @@ test('v2 validator: 拒绝非法 slug/版本/入口/权限/路径', () => {
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', slots: ['bad'] }), fileExists).length > 0);
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', slots: 'theme' }), fileExists).length > 0);
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', userVisible: 'no' }), fileExists).length > 0);
+  assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', permissions: [], client: { launchArgs: ['--force-device-scale-factor=1'] } }), fileExists).length > 0);
+  assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', permissions: ['client.launch'], client: { launchArgs: ['--evil'] } }), fileExists).length > 0);
 });
 
 test('v2 validator: 接受合法 injects/schema/page', () => {
@@ -23,7 +25,8 @@ test('v2 validator: 接受合法 injects/schema/page', () => {
     manifest_version: 2, slug: 'ok', version: '1.0.0', api_version: '2.0',
     injects: { Main: [{ file: 'main.js' }] },
     config: { page: 'settings.html' },
-    permissions: ['storage', 'files'],
+    permissions: ['storage', 'files', 'client.launch'],
+    client: { launchArgs: ['--force-device-scale-factor=1.1'] },
     slots: ['theme', 'player'],
     userVisible: false,
     engines: { ncm: '>=3.1.41', extrancm: '>=0.2.0', api: '>=2.0' }

@@ -12,6 +12,7 @@ import { createFsApi } from './host/fsapi.mjs';
 import { createPluginDataStore } from './host/plugin-data.mjs';
 import { satisfies } from './shared/semver.mjs';
 import { findSlotConflicts } from './shared/plugin-slots.mjs';
+import { argKey } from './shared/plugin-launch.mjs';
 import { createPluginState } from './host/plugin-state.mjs';
 import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
@@ -481,6 +482,22 @@ async function waitClientExit(timeoutMs) {
   return !isClientRunning();
 }
 
+function collectClientLaunchArgs() {
+  const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+  const picked = new Map();
+  for (const rec of scan.plugins) {
+    if (!rec.ok || rec.apiVersion !== 2) continue;
+    if (!Array.isArray(rec.permissions) || rec.permissions.indexOf('client.launch') < 0) continue;
+    if (pluginState.isDisabled(rec.slug)) continue;
+    for (const arg of rec.launchArgs || []) {
+      const key = argKey(arg);
+      if (!picked.has(key)) picked.set(key, arg);
+      else if (picked.get(key) !== arg) log('client.launch 参数冲突，保留先声明的值:', key, picked.get(key), '忽略', rec.slug, arg);
+    }
+  }
+  return Array.from(picked.values());
+}
+
 async function launchClientInjected() {
   if (launchInProgress) throw new Error('客户端正在重启，请稍候');
   launchInProgress = true;
@@ -493,7 +510,9 @@ async function launchClientInjected() {
   }
   const port = await pickPort();
   log('以注入模式启动客户端: ' + NCM_PATH + ' (port ' + port + ')');
-  startClientInjected({ exe: NCM_PATH, port: port });
+  const extraArgs = collectClientLaunchArgs();
+  if (extraArgs.length) log('client.launch 启动参数:', extraArgs.join(' '));
+  startClientInjected({ exe: NCM_PATH, port: port, extraArgs: extraArgs });
   for (let i = 0; i < 60; i++) {
     await sleep(500);
     if (await cdpAlive(port)) { startLoaderOnPort(port); return { port: port, clientPath: NCM_PATH }; }

@@ -4,6 +4,7 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
 import { normalizeSlots } from '../shared/plugin-slots.mjs';
+import { normalizeLaunchArgs } from '../shared/plugin-launch.mjs';
 
 function safeReaddir(dir) {
   try { return readdirSync(dir); } catch { return []; }
@@ -89,6 +90,7 @@ function normalize(manifest) {
     injects: normalizeInjects(manifest.injects),
     hijacks: (manifest.hijacks && typeof manifest.hijacks === 'object' && !Array.isArray(manifest.hijacks)) ? manifest.hijacks : null,
     permissions: Array.isArray(manifest.permissions) ? Array.from(new Set(manifest.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [],
+    launchArgs: normalizeLaunchArgs(manifest.client && manifest.client.launchArgs),
     nativePlugin: manifest.native_plugin ? String(manifest.native_plugin) : null,
     requirements: Array.isArray(manifest.requirements) ? Array.from(new Set(manifest.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],
     loadAfter: Array.isArray(manifest.loadAfter) ? Array.from(new Set(manifest.loadAfter.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],
