@@ -27,7 +27,7 @@
 | 3 | advanced-playbar | 1.3.0 | - | ✅ | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
 | 4 | AppleNowPlaying | 0.5.70 | - | ✅ | ✅ | 动画、设置正常 |
 | 5 | BGEnhanced | 0.3.8 | - | ✅ | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
-| 6 | ncm-better-mv | 1.1.0 | - | ✅ | 📦 | MV 页面增强，未测 |
+| 6 | ncm-better-mv | 1.1.0 | - | ✅ | ✅ | 3D MV、流畅度、配置页正常 |
 | 7 | DSTrans | 0.7.2 | - | ✅ | 📦 | 需要 LLM API 配置，未测 |
 | 8 | DowngradeOK | 0.0.5 | - | ✅ | 📦 | 涉及客户端降级行为，未测 |
 | 9 | easy-audio-visualizer | 0.3.2 | - | ✅ | 📦 | 音频可视化，未测 |
@@ -46,7 +46,7 @@
 | 22 | RevivedSource | 0.1.1 | - | ✅ | 📦 | 音源恢复，未测 |
 | 23 | StyleSnippet | 0.2.2 | - | ✅ | 📦 | CSS 片段，未测 |
 | 24 | TinyNCM | 1.0.3 | - | ✅ | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
-| 25 | ZoomNCM | 0.2.0 | - | ✅ | 📦 | 界面缩放，未测 |
+| 25 | ZoomNCM | 0.2.0 | - | ✅ | ⚠️ | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空，快捷方式参数为空。框架 getNCMPath 已修正为安装目录 |
 | 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 📦 | 日推记录，未测 |
 | 27 | jp-furigana | 1.2.1 | - | ✅ | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
 | 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | ✅ | 设置、振假名、RNP 歌词显示正常 |
@@ -69,15 +69,18 @@
    在浅色主题下，插件自己的白色控件配浅色文字，看起来像空白。
    现在配置浮层继承客户端 body 的背景色和文字色。
 
-4. **v1 配置页 z-index 盖住插件自绘 tooltip**
+4. **app.getNCMPath 返回了 exe 路径而不是安装目录**
+   BetterNCM 约定 getNCMPath 返回网易云安装目录；ExtraNCM 之前返回 cloudmusic.exe 路径，导致 ZoomNCM 拼成 cloudmusic.exe\\cloudmusic.exe。已修正，并同步 betterncm_native.app.ncmpath。
+
+5. **v1 配置页 z-index 盖住插件自绘 tooltip**
    Furigana 的提示框是 append 到 body 的 fixed 元素，z-index 99999；配置浮层原来的 z-index 是 2147483000，导致提示框在设置窗口下面。
    现在配置浮层降到 99990，低于常见插件 tooltip 的 99999，同时仍高于客户端 UI。
 
-5. **管理器“打开配置”不能把客户端主窗口带到前台**
+6. **管理器“打开配置”不能把客户端主窗口带到前台**
    focus-client.ps1 之前取 cloudmusic 的 MainWindowHandle，开启桌面歌词后可能选中 DesktopLyrics 窗口；同时脚本最后又把主窗口设回 not-topmost，桌面歌词会重新盖住。
    现在按窗口类名选择 OrpheusBrowserHost，用 HWND_TOP + SetForegroundWindow 临时抬起，活动结束后不会保持 topmost；已验证 exstyle 为 0（非始终置顶）。
 
-6. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
+7. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
    HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
    现在改为无 timeout 的隐藏 exec，并 drain stdout/stderr；既不会弹出 cmd，也不会在 30 秒后杀掉 daemon。
 
@@ -171,6 +174,16 @@ https://convert-kuromoji-xhbfvqbgdc.cn-shenzhen.fcapp.run
 建议：解析前检测 JSON/无时间戳格式；无法同步时过滤制作信息，或至少不要把原始 JSON 显示给用户。
 
 补充：悬浮窗不依赖 ExtraNCM helper。它随包携带 MiniLyricsHost.exe，通过 app.exec 启动，再用 127.0.0.1 WebSocket 通信；点击小窗回主窗口时用的是客户端原生 winhelper.showWindow。
+
+### ZoomNCM
+
+配置页正常，但“创建快捷方式并重启网易云音乐”不生效。
+
+框架侧发现并修复了一个兼容问题：BetterNCM 的 app.getNCMPath() 约定返回安装目录，ExtraNCM 之前返回 cloudmusic.exe 全路径，导致插件拼出 cloudmusic.exe\\cloudmusic.exe。
+
+修复后仍有一个插件侧问题：插件写出的重启 .bat 使用 LF 换行。cmd.exe 对 LF-only 批处理解析异常，出现变量为空、快捷方式参数为空；转成 CRLF 后同样的 bat 可以正确生成快捷方式。
+
+建议：插件生成 .bat 时使用 CRLF；或在写文件后自行验证快捷方式 Arguments。
 
 ### material-u-theme-ncmv3
 

@@ -88,7 +88,7 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './stor
     bt.app = {
       getBetterNCMVersion: function () { return Promise.resolve(RUNTIME_VERSION); },
       getDataPath: function () { return hostGet('/api/app/info').then(function (j) { return j.info.dataPath; }); },
-      getNCMPath: function () { return hostGet('/api/app/info').then(function (j) { return j.info.ncmPath; }); },
+      getNCMPath: function () { return hostGet('/api/app/info').then(function (j) { return ncmInstallDir(j.info.ncmPath); }); },
       getNCMWinPos: function () {
         function fallback() { try { return { x: Math.round(window.screenX || 0), y: Math.round(window.screenY || 0), width: Math.round(window.outerWidth || window.innerWidth || 0), height: Math.round(window.outerHeight || window.innerHeight || 0) }; } catch (e) { return { x: 0, y: 0 }; } }
         return helperRpc('app.windowRect').then(function (r) { return r && typeof r.x === 'number' ? { x: r.x, y: r.y, width: r.width, height: r.height } : fallback(); }).catch(fallback);
@@ -358,9 +358,15 @@ export function installNative() {
     };
     hostGet('/api/app/info').then(function (j) {
       window.betterncm_native.app.__datapath = j.info.dataPath;
-      window.betterncm_native.app.__ncmpath = j.info.ncmPath;
+      window.betterncm_native.app.__ncmpath = ncmInstallDir(j.info.ncmPath);
     }).catch(function () {});
   }
+
+function ncmInstallDir(value) {
+  var s = String(value || '').replace(/[\\/]+$/, '');
+  if (!s) return '';
+  return s.replace(/[\\/][^\\/]+$/, '');
+}
 
 export function waitForReact(timeoutMs) {
     return new Promise(function (resolve) {
