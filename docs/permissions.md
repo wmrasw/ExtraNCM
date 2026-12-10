@@ -87,7 +87,7 @@ if (await ctx.hasPermission('files')) {
 | `files` | 插件数据目录读写 | `/api/plugin-data` + `ctx.fs` |
 | `net.fetch` | HTTPS 外网请求 | `/api/net/fetch` + `ctx.http.fetch` |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
-| `helper.overlay` | 伴生助手悬浮窗（计划） | `/api/helper/rpc` |
+| `helper.overlay` | 伴生助手悬浮窗（已实现） | `/api/helper/rpc` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
 | `audio.fft` | 通过可选 helper 获取音频 FFT bins（已实现） | `/api/audio/fft` + helper WASAPI 采集 |

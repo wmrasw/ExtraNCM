@@ -12,7 +12,7 @@
 - CI：v0.3.0 的 CI / Windows build 均通过
 - 隔离抽测：DSTrans 配置页通过、JapaneseFonts 加载通过、jp-furigana 修复后通过、StyleSnippet/TinyNCM 加载通过
 - 隔离工具：`npm run compat:isolated` 已实现；22 个安全插件隔离加载/页面健康全部 PASS
-- 脚手架：`npm run create:plugin` + `npm run pack:plugin` + `types/extrancm-plugin.d.ts` + `docs/plugin-dev-guide.md`
+- 脚手架：`npm run create:plugin` + `npm run pack:plugin` + `types/extrancm-plugin.d.ts` + `docs/plugin-dev-guide.md`；生成插件已端到端安装/加载验证
 
 ## 已完成
 

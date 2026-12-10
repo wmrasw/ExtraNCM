@@ -228,7 +228,7 @@ await ctx.market.listOwnSources();
 - 不提供「静默写入任意管理器配置」的通用 API。
 
 
-## 5.3 客户端更新管理（计划）
+## 5.3 客户端更新管理（宿主边界，不向插件开放）
 
 客户端更新应由宿主统一管理，而不是由插件下载安装包、杀进程、改 DLL 或改更新检查。
 
@@ -269,9 +269,9 @@ manifest：
 const stream = await ctx.audio.openFFT({
   bins: 64,
   fps: 30,
-  source: "netease"
+  source: "netease",
+  onData: function (bins, meta) { /* Float array + 时间戳 */ }
 });
-stream.onData((bins) => { /* Float32Array */ });
 await stream.close();
 ~~~
 
