@@ -1,6 +1,6 @@
 // 页面运行时 - 共享状态与基础工具
 const CFG = window.__EXTRANCM_CONFIG__ || {};
-export const RUNTIME_VERSION = '0.2.0';
+export const RUNTIME_VERSION = '0.3.0';
 
 function createState() {
   return {

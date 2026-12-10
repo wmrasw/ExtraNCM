@@ -6,8 +6,10 @@
 ## 当前状态（2026-12）
 
 - 目标客户端：网易云音乐 **3.x**（验证基线 3.1.41.205564 / CEF 91）；**不支持 2.x**。
-- 插件：v1 BetterNCM 插件直接兼容；新插件建议使用 [v2 规范](plugin-spec-v2.md)（当前代码版本 0.2.0）。
-- 管理器：WebView2 独立窗口宿主；插件市场、权限、配置 schema / config.page、诊断已接入。
+- 插件：v1 BetterNCM 插件直接兼容；新插件建议使用 [v2 规范](plugin-spec-v2.md)（当前代码版本 0.3.0）。
+- 管理器：WebView2 独立窗口宿主；插件市场、权限、配置 schema / config.page、诊断、v2 槽位/v2 徽章已接入。
+- v2 能力：slots、library/userVisible、client.launch、market.sources、audio.fft 已实现；详见 [plugin-spec-v2.md](plugin-spec-v2.md)。
+- 性能/稳定性：[performance.md](performance.md)；回归清单：[regression.md](regression.md)。
 - 能力状态以 [api-coverage.md](api-coverage.md) 为准；v2 实现状态以 [plugin-spec-v2.md](plugin-spec-v2.md) §10 为准。
 - 仍不支持：native DLL 插件、`force-install/update/uninstall`、2.x 兼容。
 

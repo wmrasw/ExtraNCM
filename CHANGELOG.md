@@ -2,42 +2,39 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本号遵循 SemVer。
 
-## [Unreleased]
+## [0.3.0] - 2026-12-10
+
+本版本把 v2 能力从「规范」推进到可实际使用，并完成一轮 host 性能与实时数据稳定性修复。
 
 ### Added
 
-- config.page `extrancm:ready` 握手：iframe 加载后必须发送 ready，5 秒超时显示错误；示例已更新。
-- 客户端稳定运行 5 分钟后重置自动恢复计数。
-- Windows CI：构建管理器宿主和伴生助手。
-- v2 `ctx.*` 能力票据：host 按票据解析插件并校验声明权限；v1 兼容层保持原有宿主 token 通道，v1/v2 插件源码无需修改。
-
-### Fixed
-
-- v1 `onConfig` 浮层使用客户端主题背景/文字色，不再强制深色，修复 BGEnhanced 等插件在浅色主题下设置文字不可见。
-
-- 页面运行时自动注入 v1 插件包内的 `index.css`/`style.css`/`styles.css`，修复 BGEnhanced 等 v1 插件无背景、配置页无样式的问题。
-
-- 页面 reload 时重新安装 hijack 断点：修复启动后才安装带 hijack 规则插件时 Hijack 错误/规则未生效。
-
-- 开发目录监听在启动时忽略旧文件事件，避免刚启动就无意义重载客户端一次。
-
-### Fixed
-
-- 插件包/插件数据解压增加文件数、单文件、总大小和路径校验，避免 zip bomb 与路径逃逸。
-- `/local/`、`/ui/` 静态文件路径改用 `path.relative` 校验，修复前缀匹配绕过。
-- 市场安装增加失败回滚，主题移动/旧包备份/新包写入失败时恢复原状态。
+- v2 槽位模型：`slots: ["theme" | "player"]`、主题+播放页组合、启动/安装/启用时槽位冲突处理、管理器分组、v1 `type: theme` 兼容映射。
+- v2 插件元数据 `type: "library"` / `userVisible: false`，依赖/库分组与市场类型筛选。
+- v2 `client.launch` 受控启动参数：白名单 `--force-device-scale-factor`，由宿主启动客户端时应用；管理器展示参数和冲突。
+- v2 `market.sources` 受控插件源：HTTPS-only、ownerSlug、数量限制、插件禁用/卸载自动清理。
+- v2 `audio.fft`：可选 helper 通过 WASAPI/NAudio 采集并计算 FFT bins；`ctx.audio.openFFT` 支持 SSE 实时数据、streamId 和 metadata。
+- 管理器 v2 徽章与「v2 插件」市场筛选；原生插件依赖阻断（安装计划置灰并说明原因）。
+- 插件仓库示例：最上层频谱插件 `spectrum-overlay`，含自动增益、峰值帽和调试浮窗。
+- 性能监控：`/api/context.eventLoop`、诊断报告事件循环字段、性能保护测试。
+- 文档：`docs/performance.md`、`docs/regression.md`、v2 能力示例、市场/权限/分类状态更新。
 
 ### Changed
 
-- 移除行为准则文件，保留贡献指南与安全策略。
+- 插件市场安装计划只在存在真实依赖时展示依赖列表；仅权限确认不再显示安装列表。
+- 圆角 API 降级为 v1 兼容占位：始终返回成功，不执行 DWM/PowerShell/helper 操作；v2 不提供。
+- 管理器源列表显示插件 owner 标记。
+- 版本号提升到 **0.3.0**。
 
-- 仓库整理：移除 POC 脚本中的本机绝对路径，改为相对项目根目录。
+### Fixed
 
-- 项目正式定名 **ExtraNCM**。
-- npm 包名改为 `extrancm`；管理器改为 `ExtraNCMManager.exe`；助手改为 `extrancm-helper.exe`。
-- 数据目录改为 `%LOCALAPPDATA%/ExtraNCM`。
-- 运行时全局改为 `__EXTRANCM__` / `__EXTRANCM_CONFIG__`；HTTP header 改为 `x-extrancm-token`。
-- 配置页协议改为 `extrancm:*`；manifest engine 改为 `engines.extrancm`。
+- 修复 v2 FFT 旧 stream 关闭请求误停新 stream（streamId guard）。
+- 修复逐帧 HTTP 轮询积压、SSE 数据延迟和 FFT 缓存不同步。
+- 修复启动时已启用的多个槽位冲突插件不会自动处理。
+- 修复 host 每 3 秒同步执行 `tasklist` 阻塞事件循环（改为异步 + 缓存）。
+- 修复 `/api/context` / 客户端状态查询中的同步进程探测阻塞。
+- 修复管理器打开/目录/圆角等 PowerShell 同步调用阻塞 host。
+- 修复配置页示例 `wooden-fish-page` 缺少 `extrancm:ready` 导致握手超时。
+- 修复安装确认框把目标插件描述成“依赖”。
 
 ## [0.2.0] - 2026-12-09
 

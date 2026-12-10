@@ -2,7 +2,7 @@
 
 网易云音乐 3.1.x PC 客户端的**插件框架 / 注入器 / 管理器**（Windows，clean-room 实现）。定位类似 LSPosed：只提供「加载器 + 管理器 + 插件 API」，**框架本身不内置任何美化、优化、歌词、播放页功能**；主题、歌词、播放页、工具等全部由插件提供。未来官方功能也必须以标准 `.plugin` 插件形式安装、可禁用、可卸载，不使用框架私有权限。
 
-- 当前版本：**0.2.0**
+- 当前版本：**0.3.0**
 - 兼容目标：网易云音乐 **3.1.x** PC 客户端（验证基线 3.1.41.205564），仅 Windows，不支持 2.x
 - 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
 - 许可：Apache-2.0；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
@@ -26,32 +26,32 @@
 - **多 target 注入**：主页面之外，自动注入 `orpheus://orpheus/pub/*.html` 的其它页面（subApp、桌面歌词、迷你窗等），每个 target 独立挂载运行时与 hijack；过滤启动页 / crashrestore 页面。
 - **稳定性**：启动遮罩、页面健康检查、渲染进程崩溃检测、注入恢复；hijack 失败时自动以注入模式重启客户端。
 - **BetterNCM v1 兼容**：`betterncm.*`、`plugin.onLoad/onConfig/onAllPluginsLoaded`、`loadedPlugins`、`startup_script`、`hijacks`、`requirements/loadAfter/loadBefore` 稳定拓扑排序、插件热启用/禁用与资源清理。
-- **v2 插件规范**：严格 manifest 校验（slug / semver / 入口 / injects 路径 / config / 权限 / engines）、`injects.Main` 入口、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose）、`config.page` iframe 沙箱、按插件隔离的 `ctx.fs`；`engines.ncm` / `engines.extrancm` 在加载前强制校验。
+- **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
 - **开发期能力**：`plugins_dev` 递归监听 + 防抖自动重载，`manifest.noDevReload` 可关闭；管理器支持安装本地 `.plugin`。
 
 ### 管理器（WebView2 独立窗口）
 
 - 使用 **WebView2 WinForms 独立宿主**（`build/manager-host/ExtraNCMManager.exe`），不是 Edge/Chrome app 模式；单实例，重复打开会聚焦已有窗口。
 - 页面：**插件 / 配置 / 市场 / 诊断 / 设置**。
-- **插件页**：状态卡（客户端版本、注入状态、插件有效数、已禁用数）、搜索与分类（全部/扩展/主题/已禁用）、启用开关、详情抽屉（运行状态、加载错误、Hijack 规则、依赖关系、市场来源、权限、作者链接）、卸载（确认 + 被依赖保护）、安装本地 `.plugin`、打开插件目录。
-- **市场页**：多插件源与当前源选择、刷新索引、全部/可更新/已安装/3.x 兼容/索引未声明筛选、预览图、安装/更新/卸载、依赖计划、主题互斥、安全更新判定（不把 3.x 已安装插件自动更新到未声明目标）、安装/更新权限确认。内置 BetterNCM 源和 **ExtraNCM 官方源**（官方源排在最后，不是默认首选）。
+- **插件页**：状态卡、搜索与分类（全部 / 主题 / 播放页 / 主题+播放页 / 扩展 / 依赖库 / 已禁用）、启用开关、槽位冲突处理、详情抽屉（运行状态、加载错误、Hijack、依赖、来源、权限、启动参数）、卸载（确认 + 依赖保护）、本地安装。
+- **市场页**：多源、类型/兼容性/v2 筛选、v2 徽章、预览、安装/更新/卸载、依赖计划、槽位冲突、权限确认、原生依赖阻断、安全更新判定。内置 BetterNCM 源和 **ExtraNCM 官方源**。
 - **配置页**：`config.schema` 自动表单（string/number/boolean/enum/group/section/secret）、v2 `config.page` iframe 沙箱；v1 旧插件的 `onConfig` 仍可在客户端内兼容打开。
 - **诊断/设置**：诊断信息展示与 JSON 导出、打开客户端 DevTools、安全模式、全局热键配置、打开插件/数据/管理器目录、以注入模式重启客户端、重载页面、卸载保留备份。
-- **主题单例**：同一时间只允许启用一个主题，安装/启用主题时自动停用其他主题。
+- **槽位约束**：主题、播放页各自独占；主题+播放页组合插件与任一占用者冲突；安装、启用和启动阶段都会处理。
 - **全局热键**（默认 `Ctrl+Alt+Shift+M`）：helper 全局注册 + 客户端页面 DOM 兜底，可在设置页修改，保存后 5 秒内生效。
 
 ### 插件 API 与服务
 
-- 原生能力：`fs`（含二进制、unzip、mountFile/mountDir、watchDirectory）、`app`（路径/版本/配置/exec/重启/截图/窗口位置/文件对话框/圆角）、`ncm`（版本、findApiFunction、播放状态与控制、歌词 API）、`utils`、`dom`、h/f React 桥、`betterncm_native` 同步桥。
+- 原生能力：`fs`（含二进制、unzip、mountFile/mountDir、watchDirectory）、`app`（路径/版本/配置/exec/重启/截图/窗口位置/文件对话框；圆角仅为 v1 兼容占位）、`ncm`（版本、findApiFunction、播放状态与控制、歌词 API）、`utils`、`dom`、h/f React 桥、`betterncm_native` 同步桥。
 - 播放状态与控制：`getPlayingSong` / `getPlaying` / `getPlayingProgress` / `play` / `pause` / `togglePlay` / `next` / `prev` 已实现（基于页面 store 快照）。
 - 受控能力：`host.net.fetch` HTTPS 代理（仅公网 + 大小/超时限制）、`host.secrets` / 插件命名空间密钥、`fs.mount*` 本地资源挂载、manifest 权限声明与安装/更新确认；运行时只允许声明过的能力。
-- **伴生助手（可选）**：`npm run build:helper` 编译 `helper/bin/extrancm-helper.exe`，提供悬浮窗/截图/窗口位置/文件对话框/圆角/全局热键/音频 FFT；音频 FFT 依赖 NAudio（构建时从 NuGet 下载，MIT）；未构建或缺失时相关 API 返回 `available:false`，不影响主框架。
+- **伴生助手（可选）**：`npm run build:helper` 编译 `helper/bin/extrancm-helper.exe`，提供悬浮窗/截图/窗口位置/文件对话框/全局热键/音频 FFT；圆角为兼容占位，不做实际操作。音频 FFT 依赖 NAudio（构建时从 NuGet 下载，MIT）；未构建或缺失时返回 `available:false`。
 
 ### 测试与回归
 
 - 完整回归清单：[docs/regression.md](docs/regression.md)
 - 性能/事件循环：[docs/performance.md](docs/performance.md)
-- `npm test`：node:test 单元测试（构建后运行）。
+- `npm test`：**57** 个 node:test 单元测试（构建后运行）。
 - `npm run smoke`：端到端冒烟回归，当前 **17 项**（host / context / attach / hijack / runtime / 管理器 UI / 页面 / 遮罩 / API 表面 / 插件 / 主题 / RNP / v2 / 诊断等；会临时创建并清理一个 v2 插件；需客户端已运行并注入）。
 - `npm run soak`：可选长时间稳定性巡检，输出 `runtime/soak.log` 与 `runtime/soak-last.json`。
 - CI：GitHub Actions（Node 22 / 24）执行 `npm run check` + `npm test`。
