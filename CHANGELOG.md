@@ -19,6 +19,7 @@
 - 文档：`docs/performance.md`、`docs/regression.md`、v2 能力示例、市场/权限/分类状态更新。
 - `npm run compat:isolated`：每个插件独立数据目录/host/client 的隔离兼容测试，输出 JSON/Markdown 报告。
 - `npm run create:plugin`：v2 插件脚手架（extension/theme/player/combo/library）与 `types/extrancm-plugin.d.ts` 类型声明。
+- 独立脚手架包 `packages/create-extrancm-plugin`：`create-extrancm-plugin` + `extrancm-pack`，可脱离 ExtraNCM 仓库生成和打包插件。
 - `npm run pack:plugin`：manifest 校验 + `.plugin` 打包。
 - 新插件开发指南：`docs/plugin-dev-guide.md`。
 

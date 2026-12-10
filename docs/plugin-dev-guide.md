@@ -20,10 +20,16 @@ ExtraNCM 不复制 BetterNCM 源码；manifest 和 v1 API 是为了兼容存量�
 - 已构建 ExtraNCM（`npm run build`）；
 - 调试时客户端以注入模式启动。
 
-在 ExtraNCM 仓库根目录生成插件：
+仓库内置脚手架：
 
 ~~~bash
 npm run create:plugin -- --slug my-plugin --name "My Plugin" --template extension --dir plugins_src/my-plugin
+~~~
+
+独立脚手架包位于 `packages/create-extrancm-plugin`；发布到 npm 后可用：
+
+~~~bash
+npm create extrancm-plugin@latest my-plugin
 ~~~
 
 模板：
@@ -185,10 +191,17 @@ window.parent.postMessage({ type: 'extrancm:ready' }, '*');
 
 ## 7. 打包
 
+在 ExtraNCM 仓库中：
+
 ~~~bash
 npm run pack:plugin -- plugins_src/my-plugin
-# 或指定输出
 npm run pack:plugin -- plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin
+~~~
+
+使用独立脚手架包时：
+
+~~~bash
+npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin
 ~~~
 
 打包前会运行 v2 manifest 校验；输出 `.plugin` 是 ZIP，根目录必须有 `manifest.json`。

@@ -7,12 +7,13 @@
 - 版本：**0.3.0**
 - 目标客户端：网易云音乐 **3.1.41.205564**（CEF 91）
 - 定位：独立的 BetterNCM 兼容框架 + WebView2 管理器 + 可选伴生助手
-- 测试：`npm test` 58 pass / `npm run check` 0 failed
+- 测试：`npm test` 59 pass / `npm run check` 0 failed
 - 冒烟：`npm run smoke` 17 项通过（0.3.0 测试实例，7 个基线插件 + hijack + 管理器 UI）
 - CI：v0.3.0 的 CI / Windows build 均通过
 - 隔离抽测：DSTrans 配置页通过、JapaneseFonts 加载通过、jp-furigana 修复后通过、StyleSnippet/TinyNCM 加载通过
 - 隔离工具：`npm run compat:isolated` 已实现；22 个安全插件隔离加载/页面健康全部 PASS
 - 脚手架：`npm run create:plugin` + `npm run pack:plugin` + `types/extrancm-plugin.d.ts` + `docs/plugin-dev-guide.md`；生成插件已端到端安装/加载验证
+- 独立脚手架包：`packages/create-extrancm-plugin`（create + pack）
 
 ## 已完成
 
