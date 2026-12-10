@@ -134,7 +134,10 @@
   });
   window.addEventListener('message', function (e) {
     var data = e.data || {};
-    if (data.type === 'extrancm:init' && data.payload) render(data.payload.config || {});
+    if (data.type === 'extrancm:init' && data.payload) {
+      render(data.payload.config || {});
+      window.parent.postMessage({ type: 'extrancm:ready' }, '*');
+    }
   });
   window.parent.postMessage({ type: 'extrancm:notify', payload: { level: 'success', text: '自定义配置页已加载' } }, '*');
 })();

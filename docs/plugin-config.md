@@ -84,6 +84,16 @@ iframe 加载完成后，管理器发送：
 
 插件页应在收到 init 后再填充控件，不要假设页面一加载就能直接读到配置。
 
+### 3.2.1 插件页 → 管理器：ready
+
+iframe 加载完成后，管理器会发送 init。插件页处理完 init 后必须发送：
+
+```js
+window.parent.postMessage({ type: 'extrancm:ready' }, '*');
+```
+
+管理器收到 ready 后才把配置页标记为可用；5 秒内没有 ready 会显示加载失败并允许重试。
+
 ### 3.3 插件页 → 管理器：save
 
 ```js
@@ -191,7 +201,7 @@ host 的 `/api/runtime/actions` 用于把管理器操作送到页面运行时：
 | schema 密钥字段 | ✅ |
 | config.page iframe | ✅ sandbox + CSP |
 | config.page 全区域布局 | ✅ |
-| init/save/notify | ✅ 含大小/类型校验 |
+| init/save/notify/ready | ✅ 含大小/类型校验；ready 超时显示错误 |
 | onConfigChange 热更新 | ✅ |
 | v1 onConfig 兼容 | ✅ |
 | config.page 加载错误/超时 | ✅ 管理器提示 + 重试 |

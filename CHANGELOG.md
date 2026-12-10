@@ -6,6 +6,9 @@
 
 ### Added
 
+- config.page `extrancm:ready` 握手：iframe 加载后必须发送 ready，5 秒超时显示错误；示例已更新。
+- 客户端稳定运行 5 分钟后重置自动恢复计数。
+- Windows CI：构建管理器宿主和伴生助手。
 - v2 `ctx.*` 能力票据：host 按票据解析插件并校验声明权限；v1 兼容层保持原有宿主 token 通道，v1/v2 插件源码无需修改。
 
 ### Fixed

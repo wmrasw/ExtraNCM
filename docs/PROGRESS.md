@@ -124,6 +124,9 @@
 - [x] 市场筛选收尾：类型/兼容性选项实时计数，筛选无结果显示空状态与重置；筛选条件不做持久化
 - [x] 权限安装/更新回归：market plan 带出 permissions/installedPermissions/addedPermissions；本地 install-local 前 inspect-local；market 单测新增权限计划断言；npm test/smoke 通过
 - [x] 插件详情滚动跳动：根因是 Drawer autoFocus 聚焦内部元素触发滚动；改为 autoFocus=false，移除 afterOpen/key 临时重置
+- [x] config.page ready 握手：5 秒未 ready 显示错误；示例 settings.html 已更新
+- [x] Windows CI：manager-host / helper 构建接入 GitHub Actions
+- [x] 自动恢复计数：客户端稳定 5 分钟后重置
 - [x] v2 能力票据：ctx 调用携带 ticket，host 校验 slug+声明权限；v2 调用 v1 兼容 `/api/app/exec`、`/api/fs` 会被拒绝；v1 通道保持
 - [x] 安全/健壮性修复：安全解压上限（数量/单文件/总量/路径）、`/local`+`/ui` 路径包含校验、市场安装失败回滚、文档状态同步
 - [x] 开发监听启动抖动：按文件 mtime 忽略 fs.watch 启动时回放的旧事件，避免刚注入就多一次重载

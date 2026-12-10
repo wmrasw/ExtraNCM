@@ -228,6 +228,8 @@ export default function App() {
   const [configFrameNonce, setConfigFrameNonce] = useState(0);
   const [configFrameStatus, setConfigFrameStatus] = useState({ state: 'idle', error: '' });
   const configFrameTimer = useRef(null);
+  const configReadyTimer = useRef(null);
+  const configReadyReceived = useRef(false);
   const [runtimeStatus, setRuntimeStatus] = useState({ loaded: [], statuses: {} });
   const [hijackStatus, setHijackStatus] = useState({ applied: [], errors: [] });
 
@@ -901,6 +903,8 @@ export default function App() {
       const d = e.data || {};
       const type = String(d.type || '');
       if (type === 'extrancm:ready') {
+        configReadyReceived.current = true;
+        if (configReadyTimer.current) { clearTimeout(configReadyTimer.current); configReadyTimer.current = null; }
         setConfigFrameStatus({ state: 'ready', error: '' });
         return;
       }
@@ -927,6 +931,8 @@ export default function App() {
   useEffect(() => {
     if (!fullConfigPage || !configPageSrc) { setConfigFrameStatus({ state: 'idle', error: '' }); return; }
     let cancelled = false;
+    configReadyReceived.current = false;
+    if (configReadyTimer.current) { clearTimeout(configReadyTimer.current); configReadyTimer.current = null; }
     setConfigFrameStatus({ state: 'loading', error: '' });
     const timer = setTimeout(function () { if (!cancelled) setConfigFrameStatus({ state: 'error', error: '配置页加载超时' }); }, 12000);
     configFrameTimer.current = timer;
@@ -935,12 +941,22 @@ export default function App() {
     }).catch(function (e) {
       if (!cancelled) setConfigFrameStatus({ state: 'error', error: '配置页无法加载：' + String((e && e.message) || e) });
     });
-    return function () { cancelled = true; clearTimeout(timer); if (configFrameTimer.current === timer) configFrameTimer.current = null; };
+    return function () {
+      cancelled = true;
+      clearTimeout(timer);
+      if (configFrameTimer.current === timer) configFrameTimer.current = null;
+      if (configReadyTimer.current) { clearTimeout(configReadyTimer.current); configReadyTimer.current = null; }
+    };
   }, [configPageSrc, fullConfigPage, configFrameNonce]);
   const handleConfigPageLoad = () => {
     if (configFrameTimer.current) { clearTimeout(configFrameTimer.current); configFrameTimer.current = null; }
-    setConfigFrameStatus({ state: 'ready', error: '' });
     sendConfigPageInit();
+    if (configReadyReceived.current) { setConfigFrameStatus({ state: 'ready', error: '' }); return; }
+    setConfigFrameStatus({ state: 'loading', error: '' });
+    if (configReadyTimer.current) clearTimeout(configReadyTimer.current);
+    configReadyTimer.current = setTimeout(function () {
+      setConfigFrameStatus({ state: 'error', error: '配置页未发送 extrancm:ready 握手' });
+    }, 5000);
   };
 
   const sendConfigPageInit = () => {

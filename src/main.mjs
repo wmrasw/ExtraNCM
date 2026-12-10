@@ -899,6 +899,7 @@ log('client path:', NCM_PATH, '| running:', isClientRunning());
 probeClientFileVersion();
 
 let attachAttemptAt = 0;
+let stableAttachedSince = 0;
 const port = await initialCdpPort();
 if (HOST_ONLY && !isClientRunning()) {
   currentCdpPort = 9223;
@@ -917,7 +918,18 @@ setInterval(async function () {
   if (running) {
     let attached = false;
     try { attached = !!(loader && loader.status && loader.status.attached); } catch (e) {}
-    if (attached) attachAttemptAt = 0;
+    if (attached) {
+      attachAttemptAt = 0;
+      if (!stableAttachedSince) stableAttachedSince = Date.now();
+      else if (recoveryRestartCount > 0 && Date.now() - stableAttachedSince > 5 * 60 * 1000) {
+        recoveryRestartCount = 0;
+        recoverySuspended = false;
+        stableAttachedSince = 0;
+        log('客户端已稳定运行 5 分钟，重置自动恢复计数');
+      }
+    } else {
+      stableAttachedSince = 0;
+    }
     if (!attached && Date.now() - attachAttemptAt > 15000) {
       const candidates = [];
       if (currentCdpPort) candidates.push(currentCdpPort);
