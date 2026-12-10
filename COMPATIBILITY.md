@@ -29,7 +29,7 @@
 | 5 | BGEnhanced | 0.3.8 | - | ✅ | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
 | 6 | ncm-better-mv | 1.1.0 | - | ✅ | ✅ | 3D MV、流畅度、配置页正常 |
 | 7 | DSTrans | 0.7.2 | - | ✅ | 📦 | 需要 LLM API 配置，未测 |
-| 8 | DowngradeOK | 0.0.5 | - | ✅ | 📦 | 涉及客户端降级行为，未测 |
+| 8 | DowngradeOK | 0.0.5 | - | ✅ | ⛔ 危险，跳过 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新；与 ExtraNCM 3.x 目标冲突，不建议测试/使用 |
 | 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ✅ | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
 | 11 | JapaneseFonts | 1.0.3 | - | ✅ | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
@@ -231,6 +231,26 @@ v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；
 所以三项都不应算插件能力；插件没有配置页，也没有其他可见功能。
 
 建议：更新选择器，改用 betterncm.ncm 的播放/搜索 API，不要直接读 React 内部 store。
+
+### DowngradeOK
+
+这个插件不是普通功能插件，而是一个**降级/阻止更新工具**：
+
+1. 从网易云 CDN 下载 2.10.13 安装包；
+2. `Stop-Process -Name cloudmusic -Force` 杀掉客户端；
+3. 静默安装到当前目录；
+4. 读取 cloudmusic.dll，搜索 e8 81 f3 ff ff 并改成 b8 00 00 00 00，禁用更新调用；
+5. 把 update 目录替换成只读文件；
+6. 以管理员权限重启客户端。
+
+问题：
+
+- ExtraNCM 只支持 3.x，降到 2.10.13 后框架/注入全部失效；
+- 直接修改客户端二进制，属于高风险非标准行为；
+- 包内没有它引用的 7z.exe；
+- 会反复尝试杀进程/管理员重启。
+
+结论：不建议测试或使用，标记为危险插件。
 
 ### RevivedSource
 
