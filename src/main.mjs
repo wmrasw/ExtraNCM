@@ -763,12 +763,28 @@ function pageReloadReason() {
   if (Date.now() - lastPageReload.at > 15000) return { ok: true, text: null, stale: true };
   return { ok: true, reason: lastPageReload.reason, text: lastPageReload.text, at: lastPageReload.at };
 }
+function pluginForReloadReason(reason) {
+  const text = String(reason || '');
+  const i = text.indexOf(':');
+  if (i < 0) return null;
+  const slug = text.slice(i + 1).split(/[\\/]/)[0];
+  if (!slug) return null;
+  try {
+    return scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR).plugins.find(function (p) { return p.slug === slug; }) || null;
+  } catch (e) { return null; }
+}
+
 function schedulePluginReload(reason) {
   if (pluginReloadTimer) clearTimeout(pluginReloadTimer);
   pluginReloadTimer = setTimeout(function () {
     pluginReloadTimer = null;
     try {
       enforceSlotConflicts(reason);
+      const target = pluginForReloadReason(reason);
+      if (target && target.requireRestart) {
+        log('插件声明需要重启客户端，跳过页面重载:', target.slug);
+        return;
+      }
       if (loader && loader.status && loader.status.attached) {
         log('插件状态变化，自动重载客户端页面:', reason);
         const reloadInfo = markPageReload(reason);

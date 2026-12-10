@@ -35,6 +35,7 @@
 - 修复管理器打开/目录/圆角等 PowerShell 同步调用阻塞 host。
 - 修复配置页示例 `wooden-fish-page` 缺少 `extrancm:ready` 导致握手超时。
 - 修复安装确认框把目标插件描述成“依赖”。
+- 修复 `require_restart` 插件安装时被错误触发页面重载，导致 jp-furigana 等插件安装后页面空白/客户端退出。
 
 ## [0.2.0] - 2026-12-09
 
