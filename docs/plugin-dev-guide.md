@@ -38,8 +38,8 @@ npm create extrancm-plugin@latest my-plugin
 |---|---|---|
 | `extension` | 普通功能插件 | `type: extension` + `config.schema` 示例 |
 | `theme` | 主题：可配置强调色/强度 tint 层 + 清理 | `type: theme`, `slots: ["theme"]` |
-| `player` | 播放页：当前歌曲卡片、进度、上一首/播放/下一首 | `slots: ["player"]` |
-| `combo` | 主题 tint + 播放卡片组合 | `slots: ["theme", "player"]` |
+| `player` | 播放页接管：仅在打开播放页时覆盖播放页区域，提供歌曲/封面/进度/控制 | `slots: ["player"]` |
+| `combo` | 主题 tint + 播放页接管组合 | `slots: ["theme", "player"]` |
 | `library` | 纯共享库 | `type: library`, `userVisible: false`, `slots: []` |
 
 生成目录：
@@ -181,7 +181,7 @@ window.parent.postMessage({ type: 'extrancm:ready' }, '*');
 
 - 普通功能插件：不写 `slots`；
 - 主题：`type: "theme"`, `slots: ["theme"]`；
-- 播放页：`slots: ["player"]`；
+- 播放页：`slots: ["player"]`，语义是**播放页接管**，不是常驻小卡片；模板通过 `#vinyl-page-container` 可见性判断播放页是否打开；
 - 组合：`slots: ["theme", "player"]`；
 - 库：`type: "library"`, `userVisible: false`, `slots: []`。
 
