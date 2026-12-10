@@ -43,7 +43,7 @@ namespace ExtraNCMManagerHost {
         if (!IsWindowVisible(h)) return true;
         var sb = new StringBuilder(256);
         GetWindowText(h, sb, 256);
-        if (sb.ToString().IndexOf("ExtraNCM") >= 0) {
+        if (string.Equals(sb.ToString(), Title, StringComparison.Ordinal)) {
           ShowWindow(h, 9);
           SetForegroundWindow(h);
           return false;

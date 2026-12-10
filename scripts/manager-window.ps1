@@ -1,4 +1,4 @@
-param([ValidateSet('count','close','focus')][string]$Action = 'count', [string]$Title = 'ExtraNCM', [int]$TimeoutMs = 4000)
+﻿param([ValidateSet('count','close','focus')][string]$Action = 'count', [string]$Title = 'ExtraNCM 管理器', [int]$TimeoutMs = 4000)
 $code = @'
 using System;
 using System.Runtime.InteropServices;
@@ -24,7 +24,7 @@ public class MgrWinCtl {
     EnumWindows((h, l) => {
       if (!IsWindowVisible(h)) return true;
       var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
-      if (sb.ToString().IndexOf(part) >= 0) n++;
+      if (string.Equals(sb.ToString(), part, StringComparison.Ordinal)) n++;
       return true;
     }, IntPtr.Zero);
     return n;
@@ -33,7 +33,7 @@ public class MgrWinCtl {
     EnumWindows((h, l) => {
       if (!IsWindowVisible(h)) return true;
       var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
-      if (sb.ToString().IndexOf(part) >= 0) PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
+      if (string.Equals(sb.ToString(), part, StringComparison.Ordinal)) PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
       return true;
     }, IntPtr.Zero);
   }
@@ -42,7 +42,7 @@ public class MgrWinCtl {
     EnumWindows((h, l) => {
       if (!IsWindowVisible(h)) return true;
       var sb = new StringBuilder(256); GetWindowText(h, sb, 256);
-      if (sb.ToString().IndexOf(part) < 0) return true;
+      if (!string.Equals(sb.ToString(), part, StringComparison.Ordinal)) return true;
       n++;
       if (IsIconic(h)) ShowWindow(h, 9);
       keybd_event(0x12, 0, 0, UIntPtr.Zero);

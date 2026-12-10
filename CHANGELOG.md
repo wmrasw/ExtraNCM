@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 修复
+
+- 管理器窗口匹配改为精确标题，避免 Edge 页面标题包含 `ExtraNCM` 时全局快捷键聚焦到浏览器而不是管理器。
+
 ### 文档
 
 - 文档按 `plugin/`、`framework/`、`quality/`、`compatibility/`、`archive/` 重组，新增当前状态页与链接检查。
