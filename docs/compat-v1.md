@@ -26,7 +26,7 @@
 | 16 | `material-u-theme-ncmv3` | v1.0.8 | - | ✅ | ⏳ | 主题，需检查整体视觉与切换 |
 | 17 | `MiniLyrics` | 0.9.11 | - | ✅ | ⏳ | 歌词显示 |
 | 18 | `PluginMarket` | 0.8.4 | - | ✅ | ⏳ | 插件市场 UI；会与当前管理器功能重叠 |
-| 19 | `rnp-video-background` | 0.2.2 | RefinedNowPlayingNext | ✅ | ⏳ | 依赖 RefinedNowPlayingNext；需要视频文件 |
+| 19 | `rnp-video-background` | 0.2.2 | RefinedNowPlayingNext | ✅ | ⏳ | 依赖 RefinedNowPlayingNext；需要视频文件。加载时自动 doctor 会启动 `tools/launcher.vbs`，快速卸载会触发 WSH 找不到脚本（插件清理时序问题，待复测） |
 | 20 | `RefinedNowPlayingNext` | 3.0.2 | - | ✅ | ⏳ | 正在播放页核心视觉插件 |
 | 21 | `remove-tracking-attribute` | 1.0.2 | - | ✅ | ⏳ | 分享链接清理 |
 | 22 | `RevivedSource` | 0.1.1 | - | ✅ | ⏳ | 音源恢复功能 |
@@ -46,7 +46,7 @@
 ### 视觉 / 主题
 
 - `RefinedNowPlayingNext`：正在播放页布局、歌词、封面；
-- `rnp-video-background`：需要 RNP + 视频文件；
+- `rnp-video-background`：需要 RNP + 视频文件；加载时自动 doctor 会启动 `tools/launcher.vbs`，测试时不能在它完成前卸载；
 - `md3e-glass-theme`：主题切换、整体视觉；
 - `material-u-theme-ncmv3`：主题切换、动态取色；
 - `BGEnhanced`：背景显示；
