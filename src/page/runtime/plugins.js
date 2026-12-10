@@ -124,21 +124,19 @@ import { closePluginConfigPage } from './config-page.js';
             var closed = false;
             var streamId = started.streamId != null ? started.streamId : null;
             var timer = null;
+            var inFlight = false;
             var intervalMs = Math.max(16, Math.floor(1000 / fps));
-            function schedule() {
-              if (closed) return;
-              timer = setTimeout(tick, intervalMs);
-            }
             function tick() {
-              if (closed) return;
-              timer = null;
+              if (closed || inFlight) return;
+              inFlight = true;
               ctxPost('/api/audio/fft', { action: 'read', slug: rec.slug }).then(function (r) {
                 if (closed) return;
                 if (r && r.available && typeof options.onData === 'function') {
                   try { options.onData(r.bins || [], { at: r.at || null, streamId: streamId }); } catch (e) {}
                 }
-              }).catch(function () {}).then(schedule);
+              }).catch(function () {}).finally(function () { inFlight = false; });
             }
+            timer = setInterval(tick, intervalMs);
             tick();
             return {
               available: true,
