@@ -135,13 +135,14 @@ import { closePluginConfigPage } from './config-page.js';
               ctxPost('/api/audio/fft', { action: 'read', slug: rec.slug }).then(function (r) {
                 if (closed) return;
                 if (r && r.available && typeof options.onData === 'function') {
-                  try { options.onData(r.bins || []); } catch (e) {}
+                  try { options.onData(r.bins || [], { at: r.at || null, streamId: streamId }); } catch (e) {}
                 }
               }).catch(function () {}).then(schedule);
             }
             tick();
             return {
               available: true,
+              streamId: streamId,
               close: function () {
                 if (closed) return Promise.resolve(false);
                 closed = true;
