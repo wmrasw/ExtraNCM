@@ -232,6 +232,17 @@ InfLinkrs 3.4.0 的 manifest 是 native_plugin: backend.dll。ExtraNCM 当前不
 
 本次只验证配置页和依赖状态，未验证视频播放。
 
+
+问题：加载后自动执行 doctor 检查，会启动：
+
+~~~text
+tools/launcher.vbs
+~~~
+
+如果检查完成前插件被卸载，脚本文件已被删除，Windows Script Host 会弹“找不到脚本文件”。
+
+建议：在 onUnload/onUninstall 中取消正在运行的 worker；启动前检查脚本是否存在，并处理失败而不是弹出 WSH 错误。
+
 ### RevivedSource
 
 插件全部逻辑只有一行：
@@ -266,6 +277,22 @@ https://music.163.com/song?id=26115988&uct2=U2FsdGVkX1...
 
 建议：改为用 URLSearchParams 移除已知追踪参数（userid、uct2 等），或提供可配置参数列表；不要只匹配 userid。
 
+### StyleSnippet
+
+配置页能渲染；取消本地“+”的 prompt 时会生成 null.less，并被当成名为 null 的本地片段。
+
+编辑器 URL 依赖旧的 pluginPath/BETTERNCM_FILES_PATH 假设；当前框架提供的是本地绝对路径，不能直接拼出 editor.html。
+
+建议：prompt 结果为空/null 时直接返回；改用正确的插件资源 URL。
+
+### TinyNCM
+
+默认关闭功能，需要用户配置后生效。
+
+颜色修改区只有“重置”按钮：插件请求旧的 skin.ls.css 返回 404，解析不到颜色列表。
+
+建议：改读当前客户端颜色来源；失败时隐藏颜色区或显示说明。
+
 ### material-u-theme-ncmv3
 
 问题：主题和动态取色正常，但 3.1.41 下设置入口消失。
@@ -285,18 +312,6 @@ https://music.163.com/song?id=26115988&uct2=U2FsdGVkX1...
 - 配置里只有 removeBackground，没有恢复默认/取消选中。
 
 建议：如果需要全页面背景，补充页面容器适配；给配置按钮增加可见提示和恢复默认操作。
-
-### rnp-video-background
-
-问题：加载后自动执行 doctor 检查，会启动：
-
-~~~text
-tools/launcher.vbs
-~~~
-
-如果检查完成前插件被卸载，脚本文件已被删除，Windows Script Host 会弹“找不到脚本文件”。
-
-建议：在 onUnload/onUninstall 中取消正在运行的 worker；启动前检查脚本是否存在，并处理失败而不是弹出 WSH 错误。
 
 ### advanced-playbar
 
