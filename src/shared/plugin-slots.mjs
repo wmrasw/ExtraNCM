@@ -34,3 +34,27 @@ export function findSlotConflicts(records, target) {
   }
   return out;
 }
+
+// 启动/目录变化时解决已经同时启用的槽位冲突：最近修改的插件优先，其余自动停用。
+export function resolveSlotConflicts(records, isDisabled, weightOf) {
+  const enabled = records
+    .filter(function (rec) { return rec && rec.slug && !isDisabled(rec.slug) && pluginSlots(rec).length > 0; })
+    .slice()
+    .sort(function (a, b) {
+      const wa = typeof weightOf === 'function' ? Number(weightOf(a)) : 0;
+      const wb = typeof weightOf === 'function' ? Number(weightOf(b)) : 0;
+      if (wb !== wa) return wb - wa;
+      return String(a.slug).localeCompare(String(b.slug));
+    });
+  const occupied = new Set();
+  const disabled = [];
+  for (const rec of enabled) {
+    const owned = pluginSlots(rec);
+    if (owned.some(function (slot) { return occupied.has(slot); })) {
+      disabled.push({ slug: rec.slug, slots: owned });
+      continue;
+    }
+    owned.forEach(function (slot) { occupied.add(slot); });
+  }
+  return disabled;
+}

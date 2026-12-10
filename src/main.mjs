@@ -11,7 +11,7 @@ import { scanPlugins, readPluginCode, readPluginAsset } from './host/plugins.mjs
 import { createFsApi } from './host/fsapi.mjs';
 import { createPluginDataStore } from './host/plugin-data.mjs';
 import { satisfies } from './shared/semver.mjs';
-import { findSlotConflicts } from './shared/plugin-slots.mjs';
+import { findSlotConflicts, resolveSlotConflicts } from './shared/plugin-slots.mjs';
 import { argKey } from './shared/plugin-launch.mjs';
 import { createPluginState } from './host/plugin-state.mjs';
 import { createSafetyState } from './host/safety.mjs';
@@ -148,6 +148,22 @@ function openManagerWindow() {
   writeManagerMarker(url);
   setTimeout(function () { try { runManagerAction('focus'); } catch (e) {} }, 900);
   return { url: url, browser: 'webview2', focused: false };
+}
+
+function enforceSlotConflicts(reason) {
+  try {
+    const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+    const conflicts = resolveSlotConflicts(scan.plugins, function (slug) { return pluginState.isDisabled(slug); }, function (rec) {
+      try { return statSync(rec.file).mtimeMs; } catch (e) { return 0; }
+    });
+    if (!conflicts.length) return [];
+    conflicts.forEach(function (c) { pluginState.setDisabled(c.slug, true); });
+    log('槽位冲突，自动停用: ' + conflicts.map(function (c) { return c.slug + '(' + c.slots.join('+') + ')'; }).join(', ') + (reason ? ' [' + reason + ']' : ''));
+    return conflicts.map(function (c) { return c.slug; });
+  } catch (e) {
+    log('槽位冲突检查失败:', String((e && e.message) || e));
+    return [];
+  }
 }
 
 function collectStartupScripts() {
@@ -684,6 +700,7 @@ function schedulePluginReload(reason) {
   pluginReloadTimer = setTimeout(function () {
     pluginReloadTimer = null;
     try {
+      enforceSlotConflicts(reason);
       if (loader && loader.status && loader.status.attached) {
         log('插件状态变化，自动重载客户端页面:', reason);
         const reloadInfo = markPageReload(reason);
@@ -781,6 +798,7 @@ async function uninstallPlugin(slug, options) {
   return Object.assign({}, result, { sourcesRemoved: sourceCleanup.removed, dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup });
 }
 
+enforceSlotConflicts('startup');
 host = await startHost({
   token: TOKEN,
   localDir: join(DATA_DIR, 'local'),
