@@ -150,6 +150,58 @@ function openManagerWindow() {
   return { url: url, browser: 'webview2', focused: false };
 }
 
+let audioFftTimer = null;
+let audioFftLatest = null;
+let audioFftBusy = false;
+let audioFftSeq = 0;
+
+function stopAudioFftLoop() {
+  if (audioFftTimer) { clearInterval(audioFftTimer); audioFftTimer = null; }
+  audioFftLatest = null;
+  audioFftBusy = false;
+}
+
+async function audioFft(action, params) {
+  const p = params || {};
+  if (action === 'start') {
+    stopAudioFftLoop();
+    const seq = ++audioFftSeq;
+    const bins = Math.max(8, Math.min(256, Number(p.bins) || 64));
+    const fps = Math.max(1, Math.min(30, Number(p.fps) || 20));
+    try {
+      const started = await helper.request('audio.fft.start', { bins: bins, fps: fps, source: p.source || 'netease' }, 10000);
+      if (!started || started.available === false) return started || { available: false, error: 'helper 音频采集不可用' };
+      audioFftLatest = Object.assign({}, started, { bins: new Array(bins).fill(0), at: Date.now() });
+      const intervalMs = Math.max(20, Math.floor(1000 / fps));
+      const poll = function () {
+        if (audioFftBusy) return;
+        audioFftBusy = true;
+        helper.request('audio.fft.read', {}, 4000).then(function (r) {
+          if (seq !== audioFftSeq) return;
+          if (r && r.available) audioFftLatest = Object.assign({}, r, { at: Date.now() });
+        }).catch(function (e) {
+          if (seq !== audioFftSeq) return;
+          audioFftLatest = { available: false, error: String((e && e.message) || e), at: Date.now() };
+        }).finally(function () { audioFftBusy = false; });
+      };
+      audioFftTimer = setInterval(poll, intervalMs);
+      poll();
+      return started;
+    } catch (e) {
+      return { available: false, error: String((e && e.message) || e) };
+    }
+  }
+  if (action === 'read') {
+    return audioFftLatest || { available: false, error: 'audio.fft 未启动' };
+  }
+  if (action === 'stop') {
+    stopAudioFftLoop();
+    try { return await helper.request('audio.fft.stop', {}, 4000); }
+    catch (e) { return { stopped: false, error: String((e && e.message) || e) }; }
+  }
+  return { available: false, error: 'unknown action: ' + action };
+}
+
 function enforceSlotConflicts(reason) {
   try {
     const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
@@ -862,11 +914,7 @@ host = await startHost({
   getMarketSources: () => market.getSources(),
   addMarketSource: (baseUrl, name) => market.addSource(baseUrl, name),
   removeMarketSource: (id) => market.removeSource(id),
-  audioFft: (action, params) => {
-    return helper.request('audio.fft.' + action, params || {}, action === 'start' ? 10000 : 4000)
-      .then(function (result) { return result; })
-      .catch(function (e) { return { available: false, error: String((e && e.message) || e) }; });
-  },
+  audioFft: audioFft,
   pluginMarketSource: (slug, body) => {
     const action = String((body && body.action) || 'list');
     if (action === 'add') return market.addSource(body.url || body.baseUrl, body.name, { ownerSlug: slug });
