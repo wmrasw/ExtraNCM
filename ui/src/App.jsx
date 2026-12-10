@@ -336,6 +336,23 @@ export default function App() {
   const hasSlot = (p, slot) => slotsOf(p).indexOf(slot) >= 0;
   const isLibrary = (p) => !!p && (p.type === 'library' || p.type === 'dependency' || p.userVisible === false);
   const enabledThemes = plugins.filter((p) => hasSlot(p, 'theme') && !p.disabled);
+  const launchArgKey = (arg) => String(arg || '').split('=')[0];
+  const launchArgConflicts = (p) => {
+    const args = Array.isArray(p && p.launchArgs) ? p.launchArgs : [];
+    if (!args.length) return [];
+    const out = [];
+    plugins.forEach((other) => {
+      if (!other || other.slug === p.slug || other.disabled) return;
+      if (!(other.permissions || []).includes('client.launch')) return;
+      const otherArgs = Array.isArray(other.launchArgs) ? other.launchArgs : [];
+      args.forEach((arg) => {
+        otherArgs.forEach((otherArg) => {
+          if (launchArgKey(arg) === launchArgKey(otherArg) && arg !== otherArg) out.push({ plugin: other, arg, otherArg });
+        });
+      });
+    });
+    return out;
+  };
 
   const filtered = useMemo(() => {
     return plugins.filter((p) => {
@@ -1167,6 +1184,19 @@ export default function App() {
                     <div className="ncm-detail-row"><span className="ncm-detail-label">运行状态</span><span className="ncm-detail-value">{runText}</span></div>
                     {st && st.error ? <div className="ncm-detail-row"><span className="ncm-detail-label">加载错误</span><span className="ncm-detail-value" style={{ color: '#f59e0b' }}>{st.error}</span></div> : null}
                     <div className="ncm-detail-row"><span className="ncm-detail-label">Hijack</span><span className="ncm-detail-value">{applied.length ? applied.join(', ') : '未应用'}</span></div>
+                    {Array.isArray(detail.launchArgs) && detail.launchArgs.length ? (
+                      <div className="ncm-detail-row">
+                        <span className="ncm-detail-label">启动参数</span>
+                        <span className="ncm-detail-value">
+                          {detail.launchArgs.map((arg) => <Tag key={arg} color="purple">{arg}</Tag>)}
+                          {launchArgConflicts(detail).map((c) => (
+                            <div key={c.plugin.slug + c.arg} className="ncm-muted" style={{ marginTop: 6, color: '#f59e0b' }}>
+                              与 {c.plugin.name || c.plugin.slug} 的 {c.otherArg} 冲突；客户端启动时只应用先声明的值。
+                            </div>
+                          ))}
+                        </span>
+                      </div>
+                    ) : null}
                     {declaredPermissions(detail).length ? (
                       <div className="ncm-detail-row">
                         <span className="ncm-detail-label">权限</span>
