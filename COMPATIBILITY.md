@@ -44,7 +44,7 @@
 | 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
 | 21 | remove-tracking-attribute | 1.0.2 | - | ✅ | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
 | 22 | RevivedSource | 0.1.1 | PluginMarket（未声明） | ✅ | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
-| 23 | StyleSnippet | 0.2.2 | - | ✅ | 📦 | CSS 片段，未测 |
+| 23 | StyleSnippet | 0.2.2 | - | ✅ | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |
 | 24 | TinyNCM | 1.0.3 | - | ✅ | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
 | 25 | ZoomNCM | 0.2.0 | - | ✅ | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
 | 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | ✅ | 配置、记录、当前账号/日期统计正常 |
