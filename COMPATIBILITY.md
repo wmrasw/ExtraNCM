@@ -29,7 +29,7 @@
 | 5 | BGEnhanced | 0.3.8 | - | ✅ | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
 | 6 | ncm-better-mv | 1.1.0 | - | ✅ | ✅ | 3D MV、流畅度、配置页正常 |
 | 7 | DSTrans | 0.7.2 | - | ✅ | 📦 | 需要 LLM API 配置，未测 |
-| 8 | DowngradeOK | 0.0.5 | - | ✅ | ⛔ 危险，跳过 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新；与 ExtraNCM 3.x 目标冲突，不建议测试/使用 |
+| 8 | DowngradeOK | 0.0.5 | - | ✅ | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
 | 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ✅ | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
 | 11 | JapaneseFonts | 1.0.3 | - | ✅ | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
@@ -250,7 +250,7 @@ v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；
 - 包内没有它引用的 7z.exe；
 - 会反复尝试杀进程/管理员重启。
 
-结论：不建议测试或使用，标记为危险插件。
+结论：**不支持，也不会支持**。这不是缺一个 iframe 路径兼容的问题，而是修改客户端安装目录/二进制/更新器的行为本身超出 ExtraNCM 的兼容与安全边界。即使修好 UI，也不应运行。
 
 ### RevivedSource
 
