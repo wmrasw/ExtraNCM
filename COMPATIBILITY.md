@@ -34,7 +34,7 @@
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
 | 11 | JapaneseFonts | 1.0.3 | - | ✅ | 📦 | 日文字体，未测 |
 | 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 📦 | 日语注音，未测 |
-| 13 | HideLyric | 1.1.3 | - | ✅ | 📦 | 隐藏歌词，未测 |
+| 13 | HideLyric | 1.1.3 | - | ✅ | 🧪 | 修复 app.exec 长进程超时后复测；配置预览图 preview.png 在包内缺失 |
 | 14 | LyricBarNext | 1.3.0 | - | ✅ | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ✅ | ✅ | 主题、设置正常 |
 | 16 | material-u-theme-ncmv3 | v1.0.8 | - | ✅ | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
@@ -68,6 +68,10 @@
 3. **v1 onConfig 配置浮层强制深色**
    在浅色主题下，插件自己的白色控件配浅色文字，看起来像空白。
    现在配置浮层继承客户端 body 的背景色和文字色。
+
+4. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
+   HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
+   现在改为 detached spawn + unref，不设超时。
 
 ## 给插件开发者
 
@@ -117,6 +121,18 @@ window.currentLyrics
 建议：
 - 二选一：声明 requirements: ["RefinedNowPlayingNext"]，或把所需布局 CSS 打包进自己；
 - 与 RNPNext 协调 window.currentLyrics 和 .rnp-* 类名，避免同装时互相覆盖。
+
+### HideLyric
+
+问题 1：启用后桌面歌词不显示，关闭隐藏设置也不恢复。
+
+原因不是窗口隐藏逻辑本身，而是插件用 app.exec 启动 HideLyric.exe daemon，框架旧实现会在 30 秒后杀掉它。daemon 先执行 hide，随后被 kill，后续 show 请求无法到达，窗口区域保持隐藏。
+
+建议：插件侧也可以在启动 daemon 时记录 PID，在设置切换时确认 daemon 存活；不过 ExtraNCM 已修复 app.exec 的长进程行为。
+
+问题 2：配置页预览图加载失败。
+
+插件 manifest 写的是 preview.png，但 .plugin 包内没有这个文件，只有 HideLyric.exe 和 main.js。属于插件打包遗漏。
 
 ### material-u-theme-ncmv3
 
