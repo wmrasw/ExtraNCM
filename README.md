@@ -182,7 +182,7 @@
 
 ## 贡献与安全
 
-- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)（提交需要 DCO 签署）；行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)（提交需要 DCO 签署）。
 - 安全问题请按 [SECURITY.md](SECURITY.md) 私密报告，不要在公开 issue 披露。
 - 不接受的贡献：把功能写进核心、GPL/AGPL 代码、绕过客户端校验/DRM/会员、为特定插件开后门。
 - 本项目是 clean-room 重写，与网易、BetterNCM / chromatic 作者无关联。
