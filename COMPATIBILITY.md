@@ -1,0 +1,176 @@
+# ExtraNCM 插件兼容性
+
+> 目标客户端：网易云音乐 **3.1.41.205564**
+> 框架版本：ExtraNCM **0.2.0**
+> 测试日期：2026-12-10
+> 测试数据目录：独立目录，不影响日常数据
+
+## 状态说明
+
+| 标记 | 含义 |
+|---|---|
+| ✅ | 手动验证功能正常 |
+| ⚠️ | 可以使用，但存在插件自身的设计/适配缺陷 |
+| ❌ | 手动验证不可用或明显破坏客户端功能 |
+| 📦 | 安装、加载成功；尚未做手动功能验证 |
+| 🧪 | 正在测试 |
+
+> **重要：加载成功不等于功能正常。**
+> 下表的“加载”列只代表 ExtraNCM 能安装并执行插件；是否真的可用看“手动验证”列。
+
+## 总览
+
+| # | 插件 | 版本 | 依赖 | 加载 | 手动验证 | 结论 / 备注 |
+|---|---|---|---|---|---|---|
+| 1 | amll-ws-connector | 0.1.4 | InfLinkrs | ✅ | 📦 | 需要 AMLL 外部环境，未测 |
+| 2 | ActionEnhancement | 0.1.9 | - | ✅ | 📦 | 右键/搜索增强，未测 |
+| 3 | advanced-playbar | 1.3.0 | - | ✅ | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
+| 4 | AppleNowPlaying | 0.5.70 | - | ✅ | ✅ | 动画、设置正常 |
+| 5 | BGEnhanced | 0.3.8 | - | ✅ | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
+| 6 | ncm-better-mv | 1.1.0 | - | ✅ | 📦 | MV 页面增强，未测 |
+| 7 | DSTrans | 0.7.2 | - | ✅ | 📦 | 需要 LLM API 配置，未测 |
+| 8 | DowngradeOK | 0.0.5 | - | ✅ | 📦 | 涉及客户端降级行为，未测 |
+| 9 | easy-audio-visualizer | 0.3.2 | - | ✅ | 📦 | 音频可视化，未测 |
+| 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
+| 11 | JapaneseFonts | 1.0.3 | - | ✅ | 📦 | 日文字体，未测 |
+| 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 📦 | 日语注音，未测 |
+| 13 | HideLyric | 1.1.3 | - | ✅ | 📦 | 隐藏歌词，未测 |
+| 14 | LyricBarNext | 1.3.0 | - | ✅ | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
+| 15 | md3e-glass-theme | 1.0.12 | - | ✅ | ✅ | 主题、设置正常 |
+| 16 | material-u-theme-ncmv3 | v1.0.8 | - | ✅ | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
+| 17 | MiniLyrics | 0.9.11 | - | ✅ | 📦 | 歌词显示，未测 |
+| 18 | PluginMarket | 0.8.4 | - | ✅ | 📦 | 与 ExtraNCM 管理器功能重叠，未测 |
+| 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ✅ | 📦 | 需要视频文件；加载时自动 doctor 会启动 launcher.vbs |
+| 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
+| 21 | remove-tracking-attribute | 1.0.2 | - | ✅ | 📦 | 分享链接清理，未测 |
+| 22 | RevivedSource | 0.1.1 | - | ✅ | 📦 | 音源恢复，未测 |
+| 23 | StyleSnippet | 0.2.2 | - | ✅ | 📦 | CSS 片段，未测 |
+| 24 | TinyNCM | 1.0.3 | - | ✅ | 🧪 | 布局缩放，测试中 |
+| 25 | ZoomNCM | 0.2.0 | - | ✅ | 📦 | 界面缩放，未测 |
+| 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 📦 | 日推记录，未测 |
+| 27 | jp-furigana | 1.2.1 | - | ✅ | 📦 | 日语注音，未测 |
+| 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | 📦 | 需要 RNPNext，未测 |
+| 29 | ncm-comment-filter | 0.2.5 | - | ✅ | 📦 | 评论过滤，未测 |
+| 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ✅ | 📦 | 需要 Yomitan 外部环境，未测 |
+
+## 框架已修复的问题
+
+这些是 ExtraNCM 自身的问题，已修复，不应当归到插件：
+
+1. **启动后安装带 hijack 的插件，断点不刷新**
+   之前先启动客户端、后安装 RefinedNowPlayingNext 会出现 Hijack 错误。
+   已改为页面 reload 时重新注册 hijack 断点。
+
+2. **v1 插件的 index.css 没有自动注入**
+   影响 BGEnhanced 等插件：JS 执行了，但背景和设置页没有样式。
+   现在运行时自动尝试注入 index.css / style.css / styles.css。
+
+3. **v1 onConfig 配置浮层强制深色**
+   在浅色主题下，插件自己的白色控件配浅色文字，看起来像空白。
+   现在配置浮层继承客户端 body 的背景色和文字色。
+
+## 给插件开发者
+
+### FluentProgressBar-Optimized
+
+问题：安装后进度条不动，点击/拖动不跳转。
+
+它仍针对旧版播放器结构：
+
+~~~text
+.m-player .prg .has
+.m-player-fm .prg .has
+#main-player .prg .has
+~~~
+
+3.1.41 的进度条已经改为：
+
+~~~text
+.slider-default
+--track-precent
+--cache-percent
+~~~
+
+插件通过给 .has 设置 width: 100% !important、transform 和绑定 pointerdown 来做顺滑动画；在新结构下找不到目标，却仍接管旧结构，最终让客户端进度表现异常。
+
+建议：
+- 先检测 .slider-default，新客户端走新实现；
+- 不要再全局覆盖旧 .prg .has；
+- 拖动应调用客户端原生 seek，而不是只改视觉 transform。
+
+### LyricBarNext
+
+问题：单独运行歌词不显示或只有一行；和 RNPNext 同装后，RNP 播放页歌词空白、歌词条卡死。
+
+它使用了 RNPNext 的 DOM/CSS 约定：
+
+~~~text
+.rnp-lyrics-line
+.rnp-lyrics-single-line-wrapper
+.rnp-interlude
+window.currentLyrics
+~~~
+
+但 manifest 的 requirements 是空的，只在 loadAfter 里写了 RNPNext。
+单独安装时，这些歌词行缺少 RNPNext 的绝对定位样式，按普通文档流堆叠，被 overflow: hidden 裁掉。
+
+建议：
+- 二选一：声明 requirements: ["RefinedNowPlayingNext"]，或把所需布局 CSS 打包进自己；
+- 与 RNPNext 协调 window.currentLyrics 和 .rnp-* 类名，避免同装时互相覆盖。
+
+### material-u-theme-ncmv3
+
+问题：主题和动态取色正常，但 3.1.41 下设置入口消失。
+
+插件依赖旧版设置入口的选择器/插入位置。客户端更新后入口不再渲染，ExtraNCM 只是按 v1 方式加载插件，没有参与设置入口。
+
+建议：更新打开设置的入口选择器，兼容 3.1.41 的页面结构。
+
+### BGEnhanced
+
+问题：仅主页背景生效、配置按钮对比度低、删除/选中按钮只在悬停时出现、选中后不能恢复默认。
+
+这些来自插件自身：
+
+- 背景 DOM 用 position: fixed; z-index: -1，只覆盖主页；
+- 预览按钮 CSS 为 .bg-block .info { opacity: 0 }，只有 hover 才显示；
+- 配置里只有 removeBackground，没有恢复默认/取消选中。
+
+建议：如果需要全页面背景，补充页面容器适配；给配置按钮增加可见提示和恢复默认操作。
+
+### rnp-video-background
+
+问题：加载后自动执行 doctor 检查，会启动：
+
+~~~text
+tools/launcher.vbs
+~~~
+
+如果检查完成前插件被卸载，脚本文件已被删除，Windows Script Host 会弹“找不到脚本文件”。
+
+建议：在 onUnload/onUninstall 中取消正在运行的 worker；启动前检查脚本是否存在，并处理失败而不是弹出 WSH 错误。
+
+### advanced-playbar
+
+不是 bug：插件只处理底部迷你播放栏：
+
+~~~js
+const SCOPE = '#page_pc_mini_bar';
+~~~
+
+正在播放页不在设计范围内；需要支持时再增加对应页面的选择器。
+
+## 复测方法
+
+1. 使用独立数据目录启动 ExtraNCM；
+2. 只安装一个插件（依赖除外）；
+3. 安装后等待插件初始化完成；
+4. 手动检查功能、视觉、设置页；
+5. 卸载后确认客户端原生功能恢复；
+6. 涉及关机的插件（如 rnp-video-background）不要在初始化未完成时立即卸载。
+
+## 分类规则
+
+- 框架问题：ExtraNCM 的加载、API、CSS 注入、hijack、管理器导致；修。
+- 客户端更新问题：网易云 3.1.41 的 DOM/API 变化导致插件失效；记录，等上游适配。
+- 插件自身问题：插件代码、依赖声明、选择器、外部环境；记录，不在框架里做专用补丁。
