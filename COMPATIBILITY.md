@@ -43,7 +43,7 @@
 | 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ✅ | 📦 | 需要视频文件；加载时自动 doctor 会启动 launcher.vbs |
 | 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
 | 21 | remove-tracking-attribute | 1.0.2 | - | ✅ | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
-| 22 | RevivedSource | 0.1.1 | - | ✅ | 📦 | 音源恢复，未测 |
+| 22 | RevivedSource | 0.1.1 | PluginMarket（未声明） | ✅ | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
 | 23 | StyleSnippet | 0.2.2 | - | ✅ | 📦 | CSS 片段，未测 |
 | 24 | TinyNCM | 1.0.3 | - | ✅ | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
 | 25 | ZoomNCM | 0.2.0 | - | ✅ | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
@@ -231,6 +231,22 @@ v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；
 所以三项都不应算插件能力；插件没有配置页，也没有其他可见功能。
 
 建议：更新选择器，改用 betterncm.ncm 的播放/搜索 API，不要直接读 React 内部 store。
+
+### RevivedSource
+
+插件全部逻辑只有一行：
+
+~~~js
+loadedPlugins.PluginMarket.addTemporaryCustomSource(
+  'https://cdn.jsdelivr.net/gh/ReviveUnblockNCMInstaller/RevivedUnblockInstaller/'
+);
+~~~
+
+它依赖 BetterNCM 的 PluginMarket 插件，而不是 ExtraNCM 管理器自己的插件源列表；manifest 也没有声明这个依赖。
+
+所以单独安装时没有可见效果。这不是 ExtraNCM 缺少音源能力，而是插件设计为 PluginMarket 的附属源。
+
+建议：要么声明并安装 PluginMarket 依赖，要么改用 ExtraNCM 的插件源 API/文档。
 
 ### remove-tracking-attribute
 
