@@ -116,9 +116,8 @@ import { closePluginConfigPage } from './config-page.js';
           return ctxPost('/api/audio/fft', {
             action: 'start', slug: rec.slug,
             params: { bins: bins, fps: fps, source: String(options.source || 'netease') }
-          }).then(function (res) {
-            if (!res || !res.ok) throw new Error((res && res.error) || 'audio.fft start failed');
-            var started = res.result || {};
+          }).then(function (started) {
+            if (!started) throw new Error('audio.fft start failed');
             if (started.available === false) {
               return { available: false, error: started.error || 'helper 不可用', close: function () { return Promise.resolve(false); } };
             }
@@ -128,8 +127,8 @@ import { closePluginConfigPage } from './config-page.js';
               if (closed) return;
               ctxPost('/api/audio/fft', { action: 'read', slug: rec.slug }).then(function (r) {
                 if (closed) return;
-                if (r && r.ok && r.result && r.result.available && typeof options.onData === 'function') {
-                  try { options.onData(r.result.bins || []); } catch (e) {}
+                if (r && r.available && typeof options.onData === 'function') {
+                  try { options.onData(r.bins || []); } catch (e) {}
                 }
               }).catch(function () {});
             }
