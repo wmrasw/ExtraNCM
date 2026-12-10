@@ -31,6 +31,7 @@
 
 ## 0.3.0 回归状态
 
+- 2026-12-10：GitHub Actions `CI` 与 `Windows build` 在 v0.3.0 上均为 success。
 - 2026-12-10：`npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
 - 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵，0.3.0 需要按插件逐个隔离复测。
 - 不要把多个插件（尤其主题/播放页/已声明不兼容插件）同时装入同一实例后页面的结果当作兼容结论；这种批量加载会互相覆盖 DOM、主题和音频/页面能力，只适合冒烟。
@@ -39,7 +40,8 @@
   - DSTrans 0.7.2：安装、加载、配置页打开正常；翻译功能仍需 RNP + LLM API 才能验证，维持 ⚠️。
   - JapaneseFonts 1.0.3：安装、加载正常；远程注音服务仍属插件外部问题，维持 ⚠️。
   - jp-furigana 1.2.1：0.3.0 隔离安装复现了客户端退出，根因是 `require_restart` 插件被错误地触发页面重载；已修复为跳过页面重载并保留热加载，修复后安装、加载正常。维持 ✅。
-  - StyleSnippet / TinyNCM：快速连续安装-卸载时页面 reload 竞争导致加载结果不可信，本轮不更新状态，后续按“单插件、等 reload 完成”复测。
+  - StyleSnippet 0.2.2：隔离安装、加载正常；配置/编辑器仍有已知插件侧问题，维持 ⚠️。
+  - TinyNCM 1.0.3：隔离安装、加载正常；页面 root 正常、无遮罩；维持 ⚠️。
 
 ## 总览
 

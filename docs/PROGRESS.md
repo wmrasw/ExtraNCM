@@ -9,6 +9,8 @@
 - 定位：独立的 BetterNCM 兼容框架 + WebView2 管理器 + 可选伴生助手
 - 测试：`npm test` 57 pass / `npm run check` 0 failed
 - 冒烟：`npm run smoke` 17 项通过（0.3.0 测试实例，7 个基线插件 + hijack + 管理器 UI）
+- CI：v0.3.0 的 CI / Windows build 均通过
+- 隔离抽测：DSTrans 配置页通过、JapaneseFonts 加载通过、jp-furigana 修复后通过、StyleSnippet/TinyNCM 加载通过
 
 ## 已完成
 
