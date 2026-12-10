@@ -325,12 +325,20 @@ export default function App() {
     finally { setSettingsSaving(false); }
   };
 
-  const enabledThemes = plugins.filter((p) => p.type === 'theme' && !p.disabled);
+  const slotsOf = (p) => (Array.isArray(p && p.slots) ? p.slots : []);
+  const hasSlot = (p, slot) => slotsOf(p).indexOf(slot) >= 0;
+  const isLibrary = (p) => !!p && (p.type === 'library' || p.type === 'dependency' || p.userVisible === false);
+  const enabledThemes = plugins.filter((p) => hasSlot(p, 'theme') && !p.disabled);
 
   const filtered = useMemo(() => {
     return plugins.filter((p) => {
-      if (tab === 'extension' && p.type !== 'extension') return false;
-      if (tab === 'theme' && p.type !== 'theme') return false;
+      const themes = hasSlot(p, 'theme');
+      const players = hasSlot(p, 'player');
+      if (tab === 'theme' && !(themes && !players)) return false;
+      if (tab === 'player' && !(players && !themes)) return false;
+      if (tab === 'combo' && !(themes && players)) return false;
+      if (tab === 'extension' && (themes || players || isLibrary(p))) return false;
+      if (tab === 'library' && !isLibrary(p)) return false;
       if (tab === 'disabled' && !p.disabled) return false;
       if (!q) return true;
       const s = (p.name || '') + ' ' + (p.slug || '') + ' ' + (p.author || '');
@@ -342,8 +350,8 @@ export default function App() {
     const next = !p.disabled;
     try {
       const r = await apiPost('/api/plugins/toggle', { slug: p.slug, disabled: next });
-      const disabledThemes = (r && r.state && r.state.disabledThemes) || [];
-      notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + (disabledThemes.length ? '；已自动禁用其他主题: ' + disabledThemes.join(', ') : '') + (ctx && ctx.attached ? '，客户端内将自动生效' : '，重载客户端页面后生效'));
+      const disabledPlugins = (r && r.state && (r.state.disabledPlugins || r.state.disabledThemes)) || [];
+      notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + (disabledPlugins.length ? '；已自动禁用槽位冲突插件: ' + disabledPlugins.join(', ') : '') + (ctx && ctx.attached ? '，客户端内将自动生效' : '，重载客户端页面后生效'));
       load();
     } catch (e) { notify.error('操作失败：' + e.message); }
   };
@@ -426,8 +434,8 @@ export default function App() {
       if (!r.ok) throw new Error(r.error || '安装失败');
       const ins = (r.result && r.result.installed) || [];
       const extra = ins.length > 1 ? '（含 ' + (ins.length - 1) + ' 个依赖）' : '';
-      const themes = (r.result && r.result.themesDisabled) || [];
-      notify.success('已安装 ' + entry.name + ' ' + ((r.result && r.result.version) || entry.version) + extra + (themes.length ? '；已停用旧主题: ' + themes.join(', ') : ''));
+      const disabledPlugins = (r.result && (r.result.pluginsDisabled || r.result.themesDisabled)) || [];
+      notify.success('已安装 ' + entry.name + ' ' + ((r.result && r.result.version) || entry.version) + extra + (disabledPlugins.length ? '；已停用槽位冲突插件: ' + disabledPlugins.join(', ') : ''));
       await load();
       await loadMarket();
       const freshPlugins = await apiGet('/api/plugins').catch(() => null);
@@ -450,7 +458,7 @@ export default function App() {
       const deps = (plan.entries || []).filter((x) => x.slug !== entry.slug);
       const conflicts = plan.conflicts || [];
       const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
-      if (deps.length || conflicts.length || (plan.themesToDisable || []).length || hasPermissions) { setInstallPlanState({ entry: entry, plan: plan }); return; }
+      if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions) { setInstallPlanState({ entry: entry, plan: plan }); return; }
       await runInstall(entry);
     } catch (e) { notify.error('安装失败：' + e.message); }
   };
@@ -606,7 +614,7 @@ export default function App() {
       const r = await apiPost('/api/plugins/install-local', { filename, fileBase64: base64 });
       if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
       const res = r.result || {};
-      notify.success('已安装本地插件 ' + (res.slug || filename) + (res.themesDisabled && res.themesDisabled.length ? '；已停用旧主题: ' + res.themesDisabled.join(', ') : ''));
+      notify.success('已安装本地插件 ' + (res.slug || filename) + (res.pluginsDisabled && res.pluginsDisabled.length ? '；已停用槽位冲突插件: ' + res.pluginsDisabled.join(', ') : (res.themesDisabled && res.themesDisabled.length ? '；已停用旧主题: ' + res.themesDisabled.join(', ') : '')));
       await load();
       if (view === 'market') await loadMarket();
     } catch (e) { notify.error('本地安装失败：' + e.message); }
@@ -657,8 +665,11 @@ export default function App() {
           )}
         >
           <TabPane key="all" title="全部" />
-          <TabPane key="extension" title="扩展" />
           <TabPane key="theme" title="主题" />
+          <TabPane key="player" title="播放页" />
+          <TabPane key="combo" title="主题+播放页" />
+          <TabPane key="extension" title="扩展" />
+          <TabPane key="library" title="依赖/库" />
           <TabPane key="disabled" title="已禁用" />
         </Tabs>
         <Table rowKey={(r) => r.slug || r.file} columns={columns} data={filtered} pagination={false} />
@@ -1389,11 +1400,11 @@ export default function App() {
                 <div className="ncm-muted">安装后只能使用这里声明的能力；未声明的调用会被拒绝。</div>
               </div>
             ) : null}
-            {(installPlanState.plan.themesToDisable || []).length ? (
+            {(installPlanState.plan.pluginsToDisable || installPlanState.plan.themesToDisable || []).length ? (
               <Alert
                 type="warning"
                 style={{ marginBottom: 12 }}
-                content={'安装该主题后，现有主题会被禁用并移出插件目录：' + installPlanState.plan.themesToDisable.map((x) => x.name || x.slug).join('、')}
+                content={'安装后会与现有插件发生独占槽位冲突，以下插件将被禁用并移出插件目录：' + (installPlanState.plan.pluginsToDisable || installPlanState.plan.themesToDisable).map((x) => x.name || x.slug).join('、')}
               />
             ) : null}
             {(installPlanState.plan.conflicts || []).length ? (

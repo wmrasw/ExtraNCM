@@ -4,6 +4,7 @@ import { join, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { zipSync, strFromU8, strToU8 } from 'fflate';
 import { safeUnzip } from '../shared/zip.mjs';
+import { normalizeSlots, pluginSlots, slotIntersection } from '../shared/plugin-slots.mjs';
 import { scanPlugins } from './plugins.mjs';
 
 const DEFAULT_SOURCES = [
@@ -24,6 +25,8 @@ export function normalizeIndex(raw) {
     author: String(e.author || ''),
     description: String(e.description || ''),
     type: String(e.type || 'extension'),
+    slots: normalizeSlots(e.slots, { type: e.type }),
+    userVisible: e.userVisible !== false,
     file: e.file ? String(e.file) : '',
     fileUrl: e['file-url'] ? String(e['file-url']) : (e.file ? 'plugins/' + e.file : ''),
     preview: e.preview ? String(e.preview) : '',
@@ -225,9 +228,25 @@ export function createMarket(opts) {
     const now = Date.now();
     const stamp = new Date(now).toISOString().replace(/[:.]/g, '-');
     const stampDir = join(replacedDir, stamp);
-    const result = { installed: [], themesDisabled: [], backupDir: stampDir };
+    const result = { installed: [], themesDisabled: [], pluginsDisabled: [], backupDir: stampDir };
     const planSlugs = new Set(packages.map((p) => p.entry.slug));
+    const pluginsToDisable = [];
     const themesToDisable = [];
+    const plannedSlots = new Set();
+    for (const pkg of packages) {
+      const entrySlots = normalizeSlots(pkg.manifest.slots, { type: pkg.manifest.type });
+      pkg.entry.slots = entrySlots.length ? entrySlots : normalizeSlots(pkg.entry.slots, { type: pkg.entry.type });
+      pkg.entry.slots.forEach(function (s) { plannedSlots.add(s); });
+    }
+    if (plannedSlots.size) {
+      for (const rec of installed.values()) {
+        if (planSlugs.has(rec.slug)) continue;
+        if (slotIntersection(Array.from(plannedSlots), pluginSlots(rec)).length) {
+          pluginsToDisable.push(rec);
+          if (pluginSlots(rec).indexOf('theme') >= 0) themesToDisable.push(rec);
+        }
+      }
+    }
     const undo = [];
     const tempFiles = [];
     const move = function (from, to) {
@@ -235,19 +254,13 @@ export function createMarket(opts) {
       renameSync(from, to);
       undo.push(function () { if (existsSync(to)) renameSync(to, from); });
     };
-    for (const p of packages) {
-      if (p.entry.type === 'theme') {
-        for (const rec of installed.values()) {
-          if (rec.type === 'theme' && !planSlugs.has(rec.slug)) themesToDisable.push(rec);
-        }
-      }
-    }
     try {
-      for (const rec of themesToDisable) {
+      for (const rec of pluginsToDisable) {
         if (!existsSync(rec.file)) continue;
         const dest = join(uninstalledDir, stamp, basename(rec.file));
         move(rec.file, dest);
-        result.themesDisabled.push(rec.slug);
+        result.pluginsDisabled.push(rec.slug);
+        if (pluginSlots(rec).indexOf('theme') >= 0) result.themesDisabled.push(rec.slug);
       }
       for (const pkg of packages) {
         const target = join(pluginsDir, pkg.fileName);
@@ -282,7 +295,7 @@ export function createMarket(opts) {
     } catch (e) {}
     const rootPkg = packages[packages.length - 1];
     const perms = Array.isArray(rootPkg.manifest && rootPkg.manifest.permissions) ? rootPkg.manifest.permissions : [];
-    return { ok: true, slug, version: rootPkg.entry.version, installed: result.installed, themesDisabled: result.themesDisabled, permissions: perms };
+    return { ok: true, slug, version: rootPkg.entry.version, installed: result.installed, pluginsDisabled: result.pluginsDisabled, themesDisabled: result.themesDisabled, permissions: perms };
   }
 
   function uninstall(slug) {
@@ -389,8 +402,19 @@ export function createMarket(opts) {
     const prov = readProvenance();
     const conflicts = [];
     const planSlugs = new Set(entries.map((e) => e.slug));
-    const installingTheme = entries.some((e) => e.type === 'theme');
-    const themesToDisable = installingTheme ? installedRecords().filter((p) => p.type === 'theme' && !planSlugs.has(p.slug)).map((p) => ({ slug: p.slug, name: p.name })) : [];
+    const themesToDisable = [];
+    const pluginsToDisable = [];
+    const plannedSlots = new Set();
+    entries.forEach(function (e) { (normalizeSlots(e.slots, { type: e.type })).forEach(function (s) { plannedSlots.add(s); }); });
+    if (plannedSlots.size) {
+      installedRecords().forEach(function (rec) {
+        if (planSlugs.has(rec.slug)) return;
+        if (slotIntersection(Array.from(plannedSlots), pluginSlots(rec)).length) {
+          pluginsToDisable.push({ slug: rec.slug, name: rec.name, slots: pluginSlots(rec) });
+          if (pluginSlots(rec).indexOf('theme') >= 0) themesToDisable.push({ slug: rec.slug, name: rec.name });
+        }
+      });
+    }
     const entriesOut = await Promise.all(entries.map(async function (e) {
       const rec = installed.get(e.slug);
       const prev = prov[e.slug];
@@ -402,11 +426,13 @@ export function createMarket(opts) {
       try {
         const pkg = await downloadPackage(e, idx.baseUrl);
         permissions = Array.isArray(pkg.manifest.permissions) ? pkg.manifest.permissions.map(String) : [];
+        const manifestSlots = normalizeSlots(pkg.manifest.slots, { type: pkg.manifest.type });
+        if (manifestSlots.length) e.slots = manifestSlots;
       } catch (err) { permissionError = String((err && err.message) || err); }
       const addedPermissions = permissions.filter(function (x) { return installedPermissions.indexOf(x) < 0; });
-      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', ncm3Compatible: e.ncm3Compatible === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict };
+      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', slots: normalizeSlots(e.slots, { type: e.type }), userVisible: e.userVisible !== false, ncm3Compatible: e.ncm3Compatible === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict };
     }));
-    return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, themesToDisable };
+    return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, pluginsToDisable, themesToDisable };
   }
 
   return { readSources, getSources, addSource, removeSource, fetchIndex, indexFor, install, planInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };

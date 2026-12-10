@@ -172,9 +172,10 @@ v1 插件迁移到 v2 时：
 ## 实现状态
 
 - [x] v2 manifest 校验 slots / userVisible；
-- [x] 插件记录透传 slots / userVisible（市场索引 slots 透传待补）；
-- [x] 启用插件时按槽位交集停用冲突插件（toggle API 已生效）；
-- [ ] 市场安装阶段的槽位冲突计划；
-- [ ] 管理器增加主题/播放页/组合/扩展分组；
+- [x] 插件记录/市场索引透传 slots / userVisible；
+- [x] 启用插件时按槽位交集停用冲突插件；
+- [x] 市场安装阶段按槽位冲突计划并移入 _uninstalled；
+- [x] 管理器增加主题/播放页/组合/扩展/依赖库分组；
+- [x] 安装计划展示槽位冲突停用列表；
 - [x] v1 type=theme 兼容映射为 slots: ["theme"]；
 - [x] 单元测试覆盖 normalize / 冲突矩阵 / manifest 校验。

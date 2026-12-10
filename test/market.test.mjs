@@ -68,6 +68,12 @@ test('market: 安装 / 备份 / 卸载（fake network）', async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+
+function makeV2Zip(slug, version, slots, type) {
+  const manifest = { manifest_version: 2, name: slug, slug, version, type: type || 'extension', slots: slots || [], injects: { Main: [{ file: 'main.js' }] } };
+  return Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify(manifest)), 'main.js': strToU8('') }));
+}
+
 function sha256(buf) { return createHash('sha256').update(buf).digest('hex'); }
 
 function makeMarketFixture(entries, packagesByUrl, extraOptions) {
@@ -231,5 +237,31 @@ test('market: manifest 缺 slug 时按索引 slug 安装并可卸载', async () 
     fixture.market.uninstall('NoSlug');
     scan = scanPlugins(fixture.pluginsDir, join(fixture.dataDir, '__no_dev__'));
     assert.equal(scan.plugins.length, 0);
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
+test('market: v2 槽位冲突（主题+播放页自由组合，组合插件与其他冲突）', async () => {
+  const themePkg = makeV2Zip('v2-theme', '1.0.0', ['theme']);
+  const playerPkg = makeV2Zip('v2-player', '1.0.0', ['player']);
+  const combPkg = makeV2Zip('v2-combo', '1.0.0', ['theme', 'player']);
+  const entries = [
+    { slug: 'v2-theme', name: 'V2 Theme', version: '1.0.0', type: 'theme', slots: ['theme'], file: 'v2-theme.plugin', 'file-url': 'plugins/v2-theme.plugin', sha256: sha256(themePkg), size: themePkg.length },
+    { slug: 'v2-player', name: 'V2 Player', version: '1.0.0', type: 'extension', slots: ['player'], file: 'v2-player.plugin', 'file-url': 'plugins/v2-player.plugin', sha256: sha256(playerPkg), size: playerPkg.length },
+    { slug: 'v2-combo', name: 'V2 Combo', version: '1.0.0', type: 'extension', slots: ['theme', 'player'], file: 'v2-combo.plugin', 'file-url': 'plugins/v2-combo.plugin', sha256: sha256(combPkg), size: combPkg.length }
+  ];
+  const fixture = makeMarketFixture(entries, { 'plugins/v2-theme.plugin': themePkg, 'plugins/v2-player.plugin': playerPkg, 'plugins/v2-combo.plugin': combPkg });
+  try {
+    await fixture.market.install('v2-theme', 'https://example.com/base/');
+    await fixture.market.install('v2-player', 'https://example.com/base/');
+    let scan = scanPlugins(fixture.pluginsDir, join(fixture.dataDir, '__no_dev__'));
+    assert.deepEqual(scan.plugins.map((p) => p.slug).sort(), ['v2-player', 'v2-theme']);
+    const plan = await fixture.market.planInstall('v2-combo', 'https://example.com/base/');
+    assert.deepEqual(plan.pluginsToDisable.map((p) => p.slug).sort(), ['v2-player', 'v2-theme']);
+    assert.deepEqual(plan.themesToDisable.map((p) => p.slug), ['v2-theme']);
+    const r = await fixture.market.install('v2-combo', 'https://example.com/base/');
+    assert.deepEqual(r.pluginsDisabled.sort(), ['v2-player', 'v2-theme']);
+    assert.deepEqual(r.themesDisabled, ['v2-theme']);
+    scan = scanPlugins(fixture.pluginsDir, join(fixture.dataDir, '__no_dev__'));
+    assert.deepEqual(scan.plugins.map((p) => p.slug), ['v2-combo']);
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
