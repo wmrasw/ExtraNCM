@@ -82,6 +82,16 @@ export function startLoader(opts) {
     return true;
   }
 
+  async function refreshHijack() {
+    if (!client || !status.attached) return false;
+    hijackRulesAt = 0;
+    status.hijacks.enabled = false;
+    status.hijacks.applied = [];
+    status.hijacks.errors = [];
+    try { await client.send('Debugger.disable'); } catch (e) {}
+    return installHijack(client);
+  }
+
   async function handlePaused(c, m) {
     const watchdog = setTimeout(function () {
       try { log('pause watchdog: forcing Debugger.resume'); c.send('Debugger.resume').catch(function () {}); } catch (e) {}
@@ -380,6 +390,7 @@ export function startLoader(opts) {
     reloadPage: async (reloadText) => {
       if (!client || !status.attached) return { reloaded: false, reason: 'not attached' };
       await replaceInjectedConfig({ reloadText: reloadText || null });
+      try { await refreshHijack(); } catch (e) { log('refresh hijack failed:', String((e && e.message) || e)); }
       client.send('Page.reload', { ignoreCache: false }).catch(() => {});
       return { reloaded: true };
     },

@@ -124,6 +124,7 @@
 - [x] 市场筛选收尾：类型/兼容性选项实时计数，筛选无结果显示空状态与重置；筛选条件不做持久化
 - [x] 权限安装/更新回归：market plan 带出 permissions/installedPermissions/addedPermissions；本地 install-local 前 inspect-local；market 单测新增权限计划断言；npm test/smoke 通过
 - [x] 插件详情滚动跳动：根因是 Drawer autoFocus 聚焦内部元素触发滚动；改为 autoFocus=false，移除 afterOpen/key 临时重置
+- [x] v1 兼容测试：30 个 BetterNCM 3.x 插件加载通过；发现并修复“启动后安装 RNP 时 hijack 断点未刷新”框架问题
 - [x] config.page ready 握手：5 秒未 ready 显示错误；示例 settings.html 已更新
 - [x] Windows CI：manager-host / helper 构建接入 GitHub Actions
 - [x] 自动恢复计数：客户端稳定 5 分钟后重置
