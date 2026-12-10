@@ -180,6 +180,7 @@
 
 - 文档总索引：[docs/README.md](./docs/README.md)
 - 当前状态：[docs/STATUS.md](./docs/STATUS.md)
+- 插件脚手架：`npx create-extrancm-plugin@latest <dir> --template theme`（[npm](https://www.npmjs.com/package/create-extrancm-plugin)）
 - Agent 操作手册：[AGENTS.md](./AGENTS.md)
 - 插件示例与打包：[docs/plugin/examples/](./docs/plugin/examples)（`npm run build:examples`）
 - 插件规范 v2：[docs/plugin/spec-v2.md](./docs/plugin/spec-v2.md)（v1 见 [docs/plugin/spec-v1.md](./docs/plugin/spec-v1.md)，迁移见 [docs/plugin/migration-v1-v2.md](./docs/plugin/migration-v1-v2.md)）
