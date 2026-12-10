@@ -1375,21 +1375,25 @@ export default function App() {
       >
         {installPlanState ? (
           <div>
-            <div style={{ marginBottom: 10 }}>
-              安装 <b>{installPlanState.entry.name}</b>{(installPlanState.plan.entries || []).some((e) => e.slug !== installPlanState.entry.slug) ? ' 时会一并处理以下依赖：' : '：'}
-            </div>
-            <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
-              {(installPlanState.plan.entries || []).map((e) => (
-                <div className="ncm-detail-row" key={e.slug}>
-                  <span className="ncm-detail-label">{e.slug === installPlanState.entry.slug ? '插件' : '依赖'}</span>
-                  <span className="ncm-detail-value">
-                    {e.name || e.slug} · {e.version}
-                    {' '}<Tag color={e.slug === installPlanState.entry.slug ? 'arcoblue' : (e.installed ? 'green' : 'gray')}>{e.slug === installPlanState.entry.slug ? '目标' : (e.installed ? '已安装 ' + (e.installedVersion || '') : '将安装')}</Tag>
-                    {e.ncm3Compatible ? <Tag color="green">3.x</Tag> : <Tag color="orange">索引未声明</Tag>}
-                  </span>
+            {(installPlanState.plan.entries || []).some((e) => e.slug !== installPlanState.entry.slug) ? (
+              <>
+                <div style={{ marginBottom: 10 }}>
+                  安装 <b>{installPlanState.entry.name}</b> 时会一并处理以下依赖：
                 </div>
-              ))}
-            </div>
+                <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
+                  {(installPlanState.plan.entries || []).map((e) => (
+                    <div className="ncm-detail-row" key={e.slug}>
+                      <span className="ncm-detail-label">{e.slug === installPlanState.entry.slug ? '插件' : '依赖'}</span>
+                      <span className="ncm-detail-value">
+                        {e.name || e.slug} · {e.version}
+                        {' '}<Tag color={e.slug === installPlanState.entry.slug ? 'arcoblue' : (e.installed ? 'green' : 'gray')}>{e.slug === installPlanState.entry.slug ? '目标' : (e.installed ? '已安装 ' + (e.installedVersion || '') : '将安装')}</Tag>
+                        {e.ncm3Compatible ? <Tag color="green">3.x</Tag> : <Tag color="orange">索引未声明</Tag>}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
             {(installPlanState.plan.entries || []).some((e) => declaredPermissions(e).length) ? (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 6 }}>权限声明</div>
