@@ -18,6 +18,9 @@
 - 性能监控：`/api/context.eventLoop`、诊断报告事件循环字段、性能保护测试。
 - 文档：`docs/performance.md`、`docs/regression.md`、v2 能力示例、市场/权限/分类状态更新。
 - `npm run compat:isolated`：每个插件独立数据目录/host/client 的隔离兼容测试，输出 JSON/Markdown 报告。
+- `npm run create:plugin`：v2 插件脚手架（extension/theme/player/combo/library）与 `types/extrancm-plugin.d.ts` 类型声明。
+- `npm run pack:plugin`：manifest 校验 + `.plugin` 打包。
+- 新插件开发指南：`docs/plugin-dev-guide.md`。
 
 ### Changed
 

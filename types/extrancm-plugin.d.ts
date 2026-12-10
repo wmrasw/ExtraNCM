@@ -1,0 +1,157 @@
+/**
+ * ExtraNCM v2 插件 API 类型声明
+ * 复制到插件目录 types/extrancm-plugin.d.ts，并在 jsconfig.json 中 include。
+ */
+
+export interface ExtraNCMLogger {
+  debug(...args: unknown[]): void;
+  info(...args: unknown[]): void;
+  warn(...args: unknown[]): void;
+  error(...args: unknown[]): void;
+}
+
+export interface ExtraNCMStorage {
+  get<T = unknown>(key: string, defaultValue?: T): T;
+  set(key: string, value: unknown): boolean;
+  remove(key: string): boolean;
+}
+
+export interface ExtraNCMFs {
+  readDir(path: string): Promise<string[]>;
+  readFileText(path: string): Promise<string>;
+  writeFileText(path: string, text: string): Promise<unknown>;
+  readFile(path: string): Promise<Blob>;
+  writeFile(path: string, blob: Blob): Promise<unknown>;
+  exists(path: string): Promise<boolean>;
+  mkdir(path: string): Promise<unknown>;
+  remove(path: string): Promise<unknown>;
+  unzip(zip: string, dest: string): Promise<unknown>;
+}
+
+export interface ExtraNCMHttp {
+  fetch(url: string, options?: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string | Uint8Array;
+    responseType?: 'text' | 'json' | 'base64';
+    maxBytes?: number;
+    timeoutMs?: number;
+  }): Promise<unknown>;
+}
+
+export interface ExtraNCMSecrets {
+  get(name: string): Promise<string | null>;
+  set(name: string, value: string): Promise<boolean>;
+  remove(name: string): Promise<boolean>;
+}
+
+export interface ExtraNCMOverlay {
+  showText(text: string, options?: Record<string, unknown>): Promise<unknown>;
+  update(text: string, options?: Record<string, unknown>): Promise<unknown>;
+  hide(): Promise<unknown>;
+  close(): Promise<unknown>;
+}
+
+export interface ExtraNCMHost {
+  netFetch(url: string, options?: Record<string, unknown>): Promise<unknown>;
+  overlay: ExtraNCMOverlay;
+}
+
+export interface ExtraNCMFftStream {
+  available: boolean;
+  error?: string;
+  streamId?: number;
+  close(): Promise<boolean | unknown>;
+}
+
+export interface ExtraNCMAudio {
+  openFFT(options: {
+    bins?: number;
+    fps?: number;
+    source?: string;
+    onData?: (bins: number[], meta: {
+      at: number | null;
+      sentAt: number | null;
+      receivedAt: number;
+      streamId?: number | null;
+    }) => void;
+  }): Promise<ExtraNCMFftStream>;
+}
+
+export interface ExtraNCMMarketSource {
+  id?: string;
+  name?: string;
+  url?: string;
+  baseUrl?: string;
+}
+
+export interface ExtraNCMMarket {
+  addSource(source: ExtraNCMMarketSource): Promise<unknown>;
+  removeSource(id: string): Promise<unknown>;
+  listOwnSources(): Promise<unknown>;
+}
+
+export interface ExtraNCMManifest {
+  slug: string;
+  name?: string;
+  version: string;
+  author?: string;
+  description?: string;
+  type?: 'extension' | 'theme' | 'dependency' | 'library';
+  permissions?: string[];
+  slots?: Array<'theme' | 'player'>;
+  userVisible?: boolean;
+  [key: string]: unknown;
+}
+
+export interface ExtraNCMPluginContext {
+  slug: string;
+  apiVersion: 1 | 2;
+  ctx: ExtraNCMPluginContext;
+  manifest: ExtraNCMManifest;
+  target: 'main' | 'subApp' | string;
+  pluginPath: string;
+  path: string;
+  logger: ExtraNCMLogger;
+  storage: ExtraNCMStorage;
+  config: Record<string, unknown>;
+  fs: ExtraNCMFs;
+  http: ExtraNCMHttp;
+  secrets: ExtraNCMSecrets;
+  host: ExtraNCMHost;
+  assets: { url(file: string): string };
+  audio: ExtraNCMAudio;
+  market: ExtraNCMMarket;
+  ncm: Record<string, unknown> | null;
+  services: Record<string, unknown> | null;
+  dispose(fn: () => void): void;
+  onLoad(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onAllPluginsLoaded(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onConfig(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onConfigChange(fn: (ctx: ExtraNCMPluginContext, next: Record<string, unknown>) => void | Promise<void>): void;
+  onUninstall(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onUnload(fn: () => void | Promise<void>): void;
+  onDisable(fn: () => void | Promise<void>): void;
+  getConfig<T = unknown>(key: string, defaultValue?: T): T;
+  setConfig(key: string, value: unknown): boolean;
+  saveConfig(config: Record<string, unknown>): boolean;
+}
+
+export interface ExtraNCMPluginGlobal {
+  ctx: ExtraNCMPluginContext;
+  onLoad(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onAllPluginsLoaded(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onConfig(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onConfigChange(fn: (ctx: ExtraNCMPluginContext, next: Record<string, unknown>) => void | Promise<void>): void;
+  onUninstall(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onUnload(fn: () => void | Promise<void>): void;
+  onDisable(fn: () => void | Promise<void>): void;
+}
+
+declare global {
+  const plugin: ExtraNCMPluginGlobal;
+  interface Window {
+    loadedPlugins?: Record<string, unknown>;
+    betterncm?: Record<string, unknown>;
+  }
+}

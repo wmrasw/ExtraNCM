@@ -1,0 +1,224 @@
+# ExtraNCM v2 插件开发指南
+
+> 面向第一次写 ExtraNCM 插件的开发者。目标：从脚手架生成一个能运行、能打包、能安装、能调试的 v2 插件。
+
+## 0. 参考
+
+- [BetterNCM Plugin Library](https://github.com/BetterNCM/BetterNCM-Plugins) / [manifest 格式](https://raw.githubusercontent.com/BetterNCM/BetterNCM-Plugins/master/README.md)：v1 manifest 的历史语义来源；
+- [BetterNCM Wiki](https://github.com/MicroCBer/BetterNCM/wiki)：BetterNCM JavaScript / Native API 对照；
+- [VS Code Extension API](https://code.visualstudio.com/api)：成熟的插件生命周期、激活事件、命令/配置分层思路；
+- ExtraNCM 自身文档：[v2 规范](plugin-spec-v2.md)、[v1 兼容规范](plugin-spec.md)、[API 覆盖](api-coverage.md)、[权限](permissions.md)、[配置](plugin-config.md)。
+
+ExtraNCM 不复制 BetterNCM 源码；manifest 和 v1 API 是为了兼容存量插件，v2 则是独立规范。
+
+## 1. 环境与脚手架
+
+要求：
+
+- Node.js >= 20；
+- Windows；
+- 已构建 ExtraNCM（`npm run build`）；
+- 调试时客户端以注入模式启动。
+
+在 ExtraNCM 仓库根目录生成插件：
+
+~~~bash
+npm run create:plugin -- --slug my-plugin --name "My Plugin" --template extension --dir plugins_src/my-plugin
+~~~
+
+模板：
+
+| 模板 | 用途 | manifest 特征 |
+|---|---|---|
+| `extension` | 普通功能插件 | `type: extension` + `config.schema` 示例 |
+| `theme` | 主题 | `type: theme`, `slots: ["theme"]` |
+| `player` | 播放页 | `slots: ["player"]` |
+| `combo` | 主题 + 播放页组合 | `slots: ["theme", "player"]` |
+| `library` | 纯共享库 | `type: library`, `userVisible: false`, `slots: []` |
+
+生成目录：
+
+~~~text
+plugins_src/my-plugin/
+  manifest.json
+  main.js
+  jsconfig.json
+  types/extrancm-plugin.d.ts
+  README.md
+~~~
+
+`types/extrancm-plugin.d.ts` 提供 `ctx` 的 TypeScript 类型；即使写 JS，也可以让编辑器获得补全。
+
+## 2. manifest 最小结构
+
+~~~json
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "my-plugin",
+  "name": "My Plugin",
+  "version": "0.1.0",
+  "author": "you",
+  "description": "What it does",
+  "injects": { "Main": [{ "file": "main.js" }] },
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=0.3.0", "api": ">=2.0" }
+}
+~~~
+
+字段说明：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `manifest_version` | 是 | v2 固定为 2 |
+| `api_version` | 建议 | 当前 `2.0` |
+| `slug` | 是 | 小写字母开头，只含 `a-z0-9._-`，安装后不能改 |
+| `version` | 是 | 严格 semver |
+| `name` / `author` / `description` | 建议 | 管理器显示用 |
+| `injects.Main` | 是 | 主页面入口，可多个文件按顺序注入 |
+| `injects.<page>` | 否 | 其它页面脚本，如 `subApp` |
+| `type` | 否 | `extension` / `theme` / `library` |
+| `slots` | 主题/播放页 | `theme` 或 `player`；组合插件两个都写 |
+| `userVisible` | 否 | `false` 表示依赖库，默认列表收起 |
+| `config.schema` / `config.page` | 否 | 二选一配置方式 |
+| `permissions` | 否 | 只写实际需要的能力 |
+| `requirements` | 否 | 依赖插件 slug 数组 |
+| `require_restart` | 否 | 需要完整重启客户端才生效 |
+
+## 3. 生命周期
+
+`main.js` 使用全局 `plugin` 注册回调：
+
+~~~js
+plugin.onLoad(async function (ctx) {
+  ctx.logger.info('loaded on', ctx.target);
+
+  // 初始化 UI、事件、服务
+  // ctx.onConfigChange(...)
+
+  ctx.dispose(function () {
+    // 清理定时器、监听器、DOM、网络流
+  });
+});
+
+plugin.onAllPluginsLoaded(function (ctx) {
+  // 所有插件加载完成后再做跨插件操作
+});
+~~~
+
+可用钩子：
+
+| 钩子 | 用途 |
+|---|---|
+| `plugin.onLoad(fn)` | 主初始化；支持 async |
+| `plugin.onAllPluginsLoaded(fn)` | 所有插件加载完成 |
+| `plugin.onConfigChange(fn)` | 管理器保存配置后热更新，参数 `(ctx, next)` |
+| `plugin.onUninstall(fn)` | 卸载前清理插件自定义外部数据 |
+| `plugin.onUnload(fn)` / `ctx.dispose(fn)` | 禁用/卸载清理 |
+
+**清理是硬要求**：插件可能被禁用、更新、卸载而不重启客户端。所有 DOM、事件、定时器、MutationObserver、网络流都必须在 dispose/onUnload 中释放。
+
+## 4. ctx API
+
+| 成员 | 说明 | 权限 |
+|---|---|---|
+| `ctx.slug` / `ctx.apiVersion` / `ctx.manifest` | 身份信息 | - |
+| `ctx.logger` | debug/info/warn/error | - |
+| `ctx.storage` | 插件命名空间键值 | - |
+| `ctx.config` / `ctx.getConfig` / `ctx.setConfig` | 配置 | - |
+| `ctx.saveConfig(next)` | 保存配置 | - |
+| `ctx.assets.url(file)` | 插件包内只读资源 URL | - |
+| `ctx.fs` | 插件数据目录读写 | `files` |
+| `ctx.http.fetch` | HTTPS 公网请求 | `net.fetch` |
+| `ctx.secrets` | 插件命名空间密钥 | `secrets` |
+| `ctx.host.overlay` | 桌面悬浮窗 | `helper.overlay` |
+| `ctx.audio.openFFT` | 实时 FFT bins | `audio.fft` |
+| `ctx.market.addSource` 等 | 插件源管理 | `market.sources` |
+| `ctx.ncm` / `ctx.services` | v1 兼容能力 | 视调用而定 |
+
+v2 未声明的权限会在 host 侧被拒绝，不要尝试绕过。
+
+## 5. 配置
+
+### schema 配置
+
+~~~json
+"config": {
+  "schema": {
+    "type": "object",
+    "properties": {
+      "enabled": { "type": "boolean", "title": "启用", "default": true },
+      "message": { "type": "string", "title": "消息", "default": "Hello" }
+    }
+  }
+}
+~~~
+
+管理器自动生成表单；`ctx.getConfig(key, default)` 读取，`onConfigChange` 热更新。
+
+### config.page
+
+复杂 UI 使用 `config.page`，页面在 sandbox iframe 中加载；协议见 [plugin-config.md](plugin-config.md)。
+
+~~~json
+"config": { "page": "settings.html" }
+~~~
+
+页面必须发送：
+
+~~~js
+window.parent.postMessage({ type: 'extrancm:ready' }, '*');
+~~~
+
+并处理 `extrancm:init` / 发送 `extrancm:save` / `extrancm:notify`。
+
+## 6. 主题、播放页和库
+
+- 普通功能插件：不写 `slots`；
+- 主题：`type: "theme"`, `slots: ["theme"]`；
+- 播放页：`slots: ["player"]`；
+- 组合：`slots: ["theme", "player"]`；
+- 库：`type: "library"`, `userVisible: false`, `slots: []`。
+
+槽位是独占的：同时启用同槽位插件时，最近安装的会停用旧的；安装前市场会展示冲突计划。
+
+主题/播放页的组合兼容性由插件自己负责；ExtraNCM 只保证槽位互斥。
+
+## 7. 打包
+
+~~~bash
+npm run pack:plugin -- plugins_src/my-plugin
+# 或指定输出
+npm run pack:plugin -- plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin
+~~~
+
+打包前会运行 v2 manifest 校验；输出 `.plugin` 是 ZIP，根目录必须有 `manifest.json`。
+
+## 8. 调试
+
+1. 把目录放到数据目录的 `plugins_dev/`；host 会监听变化并自动重载；
+2. 管理器「插件」页看状态和加载错误；
+3. 管理器「诊断」页看注入/hijack/事件循环；
+4. 客户端 DevTools：管理器诊断页「打开客户端 DevTools」；
+5. 开发插件可以声明 `"noDevReload": true` 自己控制重载。
+
+## 9. 安全与边界
+
+- 不修改客户端安装目录、DLL、更新器；
+- 不 taskkill 客户端、不自建快捷方式；
+- 客户端启动参数用 `client.launch`；
+- 插件数据只写 `plugin-data/<slug>/`；
+- 不把密钥写入 localStorage/插件包；
+- 插件是可执行可信代码，权限不是安全沙箱；
+- 原生 DLL 插件（`native_plugin`）不受支持。
+
+## 10. 发布
+
+插件仓库通常需要：
+
+- v2 manifest；
+- 构建后的 `.plugin`；
+- 预览图（可选）；
+- README / 许可；
+- 索引字段：`slug`, `name`, `version`, `type`, `ncm3-compatible`, `manifest_version`, `slots`。
+
+市场会显示 v2 徽章、权限声明、依赖和槽位冲突。

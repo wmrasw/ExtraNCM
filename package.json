@@ -29,7 +29,9 @@
     "client:devtools": "node scripts/open-client-devtools.mjs",
     "soak": "node scripts/soak.mjs",
     "build:examples": "node scripts/build-examples.mjs",
-    "compat:isolated": "node scripts/compat-isolated.mjs"
+    "compat:isolated": "node scripts/compat-isolated.mjs",
+    "create:plugin": "node scripts/create-plugin.mjs",
+    "pack:plugin": "node scripts/pack-plugin.mjs"
   },
   "engines": {
     "node": ">=20"

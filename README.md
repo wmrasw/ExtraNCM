@@ -8,7 +8,7 @@
 - 许可：Apache-2.0；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
 - 分发形态：源码 + Node.js（**暂无安装器/便携包**）
 
-插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md) · 分类/独占槽位：[docs/plugin-categories.md](docs/plugin-categories.md) · v2 能力示例：[docs/plugin-examples/v2-capabilities.md](docs/plugin-examples/v2-capabilities.md)
+插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md) · **开发指南/脚手架**：[docs/plugin-dev-guide.md](docs/plugin-dev-guide.md) · 分类/独占槽位：[docs/plugin-categories.md](docs/plugin-categories.md) · v2 能力示例：[docs/plugin-examples/v2-capabilities.md](docs/plugin-examples/v2-capabilities.md)
 兼容性矩阵：[COMPATIBILITY.md](COMPATIBILITY.md) · 兼容性策略：[docs/compatibility-policy.md](docs/compatibility-policy.md)
 
 ## 核心 vs 插件
@@ -51,7 +51,9 @@
 
 - 完整回归清单：[docs/regression.md](docs/regression.md)
 - 性能/事件循环：[docs/performance.md](docs/performance.md)
-- `npm test`：**57** 个 node:test 单元测试（构建后运行）。
+- `npm run create:plugin`：生成 v2 插件脚手架（extension/theme/player/combo/library）；
+- `npm run pack:plugin -- <dir>`：校验 manifest 并打包 `.plugin`；
+- `npm test`：node:test 单元测试（构建后运行）。
 - `npm run compat:isolated -- --plugins slug1,slug2`：每插件独立数据目录/host/client 的加载回归，输出 JSON/Markdown 报告。
 - `npm run smoke`：端到端冒烟回归，当前 **17 项**（host / context / attach / hijack / runtime / 管理器 UI / 页面 / 遮罩 / API 表面 / 插件 / 主题 / RNP / v2 / 诊断等；会临时创建并清理一个 v2 插件；需客户端已运行并注入）。
 - `npm run soak`：可选长时间稳定性巡检，输出 `runtime/soak.log` 与 `runtime/soak-last.json`。

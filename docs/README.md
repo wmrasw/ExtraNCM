@@ -11,13 +11,14 @@
 - v2 能力：slots、library/userVisible、client.launch、market.sources、audio.fft 已实现；详见 [plugin-spec-v2.md](plugin-spec-v2.md)。
 - 性能/稳定性：[performance.md](performance.md)；回归清单：[regression.md](regression.md)。
 - 能力状态以 [api-coverage.md](api-coverage.md) 为准；v2 实现状态以 [plugin-spec-v2.md](plugin-spec-v2.md) §10 为准。
+- 新插件从 [plugin-dev-guide.md](plugin-dev-guide.md) 开始；脚手架：`npm run create:plugin`；打包：`npm run pack:plugin`。
 - 仍不支持：native DLL 插件、`force-install/update/uninstall`、2.x 兼容。
 
 ## 按角色阅读
 
 | 角色 | 建议顺序 |
 |---|---|
-| 新插件作者 | [plugin-spec-v2.md](plugin-spec-v2.md) → [plugin-migration-v1-v2.md](plugin-migration-v1-v2.md) → [hello-v2 示例](plugin-examples/hello-v2/) |
+| 新插件作者 | [plugin-dev-guide.md](plugin-dev-guide.md) → [plugin-spec-v2.md](plugin-spec-v2.md) → [plugin-migration-v1-v2.md](plugin-migration-v1-v2.md) → [hello-v2 示例](plugin-examples/hello-v2/) |
 | 存量插件作者 / 迁移 | [plugin-spec.md](plugin-spec.md) → [api-coverage.md](api-coverage.md) → [plugin-migration-v1-v2.md](plugin-migration-v1-v2.md) |
 | 兼容性 / 注入开发者 | [compatibility-policy.md](compatibility-policy.md) → [02-boundary.md](02-boundary.md) → [hijacks-plan.md](hijacks-plan.md) → [incidents.md](incidents.md) |
 | 管理器 / 市场开发 | [manager-ui.md](manager-ui.md) → [market.md](market.md) → [permissions.md](permissions.md) → [plugin-config.md](plugin-config.md) |
