@@ -1,0 +1,207 @@
+# 插件配置
+
+> 当前实现：v2 `config.schema` / `config.page` 已接入；v1 旧版 `onConfig` 继续兼容，但只在客户端页面内打开。
+
+## 1. 三种配置方式
+
+| 方式 | 配置写在哪 | 布局由谁控制 | 适用 |
+|---|---|---|---|
+| `config.schema` | 管理器自动生成的表单 | 管理器 | 简单配置、标准控件 |
+| `config.page` | 插件自己的 HTML 页面 | 插件页面 | 复杂 UI、品牌化设置页 |
+| v1 `plugin.onConfig` | 客户端页面内旧浮层 | 插件旧代码 | 只用于 v1 兼容 |
+
+v2 插件**使用 schema 或 page**，不再提供旧版 `onConfig` 配置页兼容。
+
+配置是可选的：不需要配置的插件可以完全不写 `config`，管理器不会显示配置入口。
+
+## 2. schema 表单
+
+manifest：
+
+```json
+"config": {
+  "schema": {
+    "type": "object",
+    "properties": {
+      "enabled": { "type": "boolean", "title": "启用", "default": true, "group": "外观" },
+      "mode": { "type": "string", "title": "模式", "enum": ["a", "b"], "default": "a" }
+    }
+  }
+}
+```
+
+支持的子集：
+
+- `type`: object / string / number / integer / boolean
+- `enum` → 下拉框
+- `title` / `description`
+- `default`
+- `group` / `section` → 分组
+- `secret: true` / `format: "password"` → 密钥字段
+
+管理器渲染表单时会用 `schema.default` 补齐缺失配置；保存时也会合并默认值。插件端仍应自己做一次默认值归一化，避免配置为空或旧版本缺字段时出错。
+
+保存流程：
+
+```text
+管理器表单
+→ POST /api/plugin-config { slug, config, notify: true }
+→ host 写入 plugin.<slug>
+→ runtime action: config-changed
+→ 页面 runtime 更新 localStorage
+→ 插件收到 onConfigChange(ctx, next)
+```
+
+## 3. config.page 自定义页
+
+manifest：
+
+```json
+"config": { "page": "settings.html" }
+```
+
+### 3.1 布局
+
+- 管理器提供右侧整个内容区域；
+- 外层不滚动，也不额外套管理器的 Card；
+- 页面内部的 padding、宽度、卡片和滚动由插件页面自己决定；
+- iframe 使用 sandbox，不允许直接访问管理器 DOM/token。
+
+### 3.2 管理器 → 插件页：init
+
+iframe 加载完成后，管理器发送：
+
+```js
+{
+  type: 'extrancm:init',
+  payload: {
+    plugin: { slug, name, version },
+    config: { /* 当前配置 */ },
+    locale: 'zh-CN'
+  }
+}
+```
+
+插件页应在收到 init 后再填充控件，不要假设页面一加载就能直接读到配置。
+
+### 3.2.1 插件页 → 管理器：ready
+
+iframe 加载完成后，管理器会发送 init。插件页处理完 init 后必须发送：
+
+```js
+window.parent.postMessage({ type: 'extrancm:ready' }, '*');
+```
+
+管理器收到 ready 后才把配置页标记为可用；5 秒内没有 ready 会显示加载失败并允许重试。
+
+### 3.3 插件页 → 管理器：save
+
+```js
+window.parent.postMessage({
+  type: 'extrancm:save',
+  payload: {
+    config: {
+      enabled: true,
+      size: 'large',
+      label: '功德',
+      sound: false
+    }
+  }
+}, '*');
+```
+
+注意：
+
+- 发送的是**完整配置对象**，管理器会整体替换，不是按字段 merge；
+- 管理器会校验 `event.source === iframe.contentWindow`；
+- 管理器随后调用 `POST /api/plugin-config`，并带上 `notify: true`。
+
+### 3.4 插件页 → 管理器：notify
+
+```js
+window.parent.postMessage({
+  type: 'extrancm:notify',
+  payload: { level: 'success', text: '已保存' }
+}, '*');
+```
+
+`level` 支持 success / info / warning / error，映射到管理器 toast。
+
+### 3.5 保存后如何生效
+
+```text
+extrancm:save
+→ host 保存 plugin.<slug>
+→ runtime action config-changed
+→ 页面 runtime 每 1.5s 轮询 /api/runtime/actions
+→ 更新 ctx.config
+→ 调用插件的 plugin.onConfigChange(ctx, next)
+```
+
+插件注册：
+
+```js
+plugin.onConfigChange(function (ctx, next) {
+  applyConfig(next);
+});
+```
+
+如果没有注册 `onConfigChange`，配置仍然会保存，但要等下次页面加载才生效。
+
+### 3.6 安全边界
+
+- config.page 是 sandbox iframe（`allow-scripts allow-forms allow-modals`，没有 `allow-same-origin`）；
+- 插件页没有 host token，不能直接调用宿主 API；
+- host 对 `/local/plugins/**` 返回 CSP：
+  ```text
+  default-src 'none'; script-src 'self' 'unsafe-inline';
+  style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
+  connect-src 'none'; object-src 'none'; frame-src 'none'
+  ```
+- 因此 config.page 不能发起网络请求，也不能嵌入外部 frame；如需请求网络，应通过客户端插件上下文处理；
+- 管理器只接受来自当前 iframe 的 postMessage；
+- `save.config` 必须是普通对象，序列化后不超过 256 KiB；
+- 插件仍是可信本地代码，`config.page` 是 UI 隔离，不是完整安全沙箱。
+
+### 3.7 示例
+
+- [wooden-fish-page](./examples/wooden-fish-page)：全区域自定义页 + init/save/notify + `onConfigChange`。
+
+## 4. v1 旧版 onConfig
+
+v1 插件：
+
+```js
+plugin.onConfig(function () {
+  return document.createElement('div');
+});
+```
+
+管理器只负责：
+
+- 显示“该插件使用旧版应用内设置页”；
+- 提供「打开应用旧配置窗口」按钮；
+- 请求 host 打开客户端内的旧浮层。
+
+旧版配置页依赖客户端页面上下文，无法搬到管理器里；这是兼容层，不是 v2 推荐方式。
+
+## 5. 运行时动作通道
+
+host 的 `/api/runtime/actions` 用于把管理器操作送到页面运行时：
+
+- `config-changed`：配置变更；
+- `config-page`：打开 v1 旧版配置浮层；
+- 页面运行时当前每 1.5 秒轮询一次。
+
+## 6. 当前状态
+
+| 能力 | 状态 |
+|---|---|
+| schema 表单 | ✅ |
+| schema 密钥字段 | ✅ |
+| config.page iframe | ✅ sandbox + CSP |
+| config.page 全区域布局 | ✅ |
+| init/save/notify/ready | ✅ 含大小/类型校验；ready 超时显示错误 |
+| onConfigChange 热更新 | ✅ |
+| v1 onConfig 兼容 | ✅ |
+| config.page 加载错误/超时 | ✅ 管理器提示 + 重试 |

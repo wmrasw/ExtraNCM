@@ -5,10 +5,10 @@
 
 ## 可以先看这些
 
-- 项目边界：docs/02-boundary.md
-- 插件契约：spec/00-plugin-contract.md
-- 界面边界：docs/00-决策与路线.md
-- 当前进度：docs/PROGRESS.md
+- 项目边界：[docs/framework/boundary.md](docs/framework/boundary.md)
+- v2 插件契约：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md)
+- 当前状态：[docs/STATUS.md](docs/STATUS.md)
+- 当前进度：[docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 欢迎的贡献
 
@@ -36,12 +36,13 @@
 
 ## 开发环境
 
-需要 Node.js 22+（开发机验证为 24）。
+需要 Node.js 20+（CI 使用 22/24，开发机验证 24）。
 
-    npm install
-    npm run build      # 构建页面运行时 bundle
-    npm test           # 单测
+    npm ci
+    npm run build      # 构建页面运行时 bundle + 管理器 UI
+    npm test           # 单测（pretest 会先构建）
     npm start          # 需要先以调试端口启动客户端
+    npm run check:links # 文档链接检查
 
 先启动客户端调试端口：
 
@@ -56,7 +57,8 @@
 - src/page/runtime/index.js：运行时入口
 - build/：构建产物（不提交）
 - poc/：探针脚本与实验
-- docs/、spec/：设计文档与插件契约
+- docs/：设计文档与插件契约（见 docs/README.md）
+- packages/、types/：脚手架包与 v2 类型声明
 
 ## PR 规则
 

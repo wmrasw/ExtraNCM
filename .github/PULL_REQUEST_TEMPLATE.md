@@ -12,7 +12,7 @@
 
 ## 检查清单
 
-- [ ] 已阅读 CONTRIBUTING.md 与 docs/02-boundary.md
+- [ ] 已阅读 CONTRIBUTING.md 与 docs/framework/boundary.md
 - [ ] 业务功能没有写进核心
 - [ ] 没有引入 GPL/AGPL 或前项目代码
 - [ ] 已运行 npm run check && npm test && npm run build

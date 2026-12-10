@@ -31,7 +31,8 @@
     "build:examples": "node scripts/build-examples.mjs",
     "compat:isolated": "node scripts/compat-isolated.mjs",
     "create:plugin": "node scripts/create-plugin.mjs",
-    "pack:plugin": "node scripts/pack-plugin.mjs"
+    "pack:plugin": "node scripts/pack-plugin.mjs",
+    "check:links": "node scripts/check-links.mjs"
   },
   "engines": {
     "node": ">=20"

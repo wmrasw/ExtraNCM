@@ -1,0 +1,23 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "permission-demo",
+  "name": "权限演示",
+  "version": "1.0.0",
+  "author": "ExtraNCM Examples",
+  "description": "声明 files 权限的 v2 示例：安装时会提示权限；安装后可直接写入插件数据目录并在左下角显示加载次数。",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "permissions": [
+    "files"
+  ],
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=0.3.0"
+  }
+}

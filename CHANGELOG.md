@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### 文档
+
+- 文档按 `plugin/`、`framework/`、`quality/`、`compatibility/`、`archive/` 重组，新增当前状态页与链接检查。
+- 新增根目录 `AGENTS.md`，面向 LLM coding agent。
+- 校对 v1/v2 规范、API 覆盖、边界、兼容状态与示例版本。
+
 格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本号遵循 SemVer。
 
 ## [0.3.0] - 2026-12-10
@@ -16,14 +24,14 @@
 - 管理器 v2 徽章与「v2 插件」市场筛选；原生插件依赖阻断（安装计划置灰并说明原因）。
 - 插件仓库示例：最上层频谱插件 `spectrum-overlay`，含自动增益、峰值帽和调试浮窗。
 - 性能监控：`/api/context.eventLoop`、诊断报告事件循环字段、性能保护测试。
-- 文档：`docs/performance.md`、`docs/regression.md`、v2 能力示例、市场/权限/分类状态更新。
+- 文档：`docs/quality/performance.md`、`docs/quality/regression.md`、v2 能力示例、市场/权限/分类状态更新。
 - `npm run compat:isolated`：每个插件独立数据目录/host/client 的隔离兼容测试，输出 JSON/Markdown 报告。
 - `npm run create:plugin`：v2 插件脚手架（extension/theme/player/combo/library）与 `types/extrancm-plugin.d.ts` 类型声明。
 - 独立脚手架包 `packages/create-extrancm-plugin`：`create-extrancm-plugin` + `extrancm-pack`，可脱离 ExtraNCM 仓库生成和打包插件。
 - 真实 theme/player/combo 模板：theme 提供启用/强调色/强度表单；player 提供启用/显示进度/显示专辑名/强调色表单；player 模板改为**播放页接管**（仅在 `#vinyl-page-container` 可见时覆盖播放页区域）；生成产物已在真实客户端加载验证。
 - 播放页模板修复：覆盖层改为完全不透明；收起时立即隐藏覆盖层，并尝试点击客户端原生 `.close-btn`/标题控件与 Escape，避免“闪一下又出现”。
 - `npm run pack:plugin`：manifest 校验 + `.plugin` 打包。
-- 新插件开发指南：`docs/plugin-dev-guide.md`；v2 API 参考：`docs/api-reference-v2.md`；打包/上架：`docs/plugin-publishing.md`。
+- 新插件开发指南：`docs/plugin/development-guide.md`；v2 API 参考：`docs/plugin/api-reference-v2.md`；打包/上架：`docs/plugin/publishing.md`。
 - 文档授权改为 CC BY 4.0：新增 `LICENSE-DOCS`；代码仍为 Apache-2.0。
 
 ### Changed

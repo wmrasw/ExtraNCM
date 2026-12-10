@@ -1,0 +1,28 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "hello-v2",
+  "name": "Hello V2",
+  "version": "1.0.0",
+  "author": "example",
+  "description": "v2 hello world",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "config": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "启用",
+          "default": true
+        }
+      }
+    }
+  }
+}

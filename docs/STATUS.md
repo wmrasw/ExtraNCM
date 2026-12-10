@@ -1,0 +1,49 @@
+# ExtraNCM 当前状态
+
+> 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
+> 更新于 2026-12-10。
+
+## 版本
+
+| 项 | 值 |
+|---|---|
+| 框架版本 | **0.3.0** |
+| 目标客户端 | 网易云音乐 3.1.x；验证基线 **3.1.41.205564** |
+| 兼容 API | v2 API 2.0 / v1 BetterNCM 兼容 |
+| 市场源 | 官方源只收录 `spectrum-overlay` |
+
+## 验证状态
+
+| 项 | 状态 |
+|---|---|
+| `npm run check` | 0 failed |
+| `npm test` | 59 pass / 0 fail |
+| `npm run smoke` | 17/17（7 插件基线） |
+| CI / Windows build | 最新 `v0.3.0` 提交 success |
+| 隔离兼容 | 22 个安全插件加载/页面健康 PASS |
+| 完整功能矩阵 | 仍以 0.2.x 人工结果为主；0.3.0 待逐插件复测 |
+
+## 已实现能力
+
+- v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
+- v2：manifest 校验、ctx 能力票据、slots、library、client.launch、market.sources、audio.fft；
+- 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断；
+- 工具：插件脚手架、打包器、隔离兼容工具；
+- 性能：事件循环监控、异步进程探测、SSE FFT；
+- 文档：Apache-2.0 代码、CC BY 4.0 文档。
+
+## 已知限制
+
+- 不支持 native DLL 插件、2.x、客户端本体修改/降级/替换型市场；
+- v1 插件是信任模式；v2 权限也不是安全沙箱；
+- helper 可选；audio.fft 依赖 helper/NAudio；
+- 圆角 API 仅为 v1 兼容占位；
+- 完整兼容矩阵功能状态仍需复测。
+
+## 权威文档
+
+- API 能力：[plugin/api-coverage.md](plugin/api-coverage.md)
+- v2 实现状态：[plugin/spec-v2.md](plugin/spec-v2.md)
+- 兼容矩阵：[../COMPATIBILITY.md](../COMPATIBILITY.md)
+- 回归：[quality/regression.md](quality/regression.md)
+- 性能：[quality/performance.md](quality/performance.md)

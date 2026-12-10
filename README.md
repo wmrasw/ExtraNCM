@@ -5,17 +5,17 @@
 - 当前版本：**0.3.0**
 - 兼容目标：网易云音乐 **3.1.x** PC 客户端（验证基线 3.1.41.205564），仅 Windows，不支持 2.x
 - 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
-- 许可：代码 **Apache-2.0**；文档与文档图片 **CC BY 4.0**；插件示例代码 Apache-2.0。见 [LICENSE](LICENSE) / [LICENSE-DOCS](LICENSE-DOCS)；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
+- 许可：代码 **Apache-2.0**；文档与文档图片 **CC BY 4.0**；插件示例代码 Apache-2.0。见 [LICENSE](./LICENSE) / [LICENSE-DOCS](./LICENSE-DOCS)；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
 - 分发形态：源码 + Node.js（**暂无安装器/便携包**）
 
-插件规范（v1 兼容 + v2 正式规范）：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md) · [docs/plugin-spec.md](docs/plugin-spec.md) · **开发指南/脚手架**：[docs/plugin-dev-guide.md](docs/plugin-dev-guide.md) · **v2 API 参考**：[docs/api-reference-v2.md](docs/api-reference-v2.md) · **打包/上架**：[docs/plugin-publishing.md](docs/plugin-publishing.md) · 分类/独占槽位：[docs/plugin-categories.md](docs/plugin-categories.md) · v2 能力示例：[docs/plugin-examples/v2-capabilities.md](docs/plugin-examples/v2-capabilities.md)
-兼容性矩阵：[COMPATIBILITY.md](COMPATIBILITY.md) · 兼容性策略：[docs/compatibility-policy.md](docs/compatibility-policy.md)
+插件规范（v2 主线 / v1 兼容）：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md) · [docs/plugin/spec-v1.md](docs/plugin/spec-v1.md) · **开发指南/脚手架**：[docs/plugin/development-guide.md](docs/plugin/development-guide.md) · **v2 API 参考**：[docs/plugin/api-reference-v2.md](docs/plugin/api-reference-v2.md) · **打包/上架**：[docs/plugin/publishing.md](docs/plugin/publishing.md) · 分类/独占槽位：[docs/plugin/categories.md](docs/plugin/categories.md) · v2 能力示例：[docs/plugin/examples/v2-capabilities.md](docs/plugin/examples/v2-capabilities.md)
+兼容性矩阵：[COMPATIBILITY.md](./COMPATIBILITY.md) · 兼容性策略：[docs/compatibility/policy.md](docs/compatibility/policy.md) · 当前状态：[docs/STATUS.md](docs/STATUS.md) · Agent 指南：[AGENTS.md](AGENTS.md)
 
 ## 核心 vs 插件
 
 - **核心（不可卸载）**：注入器、管理器宿主与 UI、页面运行时、插件 API / 兼容层、权限与诊断、市场客户端。核心不内置任何美化/优化功能。
 - **插件（标准 .plugin，可禁用/卸载）**：主题、美化、歌词、播放页、工具等一切功能；我们未来发布的官方功能也必须是标准插件。
-- **插件 UI**：推荐使用管理器 schema 配置页或 v2 `config.page` 沙箱；插件也可以自写页面，但需要隔离容器、无全局副作用、可清理、资源有界。详见 [docs/02-boundary.md](docs/02-boundary.md)。
+- **插件 UI**：推荐使用管理器 schema 配置页或 v2 `config.page` 沙箱；插件也可以自写页面，但需要隔离容器、无全局副作用、可清理、资源有界。详见 [docs/framework/boundary.md](./docs/framework/boundary.md)。
 
 ## 主要能力
 
@@ -49,8 +49,8 @@
 
 ### 测试与回归
 
-- 完整回归清单：[docs/regression.md](docs/regression.md)
-- 性能/事件循环：[docs/performance.md](docs/performance.md)
+- 完整回归清单：[docs/quality/regression.md](./docs/quality/regression.md)
+- 性能/事件循环：[docs/quality/performance.md](./docs/quality/performance.md)
 - `npm run create:plugin`：生成 v2 插件脚手架（extension/theme/player/combo/library）；独立包：`packages/create-extrancm-plugin`；
 - `npm run pack:plugin -- <dir>`：校验 manifest 并打包 `.plugin`；
 - `npm test`：node:test 单元测试（构建后运行）。
@@ -83,8 +83,9 @@
     scripts/            构建/检查/冒烟/soak/调试/打开管理器等脚本
     test/               node:test 单元测试
     data/               客户端矩阵、hijack 内置规则、选择器数据
-    docs/               设计、规范、兼容与排障文档
-    spec/               插件契约行为规格
+    docs/               设计、规范、兼容与排障文档（见 docs/README.md）
+    packages/           独立脚手架包（create-extrancm-plugin）
+    types/              v2 插件类型声明
     poc/                探针与实验脚本
     build/ runtime/     构建产物与运行期文件（不提交）
     recon/              调研参考快照（不提交）
@@ -133,11 +134,11 @@
 ## 插件开发
 
 - 包格式：`.plugin` 仍是 ZIP，根目录必须有 `manifest.json`。
-- **v1**：BetterNCM 兼容，见 [docs/plugin-spec.md](docs/plugin-spec.md)；**v2**：新插件规范，见 [docs/plugin-spec-v2.md](docs/plugin-spec-v2.md)，建议新插件从 v2 开始；迁移见 [docs/plugin-migration-v1-v2.md](docs/plugin-migration-v1-v2.md)。
+- **v1**：BetterNCM 兼容，见 [docs/plugin/spec-v1.md](./docs/plugin/spec-v1.md)；**v2**：新插件规范，见 [docs/plugin/spec-v2.md](./docs/plugin/spec-v2.md)，建议新插件从 v2 开始；迁移见 [docs/plugin/migration-v1-v2.md](./docs/plugin/migration-v1-v2.md)。
 - **v2 要点**：`manifest_version: 2`、`injects.Main` 入口、严格 slug/semver/入口/路径/权限校验、`engines.ncm` / `engines.extrancm` 强制、`config.schema` 或 `config.page`、`ctx.*` 与 `ctx.dispose`、`ctx.fs` 按插件数据目录隔离。
 - **开发目录**：`%LOCALAPPDATA%/ExtraNCM/plugins_dev/<目录>/manifest.json`，递归监听 + 防抖自动重载；`manifest.noDevReload` 可关闭自动重载。
 - **已验证的 v1 基线插件**：RefinedNowPlayingNext 3.0.2；MaterialYouTheme 固定 v1.0.4 兼容构建（官方 v1.0.8 的设置菜单在 3.1.41 无法渲染）；LyricBar 已从基线移除，等待插件自身完成 3.x 适配。
-- **兼容范围**：只支持网易云 3.x；2.x 专用插件不做适配；原生 DLL 插件（`native_plugin`）不支持。详见 [docs/compatibility-policy.md](docs/compatibility-policy.md) 与 [docs/plugin-matrix.md](docs/plugin-matrix.md)。
+- **兼容范围**：只支持网易云 3.x；2.x 专用插件不做适配；原生 DLL 插件（`native_plugin`）不支持。详见 [docs/compatibility/policy.md](./docs/compatibility/policy.md) 与 [兼容矩阵](./COMPATIBILITY.md)。
 
 ## 数据目录与运行期文件
 
@@ -177,18 +178,20 @@
 
 ## 文档
 
-- 文档总索引：[docs/README.md](docs/README.md)
-- 插件示例与打包：[docs/plugin-examples/](docs/plugin-examples/)（`npm run build:examples`）
-- 插件规范 v2：[docs/plugin-spec-v2.md](docs/plugin-spec-v2.md)（v1 见 [docs/plugin-spec.md](docs/plugin-spec.md)，迁移见 [docs/plugin-migration-v1-v2.md](docs/plugin-migration-v1-v2.md)）
-- 兼容性：[docs/compatibility-policy.md](docs/compatibility-policy.md) · [docs/plugin-matrix.md](docs/plugin-matrix.md) · [docs/compat-baseline.md](docs/compat-baseline.md)
-- 管理器 / 市场 / 配置 / API 覆盖：[docs/manager-ui.md](docs/manager-ui.md) · [docs/market.md](docs/market.md) · [docs/plugin-config.md](docs/plugin-config.md) · [docs/api-coverage.md](docs/api-coverage.md)
-- 边界 / 权限 / 稳定性：[docs/02-boundary.md](docs/02-boundary.md) · [docs/permissions.md](docs/permissions.md) · [docs/soak.md](docs/soak.md)
-- 版本变更记录：[CHANGELOG.md](CHANGELOG.md)
+- 文档总索引：[docs/README.md](./docs/README.md)
+- 当前状态：[docs/STATUS.md](./docs/STATUS.md)
+- Agent 操作手册：[AGENTS.md](./AGENTS.md)
+- 插件示例与打包：[docs/plugin/examples/](./docs/plugin/examples)（`npm run build:examples`）
+- 插件规范 v2：[docs/plugin/spec-v2.md](./docs/plugin/spec-v2.md)（v1 见 [docs/plugin/spec-v1.md](./docs/plugin/spec-v1.md)，迁移见 [docs/plugin/migration-v1-v2.md](./docs/plugin/migration-v1-v2.md)）
+- 兼容性：[docs/compatibility/policy.md](./docs/compatibility/policy.md) · [COMPATIBILITY.md](./COMPATIBILITY.md) · [docs/compatibility/baseline.md](./docs/compatibility/baseline.md)
+- 管理器 / 市场 / 配置 / API 覆盖：[docs/framework/manager-ui.md](./docs/framework/manager-ui.md) · [docs/framework/market.md](./docs/framework/market.md) · [docs/plugin/config.md](./docs/plugin/config.md) · [docs/plugin/api-coverage.md](./docs/plugin/api-coverage.md)
+- 边界 / 权限 / 稳定性：[docs/framework/boundary.md](./docs/framework/boundary.md) · [docs/plugin/permissions.md](./docs/plugin/permissions.md) · [docs/quality/soak.md](./docs/quality/soak.md)
+- 版本变更记录：[CHANGELOG.md](./CHANGELOG.md)
 
 ## 贡献与安全
 
-- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)（提交需要 DCO 签署）。
+- 贡献指南：[CONTRIBUTING.md](./CONTRIBUTING.md)（提交需要 DCO 签署）。
 - 许可：代码按 Apache-2.0，文档按 CC BY 4.0；重新分发文档时请保留署名与许可链接。
-- 安全问题请按 [SECURITY.md](SECURITY.md) 私密报告，不要在公开 issue 披露。
+- 安全问题请按 [SECURITY.md](./SECURITY.md) 私密报告，不要在公开 issue 披露。
 - 不接受的贡献：把功能写进核心、GPL/AGPL 代码、绕过客户端校验/DRM/会员、为特定插件开后门。
 - 本项目是 clean-room 重写，与网易、BetterNCM / chromatic 作者无关联。

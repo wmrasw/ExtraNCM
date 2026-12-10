@@ -1,8 +1,8 @@
 # ExtraNCM 插件兼容性
 
 > 目标客户端：网易云音乐 **3.1.41.205564**
-> 框架版本：ExtraNCM **0.2.0**（矩阵收集时）
-> 说明：0.3.0 改动较大，发布前需按 [docs/regression.md](docs/regression.md) 抽测/复测
+> 框架版本：ExtraNCM **0.3.0**
+> 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.0 已完成基线 smoke 和 22 个安全插件加载复测，完整功能复测仍在进行
 > 测试日期：2026-12-10
 > 测试数据目录：独立目录，不影响日常数据
 
@@ -31,11 +31,11 @@
 
 ## 0.3.0 回归状态
 
-- 2026-12-10：GitHub Actions `CI` 与 `Windows build` 在 v0.3.0 上均为 success。
-- 2026-12-10：`npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
-- 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵，0.3.0 需要按插件逐个隔离复测。
+- **0.3.0 已发布**；最新 CI / Windows build 为 success。
+- `npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
+- 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵；0.3.0 已完成 22 个安全插件的隔离加载/页面健康复测，但完整功能复测仍待逐插件进行。
 - 不要把多个插件（尤其主题/播放页/已声明不兼容插件）同时装入同一实例后页面的结果当作兼容结论；这种批量加载会互相覆盖 DOM、主题和音频/页面能力，只适合冒烟。
-- 0.3.0 的发布门槛是：7 个基线 smoke 通过 + 关键插件抽测；完整 30 项矩阵在发布后继续更新。
+- 发版门槛：7 个基线 smoke 通过 + 关键插件抽测；完整 30 项矩阵在后续版本继续更新。
 - 2026-12-10 隔离复测：22 个安全插件全部 **安装 / 加载 / 页面健康 PASS**（使用 `npm run compat:isolated`，每插件独立数据目录 + host/client）：
   - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
@@ -51,31 +51,31 @@
 
 | # | 插件（带链接的跳到详细修法） | 版本 | 依赖 | 手动验证 | 结论 / 备注 |
 |---|---|---|---|---|---|
-| 1 | [amll-ws-connector](docs/compat-notes.md#amll-ws-connector) | 0.1.4 | InfLinkrs | ❌ | 配置页正常，但依赖 InfLinkrs；InfLinkrs 是 native_plugin: backend.dll，ExtraNCM 不支持原生插件，连接会一直等待，功能不可用 |
-| 2 | [ActionEnhancement](docs/compat-notes.md#actionenhancement) | 0.1.9 | - | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
-| 3 | [advanced-playbar](docs/compat-notes.md#advanced-playbar) | 1.3.0 | - | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
+| 1 | [amll-ws-connector](./docs/compatibility/notes.md#amll-ws-connector) | 0.1.4 | InfLinkrs | ❌ | 配置页正常，但依赖 InfLinkrs；InfLinkrs 是 native_plugin: backend.dll，ExtraNCM 不支持原生插件，连接会一直等待，功能不可用 |
+| 2 | [ActionEnhancement](./docs/compatibility/notes.md#actionenhancement) | 0.1.9 | - | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
+| 3 | [advanced-playbar](./docs/compatibility/notes.md#advanced-playbar) | 1.3.0 | - | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
 | 4 | AppleNowPlaying | 0.5.70 | - | ✅ | 动画、设置正常 |
-| 5 | [BGEnhanced](docs/compat-notes.md#bgenhanced) | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
+| 5 | [BGEnhanced](./docs/compatibility/notes.md#bgenhanced) | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
 | 6 | ncm-better-mv | 1.1.0 | - | ✅ | 3D MV、流畅度、配置页正常 |
-| 7 | [DSTrans](docs/compat-notes.md#dstrans-配置页对比度) | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页对比度正常；翻译未验证，需要 RNP + LLM API |
-| 8 | [DowngradeOK](docs/compat-notes.md#downgradeok) | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
-| 9 | [easy-audio-visualizer](docs/compat-notes.md#easy-audio-visualizer) | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
-| 10 | [FluentProgressBar-Optimized](docs/compat-notes.md#fluentprogressbar-optimized) | 1.0.5 | - | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
-| 11 | [JapaneseFonts](docs/compat-notes.md#japanesefonts) | 1.0.3 | - | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
+| 7 | [DSTrans](./docs/compatibility/notes.md#dstrans-配置页对比度) | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页对比度正常；翻译未验证，需要 RNP + LLM API |
+| 8 | [DowngradeOK](./docs/compatibility/notes.md#downgradeok) | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
+| 9 | [easy-audio-visualizer](./docs/compatibility/notes.md#easy-audio-visualizer) | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
+| 10 | [FluentProgressBar-Optimized](./docs/compatibility/notes.md#fluentprogressbar-optimized) | 1.0.5 | - | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
+| 11 | [JapaneseFonts](./docs/compatibility/notes.md#japanesefonts) | 1.0.3 | - | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
 | 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 本地词典注音、字体、逐字歌词正常；设置页自绘提示框曾因配置浮层 z-index 过高被盖住，已修复 |
-| 13 | [HideLyric](docs/compat-notes.md#hidelyric) | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
-| 14 | [LyricBarNext](docs/compat-notes.md#lyricbarnext) | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
+| 13 | [HideLyric](./docs/compatibility/notes.md#hidelyric) | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
+| 14 | [LyricBarNext](./docs/compatibility/notes.md#lyricbarnext) | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ✅ | 主题、设置正常 |
-| 16 | [material-u-theme-ncmv3](docs/compat-notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
-| 17 | [MiniLyrics](docs/compat-notes.md#minilyrics) | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
-| 18 | [PluginMarket](docs/compat-notes.md#pluginmarket) | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
-| 19 | [rnp-video-background](docs/compat-notes.md#rnp-video-background) | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
+| 16 | [material-u-theme-ncmv3](./docs/compatibility/notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
+| 17 | [MiniLyrics](./docs/compatibility/notes.md#minilyrics) | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
+| 18 | [PluginMarket](./docs/compatibility/notes.md#pluginmarket) | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
+| 19 | [rnp-video-background](./docs/compatibility/notes.md#rnp-video-background) | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
 | 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
-| 21 | [remove-tracking-attribute](docs/compat-notes.md#remove-tracking-attribute) | 1.0.2 | - | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
-| 22 | [RevivedSource](docs/compat-notes.md#revivedsource) | 0.1.1 | PluginMarket（未声明） | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
-| 23 | [StyleSnippet](docs/compat-notes.md#stylesnippet) | 0.2.2 | - | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |
-| 24 | [TinyNCM](docs/compat-notes.md#tinyncm) | 1.0.3 | - | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
-| 25 | [ZoomNCM](docs/compat-notes.md#zoomncm) | 0.2.0 | - | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
+| 21 | [remove-tracking-attribute](./docs/compatibility/notes.md#remove-tracking-attribute) | 1.0.2 | - | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
+| 22 | [RevivedSource](./docs/compatibility/notes.md#revivedsource) | 0.1.1 | PluginMarket（未声明） | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
+| 23 | [StyleSnippet](./docs/compatibility/notes.md#stylesnippet) | 0.2.2 | - | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |
+| 24 | [TinyNCM](./docs/compatibility/notes.md#tinyncm) | 1.0.3 | - | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
+| 25 | [ZoomNCM](./docs/compatibility/notes.md#zoomncm) | 0.2.0 | - | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
 | 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 配置、记录、当前账号/日期统计正常 |
 | 27 | jp-furigana | 1.2.1 | - | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
 | 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | 设置、振假名、RNP 歌词显示正常 |
@@ -124,7 +124,7 @@ v2 的正确做法：
 
 ## 插件侧可以自行修复的问题
 
-这些不需要框架改代码，插件改实现即可。具体原因和复现说明见 [docs/compat-notes.md](docs/compat-notes.md)。
+这些不需要框架改代码，插件改实现即可。具体原因和复现说明见 [docs/compatibility/notes.md](./docs/compatibility/notes.md)。
 
 | 插件 | 插件侧问题 | 建议修法 |
 |---|---|---|
