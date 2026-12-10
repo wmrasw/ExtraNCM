@@ -225,6 +225,8 @@ export function createMarket(opts) {
     }
     const packages = [];
     for (const entry of plan) packages.push(await downloadPackage(entry, idx.baseUrl));
+    const nativePackages = packages.filter(function (pkg) { return !!(pkg.manifest && pkg.manifest.native_plugin); });
+    if (nativePackages.length) throw new Error('依赖包含原生插件：' + nativePackages.map(function (pkg) { return pkg.entry.slug; }).join(', ') + '；ExtraNCM 不支持原生插件');
     mkdirSync(pluginsDir, { recursive: true });
     const installed = new Map(installedRecords().map((p) => [p.slug, p]));
     const now = Date.now();
@@ -430,11 +432,13 @@ export function createMarket(opts) {
         permissions = Array.isArray(pkg.manifest.permissions) ? pkg.manifest.permissions.map(String) : [];
         const manifestSlots = normalizeSlots(pkg.manifest.slots, { type: pkg.manifest.type });
         if (manifestSlots.length) e.slots = manifestSlots;
+        e.native = !!(pkg.manifest.native_plugin) || e.native === true;
       } catch (err) { permissionError = String((err && err.message) || err); }
       const addedPermissions = permissions.filter(function (x) { return installedPermissions.indexOf(x) < 0; });
-      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', slots: normalizeSlots(e.slots, { type: e.type }), userVisible: e.userVisible !== false, ncm3Compatible: e.ncm3Compatible === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict };
+      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', slots: normalizeSlots(e.slots, { type: e.type }), userVisible: e.userVisible !== false, ncm3Compatible: e.ncm3Compatible === true, native: e.native === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict };
     }));
-    return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, pluginsToDisable, themesToDisable };
+    const nativeEntries = entriesOut.filter(function (e) { return e.native; });
+    return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, pluginsToDisable, themesToDisable, blocked: nativeEntries.length > 0, blockedReason: nativeEntries.length ? ('依赖包含原生插件：' + nativeEntries.map(function (e) { return e.slug; }).join(', ') + '；ExtraNCM 不支持原生插件') : null };
   }
 
   return { readSources, getSources, addSource, removeSource, fetchIndex, indexFor, install, planInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };

@@ -270,3 +270,24 @@ test('market: v2 槽位冲突（主题+播放页自由组合，组合插件与�
     assert.deepEqual(scan.plugins.map((p) => p.slug), ['v2-combo']);
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
+
+test('market: 原生插件依赖阻断安装', async () => {
+  const nativePkg = Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 1, name: 'NativeDep', slug: 'native-dep', version: '1.0.0', native_plugin: 'backend.dll', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8('')
+  }));
+  const demoPkg = makePluginZip('needs-native', '1.0.0');
+  const entries = [
+    { slug: 'native-dep', name: 'NativeDep', version: '1.0.0', native: true, file: 'native-dep.plugin', 'file-url': 'plugins/native-dep.plugin', sha256: sha256(nativePkg), size: nativePkg.length },
+    { slug: 'needs-native', name: 'Needs Native', version: '1.0.0', file: 'needs-native.plugin', 'file-url': 'plugins/needs-native.plugin', sha256: sha256(demoPkg), size: demoPkg.length, requirements: ['native-dep'] }
+  ];
+  const fixture = makeMarketFixture(entries, { 'plugins/native-dep.plugin': nativePkg, 'plugins/needs-native.plugin': demoPkg });
+  try {
+    const plan = await fixture.market.planInstall('needs-native', 'https://example.com/base/');
+    assert.equal(plan.blocked, true);
+    assert.match(plan.blockedReason, /原生/);
+    await assert.rejects(() => fixture.market.install('needs-native', 'https://example.com/base/'), /原生/);
+    const scan = scanPlugins(fixture.pluginsDir, join(fixture.dataDir, '__no_dev__'));
+    assert.equal(scan.plugins.length, 0);
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});

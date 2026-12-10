@@ -1371,7 +1371,7 @@ export default function App() {
         onCancel={() => setInstallPlanState(null)}
         okText={installPlanState && installPlanState.entry.installed ? '更新' : '安装'}
         cancelText="取消"
-        okButtonProps={{ disabled: !!(installPlanState && (installPlanState.plan.conflicts || []).length) }}
+        okButtonProps={{ disabled: !!(installPlanState && ((installPlanState.plan.conflicts || []).length || installPlanState.plan.blocked)) }}
       >
         {installPlanState ? (
           <div>
@@ -1387,6 +1387,7 @@ export default function App() {
                       <span className="ncm-detail-value">
                         {e.name || e.slug} · {e.version}
                         {' '}<Tag color={e.slug === installPlanState.entry.slug ? 'arcoblue' : (e.installed ? 'green' : 'gray')}>{e.slug === installPlanState.entry.slug ? '目标' : (e.installed ? '已安装 ' + (e.installedVersion || '') : '将安装')}</Tag>
+                        {e.native ? <Tag color="red">原生插件</Tag> : null}
                         {e.ncm3Compatible ? <Tag color="green">3.x</Tag> : <Tag color="orange">索引未声明</Tag>}
                       </span>
                     </div>
@@ -1417,6 +1418,13 @@ export default function App() {
                 type="warning"
                 style={{ marginBottom: 12 }}
                 content={'安装后会与现有插件发生独占槽位冲突，以下插件将被禁用并移出插件目录：' + (installPlanState.plan.pluginsToDisable || installPlanState.plan.themesToDisable).map((x) => x.name || x.slug).join('、')}
+              />
+            ) : null}
+            {installPlanState.plan.blocked ? (
+              <Alert
+                type="error"
+                style={{ marginBottom: 12 }}
+                content={installPlanState.plan.blockedReason || '安装计划包含原生插件，ExtraNCM 不支持原生插件。'}
               />
             ) : null}
             {(installPlanState.plan.conflicts || []).length ? (
