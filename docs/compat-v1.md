@@ -12,7 +12,7 @@
 | 2 | `ActionEnhancement` | 0.1.9 | - | ✅ | ⏳ | 右键/搜索增强 |
 | 3 | `advanced-playbar` | 1.3.0 | - | ✅ | ⏳ | 播放栏 |
 | 4 | `AppleNowPlaying` | 0.5.70 | - | ✅ | ⏳ | 播放页视觉 |
-| 5 | `BGEnhanced` | 0.3.8 | - | ✅ | ⏳ | 修复 v1 CSS 未注入后复测：背景/设置样式已恢复 |
+| 5 | `BGEnhanced` | 0.3.8 | - | ✅ | ⏳ | 修复 v1 CSS 注入 + v1 配置浮层主题颜色后复测 |
 | 6 | `ncm-better-mv` | 1.1.0 | - | ✅ | ⏳ | MV 页面增强 |
 | 7 | `DSTrans` | 0.7.2 | - | ✅ | ⏳ | 需要 LLM API / 配置 |
 | 8 | `DowngradeOK` | 0.0.5 | - | ✅ | ⏳ | 涉及客户端降级行为 |

@@ -13,28 +13,40 @@ function close() {
 
 function onKey(e) { if (e && e.key === 'Escape') close(); }
 
+function clientTheme() {
+  var bg = '#1b1c21';
+  var fg = '#e8e8ea';
+  try {
+    var bs = getComputedStyle(document.body);
+    if (bs.backgroundColor && bs.backgroundColor !== 'rgba(0, 0, 0, 0)' && bs.backgroundColor !== 'transparent') bg = bs.backgroundColor;
+    if (bs.color) fg = bs.color;
+  } catch (e) {}
+  return { bg: bg, fg: fg };
+}
+
 function ensureHost() {
   if (hostEl) return hostEl;
   hostEl = document.createElement('div');
   hostEl.id = '__ncm_core_config_page__';
   hostEl.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;';
 
+  var theme = clientTheme();
   var panel = document.createElement('div');
-  panel.style.cssText = 'width:640px;max-width:calc(100vw - 60px);max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:#1b1c21;color:#e8e8ea;border:1px solid #2a2b31;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.5);font-family:"Microsoft YaHei UI",system-ui,sans-serif;';
+  panel.style.cssText = 'width:640px;max-width:calc(100vw - 60px);max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:' + theme.bg + ';color:' + theme.fg + ';border:1px solid rgba(127,127,127,.28);border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.5);font-family:"Microsoft YaHei UI",system-ui,sans-serif;';
 
   var head = document.createElement('div');
-  head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #2a2b31;font-size:14px;font-weight:600;flex-shrink:0;';
+  head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(127,127,127,.28);font-size:14px;font-weight:600;flex-shrink:0;';
   var title = document.createElement('span');
   title.textContent = '插件设置';
   var btn = document.createElement('button');
   btn.textContent = '×';
-  btn.style.cssText = 'cursor:pointer;border:none;background:transparent;color:#9aa0a6;font-size:20px;line-height:1;padding:0 4px;';
+  btn.style.cssText = 'cursor:pointer;border:none;background:transparent;color:inherit;opacity:.65;font-size:20px;line-height:1;padding:0 4px;';
   btn.addEventListener('click', close);
   head.appendChild(title);
   head.appendChild(btn);
 
   var body = document.createElement('div');
-  body.style.cssText = 'padding:16px;overflow:auto;font-size:13px;color:#cfd2d6;';
+  body.style.cssText = 'padding:16px;overflow:auto;font-size:13px;color:inherit;';
 
   panel.appendChild(head);
   panel.appendChild(body);
@@ -68,7 +80,7 @@ export function openPluginConfigPage(slug) {
     host.__title.textContent = ((ctx.manifest && ctx.manifest.name) || slug) + ' · 设置';
     host.__body.innerHTML = '';
     var e = document.createElement('div');
-    e.style.cssText = 'color:#9aa0a6;padding:24px 0;text-align:center;';
+    e.style.cssText = 'opacity:.65;padding:24px 0;text-align:center;';
     e.textContent = '该插件没有提供 onConfig 配置页。';
     host.__body.appendChild(e);
     return false;
