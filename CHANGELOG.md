@@ -17,6 +17,7 @@
 - 插件仓库示例：最上层频谱插件 `spectrum-overlay`，含自动增益、峰值帽和调试浮窗。
 - 性能监控：`/api/context.eventLoop`、诊断报告事件循环字段、性能保护测试。
 - 文档：`docs/performance.md`、`docs/regression.md`、v2 能力示例、市场/权限/分类状态更新。
+- `npm run compat:isolated`：每个插件独立数据目录/host/client 的隔离兼容测试，输出 JSON/Markdown 报告。
 
 ### Changed
 
@@ -36,6 +37,7 @@
 - 修复配置页示例 `wooden-fish-page` 缺少 `extrancm:ready` 导致握手超时。
 - 修复安装确认框把目标插件描述成“依赖”。
 - 修复 `require_restart` 插件安装时被错误触发页面重载，导致 jp-furigana 等插件安装后页面空白/客户端退出。
+- 修复进程状态缓存导致客户端重启时 `waitClientExit` 误判，重启失败后不再错误地跳过实际退出检测。
 
 ## [0.2.0] - 2026-12-09
 
