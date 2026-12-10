@@ -59,6 +59,11 @@ function marketCompatibility(entry) {
   return { level: 'ok', text: '3.x 兼容' };
 }
 
+function isV2MarketEntry(entry) {
+  if (!entry) return false;
+  return Number(entry.manifestVersion) === 2 || Number(entry.apiVersion) === 2 || Number(entry.manifest_version) === 2;
+}
+
 function Placeholder({ title, desc }) {
   return (
     <Card style={{ marginTop: 16 }}>
@@ -699,7 +704,8 @@ export default function App() {
     if (!skipType && marketType !== 'all' && type !== marketType) return false;
     const compat = marketCompatibility(r).level;
     if (!skipCompat) {
-      if (marketCompat === 'available') { if (compat === 'blocked') return false; }
+      if (marketCompat === 'v2') { if (!isV2MarketEntry(r)) return false; }
+      else if (marketCompat === 'available') { if (compat === 'blocked') return false; }
       else if (marketCompat === 'blocked') { if (compat !== 'blocked') return false; }
       else if (compat !== marketCompat) return false;
     }
@@ -720,8 +726,8 @@ export default function App() {
   };
   const marketTypeCounts = { all: marketTypeRows.length, extension: 0, theme: 0, dependency: 0, library: 0 };
   marketTypeRows.forEach((r) => { const k = String(r.type || 'extension').toLowerCase(); if (Object.prototype.hasOwnProperty.call(marketTypeCounts, k)) marketTypeCounts[k]++; });
-  const marketCompatCounts = { available: 0, ok: 0, legacy: 0, blocked: 0 };
-  marketCompatRows.forEach((r) => { const k = marketCompatibility(r).level; if (k === 'ok' || k === 'legacy') { marketCompatCounts.available++; marketCompatCounts[k]++; } else if (k === 'blocked') marketCompatCounts.blocked++; });
+  const marketCompatCounts = { available: 0, ok: 0, legacy: 0, blocked: 0, v2: 0 };
+  marketCompatRows.forEach((r) => { const k = marketCompatibility(r).level; if (isV2MarketEntry(r)) marketCompatCounts.v2++; if (k === 'ok' || k === 'legacy') { marketCompatCounts.available++; marketCompatCounts[k]++; } else if (k === 'blocked') marketCompatCounts.blocked++; });
   const marketTypeOptions = [
     { label: '全部 (' + marketTypeCounts.all + ')', value: 'all' },
     { label: '扩展 (' + marketTypeCounts.extension + ')', value: 'extension' },
@@ -733,6 +739,7 @@ export default function App() {
     { label: '全部可用 (' + marketCompatCounts.available + ')', value: 'available' },
     { label: '3.x 兼容 (' + marketCompatCounts.ok + ')', value: 'ok' },
     { label: '索引未声明 (' + marketCompatCounts.legacy + ')', value: 'legacy' },
+    { label: 'v2 插件 (' + marketCompatCounts.v2 + ')', value: 'v2' },
     { label: '不支持 (' + marketCompatCounts.blocked + ')', value: 'blocked' }
   ];
   const marketFiltered = (() => {
@@ -830,7 +837,7 @@ export default function App() {
     <div>
       <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v}</div>
       <div className="ncm-muted" style={{ fontSize: 11, marginTop: 2, wordBreak: 'break-all' }}>{r.slug}</div>
-      <div style={{ margin: '6px 0 4px', display: 'flex', gap: 6, flexWrap: 'wrap' }}><Tag color="arcoblue">{TYPE_LABEL[String(r.type || 'extension')] || r.type || '扩展'}</Tag><Tag color={compat.level === 'ok' ? 'green' : (compat.level === 'blocked' ? 'orange' : 'gray')}>{compat.text}</Tag></div>
+      <div style={{ margin: '6px 0 4px', display: 'flex', gap: 6, flexWrap: 'wrap' }}><Tag color="arcoblue">{TYPE_LABEL[String(r.type || 'extension')] || r.type || '扩展'}</Tag>{isV2MarketEntry(r) ? <Tag color="purple">v2</Tag> : null}<Tag color={compat.level === 'ok' ? 'green' : (compat.level === 'blocked' ? 'orange' : 'gray')}>{compat.text}</Tag></div>
       {r.description ? <div className="ncm-muted ncm-market-desc" title={r.description}>{r.description}</div> : null}
     </div>
   );

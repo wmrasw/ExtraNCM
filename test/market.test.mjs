@@ -24,6 +24,11 @@ test('market: 索引归一化 / 版本比较 / 包校验', () => {
   assert.equal(entries[0].size, 2);
   assert.equal(entries[0].ncm3Compatible, true);
   assert.equal(entries[0].native, false);
+  const v2 = normalizeIndex([{ slug: 'v2', name: 'V2', version: '1.0.0', manifest_version: 2, slots: ['player'], userVisible: false }])[0];
+  assert.equal(v2.manifestVersion, 2);
+  assert.equal(v2.apiVersion, 2);
+  assert.deepEqual(v2.slots, ['player']);
+  assert.equal(v2.userVisible, false);
   assert.equal(compareVersions('1.2.3', '1.10.0'), -1);
   assert.equal(compareVersions('v1.0.0', '1.0.0'), 0);
   assert.equal(compareVersions('2.0.0', '1.9.9'), 1);

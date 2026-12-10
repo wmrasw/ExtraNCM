@@ -25,6 +25,8 @@ export function normalizeIndex(raw) {
     author: String(e.author || ''),
     description: String(e.description || ''),
     type: String(e.type || 'extension'),
+    manifestVersion: Number(e.manifest_version || e.manifestVersion || 0) || null,
+    apiVersion: Number(e.api_version || e.apiVersion || (Number(e.manifest_version || e.manifestVersion) === 2 ? 2 : 0)) || null,
     slots: normalizeSlots(e.slots, { type: e.type }),
     userVisible: e.userVisible !== false,
     file: e.file ? String(e.file) : '',
