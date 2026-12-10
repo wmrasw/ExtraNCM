@@ -48,8 +48,8 @@
 | 24 | TinyNCM | 1.0.3 | - | ✅ | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
 | 25 | ZoomNCM | 0.2.0 | - | ✅ | 📦 | 界面缩放，未测 |
 | 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 📦 | 日推记录，未测 |
-| 27 | jp-furigana | 1.2.1 | - | ✅ | 📦 | 日语注音，未测 |
-| 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | 📦 | 需要 RNPNext，未测 |
+| 27 | jp-furigana | 1.2.1 | - | ✅ | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
+| 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | ✅ | 设置、振假名、RNP 歌词显示正常 |
 | 29 | ncm-comment-filter | 0.2.5 | - | ✅ | 📦 | 评论过滤，未测 |
 | 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ✅ | 📦 | 需要 Yomitan 外部环境，未测 |
 
