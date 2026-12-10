@@ -11,6 +11,7 @@ import { scanPlugins, readPluginCode, readPluginAsset } from './host/plugins.mjs
 import { createFsApi } from './host/fsapi.mjs';
 import { createPluginDataStore } from './host/plugin-data.mjs';
 import { satisfies } from './shared/semver.mjs';
+import { findSlotConflicts } from './shared/plugin-slots.mjs';
 import { createPluginState } from './host/plugin-state.mjs';
 import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
@@ -776,21 +777,25 @@ host = await startHost({
   openManager: openManagerWindow,
   setPluginDisabled: (slug, disabled) => {
     const r = pluginState.setDisabled(slug, disabled);
-    const disabledThemes = [];
+    const disabledPlugins = [];
     if (!disabled) {
       const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
       const target = scan.plugins.find((p) => p.slug === slug);
-      if (target && target.type === 'theme') {
-        scan.plugins.forEach(function (other) {
-          if (other.type === 'theme' && other.slug !== slug && !pluginState.isDisabled(other.slug)) {
+      if (target) {
+        findSlotConflicts(scan.plugins, target).forEach(function (other) {
+          if (!pluginState.isDisabled(other.slug)) {
             pluginState.setDisabled(other.slug, true);
-            disabledThemes.push(other.slug);
+            disabledPlugins.push(other.slug);
           }
         });
       }
     }
+    const disabledThemes = disabledPlugins.filter(function (otherSlug) {
+      const rec = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR).plugins.find((p) => p.slug === otherSlug);
+      return !!(rec && (rec.slots || []).indexOf('theme') >= 0);
+    });
     schedulePluginReload('toggle:' + slug);
-    return Object.assign({}, r, { disabledThemes: disabledThemes });
+    return Object.assign({}, r, { disabledPlugins: disabledPlugins, disabledThemes: disabledThemes });
   },
   reloadPage: async () => {
     if (launchInProgress) throw new Error('客户端正在重启，请稍候');

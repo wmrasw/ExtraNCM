@@ -12,6 +12,10 @@ test('v2 validator: 拒绝非法 slug/版本/入口/权限/路径', () => {
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', permissions: ['unknown'] }), fileExists).length > 0);
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', injects: { Main: [{ file: '../escape.js' }] } }), fileExists).length > 0);
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', injects: { Main: [{ file: 'missing.js' }] } }), fileExists).length > 0);
+  assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', slots: ['theme', 'theme'] }), fileExists).length > 0);
+  assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', slots: ['bad'] }), fileExists).length > 0);
+  assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', slots: 'theme' }), fileExists).length > 0);
+  assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', userVisible: 'no' }), fileExists).length > 0);
 });
 
 test('v2 validator: 接受合法 injects/schema/page', () => {
@@ -20,6 +24,8 @@ test('v2 validator: 接受合法 injects/schema/page', () => {
     injects: { Main: [{ file: 'main.js' }] },
     config: { page: 'settings.html' },
     permissions: ['storage', 'files'],
+    slots: ['theme', 'player'],
+    userVisible: false,
     engines: { ncm: '>=3.1.41', extrancm: '>=0.2.0', api: '>=2.0' }
   };
   assert.deepEqual(validateV2Manifest(manifest, fileExists), []);

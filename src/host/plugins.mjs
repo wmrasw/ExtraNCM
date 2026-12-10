@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { strFromU8 } from 'fflate';
 import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
+import { normalizeSlots } from '../shared/plugin-slots.mjs';
 
 function safeReaddir(dir) {
   try { return readdirSync(dir); } catch { return []; }
@@ -68,6 +69,8 @@ function normalize(manifest) {
     author: manifest.author ? String(manifest.author) : 'unknown',
     description: manifest.description ? String(manifest.description) : '',
     type: manifest.type ? String(manifest.type) : 'extension',
+    slots: normalizeSlots(manifest.slots, { isV2: isV2, type: manifest.type }),
+    userVisible: manifest.userVisible !== false,
     manifestVersion: manifest.manifest_version,
     ncm3Compatible: manifest['ncm3-compatible'] === true ? true : (manifest['ncm3-compatible'] === false ? false : null),
     ncmVersionReq: manifest['ncm-version-req'] ? String(manifest['ncm-version-req']) : null,
