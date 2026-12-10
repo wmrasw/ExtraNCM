@@ -2,9 +2,7 @@
 
 ## [Unreleased]
 
-### 文档
-
-- 补充开发目录 `plugins_dev/` 的扫描、监听、防抖重载、`noDevReload` 和清理说明。
+## [0.3.2] - 2026-12-10
 
 ### Added
 
@@ -13,6 +11,8 @@
 ### 文档
 
 - 补充 v2 插件存储建议：不建议使用客户端 `localStorage`，改用 `ctx.storage` / `ctx.config` / `ctx.fs` / `ctx.secrets`；示例木鱼同步改用 `ctx.storage`。
+- 补充开发目录 `plugins_dev/` 的扫描、监听、防抖重载、`noDevReload` 和清理说明。
+- 修复文档重组后 `build:examples` 的示例路径。
 
 ## [0.3.1] - 2026-12-10
 

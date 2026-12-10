@@ -68,6 +68,6 @@
 ## 下一步
 
 1. 使用 [regression.md](./quality/regression.md) 在 0.3.x 上做完整回归，更新 [COMPATIBILITY.md](../COMPATIBILITY.md)；
-2. 发布 0.3.1 的 GitHub Release / 发布说明；
+2. 发布 0.3.2 的 GitHub Release / 发布说明；
 3. 准备 `create-extrancm-plugin` npm 发布（需要 npm token）；
 4. 补示例截图、插件作者文档与市场内容。

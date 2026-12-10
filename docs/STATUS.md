@@ -7,7 +7,7 @@
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **0.3.1** |
+| 框架版本 | **0.3.2** |
 | 目标客户端 | 网易云音乐 3.1.x；验证基线 **3.1.41.205564** |
 | 兼容 API | v2 API 2.0 / v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -17,9 +17,9 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 60 pass / 0 fail |
+| `npm test` | 61 pass / 0 fail |
 | `npm run smoke` | 17/17（7 插件基线） |
-| CI / Windows build | 最新 `v0.3.1` 提交 success |
+| CI / Windows build | `v0.3.2` 发布后由 CI 验证 |
 | 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过 |
 | 完整功能矩阵 | 仍以 0.2.x 人工结果为主；0.3.x 待逐插件复测 |
 
