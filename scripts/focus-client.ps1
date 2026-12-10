@@ -1,9 +1,15 @@
 $code = @'
 using System;
+using System.Text;
+using System.Collections;
 using System.Runtime.InteropServices;
 public class WinFocus {
+  public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
@@ -18,7 +24,7 @@ public class WinFocus {
     keybd_event(0x12, 0, 0, UIntPtr.Zero);
     keybd_event(0x12, 0, 2, UIntPtr.Zero);
     IntPtr fg = GetForegroundWindow();
-    uint fgThread = GetWindowThreadProcessId(fg, IntPtr.Zero);
+    uint fgPid; uint fgThread = GetWindowThreadProcessId(fg, out fgPid);
     uint cur = GetCurrentThreadId();
     AttachThreadInput(fgThread, cur, true);
     SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x40);
@@ -30,10 +36,27 @@ public class WinFocus {
 }
 '@
 Add-Type -TypeDefinition $code -ReferencedAssemblies System.Windows.Forms
-$proc = Get-Process cloudmusic -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-if (-not $proc) { Write-Output 'not found'; exit 1 }
-$ok = [WinFocus]::Focus($proc.MainWindowHandle)
+$procs = @(Get-Process cloudmusic -ErrorAction SilentlyContinue)
+$ids = @{}
+foreach ($p in $procs) { $ids[[int]$p.Id] = $true }
+$wins = New-Object System.Collections.ArrayList
+$cb = [WinFocus+EnumWindowsProc]{
+  param($h,$l)
+  $pid2 = 0
+  [void][WinFocus]::GetWindowThreadProcessId($h, [ref]$pid2)
+  if ($ids.ContainsKey([int]$pid2)) {
+    $cls = New-Object System.Text.StringBuilder 256
+    [void][WinFocus]::GetClassName($h, $cls, 256)
+    $txt = New-Object System.Text.StringBuilder 256
+    [void][WinFocus]::GetWindowText($h, $txt, 256)
+    [void]$wins.Add([pscustomobject]@{ H=$h; Pid=$pid2; Class=$cls.ToString(); Title=$txt.ToString() })
+  }
+  return $true
+}
+[void][WinFocus]::EnumWindows($cb, [IntPtr]::Zero)
+$main = $wins | Where-Object { $_.Class -eq 'OrpheusBrowserHost' -and $_.Title } | Select-Object -First 1
+if (-not $main) { $main = $wins | Where-Object { $_.Class -ne 'DesktopLyrics' -and $_.Title } | Select-Object -First 1 }
+if (-not $main) { Write-Output ('not found wins=' + $wins.Count); $wins | Format-Table -AutoSize | Out-String -Width 200 | Write-Output; exit 1 }
+$ok = [WinFocus]::Focus($main.H)
 Start-Sleep -Milliseconds 600
-$flags = 0x1 -bor 0x2
-[WinFocus]::SetWindowPos($proc.MainWindowHandle, [IntPtr](-2), 0, 0, 0, 0, $flags) | Out-Null
-Write-Output ('focused ' + $proc.Id + ' hwnd=' + $proc.MainWindowHandle + ' ok=' + $ok)
+Write-Output ('focused ' + $main.Pid + ' hwnd=' + $main.H + ' class=' + $main.Class + ' title=' + $main.Title + ' ok=' + $ok)

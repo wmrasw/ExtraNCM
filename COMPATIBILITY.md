@@ -38,7 +38,7 @@
 | 14 | LyricBarNext | 1.3.0 | - | ✅ | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ✅ | ✅ | 主题、设置正常 |
 | 16 | material-u-theme-ncmv3 | v1.0.8 | - | ✅ | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
-| 17 | MiniLyrics | 0.9.11 | - | ✅ | 📦 | 歌词显示，未测 |
+| 17 | MiniLyrics | 0.9.11 | - | ✅ | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
 | 18 | PluginMarket | 0.8.4 | - | ✅ | 📦 | 与 ExtraNCM 管理器功能重叠，未测 |
 | 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ✅ | 📦 | 需要视频文件；加载时自动 doctor 会启动 launcher.vbs |
 | 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
@@ -69,7 +69,11 @@
    在浅色主题下，插件自己的白色控件配浅色文字，看起来像空白。
    现在配置浮层继承客户端 body 的背景色和文字色。
 
-4. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
+4. **管理器“打开配置”不能把客户端主窗口带到前台**
+   focus-client.ps1 之前取 cloudmusic 的 MainWindowHandle，开启桌面歌词后可能选中 DesktopLyrics 窗口；同时脚本最后又把主窗口设回 not-topmost，桌面歌词会重新盖住。
+   现在按窗口类名选择 OrpheusBrowserHost，并保持主窗口 topmost。
+
+5. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
    HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
    现在改为无 timeout 的隐藏 exec，并 drain stdout/stderr；既不会弹出 cmd，也不会在 30 秒后杀掉 daemon。
 
@@ -139,6 +143,16 @@ window.currentLyrics
 客户端关闭桌面歌词后，DesktopLyrics 窗口只是被客户端隐藏，窗口本身仍存在。HideLyric daemon 在 show 分支里直接调用 ShowWindow/SetWindowRgn 恢复窗口，不检查客户端桌面歌词开关，于是把已经停更的旧窗口重新显示出来；因为客户端不再更新内容，就会一直卡在最后一句。
 
 建议：show 前检测客户端桌面歌词开关，或只在窗口本来就处于客户端允许显示状态时恢复；不要无条件 ShowWindow。
+
+### MiniLyrics
+
+正常功能：小窗、逐字歌词、翻译、播放控制、置顶都可用。
+
+问题：极少数音源返回的是无时间戳的 JSON 歌词（截图里形如 {"c":[{"tx":"作词: "},...]}），插件解析器没有识别这种格式，直接把它当成普通文本行显示。
+
+建议：解析前检测 JSON/无时间戳格式；无法同步时过滤制作信息，或至少不要把原始 JSON 显示给用户。
+
+补充：悬浮窗不依赖 ExtraNCM helper。它随包携带 MiniLyricsHost.exe，通过 app.exec 启动，再用 127.0.0.1 WebSocket 通信；点击小窗回主窗口时用的是客户端原生 winhelper.showWindow。
 
 ### material-u-theme-ncmv3
 
