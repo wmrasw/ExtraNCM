@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startHost } from '../src/host/server.mjs';
+
+test('host server: v2 capability 票据和 v1 兼容通道', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'extrancm-server-'));
+  const token = 'test-token';
+  const permissions = { 'cap-v2': ['files'] };
+  const calls = [];
+  const host = await startHost({
+    token,
+    localDir: root,
+    uiDir: root,
+    getHijackStatus: () => ({}),
+    requirePermission: (slug, perm) => { calls.push(['perm', slug, perm]); if ((permissions[slug] || []).indexOf(perm) < 0) throw new Error('插件未声明权限: ' + perm); },
+    resolveCapability: (ticket) => { if (ticket === 'ticket-ok') return { slug: 'cap-v2' }; throw new Error('无效的插件能力票据'); },
+    pluginData: { run: (slug, op, body) => { calls.push(['data', slug, op, body.path]); return true; } },
+    netFetch: async (body) => { calls.push(['net', body.url]); return { ok: true }; },
+    helperCall: async () => ({ ok: true }),
+    pluginFs: { readFileText: () => 'v1-file' },
+    execAppCommand: async () => { calls.push(['exec']); return true; },
+    setPluginConfig: (slug, config) => ({ slug, config }),
+    getPlugins: () => ({ plugins: [], runtime: { loaded: [] } }),
+    getContext: () => ({ ok: true }),
+    getSafety: () => ({ safeMode: false }),
+    getClientStatus: () => ({ running: false }),
+    getHelperStatus: () => ({ available: false }),
+    getMarketSources: () => ({ sources: [] }),
+    fs: { configRead: () => null, configWrite: () => true },
+    getDiagnostics: () => ({}),
+    getAppInfo: () => ({}),
+    takeRuntimeActions: () => [],
+    setPluginRuntimeStatus: () => true,
+    recoverRuntime: () => ({ ok: true }),
+    getPageReloadReason: () => ({ ok: true }),
+    reloadPage: () => ({ reloaded: true }),
+    openManager: () => ({ ok: true }),
+    close: () => host.close()
+  });
+  const baseUrl = 'http://127.0.0.1:' + host.port;
+  const headers = { 'content-type': 'application/json', 'x-extrancm-token': token, 'x-extrancm-capability': 'ticket-ok' };
+  const post = (path, body, extraHeaders) => fetch(baseUrl + path, { method: 'POST', headers: Object.assign({}, headers, extraHeaders || {}), body: JSON.stringify(body || {}) }).then((r) => r.json());
+  try {
+    let r = await post('/api/plugin-data', { slug: 'cap-v2', op: 'readFileText', path: 'x' });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(calls.pop(), ['data', 'cap-v2', 'readFileText', 'x']);
+
+    r = await post('/api/net/fetch', { slug: 'cap-v2', url: 'https://example.com/' });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /未声明权限/);
+
+    r = await post('/api/app/exec', { slug: 'cap-v2', command: 'whoami' });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /v1 兼容 API/);
+
+    r = await post('/api/plugin-data', { slug: 'other', op: 'readFileText', path: 'x' });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /slug 不匹配/);
+
+    r = await post('/api/app/exec', { command: 'whoami' }, { 'x-extrancm-capability': '' });
+    assert.equal(r.ok, true);
+
+    r = await fetch(baseUrl + '/api/fs/readFileText', { method: 'POST', headers: Object.assign({}, headers, { 'x-extrancm-capability': '' }), body: JSON.stringify({ path: 'x' }) }).then((x) => x.json());
+    assert.equal(r.ok, true);
+    assert.equal(r.result, 'v1-file');
+
+    r = await post('/api/plugin-data', { slug: 'cap-v2', op: 'readFileText' }, { 'x-extrancm-capability': 'bad' });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /票据/);
+
+    r = await post('/api/plugin-config', { slug: 'other', config: {} });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /slug 不匹配/);
+  } finally {
+    host.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
