@@ -1,7 +1,7 @@
 {
   "name": "create-extrancm-plugin",
   "version": "0.1.0",
-  "description": "Scaffold for ExtraNCM v2 plugins",
+  "description": "Scaffold and packer for ExtraNCM v2 plugins (BetterNCM-compatible NetEase Cloud Music plugin framework)",
   "type": "module",
   "bin": {
     "create-extrancm-plugin": "bin/create.mjs",
@@ -11,7 +11,8 @@
     "bin",
     "types",
     "index.mjs",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20"
@@ -19,5 +20,26 @@
   "license": "Apache-2.0",
   "dependencies": {
     "fflate": "^0.8.4"
+  },
+  "author": "wmrasw",
+  "keywords": [
+    "extrancm",
+    "betterncm",
+    "netease-cloud-music",
+    "plugin",
+    "scaffold",
+    "webview2"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wmrasw/ExtraNCM.git",
+    "directory": "packages/create-extrancm-plugin"
+  },
+  "homepage": "https://github.com/wmrasw/ExtraNCM/tree/master/packages/create-extrancm-plugin",
+  "bugs": {
+    "url": "https://github.com/wmrasw/ExtraNCM/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

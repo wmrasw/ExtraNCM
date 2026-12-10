@@ -1,15 +1,51 @@
 # create-extrancm-plugin
 
-ExtraNCM v2 插件脚手架。
+ExtraNCM v2 插件脚手架与 `.plugin` 打包器。
+
+## 创建插件
+
+不需要克隆 ExtraNCM 仓库：
 
 ~~~bash
-npm create extrancm-plugin@latest my-plugin
+npx create-extrancm-plugin my-plugin --template theme
 ~~~
 
-或本地：
+或：
 
 ~~~bash
-node packages/create-extrancm-plugin/bin/create.mjs my-plugin --template extension
+npm create extrancm-plugin@latest my-plugin -- --template theme
 ~~~
 
-模板：extension / theme / player / combo / library。
+模板：
+
+- `extension`：普通扩展；
+- `theme`：主题槽位 + schema 配置；
+- `player`：播放页接管 + schema 配置；
+- `combo`：主题 + 播放页；
+- `library`：依赖库。
+
+## 打包 .plugin
+
+~~~bash
+npx extrancm-pack ./my-plugin
+~~~
+
+输出：
+
+~~~text
+dist/my-plugin-0.1.0.plugin
+~~~
+
+## 规范
+
+- manifest_version: 2
+- engines.extrancm
+- 可选 `config.schema` / `config.page`
+- 插件权限按需声明
+
+详细文档：
+
+- https://github.com/wmrasw/ExtraNCM/blob/master/docs/plugin/development-guide.md
+- https://github.com/wmrasw/ExtraNCM/blob/master/docs/plugin/spec-v2.md
+
+代码 Apache-2.0。
