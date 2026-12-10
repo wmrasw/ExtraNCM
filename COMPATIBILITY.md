@@ -34,7 +34,7 @@
 | 10 | FluentProgressBar-Optimized | 1.0.5 | - | ✅ | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
 | 11 | JapaneseFonts | 1.0.3 | - | ✅ | 📦 | 日文字体，未测 |
 | 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 📦 | 日语注音，未测 |
-| 13 | HideLyric | 1.1.3 | - | ✅ | 🧪 | 修复 app.exec 长进程超时后复测；配置预览图 preview.png 在包内缺失 |
+| 13 | HideLyric | 1.1.3 | - | ✅ | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
 | 14 | LyricBarNext | 1.3.0 | - | ✅ | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ✅ | ✅ | 主题、设置正常 |
 | 16 | material-u-theme-ncmv3 | v1.0.8 | - | ✅ | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
@@ -133,6 +133,12 @@ window.currentLyrics
 问题 2：配置页预览图加载失败。
 
 插件 manifest 写的是 preview.png，但 .plugin 包内没有这个文件，只有 HideLyric.exe 和 main.js。属于插件打包遗漏。
+
+问题 3：客户端手动关闭桌面歌词后，播放音乐仍会冒出歌词窗口。
+
+客户端关闭桌面歌词后，DesktopLyrics 窗口只是被客户端隐藏，窗口本身仍存在。HideLyric daemon 在 show 分支里直接调用 ShowWindow/SetWindowRgn 恢复窗口，不检查客户端桌面歌词开关，于是把已经停更的旧窗口重新显示出来；因为客户端不再更新内容，就会一直卡在最后一句。
+
+建议：show 前检测客户端桌面歌词开关，或只在窗口本来就处于客户端允许显示状态时恢复；不要无条件 ShowWindow。
 
 ### material-u-theme-ncmv3
 
