@@ -39,13 +39,7 @@
 - 2026-12-10 隔离复测：22 个安全插件全部 **安装 / 加载 / 页面健康 PASS**（使用 `npm run compat:isolated`，每插件独立数据目录 + host/client）：
   - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
-- 2026-12-11 **3.1.44.205670 M1 初步复测（0.4.0）**：
-  - CDP/document-start 注入、runtime、boot mask、页面渲染、`ctx.ncm` 播放快照、`ctx.events` 通过；
-  - **P0 10/10 插件加载/健康通过**：advanced-playbar、AppleNowPlaying、ncm-better-mv、FuriganaapifixedJanpaneseFonts、md3e-glass-theme、RefinedNowPlayingNext、TinyNCM、daily-recommend-history-30、jp-furigana、jp-furigana-plus；
-  - 整组 smoke **17/17 通过**（含 hijack、RNP body class、10 插件）；
-  - 早期出现的 page root empty 在清理重复 RNP 安装、dev 监听/连续安装重载干扰后不再复现；单插件隔离与整组复测均稳定；
-  - 实际使用观察：主界面、播放页、歌词/振假名、主题等主要插件用起来正常，没有发现明显问题；未逐个插件做完整测试。
-  - 结论：3.1.44 达到初步兼容基线；完整矩阵仍按 [regression.md](./docs/quality/regression.md) 按需复测。
+- 2026-12-11 **3.1.44.205670 M1 复测（0.4.0）**：P0 10/10 加载/健康通过；smoke 17/17；未进行完整功能矩阵逐项复测。
 - 2026-12-10 0.3.1 **P0 隔离复测：10/10 通过**（安装 / 加载 / 页面健康，每插件独立数据目录 + host/client）：
   - advanced-playbar 1.3.0、AppleNowPlaying 0.5.70、ncm-better-mv 1.1.0、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5
   - 报告：`runtime/compat-isolated/2026-12-10T14-20-49-075Z/report.md`

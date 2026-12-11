@@ -330,6 +330,6 @@ const SCOPE = '#page_pc_mini_bar';
 
 - 单独 RNP：加载正常；
 - RNP 的 core-only / vendors-only / both 三种规则变体：页面均正常；
-- 清理重复 RNP 安装、`plugins_dev` 监听与连续安装造成的多次重载后，整组 10 个 P0 插件 + RNP hijack 稳定，smoke 17/17。
+- 清理重复 RNP 安装、`plugins_dev` 监听与连续安装造成的多次重载后，整组 10 个 P0 插件 + RNP hijack 稳定，smoke 17/17；未进行完整功能矩阵逐项复测。
 
 结论：首轮空白是测试环境干扰，不是 3.1.44 上 RNP 规则本身的必然崩溃；后续仍应避免重复安装同名插件和并发重载。

@@ -71,7 +71,7 @@
 
 ## 下一步
 
-- 3.1.44 M1 初步已完成：P0 10/10 + smoke 17/17；早期 RNP 空白确认是测试环境重复安装/dev 重载干扰，清理后稳定。
+- 3.1.44 M1：P0 10/10 加载/健康通过；smoke 17/17；未进行完整功能矩阵逐项复测。
 
 1. 使用 [regression.md](./quality/regression.md) 在 0.3.x 上做完整回归，更新 [COMPATIBILITY.md](../COMPATIBILITY.md)；
 2. 发布 0.4.0 的 GitHub Release / 发布说明；
