@@ -37,6 +37,10 @@ export function safeUnzip(buffer, options) {
         if (size > opts.maxFile) { bad = '压缩包单文件过大: ' + name; return false; }
         total += size;
         if (total > opts.maxTotal) { bad = '压缩包解压后过大'; return false; }
+        if (typeof opts.filter === 'function') {
+          try { if (!opts.filter(info)) return false; }
+          catch (e) { bad = String((e && e.message) || e); return false; }
+        }
         return true;
       }
     });

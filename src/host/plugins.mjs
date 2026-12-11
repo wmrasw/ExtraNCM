@@ -29,12 +29,19 @@ function executablePathsFromEntries(entries) {
 }
 function readPackageFromZip(file) {
   const buf = new Uint8Array(readFileSync(file));
-  const entries = safeUnzip(buf);
+  const entryNames = [];
+  const entries = safeUnzip(buf, {
+    filter: function (info) {
+      const name = normalizeRelPath(info && info.name);
+      if (name && !name.endsWith('/')) entryNames.push(name);
+      return /(^|\/)manifest\.json$/.test(name);
+    }
+  });
   if (!entries['manifest.json']) {
     const nested = Object.keys(entries).filter((k) => /(^|\/)manifest\.json$/.test(k));
     throw new Error(nested.length ? 'manifest.json 不在压缩包根目录（发现 ' + nested[0] + '）' : '压缩包内没有 manifest.json');
   }
-  return { manifest: JSON.parse(strFromU8(entries['manifest.json'])), entries: entries };
+  return { manifest: JSON.parse(strFromU8(entries['manifest.json'])), entries: entries, entryNames: entryNames };
 }
 function executablePathsInDir(dir) {
   const out = [];
@@ -161,7 +168,40 @@ export function readPluginCode(pluginsDir, devDir, slug) {
   return { slug: rec.slug, entry: entry, code: strFromU8(entries[key]), source: 'packed' };
 }
 
+let scanCacheKey = null;
+let scanCacheValue = null;
+
+function scanSignature(pluginsDir, devDir) {
+  const parts = [String(pluginsDir || ''), String(devDir || '')];
+  for (const name of safeReaddir(pluginsDir)) {
+    if (!name.endsWith('.plugin')) continue;
+    try { const st = statSync(join(pluginsDir, name)); parts.push(name + ':' + (st.size || 0) + ':' + Math.floor(st.mtimeMs || 0)); }
+    catch (e) { parts.push(name + ':missing'); }
+  }
+  for (const name of safeReaddir(devDir)) {
+    try {
+      const st = statSync(join(devDir, name));
+      parts.push('dev:' + name + ':' + Math.floor(st.mtimeMs || 0));
+      if (st.isDirectory()) {
+        try { const m = statSync(join(devDir, name, 'manifest.json')); parts.push('manifest:' + name + ':' + (m.size || 0) + ':' + Math.floor(m.mtimeMs || 0)); } catch (e) {}
+      }
+    } catch (e) { parts.push('dev:' + name + ':missing'); }
+  }
+  return parts.join('|');
+}
+
+export function clearPluginScanCache() { scanCacheKey = null; scanCacheValue = null; }
+
 export function scanPlugins(pluginsDir, devDir) {
+  const key = scanSignature(pluginsDir, devDir);
+  if (scanCacheKey === key && scanCacheValue) return structuredClone(scanCacheValue);
+  const value = scanPluginsUncached(pluginsDir, devDir);
+  scanCacheKey = key;
+  scanCacheValue = value;
+  return structuredClone(value);
+}
+
+function scanPluginsUncached(pluginsDir, devDir) {
   const plugins = [];
   const warnings = [];
 
@@ -174,15 +214,15 @@ export function scanPlugins(pluginsDir, devDir) {
       const pkg = readPackageFromZip(file);
       const manifest = pkg.manifest;
       Object.assign(rec, normalize(manifest));
-      rec.executables = executablePathsFromEntries(pkg.entries);
+      rec.executables = executablePathsFromEntries(pkg.entryNames);
       rec.hasExecutables = rec.executables.length > 0;
       const manifestVersion = Number(manifest.manifest_version);
       if (manifestVersion !== 1 && manifestVersion !== 2) {
         rec.ok = false;
         rec.error = '不支持的 manifest_version: ' + String(manifest.manifest_version);
       } else if (manifestVersion === 2) {
-        const entries = safeUnzip(new Uint8Array(readFileSync(file)));
-        const errors = validateV2Manifest(manifest, function (rel) { return !!findZipKey(entries, rel); });
+        const entryNames = pkg.entryNames || [];
+        const errors = validateV2Manifest(manifest, function (rel) { return entryNames.some(function (name) { const n = normalizeRelPath(name); const want = normalizeRelPath(rel); return n === want || n.endsWith('/' + want); }); });
         const declared = new Set((Array.isArray(manifest.binaries) ? manifest.binaries : []).map(function (b) { return normalizeRelPath(b && b.path); }).filter(Boolean));
         const undeclared = rec.executables.filter(function (f) { return !declared.has(f); });
         if (undeclared.length) errors.push('v2 插件包含未声明可执行文件: ' + undeclared.join(', '));

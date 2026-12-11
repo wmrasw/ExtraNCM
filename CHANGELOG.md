@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 管理器刷新变慢：插件扫描此前会解压整个 `.plugin` 包来检查可执行文件，15MB 级插件导致每次 `/api/plugins` 数百毫秒；改为只读取 manifest/central directory 文件名，并按文件签名缓存扫描结果（实测冷请求约 420ms→137ms，缓存后约 21ms）。
+
 ### Changed
 
 - `incompatibleWith` 安装提示增加反向检查和同批安装检查；插件详情页展示作者声明的冲突插件。
