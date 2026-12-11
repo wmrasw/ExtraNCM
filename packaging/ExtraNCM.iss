@@ -101,6 +101,7 @@ Type: dirifempty; Name: "{app}"
 [Code]
 var
   ClientPathPage: TInputFileWizardPage;
+  DownloadPage: TDownloadWizardPage;
 
 function IsWebView2Installed: Boolean;
 var
@@ -124,12 +125,16 @@ var
 begin
   Result := '';
   if IsWebView2Installed then exit;
-  ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
-  Bootstrapper := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
+  Bootstrapper := ExpandConstant('{tmp}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe');
   if not FileExists(Bootstrapper) then
   begin
-    Result := '未检测到 Microsoft Edge WebView2 Runtime，且安装器内缺少 WebView2 Bootstrapper。' + #13#10 +
-              '请安装 WebView2 Runtime 后重试。';
+    ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
+    Bootstrapper := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
+  end;
+  if not FileExists(Bootstrapper) then
+  begin
+    Result := '未检测到 Microsoft Edge WebView2 Runtime，且没有可用的下载文件。' + #13#10 +
+              '请检查网络后重新运行安装器。';
     exit;
   end;
   if (not Exec(Bootstrapper, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
@@ -173,6 +178,8 @@ procedure InitializeWizard;
 var
   Existing: string;
 begin
+  DownloadPage := CreateDownloadPage('下载 WebView2 Runtime', '管理器需要 Microsoft Edge WebView2 Runtime，正在从微软官方下载…', nil);
+  DownloadPage.ShowBaseNameInsteadOfUrl := True;
   ClientPathPage := CreateInputFilePage(wpSelectDir,
     '网易云音乐位置',
     '选择网易云音乐 cloudmusic.exe',
@@ -185,9 +192,41 @@ begin
     ClientPathPage.Values[0] := DetectClientPath;
 end;
 
+function DownloadWebView2IfNeeded: Boolean;
+var
+  Error: string;
+begin
+  Result := True;
+  if IsWebView2Installed then exit;
+  DownloadPage.Clear;
+  DownloadPage.Add('https://go.microsoft.com/fwlink/p/?LinkId=2124701', 'MicrosoftEdgeWebView2RuntimeInstallerX64.exe', '');
+  DownloadPage.Show;
+  try
+    try
+      DownloadPage.Download;
+    except
+      if DownloadPage.AbortedByUser then
+        Result := False
+      else
+      begin
+        Error := Format('%s: %s', [DownloadPage.LastBaseNameOrUrl, GetExceptionMessage]);
+        MsgBox('WebView2 Runtime 下载失败。' + #13#10#13#10 + Error, mbCriticalError, MB_OK);
+        Result := False;
+      end;
+    end;
+  finally
+    DownloadPage.Hide;
+  end;
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  if CurPageID = wpReady then
+  begin
+    if not DownloadWebView2IfNeeded then Result := False;
+    exit;
+  end;
   if CurPageID = ClientPathPage.ID then
   begin
     if not FileExists(Trim(ClientPathPage.Values[0])) then

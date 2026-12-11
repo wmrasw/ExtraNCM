@@ -52,18 +52,18 @@ scripts/build-installer.mjs 会：
 
 安装器行为：
 
-- 检测到已安装 → 直接继续；
-- 未安装 → 解压随安装器内置的官方 Evergreen Bootstrapper，执行：
-  ~~~
-  MicrosoftEdgeWebview2Setup.exe /silent /install
-  ~~~
-- 安装失败或安装后仍检测不到 → 中止安装并提示原因；
+- 已安装 → 直接继续；
+- GUI 安装且未安装 → 使用 Inno Setup 6 的 `CreateDownloadPage` 下载微软官方 Evergreen Standalone Installer，显示下载字节数/进度和取消按钮；
+- 下载完成后执行 `MicrosoftEdgeWebView2RuntimeInstallerX64.exe /silent /install`；
+- 静默安装（`/VERYSILENT`）无法显示下载页时，使用安装器内嵌的 Evergreen Bootstrapper 作为 fallback；
+- 下载取消或安装失败 → 中止，不继续安装 ExtraNCM；
 - 启动器打开管理器前也会再次检查，缺失时提示并打开微软官方下载页。
 
 参考：
 
 - [Microsoft Edge WebView2 distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
 - [WebView2 Runtime 下载](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
+- [Inno Setup CodeDownloadFiles example](https://jrsoftware.org/ishelp/topic_isxfunc_createdownloadpage.htm)
 
 ## 网易云位置
 

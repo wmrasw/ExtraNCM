@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 安装器 WebView2 缺失时改用 Inno `CreateDownloadPage` 下载官方 Evergreen Standalone Installer，显示进度、已下载数据并支持取消；静默安装保留内置 Bootstrapper fallback。
+
 ### Added
 
 - 安装器/启动器 WebView2 Runtime 检查：未安装时自动运行官方 Evergreen Bootstrapper；失败则中止并提示，管理器启动前也会再次检查。
