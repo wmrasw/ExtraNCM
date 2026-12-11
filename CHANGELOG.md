@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - 2026-12-11
+
+### Added
+
+- 插件详情：支持包根目录 `CHANGELOG.md` 更新日志（版本行按钮 + Modal），以及 manifest `homepage`/`repository` 与市场 `repo` 的主页/源码链接。
+- 本地安装 `.plugin` 统一先显示插件身份确认（名称、作者、版本、slug、文件大小、权限、可执行文件）。
+
 ## [0.6.1] - 2026-12-11
 
 ### Fixed

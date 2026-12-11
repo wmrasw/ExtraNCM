@@ -73,3 +73,5 @@ body { background: #17181b; }
 .ncm-busy-meta { margin-top: 10px; color: var(--color-text-3); font-size: 12px; }
 .ncm-busy-hint { margin-top: 10px; color: rgb(var(--warning-6)); font-size: 12px; line-height: 1.5; }
 
+
+.ncm-changelog { margin: 0; padding: 12px; max-height: 60vh; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #1b1c21; border: 1px solid #2a2b31; border-radius: 4px; color: #d9dde3; font: 12px/1.65 Consolas, "Cascadia Mono", monospace; }

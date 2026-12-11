@@ -92,6 +92,16 @@ plugins_src/my-plugin/
 | `requirements` | 否 | 依赖插件 slug 数组 |
 | `require_restart` | 否 | 需要完整重启客户端才生效 |
 
+## 包内建议文件
+
+~~~text
+manifest.json
+main.js
+CHANGELOG.md       可选，管理器插件详情会显示
+~~~
+
+`CHANGELOG.md` 放在包根目录，按版本倒序写；没有该文件时详情页不显示更新日志按钮。
+
 ## 3. 生命周期
 
 `main.js` 使用全局 `plugin` 注册回调：

@@ -473,6 +473,14 @@ export function startHost(opts) {
       if (route === '/api/diagnostics') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getDiagnostics())); return; }
     if (route === '/api/context') { sendJSON(res, 200, opts.getContext()); return; }
       if (route === '/api/plugins') { sendJSON(res, 200, opts.getPlugins()); return; }
+      if (route === '/api/plugins/changelog') {
+        try {
+          const slug = String(url.searchParams.get('slug') || '');
+          const result = slug && typeof opts.getPluginChangelog === 'function' ? opts.getPluginChangelog(slug) : null;
+          sendJSON(res, 200, { ok: true, result: result || null });
+        } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+        return;
+      }
       if (route === '/api/plugin-source') {
         const slug = url.searchParams.get('slug') || '';
         const file = url.searchParams.get('file') || '';

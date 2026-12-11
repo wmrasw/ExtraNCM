@@ -8,7 +8,7 @@ import { startHost } from './host/server.mjs';
 import { acquireHostLock, releaseHostLock } from './host/singleton.mjs';
 import { createEventLoopMonitor } from './host/event-loop.mjs';
 import { startLoader } from './loader/index.mjs';
-import { scanPlugins, readPluginCode, readPluginAsset } from './host/plugins.mjs';
+import { scanPlugins, readPluginCode, readPluginAsset, readPluginChangelog } from './host/plugins.mjs';
 import { createFsApi } from './host/fsapi.mjs';
 import { createPluginDataStore } from './host/plugin-data.mjs';
 import { satisfies } from './shared/semver.mjs';
@@ -28,7 +28,10 @@ import { findClientPath, isClientRunning, refreshClientProcess, killClient, list
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const CORE_VERSION = '0.5.0';
+const CORE_VERSION = (function () {
+  try { return String(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version || '0.0.0'); }
+  catch (e) { return '0.0.0'; }
+})();
 
 async function cdpPageReady(port) {
   try {
@@ -1036,6 +1039,7 @@ host = await startHost({
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
   setPluginRuntimeStatus: (payload) => { pluginRuntimeStatus = { loaded: Array.isArray(payload && payload.loaded) ? payload.loaded : [], statuses: (payload && payload.statuses) || {}, at: Date.now() }; return true; },
   getPluginSource: (slug, file) => file ? readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, slug, file) : readPluginCode(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
+  getPluginChangelog: (slug) => readPluginChangelog(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
   resolveCapability: resolveCapability,
   uiDir: join(ROOT, 'ui', 'dist'),
   openManager: openManagerWindow,
@@ -1077,7 +1081,7 @@ host = await startHost({
     const check = inspectPackage(buffer, '');
     if (!check.ok) throw new Error('插件包无效: ' + check.error);
     const manifest = check.manifest || {};
-    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, fileName: String(fileName || '') };
+    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', author: manifest.author ? String(manifest.author) : '', description: manifest.description ? String(manifest.description) : '', type: manifest.type ? String(manifest.type) : 'extension', manifestVersion: Number(manifest.manifest_version) || 0, fileSize: buffer ? buffer.length : 0, permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, fileName: String(fileName || '') };
   },
   requirePermission: (slug, perm) => {
     const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);

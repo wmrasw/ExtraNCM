@@ -14,6 +14,15 @@ function normalizeRelPath(value) {
   return String(value || '').replace(/\\/g, '/').replace(/^\.\/+/ , '');
 }
 
+function normalizeHttpUrl(value) {
+  const s = String(value == null ? '' : value).trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.toString() : null;
+  } catch { return null; }
+}
+
 function findZipKey(entries, relPath) {
   const want = normalizeRelPath(relPath);
   if (!want) return null;
@@ -97,6 +106,8 @@ function normalize(manifest) {
     name: name || slug,
     version: manifest.version ? String(manifest.version) : '0.0.0',
     author: manifest.author ? String(manifest.author) : 'unknown',
+    homepage: normalizeHttpUrl(manifest.homepage),
+    repository: normalizeHttpUrl(manifest.repository || manifest.repo),
     description: manifest.description ? String(manifest.description) : '',
     type: manifest.type ? String(manifest.type) : 'extension',
     slots: normalizeSlots(manifest.slots, { isV2: isV2, type: manifest.type }),
@@ -166,6 +177,48 @@ export function readPluginCode(pluginsDir, devDir, slug) {
   const key = findZipKey(entries, entry);
   if (!key) throw new Error('插件包内找不到入口文件: ' + entry);
   return { slug: rec.slug, entry: entry, code: strFromU8(entries[key]), source: 'packed' };
+}
+
+const CHANGELOG_MAX_BYTES = 64 * 1024;
+const CHANGELOG_NAME_RE = /^changelog(?:\.(?:md|markdown|txt))?$/i;
+
+function changelogName(name) {
+  const rel = normalizeRelPath(name);
+  return rel && rel.indexOf('/') < 0 && CHANGELOG_NAME_RE.test(rel);
+}
+
+function readClippedText(buf) {
+  let text = Buffer.from(buf).toString('utf8');
+  let truncated = false;
+  if (Buffer.byteLength(text, 'utf8') > CHANGELOG_MAX_BYTES) {
+    text = Buffer.from(text, 'utf8').slice(0, CHANGELOG_MAX_BYTES).toString('utf8');
+    truncated = true;
+  }
+  return { text: text.replace(/^\uFEFF/, ''), truncated };
+}
+
+export function readPluginChangelog(pluginsDir, devDir, slug) {
+  const rec = findPluginRecord(pluginsDir, devDir, slug);
+  if (!rec || !rec.ok) return null;
+  if (rec.source === 'dev') {
+    const name = safeReaddir(rec.file).find(changelogName);
+    if (!name) return null;
+    try {
+      const clipped = readClippedText(readFileSync(join(rec.file, name)));
+      if (!clipped.text.trim()) return null;
+      return { slug: rec.slug, filename: name, text: clipped.text, truncated: clipped.truncated };
+    } catch { return null; }
+  }
+  try {
+    const entries = safeUnzip(new Uint8Array(readFileSync(rec.file)), {
+      filter: function (info) { return changelogName(info && info.name); }
+    });
+    const key = Object.keys(entries).find(function (k) { return changelogName(k); });
+    if (!key) return null;
+    const clipped = readClippedText(entries[key]);
+    if (!clipped.text.trim()) return null;
+    return { slug: rec.slug, filename: normalizeRelPath(key), text: clipped.text, truncated: clipped.truncated };
+  } catch { return null; }
 }
 
 let scanCacheKey = null;

@@ -14,7 +14,7 @@ v2 的目标不是重写 BetterNCM 的插件写法，而是在**尽量不改变�
 
 ## 1. 包与 manifest
 
-`.plugin` 仍是 ZIP，根目录必须有 `manifest.json`。
+`.plugin` 仍是 ZIP，根目录必须有 `manifest.json`；可选放根目录 `CHANGELOG.md`，管理器详情页会按需读取并显示（最多 64 KB）。
 
 ```json
 {
@@ -56,6 +56,7 @@ v2 的目标不是重写 BetterNCM 的插件写法，而是在**尽量不改变�
 ### 可选
 
 - `entry.startup` / `startup_script`
+- `homepage` / `repository`：作者主页/源码地址，仅允许 http(s)，管理器显示为链接
 - `config.schema` 或 `config.page`
 - `permissions`
 - `requirements` / `loadAfter` / `loadBefore`

@@ -228,6 +228,7 @@ export default function App() {
   const [storageResidue, setStorageResidue] = useState(null);
   const [localInstalling, setLocalInstalling] = useState(false);
   const [localInstallPending, setLocalInstallPending] = useState(null);
+  const [changelogState, setChangelogState] = useState({ open: false, loading: false, slug: '', text: '', filename: '', available: false, truncated: false, error: '' });
   const localPluginInput = useRef(null);
   const configFrameRef = useRef(null);
   const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
@@ -315,8 +316,13 @@ export default function App() {
       notify.success('已打开目录：' + ((r.result && r.result.path) || kind));
     } catch (e) { notify.error(e.message); }
   };
+  const safeHttpUrl = (value) => {
+    try { const u = new URL(String(value || '')); return (u.protocol === 'http:' || u.protocol === 'https:') ? u.toString() : ''; } catch (e) { return ''; }
+  };
   const openUrl = async (url) => {
-    try { const r = await apiPost('/api/app/open-url', { url }); if (!r.ok) throw new Error(r.error || '打开失败'); }
+    const safe = safeHttpUrl(url);
+    if (!safe) { notify.error('链接格式无效'); return; }
+    try { const r = await apiPost('/api/app/open-url', { url: safe }); if (!r.ok) throw new Error(r.error || '打开失败'); }
     catch (e) { notify.error(e.message); }
   };
 
@@ -599,8 +605,14 @@ export default function App() {
     setDetail(r);
     setCfgValues(Object.assign({}, (r && r.config) || {}));
     setSecretKeys([]);
-    if (r && r.slug) {
-      apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + r.slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
+    const slug = r && r.slug ? String(r.slug) : '';
+    setChangelogState({ open: false, loading: !!slug, slug: slug, text: '', filename: '', available: false, truncated: false, error: '' });
+    if (slug) {
+      apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
+      apiGet('/api/plugins/changelog?slug=' + encodeURIComponent(slug)).then((res) => {
+        const result = res && res.result;
+        setChangelogState((prev) => prev.slug !== slug ? prev : ({ open: false, loading: false, slug: slug, text: String((result && result.text) || ''), filename: String((result && result.filename) || ''), available: !!(result && result.text), truncated: !!(result && result.truncated), error: res && res.ok === false ? String(res.error || '读取失败') : '' }));
+      }).catch((e) => { setChangelogState((prev) => prev.slug === slug ? Object.assign({}, prev, { loading: false, error: String((e && e.message) || e) }) : prev); });
     }
   };
 
@@ -743,7 +755,6 @@ export default function App() {
     if (!beginBusy('正在检查本地插件', '正在读取并校验插件包…')) { notify.info('已有操作正在进行'); return; }
     setLocalInstalling(true);
     let pending = null;
-    let installArgs = null;
     try {
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -755,18 +766,10 @@ export default function App() {
       const insp = await apiPost('/api/plugins/inspect-local', { filename: file.name, fileBase64: base64 }, { timeoutMs: 60000 });
       if (!insp || !insp.ok) throw new Error((insp && insp.error) || '插件包检查失败');
       const info = insp.result || {};
-      const perms = declaredPermissions(info);
-      const localConflicts = (info.incompatibleWith || []).filter((slug) => (plugins || []).some((p) => p.slug === slug));
-      const localReverse = reverseConflictNames([info.slug]);
-      if (perms.length || info.hasExecutables || localConflicts.length || localReverse.length) {
-        pending = { filename: file.name, base64, manifest: info };
-      } else {
-        installArgs = { base64, filename: file.name };
-      }
+      pending = { filename: file.name, base64, manifest: info };
     } catch (e) { notify.error('本地安装失败：' + e.message + timeoutSuffix(e)); }
     finally { setLocalInstalling(false); endBusy(); }
-    if (pending) { setLocalInstallPending(pending); return; }
-    if (installArgs) await doInstallLocal(installArgs.base64, installArgs.filename);
+    if (pending) setLocalInstallPending(pending);
   };
 
   const pluginsView = (
@@ -1379,7 +1382,19 @@ export default function App() {
                 ['状态', detail.ok ? (detail.disabled ? '已禁用' : '已启用') : ('包无效：' + (detail.error || ''))],
                 ...(detail.engineError ? [['版本要求', detail.engineError]] : [])
               ].map(([k, v]) => (
-                <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value">{String(v)}</span></div>
+                <div className="ncm-detail-row" key={k}>
+                  <span className="ncm-detail-label">{k}</span>
+                  <span className="ncm-detail-value">
+                    {k === '版本' ? (
+                      <Space size={6}>
+                        <span>{String(v)}</span>
+                        {changelogState.slug === detail.slug && changelogState.available ? (
+                          <Button size="mini" onClick={() => setChangelogState((prev) => Object.assign({}, prev, { open: true }))}>更新日志</Button>
+                        ) : null}
+                      </Space>
+                    ) : String(v)}
+                  </span>
+                </div>
               ))}
               {detail.authorLink ? (
                 <div className="ncm-detail-row">
@@ -1389,6 +1404,25 @@ export default function App() {
               ) : null}
               {detail.nativePlugin ? <div className="ncm-detail-row"><span className="ncm-detail-label">原生插件</span><span className="ncm-detail-value">{detail.nativePlugin}（不支持）</span></div> : null}
             </div>
+            {(() => {
+              const marketEntry = (marketEntries || []).find((m) => m.slug === detail.slug);
+              const items = [];
+              const homepage = safeHttpUrl(detail.homepage);
+              const repository = safeHttpUrl(detail.repository) || (marketEntry ? safeHttpUrl(marketEntry.repo) : '');
+              if (homepage) items.push(['主页', homepage]);
+              if (repository) items.push(['源码', repository]);
+              if (!items.length) return null;
+              return (
+                <div className="ncm-detail-row">
+                  <span className="ncm-detail-label">链接</span>
+                  <span className="ncm-detail-value">
+                    <Space size={8}>
+                      {items.map(([label, url]) => <a key={label} href="#" onClick={(e) => { e.preventDefault(); openUrl(url); }}>{label}</a>)}
+                    </Space>
+                  </span>
+                </div>
+              );
+            })()}
             <Space style={{ marginTop: 20 }}>
               <Button type="primary" disabled={!detail.ok || !!detail.nativePlugin} onClick={() => { toggle(detail); setDetail(null); }}>{detail.disabled ? '启用' : '禁用'}</Button>
               {(detail.configSchema || detail.configPage || (detail.apiVersion !== 2 && detail.hasConfigPage)) ? <Button onClick={() => { openConfigFor(detail); setDetail(null); }}>打开配置</Button> : null}
@@ -1399,6 +1433,22 @@ export default function App() {
           </div>
         ) : null}
       </Drawer>
+      <Modal
+        title={'更新日志' + (detail ? ' · ' + (detail.name || detail.slug) : '')}
+        visible={!!changelogState.open}
+        footer={null}
+        width={620}
+        onCancel={() => setChangelogState((prev) => Object.assign({}, prev, { open: false }))}
+      >
+        {changelogState.loading ? <div className="ncm-muted">正在读取更新日志…</div> : null}
+        {changelogState.error ? <Alert type="error" content={changelogState.error} /> : null}
+        {!changelogState.loading && !changelogState.error && changelogState.text ? (
+          <div>
+            <pre className="ncm-changelog">{changelogState.text}</pre>
+            {changelogState.truncated ? <div className="ncm-muted" style={{ marginTop: 8 }}>日志过长，仅显示前 64 KB。</div> : null}
+          </div>
+        ) : null}
+      </Modal>
       <Modal
         title="确认安装本地插件"
         visible={!!localInstallPending}
@@ -1411,22 +1461,36 @@ export default function App() {
         okText="安装"
         cancelText="取消"
       >
-        {localInstallPending ? (
-          <div>
-            <div><b>{localInstallPending.manifest.name || localInstallPending.manifest.slug}</b> 声明了以下权限：</div>
-            <PermissionList permissions={localInstallPending.manifest.permissions} />
-            {localInstallPending.manifest.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (localInstallPending.manifest.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
-            {(() => {
-              const forward = conflictNamesFor(localInstallPending.manifest.incompatibleWith);
-              const reverse = reverseConflictNames([localInstallPending.manifest.slug]);
-              const lines = [];
-              if (forward.length) lines.push('该插件声明与已安装的 ' + forward.join('、') + ' 可能不兼容');
-              if (reverse.length) lines.push('已安装的 ' + reverse.join('、') + ' 声明与本插件可能不兼容');
-              return lines.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
-            })()}
-            <div className="ncm-muted" style={{ marginTop: 10 }}>安装后插件只能使用这些能力，未声明的调用会被拒绝。</div>
-          </div>
-        ) : null}
+        {localInstallPending ? (() => {
+          const m = localInstallPending.manifest || {};
+          const perms = Array.isArray(m.permissions) ? m.permissions : [];
+          return (
+            <div>
+              <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
+                {[
+                  ['名称', m.name || m.slug || '-'],
+                  ['作者', m.author || '未声明'],
+                  ['版本', m.version || '-'],
+                  ['slug', m.slug || '-'],
+                  ['文件', localInstallPending.filename || m.fileName || '-'],
+                  ['文件大小', m.fileSize ? Math.round(m.fileSize / 1024) + ' KB' : '-']
+                ].map(([k, v]) => <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value">{String(v)}</span></div>)}
+              </div>
+              <div style={{ marginBottom: 6 }}>声明权限：</div>
+              {perms.length ? <PermissionList permissions={perms} /> : <div className="ncm-muted">无声明权限</div>}
+              {m.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (m.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
+              {(() => {
+                const forward = conflictNamesFor(m.incompatibleWith);
+                const reverse = reverseConflictNames([m.slug]);
+                const lines = [];
+                if (forward.length) lines.push('该插件声明与已安装的 ' + forward.join('、') + ' 可能不兼容');
+                if (reverse.length) lines.push('已安装的 ' + reverse.join('、') + ' 声明与本插件可能不兼容');
+                return lines.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
+              })()}
+              <div className="ncm-muted" style={{ marginTop: 10 }}>本地插件文件未经市场来源校验，请只安装可信来源的插件包。</div>
+            </div>
+          );
+        })() : null}
       </Modal>
       <Modal
         title="卸载市场插件？"

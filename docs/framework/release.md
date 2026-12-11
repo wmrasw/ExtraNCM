@@ -11,7 +11,7 @@
 - 同步 `package.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本；
 - Git tag 使用 `vX.Y.Z`。
 
-0.6.1 为当前发布版本（0.6.0 的许可证补丁）。
+0.7.0 为当前发布版本。
 
 ## 产物
 

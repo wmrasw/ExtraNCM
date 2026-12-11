@@ -60,6 +60,7 @@ v2 最小示例：
 | `requirements` | 依赖插件 slug |
 | `require_restart` | 需要重启客户端才生效 |
 | `preview` | 预览图相对路径 |
+| `homepage` / `repository` | 主页/源码链接（http/https） |
 
 ## 3. 打包
 

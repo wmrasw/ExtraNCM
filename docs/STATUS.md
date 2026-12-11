@@ -7,7 +7,7 @@
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **0.6.1** |
+| 框架版本 | **0.7.0** |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670 P0 10/10 + smoke 17/17** |
 | 兼容 API | v2 API 2.0 / v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -17,9 +17,9 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 68 pass / 0 fail |
+| `npm test` | 70 pass / 0 fail |
 | `npm run smoke` | 17/17（3.1.44 十插件环境） |
-| CI / Windows build | 最新 master / v0.6.1 构建 success |
+| CI / Windows build | 最新 master / v0.7.0 构建 success |
 | 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过；3.1.44 P0 10/10 + smoke 17/17 |
 | 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，smoke 17/17；未进行完整功能矩阵逐项复测 |
 | 干净环境安装 | 网易云官方安装 + WebView2 缺失场景已实测自动安装成功；快捷方式、客户端路径、卸载已测；最新 Inno 下载页进度/取消待复测 |
@@ -28,7 +28,7 @@
 
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
 - v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）；
-- 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；
+- 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；插件详情支持主页/源码与包内更新日志，本地安装先确认插件身份；
 - 工具：插件脚手架、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；
 - 生命周期：客户端退出且管理器关闭后 host 静默退出；管理器通过 5 秒心跳保活；
