@@ -1178,6 +1178,13 @@ host = await startHost({
   },
   getHijackStatus: () => (loader && loader.status ? (loader.status.hijacks || { enabled: false, applied: [], errors: [], rules: 0 }) : { enabled: false, applied: [], errors: [], rules: 0 }),
   getClientStatus: clientStatus,
+  focusClient: () => { focusClientWindow(); return true; },
+  activateClient: async () => {
+    try { await refreshClientProcess(); } catch (e) {}
+    if (isClientRunning()) { focusClientWindow(); return { activated: true, started: false }; }
+    try { const r = await launchClientInjected(); return Object.assign({ activated: true, started: true }, r); }
+    catch (e) { if (isClientRunning()) { focusClientWindow(); return { activated: true, started: false }; } throw e; }
+  },
   launchClient: async () => {
     try { recoverySuspended = false; recoveryRestartCount = 0; const r = await launchClientInjected(); safety.noteLaunchError(null); return r; }
     catch (e) { safety.noteLaunchError((e && e.message) || String(e)); throw e; }

@@ -6,7 +6,7 @@
 #define AppName "ExtraNCM"
 #endif
 #ifndef AppVersion
-#define AppVersion "0.7.1"
+#define AppVersion "0.7.2"
 #endif
 #ifndef AppPublisher
 #define AppPublisher "ExtraNCM"
@@ -15,7 +15,7 @@
 #define AppURL "https://github.com/wmrasw/ExtraNCM"
 #endif
 #ifndef SourceDir
-#define SourceDir "..\dist\portable\ExtraNCM-0.7.1-win-x64"
+#define SourceDir "..\dist\portable\ExtraNCM-0.7.2-win-x64"
 #endif
 #ifndef OutputDir
 #define OutputDir "..\dist\installer"
@@ -137,11 +137,18 @@ begin
               '请检查网络后重新运行安装器。';
     exit;
   end;
+  WizardForm.StatusLabel.Caption := '正在安装 Microsoft Edge WebView2 Runtime，请耐心等待…';
+  try
+  begin
   if (not Exec(Bootstrapper, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
     Result := 'WebView2 Runtime 自动安装失败（退出码 ' + IntToStr(ResultCode) + '）。' + #13#10 +
               '请联网后重试，或手动安装 Microsoft Edge WebView2 Runtime。';
   if (Result = '') and (not IsWebView2Installed) then
     Result := 'WebView2 Runtime 安装后仍未检测到，请手动安装后重试。';
+  end
+  except
+    Result := 'WebView2 Runtime 安装过程中发生异常，请稍后重试。';
+  end;
 end;
 
 function ReadExistingClientPath: string;

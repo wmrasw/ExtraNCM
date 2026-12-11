@@ -58,7 +58,7 @@ scripts/build-installer.mjs 会：
 
 - 已安装 → 直接继续；
 - GUI 安装且未安装 → 使用 Inno Setup 6 的 `CreateDownloadPage` 下载微软官方 Evergreen Standalone Installer，显示下载字节数/进度和取消按钮；
-- 下载完成后执行 `MicrosoftEdgeWebView2RuntimeInstallerX64.exe /silent /install`；
+- 下载完成后执行 `MicrosoftEdgeWebView2RuntimeInstallerX64.exe /silent /install`，安装期间状态栏显示“正在安装 WebView2 Runtime，请耐心等待…”；
 - 静默安装（`/VERYSILENT`）无法显示下载页时，使用安装器内嵌的 Evergreen Bootstrapper 作为 fallback；
 - 下载取消或安装失败 → 中止，不继续安装 ExtraNCM；
 - 启动器打开管理器前也会再次检查，缺失时提示并打开微软官方下载页。

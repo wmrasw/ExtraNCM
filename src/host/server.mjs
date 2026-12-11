@@ -243,6 +243,8 @@ export function startHost(opts) {
       return;
     }
     if (route === '/api/client/status') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getClientStatus())); return; }
+    if (route === '/api/client/focus' && req.method === 'POST') { try { opts.focusClient(); sendJSON(res, 200, { ok: true }); } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); } return; }
+    if (route === '/api/client/activate' && req.method === 'POST') { try { sendJSON(res, 200, Object.assign({ ok: true }, await opts.activateClient())); } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); } return; }
     if (route === '/api/client/start' && req.method === 'POST') {
       try { sendJSON(res, 200, Object.assign({ ok: true }, await opts.launchClient())); }
       catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }

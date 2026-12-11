@@ -79,8 +79,8 @@ namespace ExtraNCMLauncher
                 }
                 else
                 {
-                    // 如果 host 已经由管理器模式启动，这里补一次客户端启动。
-                    try { PostJson(port, token, "/api/client/start", "{}"); } catch { }
+                    // 官方快捷方式语义：已运行则恢复/置顶，不重启；未运行才启动并注入。
+                    try { PostJson(port, token, "/api/client/activate", "{}"); } catch { }
                 }
             }
             catch (Exception ex)
