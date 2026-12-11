@@ -15,6 +15,13 @@
       "status": "verified",
       "date": "2026-12-08",
       "notes": "开发基线；CDP 注入、findApiFunction、托盘/热键/通知能力探测通过"
+    },
+    {
+      "appver": "3.1.44.205670",
+      "cef": "91.0.4472.169",
+      "status": "partial",
+      "date": "2026-12-11",
+      "notes": "M1 初步：CDP/document-start 注入、runtime、页面渲染、ctx.ncm 可用；8/10 P0 插件加载/健康。RNP 3.0.2 hijack 导致 page root empty，已禁用；jp-furigana-plus 因依赖 RNP 无法加载。hijack smoke 0 rules。"
     }
   ]
 }

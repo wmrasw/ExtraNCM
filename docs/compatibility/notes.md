@@ -1,7 +1,7 @@
 # BetterNCM v1 插件问题笔记
 
 > 配套矩阵：[COMPATIBILITY.md](../../COMPATIBILITY.md)
-> 环境：网易云音乐 3.1.41.205564 / ExtraNCM 0.2.0
+> 环境：网易云音乐 3.1.41.205564 / ExtraNCM 0.2.0；3.1.44.205670 为 2026-12-11 M1 初步测试
 
 以下按插件记录具体原因和插件侧修法。
 
@@ -322,3 +322,10 @@ const SCOPE = '#page_pc_mini_bar';
 ~~~
 
 正在播放页不在设计范围内；需要支持时再增加对应页面的选择器。
+
+
+### 3.1.44.205670 / RNP hijack
+
+2026-12-11 M1 初步：`RefinedNowPlayingNext` 3.0.2 的 hijack 规则在 3.1.44 上会导致页面 `#root` 为空，客户端被恢复逻辑重启。禁用 RNP 后页面稳定，8/10 P0 插件加载/健康通过；`jp-furigana-plus` 依赖 RNP，无法加载。
+
+处理方向：为 RNP 规则加客户端版本上限/新规则，或在 3.1.44 上忽略不再匹配的 core/vendors 替换；不要让 hijack 失败拖垮页面。

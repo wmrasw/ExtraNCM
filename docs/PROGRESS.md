@@ -71,6 +71,8 @@
 
 ## 下一步
 
+- 3.1.44 M1 初步已完成：8/10 P0；RNP hijack 导致 page root empty，需适配后再决定是否迁移基线。
+
 1. 使用 [regression.md](./quality/regression.md) 在 0.3.x 上做完整回归，更新 [COMPATIBILITY.md](../COMPATIBILITY.md)；
 2. 发布 0.4.0 的 GitHub Release / 发布说明；
 3. 准备 `create-extrancm-plugin` npm 发布（需要 npm token）；

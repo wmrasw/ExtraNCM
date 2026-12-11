@@ -39,6 +39,12 @@
 - 2026-12-10 隔离复测：22 个安全插件全部 **安装 / 加载 / 页面健康 PASS**（使用 `npm run compat:isolated`，每插件独立数据目录 + host/client）：
   - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
+- 2026-12-11 **3.1.44.205670 M1 初步复测（0.4.0）**：
+  - CDP/document-start 注入、runtime、boot mask、页面渲染、`ctx.ncm` 播放快照通过；
+  - 8/10 P0 插件加载/健康通过：advanced-playbar、AppleNowPlaying、ncm-better-mv、FuriganaapifixedJanpaneseFonts、md3e-glass-theme、TinyNCM、daily-recommend-history-30、jp-furigana；
+  - **RNP 3.0.2 的 hijack 规则在 3.1.44 上导致 page root empty**，已禁用 RNP；`jp-furigana-plus` 因依赖 RNP 无法加载；
+  - smoke 仅 hijack 项失败（0 rules），其余 16 项通过；
+  - 结论：3.1.44 可注入、可运行大部分 v1 插件，但 RNP/hijack 需要适配，暂不替换 3.1.41 完整基线。
 - 2026-12-10 0.3.1 **P0 隔离复测：10/10 通过**（安装 / 加载 / 页面健康，每插件独立数据目录 + host/client）：
   - advanced-playbar 1.3.0、AppleNowPlaying 0.5.70、ncm-better-mv 1.1.0、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5
   - 报告：`runtime/compat-isolated/2026-12-10T14-20-49-075Z/report.md`
