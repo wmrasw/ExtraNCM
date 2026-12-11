@@ -71,7 +71,7 @@
 
 ## 下一步
 
-- 3.1.44 M1 初步已完成：8/10 P0；RNP hijack 导致 page root empty，需适配后再决定是否迁移基线。
+- 3.1.44 M1 初步已完成：P0 10/10 + smoke 17/17；早期 RNP 空白确认是测试环境重复安装/dev 重载干扰，清理后稳定。
 
 1. 使用 [regression.md](./quality/regression.md) 在 0.3.x 上做完整回归，更新 [COMPATIBILITY.md](../COMPATIBILITY.md)；
 2. 发布 0.4.0 的 GitHub Release / 发布说明；

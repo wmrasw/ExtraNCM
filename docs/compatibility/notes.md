@@ -324,8 +324,12 @@ const SCOPE = '#page_pc_mini_bar';
 正在播放页不在设计范围内；需要支持时再增加对应页面的选择器。
 
 
-### 3.1.44.205670 / RNP hijack
+### 3.1.44.205670 / RNP 初测修正
 
-2026-12-11 M1 初步：`RefinedNowPlayingNext` 3.0.2 的 hijack 规则在 3.1.44 上会导致页面 `#root` 为空，客户端被恢复逻辑重启。禁用 RNP 后页面稳定，8/10 P0 插件加载/健康通过；`jp-furigana-plus` 依赖 RNP，无法加载。
+2026-12-11 首轮测试中曾出现启用 RNP 后 `#root` 为空。后续隔离复测：
 
-处理方向：为 RNP 规则加客户端版本上限/新规则，或在 3.1.44 上忽略不再匹配的 core/vendors 替换；不要让 hijack 失败拖垮页面。
+- 单独 RNP：加载正常；
+- RNP 的 core-only / vendors-only / both 三种规则变体：页面均正常；
+- 清理重复 RNP 安装、`plugins_dev` 监听与连续安装造成的多次重载后，整组 10 个 P0 插件 + RNP hijack 稳定，smoke 17/17。
+
+结论：首轮空白是测试环境干扰，不是 3.1.44 上 RNP 规则本身的必然崩溃；后续仍应避免重复安装同名插件和并发重载。

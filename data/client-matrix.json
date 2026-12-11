@@ -21,7 +21,7 @@
       "cef": "91.0.4472.169",
       "status": "partial",
       "date": "2026-12-11",
-      "notes": "M1 初步：CDP/document-start 注入、runtime、页面渲染、ctx.ncm 可用；8/10 P0 插件加载/健康。RNP 3.0.2 hijack 导致 page root empty，已禁用；jp-furigana-plus 因依赖 RNP 无法加载。hijack smoke 0 rules。"
+      "notes": "M1 复测：CDP/document-start 注入、runtime、页面渲染、ctx.ncm、ctx.events 可用；P0 10/10 加载/健康；整组 smoke 17/17。早期 page root empty 由测试环境重复 RNP/dev 重载干扰，清理后未复现。功能矩阵仍待逐项复测。"
     }
   ]
 }
