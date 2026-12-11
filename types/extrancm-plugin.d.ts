@@ -99,6 +99,8 @@ export interface ExtraNCMManifest {
   description?: string;
   type?: 'extension' | 'theme' | 'dependency' | 'library';
   permissions?: string[];
+  requirements?: string[];
+  library?: { apiVersion: string };
   slots?: Array<'theme' | 'player'>;
   userVisible?: boolean;
   [key: string]: unknown;
@@ -134,6 +136,15 @@ export interface ExtraNCMEvents {
   once(type: 'progress', fn: (progress: ExtraNCMProgressEvent) => void): () => void;
 }
 
+export interface ExtraNCMLibrary {
+  export(api: unknown): boolean;
+}
+
+export interface ExtraNCMLibraries {
+  get(slug: string): unknown;
+  require(slug: string, options?: { apiVersion?: string }): Promise<unknown>;
+}
+
 export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
@@ -145,6 +156,8 @@ export interface ExtraNCMPluginContext {
   logger: ExtraNCMLogger;
   storage: ExtraNCMStorage;
   events: ExtraNCMEvents;
+  library?: ExtraNCMLibrary;
+  libraries: ExtraNCMLibraries;
   config: Record<string, unknown>;
   fs: ExtraNCMFs;
   http: ExtraNCMHttp;

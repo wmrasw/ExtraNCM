@@ -65,6 +65,14 @@ export function validateV2Manifest(manifest, fileExists) {
   else if (clientCfg && clientCfg.launchArgs != null) validateLaunchArgs(clientCfg.launchArgs, permissions).forEach(function (e) { errors.push(e); });
   if (!Array.isArray(permissions)) errors.push('permissions 必须是数组');
   else permissions.forEach(function (p) { if (!KNOWN_PERMISSIONS.has(String(p))) errors.push('未知权限: ' + p); });
+  const type = String(m.type || 'extension');
+  if (m.library != null) {
+    if (type !== 'library') errors.push('只有 type: library 可以使用 library 字段');
+    else if (typeof m.library !== 'object' || Array.isArray(m.library)) errors.push('library 必须是对象');
+    else if (typeof m.library.apiVersion !== 'string' || !/^\d+(\.\d+){0,2}$/.test(m.library.apiVersion)) errors.push('library.apiVersion 必须是数字 API 版本，例如 "1" 或 "1.0"');
+  } else if (type === 'library') {
+    errors.push('type: library 必须声明 library.apiVersion');
+  }
   const binaries = m.binaries == null ? [] : m.binaries;
   if (!Array.isArray(binaries)) errors.push('binaries 必须是数组');
   else {

@@ -171,12 +171,14 @@ const playerMain = lines(
 );
 const comboMain = themeMain + playerMain;
 const libraryMain = lines(
-  "// 纯库插件：通过其他插件的 requirements 引入，不提供独立 UI。",
+  "// 纯库插件：依赖方在 requirements 中声明，通过 ctx.libraries.require 获取。",
   "plugin.onLoad(function (ctx) {",
-  "  ctx.logger.info('library loaded');",
+  "  ctx.library.export({",
+  "    version: '0.1.0',",
+  "    greet: function (name) { return 'Hello ' + String(name || 'ExtraNCM'); }",
+  "  });",
+  "  ctx.logger.info('library exported');",
   "});",
-  "",
-  "// globalThis.MyLibrary = { version: '0.0.1' };",
   ""
 );
 
@@ -229,7 +231,7 @@ function manifestFor(template, slug, name, author, description) {
       showAlbum: { type: 'boolean', title: '显示专辑名', default: true }
     } } };
   }
-  if (template === 'library') { m.userVisible = false; m.slots = []; }
+  if (template === 'library') { m.userVisible = false; m.slots = []; m.library = { apiVersion: '1' }; }
   if (template === 'extension') {
     m.config = { schema: { type: 'object', properties: {
       enabled: { type: 'boolean', title: '启用', default: true },

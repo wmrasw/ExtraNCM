@@ -289,6 +289,29 @@ if (stream.available) {
 
 宿主限制：HTTPS-only、每插件最多 8 个、不能覆盖已有源；插件禁用/卸载时自动清理。
 
+## `ctx.library` / `ctx.libraries`
+
+### `ctx.library.export(api)`
+
+只有 `type: "library"` 插件可用。导出库 API，每个库只能调用一次。
+
+### `ctx.libraries.require(slug, options?)`
+
+~~~js
+const lib = await ctx.libraries.require('shared-library', { apiVersion: '1' });
+~~~
+
+- 依赖方必须在 `requirements` 中声明 `slug`；
+- 等待库完成导出，超时 10 秒；
+- 可以要求 `apiVersion`；
+- 返回库导出的对象。
+
+### `ctx.libraries.get(slug)`
+
+同步读取已导出的库；未导出返回 `undefined`。
+
+> 库导出只在当前页面生命周期内有效；页面重载后重新注册。
+
 ## `ctx.events`
 
 语义播放事件。共享 runtime 轮询器负责采样，插件不需要自己轮询。

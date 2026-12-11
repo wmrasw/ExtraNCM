@@ -203,6 +203,10 @@ ctx.events.on('progress', function (p) {});
 
 返回 unsubscribe；插件卸载/禁用时会自动清理。
 
+## 6.2 库插件导出
+
+v2 库插件在 manifest 声明 `library.apiVersion`，加载时调用 `ctx.library.export(api)`；依赖方在 `requirements` 中声明后通过 `await ctx.libraries.require('slug', { apiVersion: '1' })` 获取。v1 库仍只能使用全局变量。
+
 ## 7. 打包
 
 在 ExtraNCM 仓库中：

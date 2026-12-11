@@ -124,7 +124,16 @@ v1 不自动判断播放页冲突，避免误伤普通插件。
 - 都可以被 requirements 自动安装；
 - 都不参与主题/播放页槽位冲突；
 - 市场类型筛选分别统计；
-- 插件页统一归到“依赖/库”分组。
+- 插件页统一归到“依赖/库”分组；
+- v2 library 通过 `ctx.library.export` 导出 API，依赖方通过 `ctx.libraries.require` 获取；v1 library 仍只能靠全局变量。
+
+库导出契约：
+
+- manifest 必须声明 `library.apiVersion`；
+- 库加载时调用 `ctx.library.export(api)`；
+- 依赖方必须在 `requirements` 中声明库；
+- `ctx.libraries.require` 等待导出并校验 API 版本；
+- 插件卸载/禁用后导出失效。
 
 行为差异很小，主要是语义：**没有用户功能就写 library；有独立功能但常被依赖就写 dependency。**
 

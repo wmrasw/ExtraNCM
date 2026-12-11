@@ -113,6 +113,7 @@ function normalize(manifest) {
     hijacks: (manifest.hijacks && typeof manifest.hijacks === 'object' && !Array.isArray(manifest.hijacks)) ? manifest.hijacks : null,
     permissions: Array.isArray(manifest.permissions) ? Array.from(new Set(manifest.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [],
     binaries: Array.isArray(manifest.binaries) ? manifest.binaries.slice(0, 32) : [],
+    library: manifest.library && typeof manifest.library === 'object' && !Array.isArray(manifest.library) ? { apiVersion: String(manifest.library.apiVersion || '') } : null,
     launchArgs: normalizeLaunchArgs(manifest.client && manifest.client.launchArgs),
     nativePlugin: manifest.native_plugin ? String(manifest.native_plugin) : null,
     requirements: Array.isArray(manifest.requirements) ? Array.from(new Set(manifest.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],

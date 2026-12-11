@@ -358,6 +358,68 @@ v1 存量插件仍允许携带外部程序以维持兼容，但管理器会显�
 - 杀客户端替换二进制；
 - 后台 daemon 无生命周期管理。
 
+## 5.6 库导出契约
+
+`type: "library"` 的 v2 插件必须声明 API 版本并通过 runtime 导出 API，依赖方通过 `ctx.libraries.require` 获取。
+
+### 库 manifest
+
+~~~json
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "type": "library",
+  "slug": "shared-library",
+  "userVisible": false,
+  "library": {
+    "apiVersion": "1"
+  }
+}
+~~~
+
+### 库导出
+
+~~~js
+plugin.onLoad(function (ctx) {
+  ctx.library.export({
+    format: function (value) { return String(value); }
+  });
+});
+~~~
+
+- 只有 `type: "library"` 可以调用 `ctx.library.export`；
+- 每个库只能导出一次；
+- 依赖库卸载时会移除导出并拒绝等待中的调用；
+- 导出对象由库自己维护；需要清理的资源在 `onUnload` 中处理。
+
+### 依赖方使用
+
+manifest：
+
+~~~json
+{
+  "requirements": ["shared-library"]
+}
+~~~
+
+代码：
+
+~~~js
+plugin.onLoad(async function (ctx) {
+  const lib = await ctx.libraries.require('shared-library', { apiVersion: '1' });
+  lib.format('...');
+});
+~~~
+
+规则：
+
+- 依赖方必须把库写进 `requirements`，否则拒绝；
+- 库未加载时 `require` 失败或等待超时；
+- 库已加载但尚未导出时，`require` 最多等待 10 秒；
+- `get(slug)` 同步读取，未导出时返回 `undefined`；
+- API 版本不匹配时拒绝；
+- 依赖方不应假设库会被自动重新加载；库被禁用/卸载后引用失效。
+
 ## 6. 多页面
 
 继续使用 `injects`：

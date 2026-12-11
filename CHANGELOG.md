@@ -4,6 +4,10 @@
 
 ### Added
 
+- v2 库导出契约：`library.apiVersion`、`ctx.library.export()`、`ctx.libraries.require/get()`；依赖方必须在 `requirements` 中声明库。
+
+### Added
+
 - v2 语义播放事件：`ctx.events` 的 `song-changed` / `playback-state` / `progress`，共享轮询器、事件隔离与自动退订。
 
 ### Changed

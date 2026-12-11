@@ -5,6 +5,44 @@ import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
 import { onPlaybackEvent } from './store.js';
 
+var libraryExports = new Map();
+var libraryWaiters = new Map();
+
+function libraryEntry(slug) {
+  return libraryExports.get(String(slug)) || null;
+}
+function rejectLibraryWaiters(slug, message) {
+  var key = String(slug);
+  var list = libraryWaiters.get(key);
+  if (!list) return;
+  libraryWaiters.delete(key);
+  list.forEach(function (item) {
+    clearTimeout(item.timer);
+    try { item.reject(new Error(message || ('依赖库未导出: ' + key))); } catch (e) {}
+  });
+}
+function resolveLibraryWaiters(slug) {
+  var key = String(slug);
+  var list = libraryWaiters.get(key);
+  if (!list) return;
+  libraryWaiters.delete(key);
+  var entry = libraryEntry(key);
+  list.forEach(function (item) {
+    clearTimeout(item.timer);
+    try { item.resolve(entry.api); } catch (e) {}
+  });
+}
+function assertLibraryDependency(consumerSlug, consumerManifest, libSlug) {
+  var deps = consumerManifest && Array.isArray(consumerManifest.requirements) ? consumerManifest.requirements : [];
+  if (deps.indexOf(String(libSlug)) < 0) throw new Error('未在 requirements 中声明依赖库: ' + libSlug);
+}
+function libraryTarget(libSlug) {
+  var target = window.loadedPlugins && window.loadedPlugins[String(libSlug)];
+  if (!target) throw new Error('依赖库未加载: ' + libSlug);
+  if (!target.manifest || target.manifest.type !== 'library') throw new Error('不是 library 插件: ' + libSlug);
+  return target;
+}
+
   function createTarget() {
     var et = new EventTarget();
     return {
@@ -41,7 +79,7 @@ import { onPlaybackEvent } from './store.js';
     ctx.manifest = {
       name: rec.name, version: rec.version, author: rec.author, description: rec.description, slug: rec.slug,
       type: rec.type, native_plugin: rec.nativePlugin, 'ncm3-compatible': rec.ncm3Compatible, permissions: rec.permissions || [],
-      betterncm_version: rec.betterncmVersion, injects: rec.injects || undefined
+      betterncm_version: rec.betterncmVersion, requirements: rec.requirements || [], library: rec.library || null, injects: rec.injects || undefined
     };
     var filesRoot = (window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.pluginFilesDir) || '';
     ctx.pluginPath = (rec.source === 'packed' && filesRoot) ? (filesRoot + '\\' + rec.slug) : (rec.file || rec.slug);
@@ -145,6 +183,57 @@ import { onPlaybackEvent } from './store.js';
         var list = eventOffs.splice(0);
         list.forEach(function (off) { try { off(); } catch (e) {} });
       });
+    }
+    if (ctx.apiVersion === 2) {
+      if (rec.type === 'library') {
+        ctx.library = {
+          export: function (api) {
+            if (libraryExports.has(rec.slug)) throw new Error('库已经导出过: ' + rec.slug);
+            var entry = { api: api, apiVersion: String((rec.library && rec.library.apiVersion) || '') };
+            libraryExports.set(rec.slug, entry);
+            resolveLibraryWaiters(rec.slug);
+            return true;
+          }
+        };
+        hooks.unload.push(function () {
+          libraryExports.delete(rec.slug);
+          rejectLibraryWaiters(rec.slug, '依赖库已卸载: ' + rec.slug);
+        });
+      }
+      ctx.libraries = {
+        get: function (libSlug) {
+          assertLibraryDependency(rec.slug, ctx.manifest, libSlug);
+          libraryTarget(libSlug);
+          var entry = libraryEntry(libSlug);
+          return entry ? entry.api : undefined;
+        },
+        require: function (libSlug, options) {
+          try {
+            assertLibraryDependency(rec.slug, ctx.manifest, libSlug);
+            var target = libraryTarget(libSlug);
+            var wanted = options && options.apiVersion;
+            if (wanted && String(target.manifest.library && target.manifest.library.apiVersion) !== String(wanted)) {
+              return Promise.reject(new Error('依赖库 API 版本不匹配: ' + libSlug + ' 需要 ' + wanted + '，实际 ' + (target.manifest.library && target.manifest.library.apiVersion)));
+            }
+            var existing = libraryEntry(libSlug);
+            if (existing) return Promise.resolve(existing.api);
+            return new Promise(function (resolve, reject) {
+              var timer = setTimeout(function () {
+                var list = libraryWaiters.get(String(libSlug));
+                if (list) {
+                  var i = list.findIndex(function (x) { return x.timer === timer; });
+                  if (i >= 0) list.splice(i, 1);
+                }
+                reject(new Error('等待依赖库导出超时: ' + libSlug));
+              }, 10000);
+              var item = { resolve: resolve, reject: reject, timer: timer, consumer: rec.slug };
+              var key = String(libSlug);
+              if (!libraryWaiters.has(key)) libraryWaiters.set(key, []);
+              libraryWaiters.get(key).push(item);
+            });
+          } catch (e) { return Promise.reject(e); }
+        }
+      };
     }
     if (ctx.apiVersion === 2) {
       ctx.audio = {
