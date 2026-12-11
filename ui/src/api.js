@@ -2,13 +2,30 @@ const params = new URLSearchParams(location.search);
 export const token = params.get('token') || '';
 
 async function request(path, opts) {
-  const r = await fetch(path, Object.assign({}, opts || {}, { headers: Object.assign({ 'x-extrancm-token': token }, (opts && opts.headers) || {}) }));
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+  const options = Object.assign({}, opts || {});
+  const timeoutMs = Number(options.timeoutMs) || 0;
+  delete options.timeoutMs;
+  let timer = null;
+  let controller = null;
+  if (timeoutMs > 0 && !options.signal) {
+    controller = new AbortController();
+    options.signal = controller.signal;
+    timer = setTimeout(() => { try { controller.abort(); } catch (e) {} }, timeoutMs);
+  }
+  try {
+    const r = await fetch(path, Object.assign({}, options, { headers: Object.assign({ 'x-extrancm-token': token }, (options && options.headers) || {}) }));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('请求超时');
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
-export function apiGet(path) { return request(path); }
+export function apiGet(path, opts) { return request(path, opts); }
 
-export function apiPost(path, body) {
-  return request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+export function apiPost(path, body, opts) {
+  return request(path, Object.assign({}, opts || {}, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, (opts && opts.headers) || {}), body: JSON.stringify(body || {}) }));
 }

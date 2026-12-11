@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Modal, Select, Space, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
+import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Modal, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost } from './api.js';
 
 const { Row, Col } = Grid;
@@ -209,6 +209,9 @@ export default function App() {
   const [marketSourceId, setMarketSourceId] = useState('');
   const [marketSourcesExpanded, setMarketSourcesExpanded] = useState(false);
   const [marketBusy, setMarketBusy] = useState('');
+  const [busy, setBusy] = useState(null);
+  const [busyTick, setBusyTick] = useState(0);
+  const busyRef = useRef(false);
   const [previewEntry, setPreviewEntry] = useState(null);
   const [previewImage, setPreviewImage] = useState({ loading: false, dataUrl: '', error: '' });
   const [marketTab, setMarketTab] = useState('all');
@@ -252,6 +255,19 @@ export default function App() {
     return { success: function (m) { push('success', m); }, error: function (m) { push('error', m); }, info: function (m) { push('info', m); } };
   }, []);
 
+
+  const beginBusy = (label, detail) => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setBusyTick(0);
+    setBusy({ label: String(label || '正在处理…'), detail: String(detail || ''), startedAt: Date.now() });
+    return true;
+  };
+  const endBusy = () => {
+    busyRef.current = false;
+    setBusy(null);
+  };
+  const timeoutSuffix = (e) => e && e.message === '请求超时' ? '；操作可能仍在后台进行，请刷新插件列表确认。' : '';
 
   const conflictNamesFor = (slugs) => {
     const out = [];
@@ -314,6 +330,12 @@ export default function App() {
   }, []);
 
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
+
+  useEffect(() => {
+    if (!busy) return undefined;
+    const t = setInterval(() => setBusyTick((x) => x + 1), 500);
+    return () => clearInterval(t);
+  }, [busy]);
 
   useEffect(() => {
     const beat = () => { apiPost('/api/manager/presence', {}).catch(() => {}); };
@@ -502,9 +524,10 @@ export default function App() {
   };
 
   const runInstall = async (entry) => {
+    if (!beginBusy('正在安装 ' + (entry.name || entry.slug), '正在下载插件和依赖，请保持网络连接…')) { notify.info('已有操作正在进行'); return; }
     setMarketBusy(entry.slug);
     try {
-      const r = await apiPost('/api/market/install', { slug: entry.slug, source: marketSource() });
+      const r = await apiPost('/api/market/install', { slug: entry.slug, source: marketSource() }, { timeoutMs: 180000 });
       if (!r.ok) throw new Error(r.error || '安装失败');
       const ins = (r.result && r.result.installed) || [];
       const extra = ins.length > 1 ? '（含 ' + (ins.length - 1) + ' 个依赖）' : '';
@@ -515,33 +538,37 @@ export default function App() {
       const freshPlugins = await apiGet('/api/plugins').catch(() => null);
       const installedRec = freshPlugins && (freshPlugins.plugins || []).find((p) => p.slug === entry.slug);
       if (installedRec && installedRec.requireRestart) notify.info('该插件要求重启客户端后生效');
-    } catch (e) { notify.error('安装失败：' + e.message); }
-    finally { setMarketBusy(''); }
+    } catch (e) { notify.error('安装失败：' + e.message + timeoutSuffix(e)); }
+    finally { setMarketBusy(''); endBusy(); }
   };
 
   const installMarketPlugin = async (entry, confirmed) => {
     const compat = marketCompatibility(entry);
     if (compat.level === 'blocked') { notify.error('不支持安装：' + compat.text); return; }
     if (compat.level === 'legacy' && !confirmed) { setInstallConfirmEntry(entry); return; }
+    if (!beginBusy('正在解析安装计划', '正在读取依赖、权限和插件包信息…')) { notify.info('已有操作正在进行'); return; }
+    let plan = null;
     try {
-      const p = await apiGet('/api/market/plan?slug=' + encodeURIComponent(entry.slug) + '&source=' + encodeURIComponent(marketSource()));
+      const p = await apiGet('/api/market/plan?slug=' + encodeURIComponent(entry.slug) + '&source=' + encodeURIComponent(marketSource()), { timeoutMs: 90000 });
       if (!p.ok) throw new Error(p.error || '依赖解析失败');
-      const plan = p.result || {};
+      plan = p.result || {};
       const permissionError = (plan.entries || []).find((x) => x.permissionError);
       if (permissionError) throw new Error('无法读取 ' + permissionError.slug + ' 的权限声明：' + permissionError.permissionError);
-      const deps = (plan.entries || []).filter((x) => x.slug !== entry.slug);
-      const conflicts = plan.conflicts || [];
-      const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
-      const hasExecutables = (plan.entries || []).some((x) => x.hasExecutables);
-      const hasDeclaredConflicts = planConflictMessages(plan).length > 0;
-      if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables || hasDeclaredConflicts) { setInstallPlanState({ entry: entry, plan: plan }); return; }
-      await runInstall(entry);
-    } catch (e) { notify.error('安装失败：' + e.message); }
+    } catch (e) { notify.error('安装失败：' + e.message + timeoutSuffix(e)); return; }
+    finally { endBusy(); }
+    const deps = (plan.entries || []).filter((x) => x.slug !== entry.slug);
+    const conflicts = plan.conflicts || [];
+    const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
+    const hasExecutables = (plan.entries || []).some((x) => x.hasExecutables);
+    const hasDeclaredConflicts = planConflictMessages(plan).length > 0;
+    if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables || hasDeclaredConflicts) { setInstallPlanState({ entry: entry, plan: plan }); return; }
+    await runInstall(entry);
   };
   const uninstallMarketPlugin = async (slug, keepData) => {
+    if (!beginBusy('正在卸载 ' + slug, '正在清理插件文件和运行状态…')) { notify.info('已有操作正在进行'); return; }
     setMarketBusy(slug);
     try {
-      const r = await apiPost('/api/market/uninstall', { slug, keepData: !!keepData });
+      const r = await apiPost('/api/market/uninstall', { slug, keepData: !!keepData }, { timeoutMs: 60000 });
       if (!r.ok) throw new Error(r.error || '卸载失败');
       const result = r.result || {};
       const deleted = !!result.deleted;
@@ -554,10 +581,9 @@ export default function App() {
       }
       await load();
       await loadMarket();
-    } catch (e) { notify.error('卸载失败：' + e.message); }
-    finally { setMarketBusy(''); setUninstallKeepData(false); }
+    } catch (e) { notify.error('卸载失败：' + e.message + timeoutSuffix(e)); }
+    finally { setMarketBusy(''); setUninstallKeepData(false); endBusy(); }
   };
-
   const cleanupStorageResidue = async () => {
     if (!storageResidue) return;
     try {
@@ -699,21 +725,25 @@ export default function App() {
   const disabledCount = plugins.filter((p) => p.disabled).length;
 
   const doInstallLocal = async (base64, filename) => {
+    if (!beginBusy('正在安装本地插件', '正在写入插件文件并检查槽位…')) { notify.info('已有操作正在进行'); return; }
     setLocalInstalling(true);
     try {
-      const r = await apiPost('/api/plugins/install-local', { filename, fileBase64: base64 });
+      const r = await apiPost('/api/plugins/install-local', { filename, fileBase64: base64 }, { timeoutMs: 120000 });
       if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
       const res = r.result || {};
       notify.success('已安装本地插件 ' + (res.slug || filename) + (res.pluginsDisabled && res.pluginsDisabled.length ? '；已停用槽位冲突插件: ' + res.pluginsDisabled.join(', ') : (res.themesDisabled && res.themesDisabled.length ? '；已停用旧主题: ' + res.themesDisabled.join(', ') : '')));
       await load();
       if (view === 'market') await loadMarket();
-    } catch (e) { notify.error('本地安装失败：' + e.message); }
-    finally { setLocalInstalling(false); if (localPluginInput.current) localPluginInput.current.value = ''; }
+    } catch (e) { notify.error('本地安装失败：' + e.message + timeoutSuffix(e)); }
+    finally { setLocalInstalling(false); endBusy(); if (localPluginInput.current) localPluginInput.current.value = ''; }
   };
 
   const installLocalPlugin = async (file) => {
     if (!file) return;
+    if (!beginBusy('正在检查本地插件', '正在读取并校验插件包…')) { notify.info('已有操作正在进行'); return; }
     setLocalInstalling(true);
+    let pending = null;
+    let installArgs = null;
     try {
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -722,20 +752,23 @@ export default function App() {
         reader.readAsDataURL(file);
       });
       const base64 = dataUrl.indexOf(',') >= 0 ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
-      const insp = await apiPost('/api/plugins/inspect-local', { filename: file.name, fileBase64: base64 });
+      const insp = await apiPost('/api/plugins/inspect-local', { filename: file.name, fileBase64: base64 }, { timeoutMs: 60000 });
       if (!insp || !insp.ok) throw new Error((insp && insp.error) || '插件包检查失败');
       const info = insp.result || {};
       const perms = declaredPermissions(info);
       const localConflicts = (info.incompatibleWith || []).filter((slug) => (plugins || []).some((p) => p.slug === slug));
       const localReverse = reverseConflictNames([info.slug]);
       if (perms.length || info.hasExecutables || localConflicts.length || localReverse.length) {
-        setLocalInstallPending({ filename: file.name, base64, manifest: info });
-        setLocalInstalling(false);
-        return;
+        pending = { filename: file.name, base64, manifest: info };
+      } else {
+        installArgs = { base64, filename: file.name };
       }
-      await doInstallLocal(base64, file.name);
-    } catch (e) { notify.error('本地安装失败：' + e.message); setLocalInstalling(false); }
+    } catch (e) { notify.error('本地安装失败：' + e.message + timeoutSuffix(e)); }
+    finally { setLocalInstalling(false); endBusy(); }
+    if (pending) { setLocalInstallPending(pending); return; }
+    if (installArgs) await doInstallLocal(installArgs.base64, installArgs.filename);
   };
+
   const pluginsView = (
     <>
       {enabledThemes.length > 1 ? <Alert type="warning" style={{ marginBottom: 12 }} content={'检测到多个主题同时启用：' + enabledThemes.map((p) => p.name || p.slug).join('、') + '。一次只能启用一个主题，请禁用多余主题。'} /> : null}
@@ -1187,6 +1220,8 @@ export default function App() {
     return settingsView;
   };
 
+  const busyElapsed = busy ? Math.max(0, Math.floor((Date.now() - busy.startedAt) / 1000)) : 0;
+
   return (
     <Layout className="ncm-shell">
       <Sider className="ncm-sider" width={200}>
@@ -1603,6 +1638,17 @@ export default function App() {
         {installConfirmEntry ? <div className="ncm-muted" style={{ marginTop: 8 }}>{installConfirmEntry.name} · {installConfirmEntry.version}</div> : null}
         <div style={{ marginTop: 12 }}>确定要继续安装吗？</div>
       </Modal>
+      {busy ? (
+        <div className="ncm-busy-overlay">
+          <div className="ncm-busy-card">
+            <Spin size={34} />
+            <div className="ncm-busy-title">{busy.label}</div>
+            {busy.detail ? <div className="ncm-busy-detail">{busy.detail}</div> : null}
+            <div className="ncm-busy-meta">已用 {busyElapsed} 秒</div>
+            {busyElapsed >= 10 ? <div className="ncm-busy-hint">网络较慢时可能需要更久，请保持管理器打开，不要重复操作。</div> : null}
+          </div>
+        </div>
+      ) : null}
       <div className="ncm-toasts">
         {toasts.map((t) => <div key={t.id} className={'ncm-toast ' + t.type}>{t.content}</div>)}
       </div>
