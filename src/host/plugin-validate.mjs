@@ -3,6 +3,7 @@ import { SLOT_VALUES } from '../shared/plugin-slots.mjs';
 import { validateLaunchArgs } from '../shared/plugin-launch.mjs';
 
 const SAFE_SLUG = /^[a-z0-9][a-z0-9._-]{1,63}$/;
+const CONFLICT_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/;
 const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
 const BINARY_ID_RE = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 const SHA256_RE = /^[a-f0-9]{64}$/i;
@@ -80,7 +81,7 @@ export function validateV2Manifest(manifest, fileExists) {
     const seen = new Set();
     incompatible.slice(0, 16).forEach(function (item, index) {
       const slug = String(item || '');
-      if (!SAFE_SLUG.test(slug)) errors.push('incompatibleWith[' + index + '] 不是合法插件 slug: ' + slug);
+      if (!CONFLICT_SLUG.test(slug)) errors.push('incompatibleWith[' + index + '] 不是合法插件 slug: ' + slug);
       else if (slug === String(m.slug || '')) errors.push('incompatibleWith 不能包含自己');
       else if (seen.has(slug)) errors.push('incompatibleWith 重复: ' + slug);
       else seen.add(slug);

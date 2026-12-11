@@ -15,6 +15,7 @@ const exists = (file) => file === 'main.js';
 test('v2 incompatibleWith accepts valid other slugs', () => {
   const errors = validateV2Manifest(Object.assign({}, base, { incompatibleWith: ['other', 'another-plugin'] }), exists);
   assert.deepEqual(errors, []);
+  assert.deepEqual(validateV2Manifest(Object.assign({}, base, { incompatibleWith: ['AppleNowPlaying', 'FuriganaapifixedJanpaneseFonts'] }), exists), []);
 });
 
 test('v2 incompatibleWith rejects self and duplicates', () => {
