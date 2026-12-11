@@ -139,7 +139,9 @@ RefinedNowPlayingNext 3.0.2 的 manifest 使用 v3 语法：
 ## 9. 启动遮罩细节（2026-12-08）
 
 - 遮罩存在期间给 `html/body` 注入深色背景（`!important`），避免底层页面仍是白色；
-- 移除条件：`#root` 有子节点 + `document.readyState === 'complete'` + body 文本非空；
+- 移除条件：`#root` 有子节点 + `document.readyState === 'complete'` + body 文本非空，且 runtime 已释放插件加载 hold；
+- 插件加载期间保持遮罩，显示 `正在加载插件 n/N…`；等待插件 onLoad Promise（最多 3s 收尾）+ 250ms 视觉稳定后再淡出；
+- 30s 兜底释放 hold，避免插件加载卡死时遮罩永久停留；
 - 满足后再等双 rAF + 260ms，才开始 220ms 淡出；淡出完成才移除遮罩和深色背景；
 - 12s 兜底自动隐藏；页面 reload 时重新创建；
 - 验证日志：mask shown → reload → mask shown → mounted → mask hidden（无异常）。

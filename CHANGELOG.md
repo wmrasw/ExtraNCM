@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 启动遮罩不再在客户端原始界面首帧后立即消失：改为等待插件加载完成（含 onLoad Promise，最长 3 秒收尾）再淡出，并显示“正在加载插件 n/N…”，避免先看到未套主题的原生界面再静默变化。
+
 ### Added
 
 - v2 受控 UI 层级：`ctx.layers.mount/z`，underlay/content/floating/overlay/modal/toast，每层独立 stacking context。

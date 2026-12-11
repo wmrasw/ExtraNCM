@@ -7,6 +7,8 @@ var hideTimer = null;
 var pollTimer = null;
 var fadeTimer = null;
 var hideScheduled = false;
+var holdReasons = new Set();
+var holdTimer = null;
 var startedAt = Date.now();
 var RECOVER_KEY = '__ncm_core_boot_recover_at__';
 
@@ -108,12 +110,16 @@ function finishHide() {
   log('boot mask hidden');
 }
 
-function scheduleHide() {
-  if (hideScheduled || !mask) return;
-  if (!rootReady()) return;
-  hideScheduled = true;
+function clearHideTimers() {
   if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
+}
+function scheduleHide() {
+  if (hideScheduled || !mask || holdReasons.size > 0) return;
+  if (!rootReady()) return;
+  hideScheduled = true;
+  clearHideTimers();
   requestAnimationFrame(function () {
     requestAnimationFrame(function () {
       fadeTimer = setTimeout(function () {
@@ -124,6 +130,28 @@ function scheduleHide() {
   });
 }
 
+export function holdBootMask(reason) {
+  try {
+    holdReasons.add(String(reason || 'runtime'));
+    if (holdTimer) clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () { releaseBootMask(reason || 'runtime'); }, 30000);
+    if (mask) {
+      hideScheduled = false;
+      clearHideTimers();
+      mask.style.opacity = '1';
+      try { if (mask.__label) mask.__label.textContent = '正在加载插件…'; } catch (e) {}
+    }
+  } catch (e) {}
+}
+
+export function releaseBootMask(reason) {
+  try {
+    holdReasons.delete(String(reason || 'runtime'));
+    if (!holdReasons.size && holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    if (mask && !holdReasons.size) scheduleHide();
+  } catch (e) {}
+}
+
 export function hideBootMask() {
   if (mask) { try { if (mask.parentNode) mask.parentNode.removeChild(mask); } catch (e) {} mask = null; }
   removeDarkBackground();
@@ -131,4 +159,6 @@ export function hideBootMask() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
   hideScheduled = false;
+  holdReasons.clear();
+  if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
 }

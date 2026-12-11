@@ -1,7 +1,7 @@
 // 页面运行时入口：被 CDP 在 document-start 注入
 import { installBetterncm, installNative } from './betterncm.js';
 import { pollMount } from './ui.js';
-import { showBootMask, setBootMaskLabel } from './boot-mask.js';
+import { showBootMask, setBootMaskLabel, holdBootMask } from './boot-mask.js';
 
 (function () {
   // CDP 的 addScriptToEvaluateOnNewDocument 会进入目标页所有 frame；
@@ -9,7 +9,7 @@ import { showBootMask, setBootMaskLabel } from './boot-mask.js';
   // 否则 iframe 会创建 boot mask、误触发 recover，并重复挂载 runtime。
   try { if (window.top !== window) return; } catch (e) { return; }
   if (window.__EXTRANCM__ && window.__EXTRANCM__.mountedOnce) return;
-  try { showBootMask(); } catch (e) {}
+  try { showBootMask(); holdBootMask('plugins'); } catch (e) {}
   try { if (window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.reloadText) setBootMaskLabel(window.__EXTRANCM_CONFIG__.reloadText); } catch (e) {}
   try {
     var bootCfg = window.__EXTRANCM_CONFIG__ || {};

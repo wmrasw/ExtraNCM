@@ -44,7 +44,7 @@ LOCALAPPDATA=D:/ExtraNCM-test node src/main.mjs
 
 - 客户端自动以注入模式启动；
 - 管理器可打开；
-- 页面 boot mask 消失；
+- 页面 boot mask 消失（应在插件加载完成后消失，不早于插件首轮渲染）；
 - 插件列表为测试数据；
 - 不污染 `%LOCALAPPDATA%/ExtraNCM`。
 

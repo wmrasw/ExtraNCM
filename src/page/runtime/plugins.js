@@ -5,7 +5,9 @@ import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
 import { onPlaybackEvent } from './store.js';
 import { mountLayer, layerZ } from './layers.js';
+import { releaseBootMask, setBootMaskLabel } from './boot-mask.js';
 
+var initialLoadPromises = [];
 var libraryExports = new Map();
 var libraryWaiters = new Map();
 
@@ -405,7 +407,7 @@ function libraryTarget(libSlug) {
           ctx.__hooks.load.forEach(function (cb) {
             try {
               var r = cb.call(ctx, ctx);
-              if (r && r.catch) r.catch(function (e) { pluginStatus[rec.slug] = { state: 'error', error: 'onLoad: ' + String((e && e.message) || e) }; });
+              if (r && typeof r.then === 'function') initialLoadPromises.push(Promise.resolve(r).catch(function (e) { pluginStatus[rec.slug] = { state: 'error', error: 'onLoad: ' + String((e && e.message) || e) }; }));
             } catch (e) { pluginStatus[rec.slug] = { state: 'error', error: 'onLoad: ' + String((e && e.message) || e) }; }
           });
           tracker.end();
@@ -478,6 +480,10 @@ function unloadPlugin(slug) {
     scheduleRuntimeStatus();
     if (hooks.onPluginsLoaded) hooks.onPluginsLoaded();
     startPluginWatcher();
+    var waitForPlugins = initialLoadPromises.length ? Promise.allSettled(initialLoadPromises) : Promise.resolve();
+    Promise.race([waitForPlugins, new Promise(function (resolve) { setTimeout(resolve, 3000); })]).then(function () {
+      setTimeout(function () { releaseBootMask('plugins'); }, 250);
+    }).catch(function () { releaseBootMask('plugins'); });
   }
 
   var watcherTimer = null;
@@ -533,7 +539,7 @@ function unloadPlugin(slug) {
   }
 
 export function loadPlugins() {
-    if (runtimeFlags.pluginsLoading || state.pluginsLoaded) return;
+    if (runtimeFlags.pluginsLoading || state.pluginsLoaded) { releaseBootMask('plugins'); return; }
     runtimeFlags.pluginsLoading = true;
     apiGet('/api/plugins').then(function (res) {
       state.safeMode = !!res.safeMode;
@@ -542,13 +548,21 @@ export function loadPlugins() {
       if (sorted.cyclic.length) log('插件加载依赖成环，按原始顺序加载:', sorted.cyclic);
       list = sorted.order;
       var i = 0;
+      var bootLoaded = 0;
+      var bootTotal = list.length;
+      try { setBootMaskLabel(bootTotal ? '正在加载插件 0/' + bootTotal + '…' : '正在加载插件…'); } catch (e) {}
       function next() {
         if (i >= list.length) { finishPlugins(); return; }
-        loadOne(list[i++], next);
+        loadOne(list[i++], function () {
+          bootLoaded += 1;
+          try { setBootMaskLabel('正在加载插件 ' + bootLoaded + '/' + bootTotal + '…'); } catch (e) {}
+          next();
+        });
       }
       next();
     }).catch(function (e) {
       runtimeFlags.pluginsLoading = false;
       pluginStatus.__load_error = String((e && e.message) || e);
+      releaseBootMask('plugins');
     });
   }
