@@ -71,9 +71,7 @@
 
 ## 下一步
 
-- 3.1.44 M1：P0 10/10 加载/健康通过；smoke 17/17；未进行完整功能矩阵逐项复测。
-
-1. 使用 [regression.md](./quality/regression.md) 在 0.3.x 上做完整回归，更新 [COMPATIBILITY.md](../COMPATIBILITY.md)；
-2. 发布 0.4.0 的 GitHub Release / 发布说明；
-3. 准备 `create-extrancm-plugin` npm 发布（需要 npm token）；
-4. 补示例截图、插件作者文档与市场内容。
+1. 发布 0.5.0 的 GitHub Release / 发布说明；
+2. 进入 M2：Windows 安装器、首次启动、框架更新、插件更新/回滚、完整卸载、代码签名；
+3. 完整功能矩阵按需在 3.1.44 上逐项复测；
+4. 后续评估 `ctx.process.exec` 与 Open Orpheus 适配。

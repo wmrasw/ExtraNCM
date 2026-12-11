@@ -2,25 +2,21 @@
 
 ## [Unreleased]
 
-### Fixed
+## [0.5.0] - 2026-12-11
 
-- 管理器刷新变慢：插件扫描此前会解压整个 `.plugin` 包来检查可执行文件，15MB 级插件导致每次 `/api/plugins` 数百毫秒；改为只读取 manifest/central directory 文件名，并按文件签名缓存扫描结果（实测冷请求约 420ms→137ms，缓存后约 21ms）。
+### Added
+
+- v2 受控 UI 层级：`ctx.layers.mount/z`，underlay/content/floating/overlay/modal/toast，每层独立 stacking context。
+- 插件 manifest 新增提示性 `incompatibleWith` 声明；本地/市场安装时若冲突插件已安装，管理器显示作者警告（不阻止安装）。
 
 ### Changed
 
 - `incompatibleWith` 安装提示增加反向检查和同批安装检查；插件详情页展示作者声明的冲突插件。
 
-### Added
-
-- 插件 manifest 新增提示性 `incompatibleWith` 声明；本地/市场安装时若冲突插件已安装，管理器显示作者警告（不阻止安装）。
-
 ### Fixed
 
 - 启动遮罩不再在客户端原始界面首帧后立即消失：改为等待插件加载完成（含 onLoad Promise，最长 3 秒收尾）再淡出，并显示“正在加载插件 n/N…”，避免先看到未套主题的原生界面再静默变化。
-
-### Added
-
-- v2 受控 UI 层级：`ctx.layers.mount/z`，underlay/content/floating/overlay/modal/toast，每层独立 stacking context。
+- 管理器刷新变慢：插件扫描此前会解压整个 `.plugin` 包来检查可执行文件，15MB 级插件导致每次 `/api/plugins` 数百毫秒；改为只读取 manifest/central directory 文件名，并按文件签名缓存扫描结果（实测冷请求约 420ms→137ms，缓存后约 21ms）。
 
 ## [0.4.0] - 2026-12-11
 

@@ -2,7 +2,7 @@
 
 网易云音乐 3.1.x PC 客户端的**插件框架 / 注入器 / 管理器**（Windows，clean-room 实现）。定位类似 LSPosed：只提供「加载器 + 管理器 + 插件 API」，**框架本身不内置任何美化、优化、歌词、播放页功能**；主题、歌词、播放页、工具等全部由插件提供。未来官方功能也必须以标准 `.plugin` 插件形式安装、可禁用、可卸载，不使用框架私有权限。
 
-- 当前版本：**0.4.0**
+- 当前版本：**0.5.0**
 - 兼容目标：网易云音乐 **3.1.x** PC 客户端（验证基线 3.1.41.205564），仅 Windows，不支持 2.x
 - 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
 - 许可：代码 **Apache-2.0**；文档与文档图片 **CC BY 4.0**；插件示例代码 Apache-2.0。见 [LICENSE](./LICENSE) / [LICENSE-DOCS](./LICENSE-DOCS)；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
@@ -26,7 +26,7 @@
 - **多 target 注入**：主页面之外，自动注入 `orpheus://orpheus/pub/*.html` 的其它页面（subApp、桌面歌词、迷你窗等），每个 target 独立挂载运行时与 hijack；过滤启动页 / crashrestore 页面。
 - **稳定性**：启动遮罩等待插件首轮加载后再消失、页面健康检查、渲染进程崩溃检测、注入恢复；hijack 失败时自动以注入模式重启客户端。
 - **BetterNCM v1 兼容**：`betterncm.*`、`plugin.onLoad/onConfig/onAllPluginsLoaded`、`loadedPlugins`、`startup_script`、`hijacks`、`requirements/loadAfter/loadBefore` 稳定拓扑排序、插件热启用/禁用与资源清理。
-- **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`ctx.events` 语义播放事件、`ctx.library` 库导出契约、`ctx.layers` 受控 UI 层级、`ctx.process.spawn` 声明二进制、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
+- **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`ctx.events` 语义播放事件、`ctx.library` 库导出契约、`ctx.layers` 受控 UI 层级、`ctx.process.spawn` 声明二进制、`incompatibleWith` 插件冲突提示、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
 - **开发期能力**：`plugins_dev` 递归监听 + 防抖自动重载，`manifest.noDevReload` 可关闭；管理器支持安装本地 `.plugin`。
 
 ### 管理器（WebView2 独立窗口）
