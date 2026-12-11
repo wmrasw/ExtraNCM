@@ -91,13 +91,19 @@ if (await ctx.hasPermission('files')) {
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
 | `audio.fft` | 通过可选 helper 获取音频 FFT bins（已实现） | `/api/audio/fft` + helper WASAPI 采集 |
+| `process.spawn` | 运行包内声明的二进制（manifest/校验已实现，运行时待实现） | 未来 `ctx.process.spawn` |
+| `exec` | 执行任意系统命令（高风险，manifest/校验预留，运行时待实现） | 未来 `ctx.process.exec` |
 
 `storage` 是基线能力，配置/键值存储始终可用。
 
 
 ## 外部可执行文件
 
-当前 v2 **不提供** `process.spawn`，也不允许携带 exe/dll/脚本；含这类文件的 v2 包会被校验拒绝。
+v2 可以声明 `process.spawn` + `binaries` 来携带包内外部程序；未声明文件仍会被校验拒绝。
+
+`exec` 是任意命令的预留高风险权限。
+
+注意：当前只完成 manifest/安装校验，`ctx.process` 运行时 API 尚未实现。
 
 v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显示风险标记，且 v1 不受 v2 权限模型保护。未来如启用外部进程，需要新增 `process.spawn` 权限、二进制声明、sha256 校验、宿主代启与生命周期清理；详见 [spec-v2.md](spec-v2.md)。
 

@@ -306,6 +306,25 @@ test('market: 插件源 owner 添加/列出/清理', () => {
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
+test('market: v2 声明二进制 + process.spawn 可安装，未声明/坏哈希仍拒绝', () => {
+  const exe = new Uint8Array([0x4d, 0x5a, 0x00, 0x00]);
+  const sha = createHash('sha256').update(exe).digest('hex');
+  const make = (extra) => Buffer.from(zipSync(Object.assign({
+    'main.js': strToU8(''),
+    'bin/helper.exe': exe
+  }, {
+    'manifest.json': strToU8(JSON.stringify(Object.assign({
+      manifest_version: 2, api_version: '2.0', name: 'Exe V2 OK', slug: 'exe-v2-ok', version: '1.0.0',
+      injects: { Main: [{ file: 'main.js' }] }, permissions: ['process.spawn']
+    }, extra)))
+  })));
+  const ok = inspectPackage(make({ binaries: [{ id: 'helper', path: 'bin/helper.exe', sha256: sha, platform: 'win32-x64', purpose: 'test' }] }), 'exe-v2-ok');
+  assert.equal(ok.ok, true);
+  assert.equal(ok.hasExecutables, true);
+  const badHash = inspectPackage(make({ binaries: [{ id: 'helper', path: 'bin/helper.exe', sha256: 'x'.repeat(64), platform: 'win32-x64' }] }), 'exe-v2-ok');
+  assert.equal(badHash.ok, false);
+});
+
 test('market: v2 包拒绝外部可执行文件，v1 包标记但不拒绝', () => {
   const exe = new Uint8Array([0x4d, 0x5a, 0x00, 0x00]);
   const v2 = Buffer.from(zipSync({
@@ -315,7 +334,7 @@ test('market: v2 包拒绝外部可执行文件，v1 包标记但不拒绝', () 
   }));
   const r2 = inspectPackage(v2, 'exe-v2');
   assert.equal(r2.ok, false);
-  assert.match(r2.error, /外部可执行文件/);
+  assert.match(r2.error, /可执行文件/);
 
   const v1 = Buffer.from(zipSync({
     'manifest.json': strToU8(JSON.stringify({ manifest_version: 1, name: 'Exe V1', slug: 'exe-v1', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } })),

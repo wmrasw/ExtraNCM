@@ -3,7 +3,11 @@ import { SLOT_VALUES } from '../shared/plugin-slots.mjs';
 import { validateLaunchArgs } from '../shared/plugin-launch.mjs';
 
 const SAFE_SLUG = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch', 'market.sources', 'audio.fft']);
+const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
+const BINARY_ID_RE = /^[a-z0-9][a-z0-9._-]{0,31}$/;
+const SHA256_RE = /^[a-f0-9]{64}$/i;
+
+const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch', 'market.sources', 'audio.fft', 'process.spawn', 'exec']);
 
 function safeRel(value, errors, label) {
   const rel = String(value == null ? '' : value).replace(/\\/g, '/');
@@ -61,6 +65,33 @@ export function validateV2Manifest(manifest, fileExists) {
   else if (clientCfg && clientCfg.launchArgs != null) validateLaunchArgs(clientCfg.launchArgs, permissions).forEach(function (e) { errors.push(e); });
   if (!Array.isArray(permissions)) errors.push('permissions 必须是数组');
   else permissions.forEach(function (p) { if (!KNOWN_PERMISSIONS.has(String(p))) errors.push('未知权限: ' + p); });
+  const binaries = m.binaries == null ? [] : m.binaries;
+  if (!Array.isArray(binaries)) errors.push('binaries 必须是数组');
+  else {
+    if (binaries.length > 32) errors.push('binaries 最多 32 项');
+    const seenIds = new Set();
+    const seenPaths = new Set();
+    binaries.slice(0, 32).forEach(function (item, index) {
+      const label = 'binaries[' + index + ']';
+      if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push(label + ' 必须是对象'); return; }
+      const id = String(item.id || '');
+      if (!BINARY_ID_RE.test(id)) errors.push(label + '.id 必须是 1-32 位小写标识');
+      else if (seenIds.has(id)) errors.push(label + '.id 重复: ' + id);
+      else seenIds.add(id);
+      const file = safeRel(item.path, errors, label + '.path');
+      if (file) {
+        if (!EXECUTABLE_RE.test(file)) errors.push(label + '.path 必须是可执行文件: ' + file);
+        if (seenPaths.has(file)) errors.push(label + '.path 重复: ' + file);
+        else seenPaths.add(file);
+        if (typeof fileExists === 'function' && !fileExists(file)) errors.push(label + '.path 文件不存在: ' + file);
+      }
+      if (!SHA256_RE.test(String(item.sha256 || ''))) errors.push(label + '.sha256 必须是 64 位十六进制');
+      if (item.platform != null && (typeof item.platform !== 'string' || !/^[a-z0-9]+(-[a-z0-9_]+)*$/.test(item.platform))) errors.push(label + '.platform 格式无效');
+      if (item.purpose != null && (typeof item.purpose !== 'string' || item.purpose.length > 200)) errors.push(label + '.purpose 最多 200 字符');
+    });
+    if (binaries.length && permissions && Array.isArray(permissions) && permissions.indexOf('process.spawn') < 0) errors.push('binaries 需要声明 process.spawn 权限');
+    if (permissions && Array.isArray(permissions) && permissions.indexOf('process.spawn') >= 0 && !binaries.length) errors.push('process.spawn 权限需要至少一项 binaries');
+  }
   const cfg = m.config;
   if (cfg != null) {
     if (typeof cfg !== 'object' || Array.isArray(cfg)) errors.push('config 必须是对象');

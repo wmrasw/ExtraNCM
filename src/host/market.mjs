@@ -6,6 +6,7 @@ import { zipSync, strFromU8, strToU8 } from 'fflate';
 import { safeUnzip } from '../shared/zip.mjs';
 import { normalizeSlots, pluginSlots, slotIntersection } from '../shared/plugin-slots.mjs';
 import { scanPlugins } from './plugins.mjs';
+import { validateV2Manifest } from './plugin-validate.mjs';
 
 const DEFAULT_SOURCES = [
   { id: 'packed-github', name: 'BetterNCM 官方插件库（GitHub）', baseUrl: 'https://raw.githubusercontent.com/BetterNCM/BetterNCM-Packed-Plugins/master/' },
@@ -69,10 +70,14 @@ export function inspectPackage(buffer, expectedSlug) {
   if (!manifest || typeof manifest !== 'object') return { ok: false, error: 'manifest 无效' };
   if (expectedSlug && manifest.slug && String(manifest.slug) !== String(expectedSlug)) return { ok: false, error: 'slug 不匹配: ' + manifest.slug };
   const executables = packageExecutables(entries);
-  if (Number(manifest.manifest_version) === 2 && executables.length) {
-    return { ok: false, error: 'v2 插件不允许携带外部可执行文件（当前策略；v1 兼容插件除外）', manifest: manifest, executables: executables };
+  if (Number(manifest.manifest_version) === 2) {
+    const errors = validateV2Manifest(manifest, function (rel) { return !!(entries[rel] || entries['./' + rel]); });
+    const declared = new Set((Array.isArray(manifest.binaries) ? manifest.binaries : []).map(function (b) { return String(b && b.path || '').replace(/\\/g, '/').replace(/^\.\/+/, ''); }).filter(Boolean));
+    const undeclared = executables.filter(function (f) { return !declared.has(f); });
+    if (undeclared.length) errors.push('v2 插件包含未声明可执行文件: ' + undeclared.join(', '));
+    if (errors.length) return { ok: false, error: errors[0], manifest: manifest, executables: executables };
   }
-  return { ok: true, manifest: manifest, executables: executables, hasExecutables: executables.length > 0 };
+  return { ok: true, manifest: manifest, executables: executables, hasExecutables: executables.length > 0, binaries: Array.isArray(manifest.binaries) ? manifest.binaries.slice(0, 32) : [] };
 }
 
 export function createMarket(opts) {

@@ -112,6 +112,7 @@ function normalize(manifest) {
     injects: normalizeInjects(manifest.injects),
     hijacks: (manifest.hijacks && typeof manifest.hijacks === 'object' && !Array.isArray(manifest.hijacks)) ? manifest.hijacks : null,
     permissions: Array.isArray(manifest.permissions) ? Array.from(new Set(manifest.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [],
+    binaries: Array.isArray(manifest.binaries) ? manifest.binaries.slice(0, 32) : [],
     launchArgs: normalizeLaunchArgs(manifest.client && manifest.client.launchArgs),
     nativePlugin: manifest.native_plugin ? String(manifest.native_plugin) : null,
     requirements: Array.isArray(manifest.requirements) ? Array.from(new Set(manifest.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],
@@ -180,8 +181,10 @@ export function scanPlugins(pluginsDir, devDir) {
       } else if (manifestVersion === 2) {
         const entries = safeUnzip(new Uint8Array(readFileSync(file)));
         const errors = validateV2Manifest(manifest, function (rel) { return !!findZipKey(entries, rel); });
+        const declared = new Set((Array.isArray(manifest.binaries) ? manifest.binaries : []).map(function (b) { return normalizeRelPath(b && b.path); }).filter(Boolean));
+        const undeclared = rec.executables.filter(function (f) { return !declared.has(f); });
+        if (undeclared.length) errors.push('v2 插件包含未声明可执行文件: ' + undeclared.join(', '));
         rec.validationErrors = errors;
-        if (rec.hasExecutables) errors.push('v2 插件不允许携带外部可执行文件（当前策略；v1 兼容插件除外）');
         rec.ok = errors.length === 0;
         if (errors.length) rec.error = errors[0];
       } else {
@@ -213,8 +216,10 @@ export function scanPlugins(pluginsDir, devDir) {
       if (!rec.ok) rec.error = '不支持的 manifest_version: ' + String(manifest.manifest_version);
       else if (mv === 2) {
         const errors = validateV2Manifest(manifest, function (rel) { return existsSync(join(dir, rel)); });
+        const declared = new Set((Array.isArray(manifest.binaries) ? manifest.binaries : []).map(function (b) { return normalizeRelPath(b && b.path); }).filter(Boolean));
+        const undeclared = rec.executables.filter(function (f) { return !declared.has(f); });
+        if (undeclared.length) errors.push('v2 插件包含未声明可执行文件: ' + undeclared.join(', '));
         rec.validationErrors = errors;
-        if (rec.hasExecutables) errors.push('v2 插件不允许携带外部可执行文件（当前策略；v1 兼容插件除外）');
         rec.ok = errors.length === 0;
         if (errors.length) rec.error = errors[0];
       }
