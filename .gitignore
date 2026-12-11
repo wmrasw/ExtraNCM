@@ -4,6 +4,7 @@ node_modules/
 /runtime/
 /poc/artifacts/
 /recon/
+/dist/
 *.log
 /ui/dist/
 

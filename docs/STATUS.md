@@ -28,7 +28,7 @@
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
 - v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断；
-- 工具：插件脚手架、打包器、隔离兼容工具；
+- 工具：插件脚手架、打包器、隔离兼容工具、便携版构建（M2.0）；
 - 性能：事件循环监控、异步进程探测、SSE FFT；
 - 文档：Apache-2.0 代码、CC BY 4.0 文档。
 

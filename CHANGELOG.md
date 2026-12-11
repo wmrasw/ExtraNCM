@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- M2.0 便携版：`npm run build:portable` 生成内置 Node 的版本化发行包与 `ExtraNCM.exe` 启动器；用户数据继续放在 `%LOCALAPPDATA%\ExtraNCM`。
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

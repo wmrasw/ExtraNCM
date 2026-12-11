@@ -29,6 +29,12 @@
 - **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`ctx.events` 语义播放事件、`ctx.library` 库导出契约、`ctx.layers` 受控 UI 层级、`ctx.process.spawn` 声明二进制、`incompatibleWith` 插件冲突提示、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
 - **开发期能力**：`plugins_dev` 递归监听 + 防抖自动重载，`manifest.noDevReload` 可关闭；管理器支持安装本地 `.plugin`。
 
+### 便携版（M2.0）
+
+- `npm run build:portable` 生成 `dist/ExtraNCM-<version>-win-x64.zip`；内置 Node、runtime、UI、管理器与 helper，不要求系统安装 Node；
+- 启动器 `ExtraNCM.exe` 读取 `current.txt`，启动 host 后打开 WebView2 管理器；用户数据保持在 `%LOCALAPPDATA%\ExtraNCM`；
+- 详见 [docs/framework/portable.md](docs/framework/portable.md)。未做代码签名，首次运行可能有 SmartScreen 提示。
+
 ### 管理器（WebView2 独立窗口）
 
 - 使用 **WebView2 WinForms 独立宿主**（`build/manager-host/ExtraNCMManager.exe`），不是 Edge/Chrome app 模式；单实例，重复打开会聚焦已有窗口。

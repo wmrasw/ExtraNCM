@@ -23,3 +23,9 @@ jobs:
       - run: npm test
       - run: npm run build:manager-host
       - run: npm run build:helper
+      - run: npm run build:portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extrancm-portable
+          path: dist/ExtraNCM-*-win-x64.zip
+          if-no-files-found: error

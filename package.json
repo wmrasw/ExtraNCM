@@ -32,7 +32,8 @@
     "compat:isolated": "node scripts/compat-isolated.mjs",
     "create:plugin": "node scripts/create-plugin.mjs",
     "pack:plugin": "node scripts/pack-plugin.mjs",
-    "check:links": "node scripts/check-links.mjs"
+    "check:links": "node scripts/check-links.mjs",
+    "build:portable": "node scripts/build-portable.mjs"
   },
   "engines": {
     "node": ">=20"

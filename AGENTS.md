@@ -26,6 +26,7 @@
 | 目的 | 命令 |
 |---|---|
 | 构建 runtime + UI | `npm run build` |
+| 构建便携版 | `npm run build:portable` |
 | UI 开发 | `npm run dev:ui` |
 | 语法检查（不是 lint） | `npm run check` |
 | 单测（pretest 会先构建） | `npm test` |
