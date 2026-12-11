@@ -207,6 +207,10 @@ ctx.events.on('progress', function (p) {});
 
 v2 库插件在 manifest 声明 `library.apiVersion`，加载时调用 `ctx.library.export(api)`；依赖方在 `requirements` 中声明后通过 `await ctx.libraries.require('slug', { apiVersion: '1' })` 获取。v1 库仍只能使用全局变量。
 
+## 6.3 界面层级
+
+浮层不要直接写全屏 `z-index`，用 `ctx.layers.mount('overlay', el)` / `'modal'` / `'toast'`。每个层级是独立 stacking context，插件内部再大的 z-index 也不会越过本层。
+
 ## 7. 打包
 
 在 ExtraNCM 仓库中：

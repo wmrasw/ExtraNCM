@@ -108,6 +108,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.logger` | ✅ | debug/info/warn/error，带 slug 前缀 |
 | `ctx.storage` | ✅ | get/set/remove，插件命名空间 |
 | `ctx.events` | ✅ | 播放语义事件：song-changed / playback-state / progress |
+| `ctx.layers` | ✅ | 受控 UI 层级与独立 stacking context |
 | `ctx.library` / `ctx.libraries` | ✅ | 库 API 版本、导出、依赖方 require/get |
 | `ctx.process.spawn` | ✅ | 声明二进制、sha256/平台校验、宿主代启、生命周期 |
 | `ctx.config` | ✅ | 当前配置快照 |
@@ -421,6 +422,38 @@ plugin.onLoad(async function (ctx) {
 - `get(slug)` 同步读取，未导出时返回 `undefined`；
 - API 版本不匹配时拒绝；
 - 依赖方不应假设库会被自动重新加载；库被禁用/卸载后引用失效。
+
+## 5.7 界面层级
+
+插件不能任意设置全屏 `z-index`。v2 提供受控层级容器，每层是独立 stacking context，层内元素即使写 `z-index: 2147483647` 也不能越过本层。
+
+| 层级 | z-index | 用途 |
+|---|---:|---|
+| `underlay` | 100 | 主题背景、底图、氛围层 |
+| `content` | 1000 | 播放页/主内容 |
+| `floating` | 10000 | 浮动控件、小型 HUD |
+| `overlay` | 20000 | 悬浮面板、歌词/封面浮层 |
+| `modal` | 30000 | 对话框、设置面板 |
+| `toast` | 40000 | 通知、短暂提示 |
+
+使用：
+
+~~~js
+var el = document.createElement('div');
+el.textContent = 'HUD';
+ctx.layers.mount('overlay', el);
+~~~
+
+规则：
+
+- 使用 `ctx.layers.mount(layer, element)`，不要直接 `document.body.appendChild`；
+- 插件内部不要设置超过所在层级的全屏 z-index；
+- 层级根容器默认 `pointer-events:none`，插件挂载的元素会自动恢复 `pointer-events:auto`；
+- 返回 unsubscribe；插件卸载/禁用时自动移除；
+- 禁止新增自定义层级名；
+- v1 插件不受此约束，但管理器会把它视为兼容插件。
+
+> 层级约定不是安全沙箱：恶意插件仍可写任意 DOM。它的目标是让正常插件有稳定、可组合的视觉顺序。
 
 ## 6. 多页面
 

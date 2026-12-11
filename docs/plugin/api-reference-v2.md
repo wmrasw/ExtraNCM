@@ -289,6 +289,30 @@ if (stream.available) {
 
 宿主限制：HTTPS-only、每插件最多 8 个、不能覆盖已有源；插件禁用/卸载时自动清理。
 
+## `ctx.layers`
+
+受控 UI 层级，避免插件用 `z-index: 2147483647` 互相覆盖。
+
+~~~js
+const el = document.createElement('div');
+el.textContent = 'HUD';
+const off = ctx.layers.mount('overlay', el);
+// off() 或卸载时自动移除
+~~~
+
+层级：
+
+| 名称 | z-index | 用途 |
+|---|---:|---|
+| `underlay` | 100 | 主题背景 |
+| `content` | 1000 | 主内容 |
+| `floating` | 10000 | 浮动控件 |
+| `overlay` | 20000 | 悬浮面板 |
+| `modal` | 30000 | 对话框 |
+| `toast` | 40000 | 通知 |
+
+`ctx.layers.z(name)` 返回对应数值。每个层级是独立 stacking context，内部 z-index 不会越过本层。
+
 ## `ctx.library` / `ctx.libraries`
 
 ### `ctx.library.export(api)`

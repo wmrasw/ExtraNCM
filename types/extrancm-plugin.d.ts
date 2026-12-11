@@ -136,6 +136,13 @@ export interface ExtraNCMEvents {
   once(type: 'progress', fn: (progress: ExtraNCMProgressEvent) => void): () => void;
 }
 
+export type ExtraNCMLayerName = 'underlay' | 'content' | 'floating' | 'overlay' | 'modal' | 'toast';
+
+export interface ExtraNCMLayers {
+  mount(layer: ExtraNCMLayerName, node: Element): () => void;
+  z(layer: ExtraNCMLayerName): number;
+}
+
 export interface ExtraNCMLibrary {
   export(api: unknown): boolean;
 }
@@ -156,6 +163,7 @@ export interface ExtraNCMPluginContext {
   logger: ExtraNCMLogger;
   storage: ExtraNCMStorage;
   events: ExtraNCMEvents;
+  layers: ExtraNCMLayers;
   library?: ExtraNCMLibrary;
   libraries: ExtraNCMLibraries;
   config: Record<string, unknown>;

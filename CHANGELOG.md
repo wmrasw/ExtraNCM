@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- v2 受控 UI 层级：`ctx.layers.mount/z`，underlay/content/floating/overlay/modal/toast，每层独立 stacking context。
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

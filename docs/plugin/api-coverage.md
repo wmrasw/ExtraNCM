@@ -134,6 +134,7 @@
 | `ctx.market` | ✅ | 市场源管理，需 `market.sources` 权限 |
 | `ctx.hasPermission` | ✅ | 权限判定 |
 | `ctx.host.overlay` | ✅ | helper 悬浮窗，需 `helper.overlay` 权限 |
+| `ctx.layers` | ✅ | 受控 UI 层级：underlay/content/floating/overlay/modal/toast |
 | `ctx.events` | ✅ | song-changed / playback-state / progress 语义播放事件 |
 | `ctx.library` / `ctx.libraries` | ✅ | library.apiVersion、导出/依赖方 require/get |
 | `ctx.process.spawn` | ✅ | 声明二进制、sha256/平台校验、宿主代启、进程生命周期 |

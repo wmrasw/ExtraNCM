@@ -26,7 +26,7 @@
 - **多 target 注入**：主页面之外，自动注入 `orpheus://orpheus/pub/*.html` 的其它页面（subApp、桌面歌词、迷你窗等），每个 target 独立挂载运行时与 hijack；过滤启动页 / crashrestore 页面。
 - **稳定性**：启动遮罩、页面健康检查、渲染进程崩溃检测、注入恢复；hijack 失败时自动以注入模式重启客户端。
 - **BetterNCM v1 兼容**：`betterncm.*`、`plugin.onLoad/onConfig/onAllPluginsLoaded`、`loadedPlugins`、`startup_script`、`hijacks`、`requirements/loadAfter/loadBefore` 稳定拓扑排序、插件热启用/禁用与资源清理。
-- **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`ctx.events` 语义播放事件、`ctx.library` 库导出契约、`ctx.process.spawn` 声明二进制、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
+- **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`ctx.events` 语义播放事件、`ctx.library` 库导出契约、`ctx.layers` 受控 UI 层级、`ctx.process.spawn` 声明二进制、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
 - **开发期能力**：`plugins_dev` 递归监听 + 防抖自动重载，`manifest.noDevReload` 可关闭；管理器支持安装本地 `.plugin`。
 
 ### 管理器（WebView2 独立窗口）

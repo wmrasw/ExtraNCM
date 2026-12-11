@@ -4,6 +4,7 @@ import { createCleanupTracker } from './cleanup.js';
 import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
 import { onPlaybackEvent } from './store.js';
+import { mountLayer, layerZ } from './layers.js';
 
 var libraryExports = new Map();
 var libraryWaiters = new Map();
@@ -181,6 +182,27 @@ function libraryTarget(libSlug) {
       };
       hooks.unload.push(function () {
         var list = eventOffs.splice(0);
+        list.forEach(function (off) { try { off(); } catch (e) {} });
+      });
+    }
+    if (ctx.apiVersion === 2) {
+      var layerOffs = [];
+      ctx.layers = {
+        mount: function (name, node) {
+          var off = mountLayer(String(name), node);
+          layerOffs.push(off);
+          return function () {
+            try {
+              off();
+              var i = layerOffs.indexOf(off);
+              if (i >= 0) layerOffs.splice(i, 1);
+            } catch (e) {}
+          };
+        },
+        z: function (name) { return layerZ(String(name)); }
+      };
+      hooks.unload.push(function () {
+        var list = layerOffs.splice(0);
         list.forEach(function (off) { try { off(); } catch (e) {} });
       });
     }
