@@ -63,10 +63,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
-english.TakeoverTask=Replace my NetEase Cloud Music shortcuts with ExtraNCM
-chinesesimplified.TakeoverTask=替换当前用户的网易云音乐快捷方式
-english.TakeoverDesc=Back up and replace current-user desktop / Start Menu shortcuts, so clicking NetEase Cloud Music starts it through ExtraNCM.
-chinesesimplified.TakeoverDesc=安装时会备份当前用户的桌面 / 开始菜单快捷方式，并把网易云音乐入口改为通过 ExtraNCM 启动，以便自动加载框架和插件。
+english.TakeoverTask=Create a desktop NetEase Cloud Music (ExtraNCM) shortcut
+chinesesimplified.TakeoverTask=创建桌面“网易云音乐（ExtraNCM）”快捷方式
+english.TakeoverDesc=Creates a separate desktop shortcut that starts NetEase through ExtraNCM. The original Public Desktop shortcut is left untouched.
+chinesesimplified.TakeoverDesc=创建一个独立的桌面入口，通过 ExtraNCM 启动网易云；不会修改公共桌面的原快捷方式。
 english.UninstallDeleteData=Delete ExtraNCM settings and plugin data?%n%nChoose No to keep them for a future reinstall.
 chinesesimplified.UninstallDeleteData=是否删除 ExtraNCM 的配置和插件数据？%n%n选择“否”将保留，以便以后重新安装。
 
@@ -80,7 +80,7 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 [Icons]
 Name: "{group}\ExtraNCM 管理器"; Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; WorkingDir: "{app}"
 Name: "{group}\网易云音乐（ExtraNCM）"; Filename: "{app}\ExtraNCM.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\网易云音乐（ExtraNCM）"; Filename: "{app}\ExtraNCM.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autodesktop}\ExtraNCM 管理器"; Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\ExtraNCM.exe"; Parameters: "--takeover-shortcuts"; Tasks: takeover; Flags: runhidden waituntilterminated

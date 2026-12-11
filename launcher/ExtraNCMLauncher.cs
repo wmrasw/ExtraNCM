@@ -123,19 +123,10 @@ namespace ExtraNCMLauncher
             catch { }
         }
 
-        private static string ShortcutBackupDir()
+        private static string LauncherShortcutPath()
         {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExtraNCM", "shortcut-backup");
-        }
-
-        private static List<string> NetEaseShortcutPaths()
-        {
-            var paths = new List<string>();
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-            paths.Add(Path.Combine(desktop, "网易云音乐.lnk"));
-            paths.Add(Path.Combine(programs, "网易云音乐.lnk"));
-            return paths;
+            return Path.Combine(desktop, "网易云音乐（ExtraNCM）.lnk");
         }
 
         private static object CreateShell()
@@ -150,14 +141,14 @@ namespace ExtraNCMLauncher
             return shell.GetType().InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { path });
         }
 
-        private static void SaveShortcut(string path, string target, string workingDir, string arguments)
+        private static void SaveShortcut(string path, string target, string workingDir)
         {
             object shell = CreateShell();
             object link = ShortcutObject(shell, path);
             Type t = link.GetType();
             t.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { target });
             t.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { workingDir });
-            t.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { arguments ?? "" });
+            t.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { "" });
             t.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, link, null);
         }
 
@@ -175,58 +166,28 @@ namespace ExtraNCMLauncher
 
         private static void TakeoverShortcuts(string baseDir)
         {
-            string backup = ShortcutBackupDir();
-            Directory.CreateDirectory(backup);
-            string marker = Path.Combine(backup, "takeover.marker");
-            string launcher = Path.Combine(baseDir, "ExtraNCM.exe");
-            bool firstTakeover = !File.Exists(marker);
-            if (firstTakeover)
+            try
             {
-                var paths = NetEaseShortcutPaths();
-                for (int i = 0; i < paths.Count; i++)
-                {
-                    if (!File.Exists(paths[i])) continue;
-                    string backupName = i == 0 ? "desktop.lnk" : "startmenu.lnk";
-                    try { File.Copy(paths[i], Path.Combine(backup, backupName), true); } catch { }
-                }
-                File.WriteAllText(marker, "1");
+                string path = LauncherShortcutPath();
+                string launcher = Path.Combine(baseDir, "ExtraNCM.exe");
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                SaveShortcut(path, launcher, baseDir);
             }
-            foreach (string path in NetEaseShortcutPaths())
-            {
-                try
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(path));
-                    SaveShortcut(path, launcher, baseDir, "");
-                }
-                catch { }
-            }
+            catch { }
         }
 
         private static void RestoreShortcuts(string baseDir)
         {
-            string backup = ShortcutBackupDir();
-            var paths = NetEaseShortcutPaths();
-            for (int i = 0; i < paths.Count; i++)
+            try
             {
-                string source = Path.Combine(backup, i == 0 ? "desktop.lnk" : "startmenu.lnk");
-                try
-                {
-                    if (File.Exists(source))
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(paths[i]));
-                        File.Copy(source, paths[i], true);
-                    }
-                    else if (File.Exists(paths[i]))
-                    {
-                        string target = ShortcutTarget(paths[i]);
-                        string launcher = Path.Combine(baseDir, "ExtraNCM.exe");
-                        if (!string.IsNullOrEmpty(target) && string.Equals(target, launcher, StringComparison.OrdinalIgnoreCase))
-                            File.Delete(paths[i]);
-                    }
-                }
-                catch { }
+                string path = LauncherShortcutPath();
+                if (!File.Exists(path)) return;
+                string target = ShortcutTarget(path);
+                string launcher = Path.Combine(baseDir, "ExtraNCM.exe");
+                if (!string.IsNullOrEmpty(target) && string.Equals(target, launcher, StringComparison.OrdinalIgnoreCase))
+                    File.Delete(path);
             }
-            try { if (Directory.Exists(backup)) Directory.Delete(backup, true); } catch { }
+            catch { }
         }
 
         private static string ReadCurrentVersion(string baseDir)

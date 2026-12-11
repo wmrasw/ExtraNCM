@@ -8,11 +8,11 @@
 
 ### Changed
 
-- `ExtraNCM.exe` 启动器区分默认 / `--manager` / `--stop` 模式；安装器可接管当前用户网易云快捷方式，卸载时恢复原入口。
+- `ExtraNCM.exe` 启动器区分默认 / `--manager` / `--stop` 模式；安装器创建独立网易云启动入口，不替换公共桌面原快捷方式。
 
 ### Added
 
-- M2.1 Windows 安装器：per-user Inno Setup、桌面/开始菜单入口、首次安装打开管理器；可选接管当前用户网易云快捷方式（安装备份、卸载恢复）。
+- M2.1 Windows 安装器：per-user Inno Setup、桌面/开始菜单入口、首次安装打开管理器；可选创建独立的“网易云音乐（ExtraNCM）”桌面入口，不修改公共桌面原快捷方式。
 
 ### Added
 
