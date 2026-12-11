@@ -4,6 +4,10 @@
 
 ### Added
 
+- v2 `ctx.process.spawn` 基础实现：声明二进制、sha256/平台校验、宿主代启、进程生命周期清理；`ctx.process.exec` 仍未实现。
+
+### Added
+
 - v2 外部可执行文件策略：支持 `binaries` + `process.spawn` 声明和未声明文件校验；预留高风险 `exec` 权限；运行时 `ctx.process` 待实现。v1 兼容包允许外部程序并显示风险标记。
 
 ## [0.3.2] - 2026-12-10

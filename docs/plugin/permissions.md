@@ -91,7 +91,7 @@ if (await ctx.hasPermission('files')) {
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
 | `audio.fft` | 通过可选 helper 获取音频 FFT bins（已实现） | `/api/audio/fft` + helper WASAPI 采集 |
-| `process.spawn` | 运行包内声明的二进制（manifest/校验已实现，运行时待实现） | 未来 `ctx.process.spawn` |
+| `process.spawn` | 运行包内声明的二进制（已实现基础版） | `ctx.process.spawn` |
 | `exec` | 执行任意系统命令（高风险，manifest/校验预留，运行时待实现） | 未来 `ctx.process.exec` |
 
 `storage` 是基线能力，配置/键值存储始终可用。

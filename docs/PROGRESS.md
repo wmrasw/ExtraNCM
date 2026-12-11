@@ -23,6 +23,10 @@
 - helper：悬浮窗、截图、窗口位置、文件对话框、全局热键、WASAPI FFT；
 - 管理器与客户端焦点、圆角兼容占位、外部页面注入边界。
 
+### v2 外部进程
+
+- 声明二进制 `binaries` + `process.spawn` 基础实现：sha256/平台校验、宿主代启、进程生命周期清理；`exec` 仍未实现。
+
 ### 文档与示例
 
 - 文档重组为 plugin/framework/quality/compatibility/archive；

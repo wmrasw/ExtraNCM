@@ -295,7 +295,8 @@ AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只
 ### 当前实现状态
 
 - manifest / 安装校验已支持 `binaries`、`process.spawn`、`exec`；
-- **`ctx.process` 运行时 API 尚未实现**，当前声明不会自动获得进程执行能力；
+- **`ctx.process.spawn` 已实现基础能力**（声明二进制、sha256、宿主代启、进程生命周期）；
+- **`ctx.process.exec` 尚未实现**，当前声明不会自动获得任意命令执行能力；
 - 在运行时 API 落地前，声明了这些能力的插件仍无法通过 v2 API 启动外部程序；
 - 未声明的包内可执行文件仍会被校验拒绝。
 

@@ -70,6 +70,16 @@ import { closePluginConfigPage } from './config-page.js';
       try { writeStore(rec.slug, next || {}); ctxPost('/api/plugin-config', { slug: rec.slug, config: next || {}, notify: false }).catch(function () {}); return true; } catch (e) { return false; }
     };
     try { ctx.config = readStore(rec.slug); } catch (e) { ctx.config = {}; }
+    ctx.process = {
+      spawn: function (options) {
+        var o = options || {};
+        return ctxPost('/api/process/spawn', {
+          binary: String(o.binary || ''),
+          args: Array.isArray(o.args) ? o.args.map(String).slice(0, 32) : []
+        }).then(function (result) { return { pid: result && result.pid, binary: result && result.binary, path: result && result.path }; });
+      },
+      kill: function (pid) { return ctxPost('/api/process/kill', { pid: Number(pid) || 0 }); }
+    };
     ctx.assets = {
       url: function (file) { try { return state.hostUrl + '/local/plugins/' + encodeURIComponent(rec.slug) + '/' + String(file || '').replace(/^\/+/, ''); } catch (e) { return ''; } }
     };

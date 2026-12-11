@@ -199,6 +199,38 @@ if (res.ok) console.log(res.json);
 
 密钥存储在 host 的 secrets 存储中，不写入 localStorage。
 
+## `ctx.process`
+
+需要权限：`process.spawn`。当前只支持运行 manifest 中声明过的包内二进制。
+
+### `spawn(options)`
+
+```js
+const proc = await ctx.process.spawn({
+  binary: 'helper',
+  args: ['--config', '.\config.json']
+});
+proc.pid;
+```
+
+- `binary` 是 `manifest.binaries[].id`；
+- 只能启动声明过的文件；
+- host 会校验 sha256、平台和包内路径；
+- **不走 shell**；
+- 工作目录固定为 `plugin-data/<slug>/`；
+- 当前不提供 stdout/stderr 回调；
+- 插件禁用/卸载时 host 会结束该插件启动的进程树。
+
+### `kill(pid)`
+
+```js
+await ctx.process.kill(proc.pid);
+```
+
+只能结束当前插件自己启动的进程。
+
+> `ctx.process.exec`（任意系统命令）尚未实现；`exec` 权限目前只做 manifest/安装确认。
+
 ## `ctx.host.overlay`
 
 需要权限：`helper.overlay`。依赖可选伴生 helper；缺失时调用会失败，插件应降级。

@@ -183,6 +183,27 @@ export function startHost(opts) {
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+    if (route === '/api/process/spawn' && req.method === 'POST') {
+      try {
+        const cap = requestCapability(req, opts);
+        if (!cap) throw new Error('process.spawn 需要插件能力票据');
+        opts.requirePermission(cap.slug, 'process.spawn');
+        const body = await readBody(req);
+        const result = await opts.spawnPluginProcess(cap.slug, body);
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/process/kill' && req.method === 'POST') {
+      try {
+        const cap = requestCapability(req, opts);
+        if (!cap) throw new Error('process.kill 需要插件能力票据');
+        opts.requirePermission(cap.slug, 'process.spawn');
+        const body = await readBody(req);
+        sendJSON(res, 200, { ok: true, result: { killed: opts.killPluginProcess(cap.slug, Number(body.pid) || 0) } });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
     if (route === '/api/helper/status') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getHelperStatus())); return; }
     if (route === '/api/helper/rpc' && req.method === 'POST') {
       try {

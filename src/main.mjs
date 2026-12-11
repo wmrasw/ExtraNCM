@@ -1,7 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync, unlinkSync, rmSync, readdirSync, watch, cpSync, statSync } from 'node:fs';
-import { join, dirname, basename } from 'node:path';
+import { join, dirname, basename, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { safeUnzip, safeEntryRel } from './shared/zip.mjs';
 import { spawn, execFile, exec } from 'node:child_process';
 import { startHost } from './host/server.mjs';
@@ -145,6 +145,86 @@ function isKnownClientStorageKey(key) {
   if (k.indexOf('config.betterncm.') === 0) return true;
   return /^(WM_|NM_|config\.|config$|app[A-Z]|app$|abtest|currentTime_|playingInfo|lastPlaying|lastSessid|autoLoginCookies@|anonimousCookies@|anonimousHost@|stateHost|ncmcore\.|smtc|tutorial|lyric|search|vinyl|volumeDignose|pushNotify|musicDesk|cloudShell|download360|keepAwake|radioOrderMap|latestPlayVoiceMap|fmPlayCacheConfig|zeroCooperation|wpsCooperation|default:wm_|_mwapm_uid)/.test(k);
 }
+const pluginProcesses = new Map();
+
+function pluginRecordForProcess(slug) {
+  const safe = String(slug || '');
+  if (!/^[A-Za-z0-9._-]+$/.test(safe)) throw new Error('非法插件 slug');
+  const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
+  const rec = scan.plugins.find(function (p) { return p.slug === safe; });
+  if (!rec) throw new Error('插件不存在: ' + safe);
+  return rec;
+}
+function stopPluginProcesses(slug) {
+  const set = pluginProcesses.get(String(slug || ''));
+  if (!set || !set.size) return;
+  for (const child of Array.from(set)) {
+    try {
+      if (process.platform === 'win32' && child.pid) execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, function () {});
+      else child.kill();
+    } catch (e) {}
+  }
+  set.clear();
+  pluginProcesses.delete(String(slug || ''));
+}
+async function spawnPluginProcess(slug, payload) {
+  const safe = String(slug || '');
+  const rec = pluginRecordForProcess(safe);
+  if (Number(rec.apiVersion) !== 2) throw new Error('process.spawn 仅支持 v2 插件');
+  if ((rec.permissions || []).indexOf('process.spawn') < 0) throw new Error('插件未声明 process.spawn 权限');
+  const binaryId = String((payload && payload.binary) || '');
+  const binary = (rec.binaries || []).find(function (b) { return b && String(b.id) === binaryId; });
+  if (!binary) throw new Error('未声明的二进制: ' + binaryId);
+  if (binary.platform && String(binary.platform) !== process.platform + '-' + process.arch) throw new Error('平台不匹配: ' + binary.platform);
+  if (!ensurePluginFiles(safe)) throw new Error('无法准备插件文件');
+  const root = join(DATA_DIR, 'local', 'plugins', safe);
+  const rel = safeEntryRel(String(binary.path || ''));
+  if (!rel) throw new Error('非法二进制路径');
+  const abs = join(root, rel);
+  const relCheck = relative(root, abs);
+  if (relCheck === '..' || relCheck.startsWith('..' + sep) || isAbsolute(relCheck)) throw new Error('二进制路径越界');
+  if (!existsSync(abs)) throw new Error('二进制不存在: ' + rel);
+  const sha = createHash('sha256').update(readFileSync(abs)).digest('hex');
+  if (String(binary.sha256 || '').toLowerCase() !== sha) throw new Error('二进制 sha256 校验失败: ' + rel);
+  const args = Array.isArray(payload && payload.args) ? payload.args.map(String).slice(0, 32) : [];
+  if (args.some(function (a) { return a.length > 2048; })) throw new Error('参数过长');
+  const cwd = pluginDataStore.root(safe);
+  const env = {
+    SYSTEMROOT: process.env.SYSTEMROOT,
+    WINDIR: process.env.WINDIR,
+    PATH: process.env.PATH,
+    TEMP: process.env.TEMP,
+    TMP: process.env.TMP,
+    USERPROFILE: process.env.USERPROFILE,
+    APPDATA: process.env.APPDATA,
+    LOCALAPPDATA: process.env.LOCALAPPDATA
+  };
+  Object.keys(env).forEach(function (k) { if (env[k] == null) delete env[k]; });
+  const child = spawn(abs, args, { cwd: cwd, env: env, shell: false, windowsHide: true, stdio: 'ignore' });
+  let set = pluginProcesses.get(safe);
+  if (!set) { set = new Set(); pluginProcesses.set(safe, set); }
+  set.add(child);
+  child.on('exit', function () { try { set.delete(child); } catch (e) {} });
+  child.on('error', function () { try { set.delete(child); } catch (e) {} });
+  return { pid: child.pid || null, binary: binaryId, path: rel };
+}
+function killPluginProcess(slug, pid) {
+  const set = pluginProcesses.get(String(slug || ''));
+  if (!set) return false;
+  const target = Number(pid);
+  for (const child of Array.from(set)) {
+    if (!target || child.pid === target) {
+      try {
+        if (process.platform === 'win32' && child.pid) execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, function () {});
+        else child.kill();
+      } catch (e) {}
+      set.delete(child);
+      if (target) return true;
+    }
+  }
+  return false;
+}
+
 const storageAudit = createStorageAudit({
   dataDir: DATA_DIR,
   readKeys: readPageStorageKeys,
@@ -381,10 +461,15 @@ function closeManagerWindows() {
   } catch (e) {}
 }
 
+function stopAllPluginProcesses() {
+  for (const slug of Array.from(pluginProcesses.keys())) stopPluginProcesses(slug);
+}
+
 function shutdown(reason) {
   if (shuttingDown) return;
   shuttingDown = true;
   log('shutting down:', reason);
+  stopAllPluginProcesses();
   closeManagerWindows();
   try { loader && loader.stop(); } catch (e) {}
   try { helper.stop(); } catch (e) {}
@@ -901,6 +986,7 @@ async function cleanupPluginPage(slug) {
 }
 
 function cleanupPluginHostData(slug) {
+  stopPluginProcesses(slug);
   try { fsApi.configRemove('plugin.' + slug); } catch (e) {}
   try { secrets.list('plugin.' + slug + '.').forEach(function (key) { secrets.remove(key); }); } catch (e) {}
   try { pluginDataStore.clear(slug); } catch (e) {}
@@ -913,6 +999,7 @@ function cleanupPluginHostData(slug) {
 async function uninstallPlugin(slug, options) {
   const keepData = !!(options && options.keepData);
   const result = market.uninstall(String(slug || ''));
+  stopPluginProcesses(String(slug || ''));
   const sourceCleanup = market.removeSourcesByOwner(String(slug || ''));
   let runtimeCleanup = false;
   let storageResidue = null;
@@ -944,6 +1031,7 @@ host = await startHost({
   uiDir: join(ROOT, 'ui', 'dist'),
   openManager: openManagerWindow,
   setPluginDisabled: (slug, disabled) => {
+    if (disabled) stopPluginProcesses(String(slug || ''));
     const r = pluginState.setDisabled(slug, disabled);
     const sourcesRemoved = disabled ? market.removeSourcesByOwner(String(slug || '')).removed : [];
     const disabledPlugins = [];
@@ -1010,9 +1098,11 @@ host = await startHost({
     if (!res || !res.ok || !res.bodyBase64) throw new Error('预览图下载失败');
     return { mime: res.contentType || 'application/octet-stream', base64: res.bodyBase64 };
   },
-  marketInstall: async (slug, baseUrl) => { try { await storageAudit.capture(String(slug || '')); } catch (e) {} const r = await market.install(slug, baseUrl); schedulePluginReload('install:' + slug); return r; },
+  marketInstall: async (slug, baseUrl) => { stopPluginProcesses(String(slug || '')); try { await storageAudit.capture(String(slug || '')); } catch (e) {} const r = await market.install(slug, baseUrl); schedulePluginReload('install:' + slug); return r; },
   marketUninstall: (slug, options) => uninstallPlugin(slug, options),
   cleanupPluginStorage: (slug) => storageAudit.cleanup(slug),
+  spawnPluginProcess: spawnPluginProcess,
+  killPluginProcess: killPluginProcess,
   marketRollback: (slug) => { const r = market.rollback(slug); schedulePluginReload('rollback:' + slug); return r; },
   getSecret: (key) => secrets.get(String(key)),
   setSecret: (key, value) => secrets.set(String(key), value),
@@ -1070,7 +1160,7 @@ host = await startHost({
   openFolder: (kind) => openFolder(kind),
   openExternalUrl: (u) => openExternalUrl(u),
   exportDiagnostics: () => exportDiagnosticsFile(),
-  installLocalPlugin: async (buffer, fileName) => { const check = inspectPackage(buffer, ''); const slug = String((check.manifest && check.manifest.slug) || ''); if (slug) { try { await storageAudit.capture(slug); } catch (e) {} } const r = market.installLocal(buffer, fileName); schedulePluginReload('local-install:' + r.slug); return r; },
+  installLocalPlugin: async (buffer, fileName) => { const check = inspectPackage(buffer, ''); const slug = String((check.manifest && check.manifest.slug) || ''); if (slug) { stopPluginProcesses(slug); try { await storageAudit.capture(slug); } catch (e) {} } const r = market.installLocal(buffer, fileName); schedulePluginReload('local-install:' + r.slug); return r; },
   showClientConsole: () => openClientDevTools(),
   helperCall: (method, params) => {
     const p = Object.assign({}, params || {});
