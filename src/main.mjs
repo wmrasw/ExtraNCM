@@ -72,7 +72,8 @@ const DATA_DIR = join(LOCALAPPDATA, 'ExtraNCM');
 function readConfiguredClientPath() {
   try { return String(readFileSync(join(DATA_DIR, 'client-path.txt'), 'utf8') || '').trim(); } catch (e) { return ''; }
 }
-const NCM_PATH = findClientPath(readConfiguredClientPath()) || 'C:/Program Files/Netease/CloudMusic/cloudmusic.exe';
+let configuredClientPath = readConfiguredClientPath();
+let NCM_PATH = findClientPath(configuredClientPath) || 'C:/Program Files/Netease/CloudMusic/cloudmusic.exe';
 const PLUGINS_DIR = arg('plugins-dir', join(DATA_DIR, 'plugins'));
 const PLUGINS_DEV_DIR = arg('plugins-dev-dir', join(DATA_DIR, 'plugins_dev'));
 const RUNTIME_DIR = join(ROOT, 'runtime');
@@ -86,6 +87,41 @@ function probeClientFileVersion() {
   execFile('powershell.exe', ['-NoProfile', '-Command', '(Get-Item \'' + NCM_PATH.replace(/'/g, "''") + '\').VersionInfo.FileVersion'], { windowsHide: true }, (err, stdout) => {
     if (!err && stdout) clientFileVersion = String(stdout).trim() || null;
   });
+}
+
+function clientPathState() {
+  return {
+    path: NCM_PATH,
+    configured: !!configuredClientPath,
+    found: existsSync(NCM_PATH),
+    source: configuredClientPath ? 'configured' : 'detected'
+  };
+}
+
+function detectClientPath() {
+  const found = findClientPath('');
+  return found ? { path: found, found: true, source: 'detected' } : { path: '', found: false, source: 'none' };
+}
+
+function saveClientPath(rawPath) {
+  const value = String(rawPath || '').trim();
+  if (!value) throw new Error('客户端路径不能为空');
+  if (!isAbsolute(value)) throw new Error('请填写绝对路径');
+  if (!existsSync(value)) throw new Error('文件不存在: ' + value);
+  if (!/\.exe$/i.test(value)) throw new Error('请选择网易云音乐的可执行文件 cloudmusic.exe');
+  const normalized = value.replace(/\\/g, '/');
+  configuredClientPath = normalized;
+  NCM_PATH = normalized;
+  clientFileVersion = null;
+  clientFileVersionProbing = false;
+  try {
+    mkdirSync(DATA_DIR, { recursive: true });
+    writeFileSync(join(DATA_DIR, 'client-path.txt'), normalized, 'utf8');
+  } catch (e) {
+    throw new Error('保存客户端路径失败: ' + ((e && e.message) || e));
+  }
+  probeClientFileVersion();
+  return clientPathState();
 }
 
 mkdirSync(PLUGINS_DIR, { recursive: true });
@@ -556,6 +592,8 @@ function context() {
     lastLaunchError: safety.get().lastLaunchError,
     crashed: !!(loader && loader.status.crashed),
     clientPath: NCM_PATH,
+    clientPathConfigured: !!configuredClientPath,
+    clientPathFound: existsSync(NCM_PATH),
     clientVersion: st.clientVersion || clientFileVersion || null,
     clientVersionSource: st.clientVersion ? 'live' : (clientFileVersion ? 'disk' : null),
     target: st.target || null,
@@ -1040,6 +1078,13 @@ host = await startHost({
   setPluginRuntimeStatus: (payload) => { pluginRuntimeStatus = { loaded: Array.isArray(payload && payload.loaded) ? payload.loaded : [], statuses: (payload && payload.statuses) || {}, at: Date.now() }; return true; },
   getPluginSource: (slug, file) => file ? readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, slug, file) : readPluginCode(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
   getPluginChangelog: (slug) => readPluginChangelog(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
+  getClientPath: () => clientPathState(),
+  detectClientPath: () => detectClientPath(),
+  saveClientPath: (path) => saveClientPath(path),
+  pickClientPath: async () => {
+    const started = await helper.request('app.openFileDialog', { filter: 'cloudmusic.exe|cloudmusic.exe', initialDir: dirname(NCM_PATH) }, 120000);
+    return started || null;
+  },
   resolveCapability: resolveCapability,
   uiDir: join(ROOT, 'ui', 'dist'),
   openManager: openManagerWindow,

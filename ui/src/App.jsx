@@ -232,6 +232,11 @@ export default function App() {
   const localPluginInput = useRef(null);
   const configFrameRef = useRef(null);
   const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
+  const [settingsClientPath, setSettingsClientPath] = useState('');
+  const [clientPathSaving, setClientPathSaving] = useState(false);
+  const [clientPathPicking, setClientPathPicking] = useState(false);
+  const [firstRunPath, setFirstRunPath] = useState({ open: false, path: '', detecting: false, saving: false });
+  const firstRunInit = useRef(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [showClientPanel, setShowClientPanel] = useState(false);
   const [toasts, setToasts] = useState([]);
@@ -370,7 +375,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!ctx || firstRunInit.current) return;
+    firstRunInit.current = true;
+    if (ctx.clientPathConfigured) return;
+    setFirstRunPath({ open: true, path: ctx.clientPathFound ? String(ctx.clientPath || '') : '', detecting: false, saving: false });
+    apiGet('/api/client/detect').then((r) => {
+      const p = r && r.result && r.result.path;
+      if (p) setFirstRunPath((prev) => prev.open ? Object.assign({}, prev, { path: String(p) }) : prev);
+    }).catch(() => {});
+  }, [ctx]);
+
+  useEffect(() => {
     if (view !== 'settings') return;
+    setSettingsClientPath(ctx ? String(ctx.clientPath || '') : '');
     apiPost('/api/app/config', { op: 'read', key: 'app.managerHotkey', def: 'Ctrl+Alt+Shift+M' })
       .then((r) => { if (r && r.ok && typeof r.result === 'string' && r.result) setSettingsHotkey(r.result); })
       .catch(() => {});
@@ -398,6 +415,46 @@ export default function App() {
       if (!r.ok) throw new Error(r.error || '保存失败');
       notify.success(on ? '已开启客户端内悬浮面板；请重载客户端页面后生效' : '已关闭客户端内悬浮面板；重载后生效');
     } catch (e) { setShowClientPanel(!on); notify.error('保存失败：' + e.message); }
+  };
+
+  const autoDetectClientPath = async (setter) => {
+    try {
+      const r = await apiGet('/api/client/detect');
+      if (!r.ok) throw new Error(r.error || '自动检测失败');
+      const p = r.result && r.result.path ? String(r.result.path) : '';
+      setter(p);
+      if (!p) notify.info('没有自动找到网易云音乐，请手动填写 cloudmusic.exe 路径');
+      else notify.success('已检测到客户端路径');
+      return p;
+    } catch (e) { notify.error('自动检测失败：' + e.message); return ''; }
+  };
+  const browseClientPath = async (setter) => {
+    setClientPathPicking(true);
+    try {
+      const r = await apiPost('/api/client/pick-path', {}, { timeoutMs: 120000 });
+      if (!r.ok) throw new Error(r.error || '选择文件失败');
+      const p = r.result && r.result.path ? String(r.result.path) : '';
+      if (p) { setter(p); notify.success('已选择客户端路径'); }
+      return p;
+    } catch (e) { notify.error('选择文件失败：' + e.message); return ''; }
+    finally { setClientPathPicking(false); }
+  };
+  const persistClientPath = async (path, source) => {
+    const value = String(path || '').trim();
+    if (!value) { notify.error('请先选择 cloudmusic.exe'); return false; }
+    setClientPathSaving(true);
+    try {
+      const r = await apiPost('/api/client/path', { path: value }, { timeoutMs: 30000 });
+      if (!r.ok) throw new Error(r.error || '保存失败');
+      const saved = r.result && r.result.path ? String(r.result.path) : value;
+      setSettingsClientPath(saved);
+      setFirstRunPath((prev) => Object.assign({}, prev, { open: false, saving: false }));
+      notify.success('客户端路径已保存');
+      await load();
+      if (source === 'first-run') notify.info('路径已保存，可以重新打开 ExtraNCM 启动客户端');
+      return true;
+    } catch (e) { notify.error('保存客户端路径失败：' + e.message); return false; }
+    finally { setClientPathSaving(false); setFirstRunPath((prev) => Object.assign({}, prev, { saving: false })); }
   };
 
   const saveSettings = async () => {
@@ -1024,10 +1081,20 @@ export default function App() {
         </div>
         <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭，框架不修改客户端界面；开启后重载客户端页面，才会出现旧版「插件」悬浮按钮。</div>
       </Card>
-      <Card style={{ marginTop: 16 }} title="启动器">
-        <div className="ncm-muted" style={{ marginBottom: 8 }}>客户端路径：{ctx ? (ctx.clientPath || '-') : '-'}</div>
-        <div className="ncm-muted" style={{ marginBottom: 12 }}>管理器通过「以注入模式重启」启动客户端时自动注入；未注入时插件不会运行。</div>
-        <Space>
+      <Card style={{ marginTop: 16 }} title="网易云客户端路径">
+        <div className="ncm-muted" style={{ marginBottom: 10 }}>
+          {ctx && ctx.clientPathFound ? '已找到客户端：' + ctx.clientPath : '尚未找到 cloudmusic.exe，请自动检测或手动选择。'}
+          {ctx && !ctx.clientPathConfigured ? '（当前路径未保存）' : ''}
+        </div>
+        <Space wrap>
+          <Input style={{ width: 460 }} value={settingsClientPath} onChange={setSettingsClientPath} placeholder="C:\Program Files\Netease\CloudMusic\cloudmusic.exe" />
+          <Button onClick={() => autoDetectClientPath(setSettingsClientPath)}>自动检测</Button>
+          <Button loading={clientPathPicking} onClick={() => browseClientPath(setSettingsClientPath)}>浏览…</Button>
+          <Button type="primary" loading={clientPathSaving} onClick={() => persistClientPath(settingsClientPath, 'settings')}>保存路径</Button>
+        </Space>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>保存后，管理器、热键和启动器都会使用这个路径。</div>
+        <div className="ncm-muted" style={{ marginTop: 12 }}>管理器通过「以注入模式重启」启动客户端时自动注入；未注入时插件不会运行。</div>
+        <Space style={{ marginTop: 8 }}>
           <Button status="warning" onClick={restartClient} disabled={clientBusy}>以注入模式重启客户端</Button>
           <Button onClick={reloadPage} disabled={clientBusy}>重载客户端页面</Button>
         </Space>
@@ -1448,6 +1515,28 @@ export default function App() {
             {changelogState.truncated ? <div className="ncm-muted" style={{ marginTop: 8 }}>日志过长，仅显示前 64 KB。</div> : null}
           </div>
         ) : null}
+      </Modal>
+      <Modal
+        title="配置网易云音乐位置"
+        visible={firstRunPath.open}
+        onOk={() => persistClientPath(firstRunPath.path, 'first-run')}
+        onCancel={() => setFirstRunPath((prev) => Object.assign({}, prev, { open: false }))}
+        okText="保存"
+        cancelText="稍后"
+        confirmLoading={clientPathSaving}
+      >
+        <Alert type="info" content="首次使用便携版需要先告诉 ExtraNCM 网易云客户端的位置。通常可以自动检测；请选择 cloudmusic.exe 而不是桌面快捷方式。" />
+        <Input
+          style={{ width: '100%', marginTop: 14 }}
+          value={firstRunPath.path}
+          onChange={(v) => setFirstRunPath((prev) => Object.assign({}, prev, { path: v }))}
+          placeholder="C:\Program Files\Netease\CloudMusic\cloudmusic.exe"
+        />
+        <Space style={{ marginTop: 10 }}>
+          <Button onClick={() => autoDetectClientPath((p) => setFirstRunPath((prev) => Object.assign({}, prev, { path: p })))}>自动检测</Button>
+          <Button loading={clientPathPicking} onClick={() => browseClientPath((p) => setFirstRunPath((prev) => Object.assign({}, prev, { path: p })))}>浏览…</Button>
+        </Space>
+        <div className="ncm-muted" style={{ marginTop: 10 }}>保存后可在「设置 → 网易云客户端路径」中随时修改。</div>
       </Modal>
       <Modal
         title="确认安装本地插件"

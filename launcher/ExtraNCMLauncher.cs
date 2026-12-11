@@ -45,7 +45,8 @@ namespace ExtraNCMLauncher
                 if (!File.Exists(nodeExe)) throw new FileNotFoundException("找不到便携版 node.exe", nodeExe);
                 if (!File.Exists(mainJs)) throw new FileNotFoundException("找不到框架入口", mainJs);
 
-                bool managerMode = args.Contains("--manager");
+                bool firstRunSetup = !File.Exists(ClientPathConfigFile());
+                bool managerMode = args.Contains("--manager") || firstRunSetup;
                 var hostArgs = args.Where(a => a != "--manager").ToList();
                 if (managerMode && !hostArgs.Contains("--no-launch")) hostArgs.Insert(0, "--no-launch");
                 string argumentLine = "\"src/main.mjs\"";
@@ -210,12 +211,23 @@ namespace ExtraNCMLauncher
             catch { return null; }
         }
 
+        private static string LocalDataDir()
+        {
+            string fromEnv = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            if (!string.IsNullOrEmpty(fromEnv)) return fromEnv;
+            return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        }
+
+        private static string ClientPathConfigFile()
+        {
+            return Path.Combine(LocalDataDir(), "ExtraNCM", "client-path.txt");
+        }
+
         private static string ReadClientPath()
         {
             try
             {
-                string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string file = Path.Combine(localData, "ExtraNCM", "client-path.txt");
+                string file = ClientPathConfigFile();
                 if (File.Exists(file))
                 {
                     string value = File.ReadAllText(file).Trim();
@@ -230,8 +242,7 @@ namespace ExtraNCMLauncher
         {
             try
             {
-                string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                if (File.Exists(Path.Combine(localData, "ExtraNCM", "use-netease-icon.txt")))
+                if (File.Exists(Path.Combine(LocalDataDir(), "ExtraNCM", "use-netease-icon.txt")))
                 {
                     string client = ReadClientPath();
                     if (File.Exists(client)) return client;

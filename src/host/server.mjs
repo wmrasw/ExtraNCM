@@ -222,6 +222,26 @@ export function startHost(opts) {
       sendJSON(res, 200, { ok: true, state: opts.setSafeMode(!!body.safeMode) });
       return;
     }
+    if (route === '/api/client/path' && req.method === 'GET') {
+      try { sendJSON(res, 200, { ok: true, result: opts.getClientPath() }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/client/path' && req.method === 'POST') {
+      try { const body = await readBody(req); sendJSON(res, 200, { ok: true, result: opts.saveClientPath(body.path) }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/client/detect' && req.method === 'GET') {
+      try { sendJSON(res, 200, { ok: true, result: opts.detectClientPath() }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/client/pick-path' && req.method === 'POST') {
+      try { sendJSON(res, 200, { ok: true, result: await opts.pickClientPath() }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
     if (route === '/api/client/status') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getClientStatus())); return; }
     if (route === '/api/client/start' && req.method === 'POST') {
       try { sendJSON(res, 200, Object.assign({ ok: true }, await opts.launchClient())); }

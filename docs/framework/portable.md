@@ -63,6 +63,8 @@ ExtraNCM-<version>-win-x64\
 
 `ExtraNCM.exe` 默认启动 host 并启动/注入网易云客户端，不会自动打开管理器。
 
+**首次启动**：如果没有 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`，启动器会自动打开管理器并进入“配置网易云音乐位置”向导；保存路径后，下次默认启动才会拉起客户端。
+
 模式：
 
 ~~~powershell
@@ -84,6 +86,8 @@ ExtraNCM-<version>-win-x64\
 安装版通过安装器创建快捷方式；便携版用户可手动固定 `ExtraNCM.exe`。
 
 ## 网易云位置
+
+首次启动可在管理器向导中自动检测/浏览选择/手动填写；之后可在「设置 → 网易云客户端路径」修改并保存。
 
 host 读取 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`；不存在时查注册表：
 

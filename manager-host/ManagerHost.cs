@@ -16,7 +16,19 @@ namespace ExtraNCMManagerHost {
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr h);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string windowName);
+    [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, ref COPYDATASTRUCT lParam);
+    [StructLayout(LayoutKind.Sequential)] private struct COPYDATASTRUCT { public IntPtr dwData; public int cbData; public IntPtr lpData; }
+    private const uint WM_COPYDATA = 0x004A;
 
     private const string Title = "ExtraNCM 管理器";
 
@@ -31,11 +43,47 @@ namespace ExtraNCMManagerHost {
       if (string.IsNullOrEmpty(url)) { MessageBox.Show("缺少 --url 参数"); return; }
       bool created;
       using (var mutex = new Mutex(true, "ExtraNCMManagerHost_v1", out created)) {
-        if (!created) { FocusExisting(); return; }
+        if (!created) { SendUrlToExisting(url); FocusExisting(); return; }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new ManagerForm(url, data));
       }
+    }
+
+    private static void ForceForeground(IntPtr h) {
+      if (h == IntPtr.Zero) return;
+      try {
+        if (IsIconic(h)) ShowWindow(h, 9);
+        uint fgPid;
+        uint fgThread = GetWindowThreadProcessId(GetForegroundWindow(), out fgPid);
+        uint current = GetCurrentThreadId();
+        AttachThreadInput(fgThread, current, true);
+        try {
+          keybd_event(0x12, 0, 0, UIntPtr.Zero);
+          keybd_event(0x12, 0, 2, UIntPtr.Zero);
+          SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+          SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+          BringWindowToTop(h);
+          ShowWindow(h, 9);
+          SetForegroundWindow(h);
+        } finally {
+          AttachThreadInput(fgThread, current, false);
+        }
+      } catch (Exception) {}
+    }
+
+    private static void SendUrlToExisting(string url) {
+      try {
+        IntPtr hwnd = FindWindow(null, Title);
+        if (hwnd == IntPtr.Zero) return;
+        byte[] bytes = Encoding.Unicode.GetBytes(url + "\0");
+        IntPtr ptr = Marshal.AllocHGlobal(bytes.Length);
+        try {
+          Marshal.Copy(bytes, 0, ptr, bytes.Length);
+          var data = new COPYDATASTRUCT { dwData = IntPtr.Zero, cbData = bytes.Length, lpData = ptr };
+          SendMessage(hwnd, WM_COPYDATA, IntPtr.Zero, ref data);
+        } finally { Marshal.FreeHGlobal(ptr); }
+      } catch (Exception) {}
     }
 
     private static void FocusExisting() {
@@ -44,8 +92,7 @@ namespace ExtraNCMManagerHost {
         var sb = new StringBuilder(256);
         GetWindowText(h, sb, 256);
         if (string.Equals(sb.ToString(), Title, StringComparison.Ordinal)) {
-          ShowWindow(h, 9);
-          SetForegroundWindow(h);
+          ForceForeground(h);
           return false;
         }
         return true;
@@ -57,6 +104,29 @@ namespace ExtraNCMManagerHost {
       private readonly string url;
       private readonly string dataFolder;
       private bool wasMinimized;
+      private string pendingUrl = null;
+
+      protected override void WndProc(ref Message m) {
+        if (m.Msg == WM_COPYDATA) {
+          try {
+            var data = (COPYDATASTRUCT)Marshal.PtrToStructure(m.LParam, typeof(COPYDATASTRUCT));
+            string next = Marshal.PtrToStringUni(data.lpData);
+            if (!string.IsNullOrEmpty(next)) BeginInvoke(new Action(delegate { NavigateTo(next); }));
+            m.Result = new IntPtr(1);
+            return;
+          } catch (Exception) { }
+        }
+        base.WndProc(ref m);
+      }
+
+      private void NavigateTo(string next) {
+        if (string.IsNullOrEmpty(next)) return;
+        try {
+          if (webView != null && webView.CoreWebView2 != null) webView.Source = new Uri(next);
+          else pendingUrl = next;
+          ForceForeground(Handle);
+        } catch (Exception) { }
+      }
 
       public ManagerForm(string url, string dataFolder) {
         this.url = url;
@@ -112,7 +182,11 @@ namespace ExtraNCMManagerHost {
             } catch (Exception) {}
             webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-            webView.Source = new Uri(url);
+            webView.Source = new Uri(pendingUrl != null ? pendingUrl : url);
+            ForceForeground(Handle);
+            var focusTimer = new System.Windows.Forms.Timer { Interval = 350 };
+            focusTimer.Tick += delegate { try { focusTimer.Stop(); ForceForeground(Handle); } catch (Exception) {} };
+            focusTimer.Start();
           } catch (Exception ex) {
             MessageBox.Show(this, "WebView2 初始化失败：\n" + ex.Message + "\n\n数据目录: " + dataFolder + "\n请安装 Microsoft Edge WebView2 Runtime。", Title);
             Close();

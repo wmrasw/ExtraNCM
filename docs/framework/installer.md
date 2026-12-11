@@ -89,7 +89,7 @@ scripts/build-installer.mjs 会：
 %LOCALAPPDATA%\ExtraNCM\client-path.txt
 ~~~
 
-host 启动时优先使用这个路径，再查注册表和常见路径。
+host 启动时优先使用这个路径，再查注册表和常见路径。安装后可在管理器「设置 → 网易云客户端路径」修改并保存，不需要重装。
 
 ## 网易云启动入口
 

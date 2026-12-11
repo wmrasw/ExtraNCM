@@ -2,7 +2,7 @@
 
 网易云音乐 3.1.x PC 客户端的**插件框架 / 注入器 / 管理器**（Windows，clean-room 实现）。定位类似 LSPosed：只提供「加载器 + 管理器 + 插件 API」，**框架本身不内置任何美化、优化、歌词、播放页功能**；主题、歌词、播放页、工具等全部由插件提供。未来官方功能也必须以标准 `.plugin` 插件形式安装、可禁用、可卸载，不使用框架私有权限。
 
-- 当前版本：**0.7.0**
+- 当前版本：**0.7.1**
 - 兼容目标：网易云音乐 **3.1.x** PC 客户端（完整验证基线 3.1.41.205564；当前目标 3.1.44.205670，P0 10/10 + smoke 17/17），仅 Windows，不支持 2.x
 - 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
 - 许可：代码 **Apache-2.0**；文档与文档图片 **CC BY 4.0**；插件示例代码 Apache-2.0。见 [LICENSE](./LICENSE) / [LICENSE-DOCS](./LICENSE-DOCS)；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
@@ -34,7 +34,7 @@
 - **便携版**：`npm run build:portable` 生成 `dist/ExtraNCM-<version>-win-x64.zip`，解压即用；内置 Node、runtime、UI、管理器与 helper，不要求系统安装 Node；
 - **启动器**：`ExtraNCM.exe` 读取 `current.txt`，默认启动 host 并启动/注入网易云；`--manager` 打开 WebView2 管理器；`--stop` 停止 host；用户数据保持在 `%LOCALAPPDATA%\ExtraNCM`；
 - **安装器**：`npm run build:installer` 生成 per-user Inno Setup 安装包，安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不需要管理员权限；
-- **网易云位置**：安装器自动/手动选择 `cloudmusic.exe`，写入 `client-path.txt`；host 也会查注册表和常见路径；
+- **网易云位置**：安装器自动/手动选择 `cloudmusic.exe`，写入 `client-path.txt`；便携版首次启动会打开配置向导；设置页可随时修改并保存；host 也会查注册表和常见路径；
 - **入口**：创建独立的“网易云音乐（ExtraNCM）”桌面/开始菜单入口，不修改公共桌面原快捷方式；可选使用网易云音乐图标；桌面“ExtraNCM 管理器”可选；
 - **WebView2**：安装器/GUI 缺失 Runtime 时显示下载进度并可取消，静默安装有内置 Bootstrapper fallback；
 - 详见 [便携版](docs/framework/portable.md) 与 [安装器](docs/framework/installer.md)。未做代码签名，首次运行可能有 SmartScreen 提示。

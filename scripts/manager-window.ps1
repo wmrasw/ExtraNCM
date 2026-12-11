@@ -13,6 +13,7 @@ public class MgrWinCtl {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
   [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
@@ -50,6 +51,8 @@ public class MgrWinCtl {
       uint fgThread = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
       uint cur = GetCurrentThreadId();
       AttachThreadInput(fgThread, cur, true);
+      SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+      SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
       BringWindowToTop(h);
       SetForegroundWindow(h);
       AttachThreadInput(fgThread, cur, false);
