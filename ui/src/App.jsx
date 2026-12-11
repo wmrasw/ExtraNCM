@@ -486,7 +486,8 @@ export default function App() {
       const deps = (plan.entries || []).filter((x) => x.slug !== entry.slug);
       const conflicts = plan.conflicts || [];
       const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
-      if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions) { setInstallPlanState({ entry: entry, plan: plan }); return; }
+      const hasExecutables = (plan.entries || []).some((x) => x.hasExecutables);
+      if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables) { setInstallPlanState({ entry: entry, plan: plan }); return; }
       await runInstall(entry);
     } catch (e) { notify.error('安装失败：' + e.message); }
   };
