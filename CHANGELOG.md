@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `incompatibleWith` 安装提示增加反向检查和同批安装检查；插件详情页展示作者声明的冲突插件。
+
 ### Added
 
 - 插件 manifest 新增提示性 `incompatibleWith` 声明；本地/市场安装时若冲突插件已安装，管理器显示作者警告（不阻止安装）。

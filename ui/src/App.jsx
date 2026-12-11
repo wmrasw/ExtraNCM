@@ -262,6 +262,36 @@ export default function App() {
     });
     return out;
   };
+  const reverseConflictNames = (newSlugs) => {
+    const wanted = new Set(Array.isArray(newSlugs) ? newSlugs : []);
+    const out = [];
+    (plugins || []).forEach((p) => {
+      if ((p.incompatibleWith || []).some((slug) => wanted.has(slug))) out.push((p.name || p.slug) + ' (' + p.slug + ')');
+    });
+    return out;
+  };
+  const planConflictMessages = (plan) => {
+    const installed = new Map((plugins || []).map((p) => [p.slug, p]));
+    const entries = (plan && plan.entries) || [];
+    const bySlug = new Map(entries.map((e) => [e.slug, e]));
+    const lines = [];
+    entries.forEach((e) => {
+      (e.incompatibleWith || []).forEach((slug) => {
+        if (!slug || slug === e.slug) return;
+        const ins = installed.get(slug);
+        const planned = bySlug.get(slug);
+        if (ins) lines.push((e.name || e.slug) + ' 声明与已安装的 ' + (ins.name || slug) + ' 可能不兼容');
+        else if (planned) lines.push((e.name || e.slug) + ' 声明与同批安装的 ' + (planned.name || slug) + ' 可能不兼容');
+      });
+    });
+    (plugins || []).forEach((p) => {
+      (p.incompatibleWith || []).forEach((slug) => {
+        const e = bySlug.get(slug);
+        if (e) lines.push('已安装的 ' + (p.name || p.slug) + ' 声明与 ' + (e.name || e.slug) + ' 可能不兼容');
+      });
+    });
+    return Array.from(new Set(lines));
+  };
 
   const openFolder = async (kind) => {
     try {
@@ -497,8 +527,7 @@ export default function App() {
       const conflicts = plan.conflicts || [];
       const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
       const hasExecutables = (plan.entries || []).some((x) => x.hasExecutables);
-      const installedSlugs = new Set((plugins || []).map((p) => p.slug));
-      const hasDeclaredConflicts = (plan.entries || []).some((x) => (x.incompatibleWith || []).some((s) => installedSlugs.has(s)));
+      const hasDeclaredConflicts = planConflictMessages(plan).length > 0;
       if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables || hasDeclaredConflicts) { setInstallPlanState({ entry: entry, plan: plan }); return; }
       await runInstall(entry);
     } catch (e) { notify.error('安装失败：' + e.message); }
@@ -692,7 +721,8 @@ export default function App() {
       const info = insp.result || {};
       const perms = declaredPermissions(info);
       const localConflicts = (info.incompatibleWith || []).filter((slug) => (plugins || []).some((p) => p.slug === slug));
-      if (perms.length || info.hasExecutables || localConflicts.length) {
+      const localReverse = reverseConflictNames([info.slug]);
+      if (perms.length || info.hasExecutables || localConflicts.length || localReverse.length) {
         setLocalInstallPending({ filename: file.name, base64, manifest: info });
         setLocalInstalling(false);
         return;
@@ -1229,6 +1259,17 @@ export default function App() {
                         </span>
                       </div>
                     ) : null}
+                    {Array.isArray(detail.incompatibleWith) && detail.incompatibleWith.length ? (
+                      <div className="ncm-detail-row">
+                        <span className="ncm-detail-label">不兼容声明</span>
+                        <span className="ncm-detail-value">
+                          {detail.incompatibleWith.map((slug) => {
+                            const p = (plugins || []).find((x) => x.slug === slug);
+                            return <Tag key={slug} color={p ? 'orange' : 'gray'}>{slug}{p ? '（已安装）' : ''}</Tag>;
+                          })}
+                        </span>
+                      </div>
+                    ) : null}
                     {declaredPermissions(detail).length ? (
                       <div className="ncm-detail-row">
                         <span className="ncm-detail-label">权限</span>
@@ -1335,8 +1376,12 @@ export default function App() {
             <PermissionList permissions={localInstallPending.manifest.permissions} />
             {localInstallPending.manifest.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (localInstallPending.manifest.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
             {(() => {
-              const hits = conflictNamesFor(localInstallPending.manifest.incompatibleWith);
-              return hits.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：该插件可能与已安装的 ' + hits.join('、') + ' 不兼容。'} /> : null;
+              const forward = conflictNamesFor(localInstallPending.manifest.incompatibleWith);
+              const reverse = reverseConflictNames([localInstallPending.manifest.slug]);
+              const lines = [];
+              if (forward.length) lines.push('该插件声明与已安装的 ' + forward.join('、') + ' 可能不兼容');
+              if (reverse.length) lines.push('已安装的 ' + reverse.join('、') + ' 声明与本插件可能不兼容');
+              return lines.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
             })()}
             <div className="ncm-muted" style={{ marginTop: 10 }}>安装后插件只能使用这些能力，未声明的调用会被拒绝。</div>
           </div>
@@ -1493,10 +1538,7 @@ export default function App() {
               />
             ) : null}
             {(() => {
-              const lines = (installPlanState.plan.entries || []).map((e) => {
-                const hits = conflictNamesFor(e.incompatibleWith);
-                return hits.length ? (e.name || e.slug) + ' 声明与 ' + hits.join('、') + ' 可能不兼容' : null;
-              }).filter(Boolean);
+              const lines = planConflictMessages(installPlanState.plan);
               return lines.length ? <Alert type="warning" style={{ marginBottom: 12 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
             })()}
             {(installPlanState.plan.entries || []).some((e) => declaredPermissions(e).length) ? (
