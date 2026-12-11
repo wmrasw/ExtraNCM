@@ -1,9 +1,29 @@
 # Third-Party Notices
 
-ExtraNCM 的第三方依赖分为：
+ExtraNCM 的代码以 Apache-2.0 发布；发行包中内置或链接的第三方组件如下。
 
-- JavaScript / 构建依赖：见 `package-lock.json`，按各自许可证使用；
-- C# helper / manager-host 依赖：构建时从 NuGet 下载（如 NAudio、WebView2），不把二进制提交进仓库；
-- 插件示例中的第三方代码：优先只使用项目自有代码或 Apache-2.0/MIT 兼容代码。
+## 运行时与原生组件
 
-当前仓库不包含来自 BetterNCM / chromatic 的源码或文档原文。若后续引入第三方原生/运行时组件，必须在本文件补充名称、版本、许可证与来源链接。
+| 组件 | 版本 | 许可证 | 许可证文件 / 来源 |
+|---|---|---|---|
+| Node.js | v24.21.0（构建机） | MIT + 内置第三方许可证 | `app/<version>/licenses/node-LICENSE`；https://github.com/nodejs/node |
+| fflate | 0.8.4 | MIT | `licenses/fflate-LICENSE`；https://github.com/101arrowz/fflate |
+| React / React DOM | 19.3.1 | MIT | `licenses/react-LICENSE`、`licenses/react-dom-LICENSE`；https://github.com/facebook/react |
+| Arco Design React | 2.66.19 | MIT | `licenses/arco-LICENSE`；https://github.com/arco-design/arco-design |
+| Microsoft Edge WebView2 SDK | 1.0.4370.26 | Microsoft 许可证 | `licenses/webview2-LICENSE.txt`、`licenses/webview2-NOTICE.txt`；https://www.nuget.org/packages/Microsoft.Web.WebView2 |
+| NAudio | 1.10.0 | MIT | `licenses/naudio-LICENSE`；https://github.com/naudio/NAudio |
+
+说明：
+
+- Node.js 完整许可证包含 Node 本体及其内置第三方库的许可证；便携版/安装版必须随附，不能只放一个链接。
+- WebView2 Runtime 本身不随包分发；安装器按需下载并安装 Evergreen Runtime。
+- NAudio 只随可选的 helper 分发；未构建 helper 时不存在。
+- 构建产物中的 `licenses/` 目录由 `scripts/build-portable.mjs` 从 `third_party/` 复制，缺少许可证会直接构建失败。
+
+## JavaScript / 构建依赖
+
+开发与构建依赖见 `package-lock.json`，按各自许可证使用；其中会进入管理器 UI 产物的是 React、React DOM、Arco Design 和 fflate。
+
+## 第三方代码
+
+当前仓库不包含来自 BetterNCM / chromatic 的源码或文档原文。引入新的第三方原生/运行时组件时，必须在本文件补充名称、版本、许可证与来源链接，并把许可证放入 `third_party/`。

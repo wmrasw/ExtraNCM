@@ -58,7 +58,7 @@ function portableReadme() {
     '',
     '运行：双击 ExtraNCM.exe',
     '数据：%LOCALAPPDATA%\\ExtraNCM',
-    '管理器：ExtraNCM.exe 启动后自动打开',
+    '管理器：全局热键 Ctrl+Alt+Shift+M，或 ExtraNCM.exe --manager',
     '',
     '程序结构：',
     '  ExtraNCM.exe          启动器',
@@ -70,6 +70,7 @@ function portableReadme() {
     '',
     '注意：未做代码签名，首次运行 Windows SmartScreen 可能提示。',
     '需要 Microsoft Edge WebView2 Runtime（Win10/11 通常已安装）。',
+    '第三方许可证见 app/<version>/licenses/ 与 THIRD-PARTY-NOTICES.md。',
     ''
   ].join('\r\n');
 }
@@ -93,10 +94,20 @@ for (const f of ['README.md', 'CHANGELOG.md', 'COMPATIBILITY.md', 'LICENSE', 'LI
 }
 copyDir(join(ROOT, 'node_modules', 'fflate'), join(APP, 'node_modules', 'fflate'));
 copyFile(process.execPath, join(APP, 'node.exe'));
-const nodeLicense = join(dirname(process.execPath), 'LICENSE');
-if (existsSync(nodeLicense)) copyFile(nodeLicense, join(APP, 'licenses', 'node-LICENSE'));
-const fflateLicense = join(ROOT, 'node_modules', 'fflate', 'LICENSE');
-if (existsSync(fflateLicense)) copyFile(fflateLicense, join(APP, 'licenses', 'fflate-LICENSE'));
+const LICENSE_FILES = [
+  ['node/LICENSE', 'node-LICENSE'],
+  ['node/README.md', 'node-README.md'],
+  ['fflate/LICENSE', 'fflate-LICENSE'],
+  ['react/LICENSE', 'react-LICENSE'],
+  ['react-dom/LICENSE', 'react-dom-LICENSE'],
+  ['arco/LICENSE', 'arco-LICENSE'],
+  ['webview2/LICENSE.txt', 'webview2-LICENSE.txt'],
+  ['webview2/NOTICE.txt', 'webview2-NOTICE.txt'],
+  ['naudio/LICENSE', 'naudio-LICENSE']
+];
+for (const [src, dest] of LICENSE_FILES) {
+  copyFile(join(ROOT, 'third_party', src), join(APP, 'licenses', dest));
+}
 writeFileSync(join(OUT, 'current.txt'), VERSION + '\r\n', 'utf8');
 writeFileSync(join(OUT, 'README-便携版.txt'), portableReadme(), 'utf8');
 compileLauncher();

@@ -37,11 +37,11 @@
 
 ## 4. UI 组件库选型
 
-Arco Design 确实是字节跳动的开源项目（Apache-2.0）。可选方案对比：
+Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 
 | 库 | 许可证 | 出品方 | 优势 | 代价 |
 |---|---|---|---|---|
-| Arco Design（当前） | Apache-2.0 | 字节跳动 | 许可证匹配、中文文档、深色好看、已集成 | 生态与 AI 语料略少于 AntD |
+| Arco Design（当前） | MIT | 字节跳动 | 许可证匹配、中文文档、深色好看、已集成 | 生态与 AI 语料略少于 AntD |
 | Ant Design | MIT | 阿里 / Ant Group | 生态最大、中文文档最全、AI 最熟、组件全 | 更重、默认后台风 |
 | Semi Design | MIT | 字节跳动 | 现代、精致、较轻 | 生态小于 AntD |
 | Mantine | MIT | 社区 | 现代、组件多、深色好 | 中文资料少 |
@@ -51,7 +51,7 @@ Arco Design 确实是字节跳动的开源项目（Apache-2.0）。可选方案�
 | Carbon | Apache-2.0 | IBM | 企业级、可访问性好 | 风格偏重、体积大 |
 
 **结论**：
-1. 许可证上 Arco / Carbon / Blueprint（Apache-2.0）与 AntD / Semi / Mantine / shadcn（MIT）都兼容本项目；
+1. 许可证上 Arco / AntD / Semi / Mantine / shadcn（MIT）与 Carbon / Blueprint（Apache-2.0）都兼容本项目；
 2. 现阶段**保持 Arco**：已集成、深色效果好、许可证与项目偏好一致；
 3. 若更看重生态与 AI 辅助效率，**Ant Design** 是更稳的替换项；若更看重现代轻量，**Semi** 可选；
 4. 界面层已做隔离（`ui/src` 独立工程），换库成本低，等功能稳定后再评估即可，不必现在纠结。

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1] - 2026-12-11
+
+### Fixed
+
+- 便携版/安装版补齐 Node.js、fflate、React、React DOM、Arco Design、WebView2 SDK、NAudio 的许可证与 NOTICE；构建缺少许可证时直接失败。
+- 修正 Arco Design 许可证文档（MIT，而非 Apache-2.0）。
+- 修正便携版 README 中“启动后自动打开管理器”的错误描述。
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
