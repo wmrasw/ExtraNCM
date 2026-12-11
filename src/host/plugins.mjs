@@ -114,6 +114,7 @@ function normalize(manifest) {
     permissions: Array.isArray(manifest.permissions) ? Array.from(new Set(manifest.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [],
     binaries: Array.isArray(manifest.binaries) ? manifest.binaries.slice(0, 32) : [],
     library: manifest.library && typeof manifest.library === 'object' && !Array.isArray(manifest.library) ? { apiVersion: String(manifest.library.apiVersion || '') } : null,
+    incompatibleWith: Array.isArray(manifest.incompatibleWith) ? Array.from(new Set(manifest.incompatibleWith.filter(function (x) { return typeof x === 'string' && /^[a-z0-9][a-z0-9._-]{1,63}$/.test(x); }).slice(0, 16))) : [],
     launchArgs: normalizeLaunchArgs(manifest.client && manifest.client.launchArgs),
     nativePlugin: manifest.native_plugin ? String(manifest.native_plugin) : null,
     requirements: Array.isArray(manifest.requirements) ? Array.from(new Set(manifest.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],

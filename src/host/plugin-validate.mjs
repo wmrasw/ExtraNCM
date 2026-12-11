@@ -73,6 +73,19 @@ export function validateV2Manifest(manifest, fileExists) {
   } else if (type === 'library') {
     errors.push('type: library 必须声明 library.apiVersion');
   }
+  const incompatible = m.incompatibleWith == null ? [] : m.incompatibleWith;
+  if (!Array.isArray(incompatible)) errors.push('incompatibleWith 必须是数组');
+  else {
+    if (incompatible.length > 16) errors.push('incompatibleWith 最多 16 项');
+    const seen = new Set();
+    incompatible.slice(0, 16).forEach(function (item, index) {
+      const slug = String(item || '');
+      if (!SAFE_SLUG.test(slug)) errors.push('incompatibleWith[' + index + '] 不是合法插件 slug: ' + slug);
+      else if (slug === String(m.slug || '')) errors.push('incompatibleWith 不能包含自己');
+      else if (seen.has(slug)) errors.push('incompatibleWith 重复: ' + slug);
+      else seen.add(slug);
+    });
+  }
   const binaries = m.binaries == null ? [] : m.binaries;
   if (!Array.isArray(binaries)) errors.push('binaries 必须是数组');
   else {

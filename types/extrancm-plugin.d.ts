@@ -100,6 +100,7 @@ export interface ExtraNCMManifest {
   type?: 'extension' | 'theme' | 'dependency' | 'library';
   permissions?: string[];
   requirements?: string[];
+  incompatibleWith?: string[];
   library?: { apiVersion: string };
   slots?: Array<'theme' | 'player'>;
   userVisible?: boolean;

@@ -253,6 +253,16 @@ export default function App() {
     return { success: function (m) { push('success', m); }, error: function (m) { push('error', m); }, info: function (m) { push('info', m); } };
   }, []);
 
+
+  const conflictNamesFor = (slugs) => {
+    const out = [];
+    (Array.isArray(slugs) ? slugs : []).forEach((slug) => {
+      const p = (plugins || []).find((x) => x.slug === slug);
+      if (p) out.push((p.name || p.slug) + ' (' + slug + ')');
+    });
+    return out;
+  };
+
   const openFolder = async (kind) => {
     try {
       const r = await apiPost('/api/app/open-folder', { kind });
@@ -487,7 +497,9 @@ export default function App() {
       const conflicts = plan.conflicts || [];
       const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
       const hasExecutables = (plan.entries || []).some((x) => x.hasExecutables);
-      if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables) { setInstallPlanState({ entry: entry, plan: plan }); return; }
+      const installedSlugs = new Set((plugins || []).map((p) => p.slug));
+      const hasDeclaredConflicts = (plan.entries || []).some((x) => (x.incompatibleWith || []).some((s) => installedSlugs.has(s)));
+      if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables || hasDeclaredConflicts) { setInstallPlanState({ entry: entry, plan: plan }); return; }
       await runInstall(entry);
     } catch (e) { notify.error('安装失败：' + e.message); }
   };
@@ -679,7 +691,8 @@ export default function App() {
       if (!insp || !insp.ok) throw new Error((insp && insp.error) || '插件包检查失败');
       const info = insp.result || {};
       const perms = declaredPermissions(info);
-      if (perms.length || info.hasExecutables) {
+      const localConflicts = (info.incompatibleWith || []).filter((slug) => (plugins || []).some((p) => p.slug === slug));
+      if (perms.length || info.hasExecutables || localConflicts.length) {
         setLocalInstallPending({ filename: file.name, base64, manifest: info });
         setLocalInstalling(false);
         return;
@@ -1321,6 +1334,10 @@ export default function App() {
             <div><b>{localInstallPending.manifest.name || localInstallPending.manifest.slug}</b> 声明了以下权限：</div>
             <PermissionList permissions={localInstallPending.manifest.permissions} />
             {localInstallPending.manifest.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (localInstallPending.manifest.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
+            {(() => {
+              const hits = conflictNamesFor(localInstallPending.manifest.incompatibleWith);
+              return hits.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：该插件可能与已安装的 ' + hits.join('、') + ' 不兼容。'} /> : null;
+            })()}
             <div className="ncm-muted" style={{ marginTop: 10 }}>安装后插件只能使用这些能力，未声明的调用会被拒绝。</div>
           </div>
         ) : null}
@@ -1475,6 +1492,13 @@ export default function App() {
                 content={'该安装包含外部可执行文件：' + (installPlanState.plan.entries || []).filter((e) => e.hasExecutables).map((e) => (e.name || e.slug) + ' [' + (e.executables || []).join(', ') + ']').join('；') + '。请确认来源可信。'}
               />
             ) : null}
+            {(() => {
+              const lines = (installPlanState.plan.entries || []).map((e) => {
+                const hits = conflictNamesFor(e.incompatibleWith);
+                return hits.length ? (e.name || e.slug) + ' 声明与 ' + hits.join('、') + ' 可能不兼容' : null;
+              }).filter(Boolean);
+              return lines.length ? <Alert type="warning" style={{ marginBottom: 12 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
+            })()}
             {(installPlanState.plan.entries || []).some((e) => declaredPermissions(e).length) ? (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 6 }}>权限声明</div>

@@ -1068,7 +1068,7 @@ host = await startHost({
     const check = inspectPackage(buffer, '');
     if (!check.ok) throw new Error('插件包无效: ' + check.error);
     const manifest = check.manifest || {};
-    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, fileName: String(fileName || '') };
+    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, fileName: String(fileName || '') };
   },
   requirePermission: (slug, perm) => {
     const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);

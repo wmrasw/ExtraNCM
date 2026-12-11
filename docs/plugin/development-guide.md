@@ -211,6 +211,10 @@ v2 库插件在 manifest 声明 `library.apiVersion`，加载时调用 `ctx.libr
 
 浮层不要直接写全屏 `z-index`，用 `ctx.layers.mount('overlay', el)` / `'modal'` / `'toast'`。每个层级是独立 stacking context，插件内部再大的 z-index 也不会越过本层。
 
+## 6.4 声明不兼容插件
+
+如果确认与某些插件功能冲突，可在 manifest 写 `incompatibleWith: ["slug"]`。管理器安装时会提示；它只是提示，不会强制禁用。
+
 ## 7. 打包
 
 在 ExtraNCM 仓库中：
