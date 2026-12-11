@@ -19,7 +19,7 @@
 | `npm run check` | 0 failed |
 | `npm test` | 68 pass / 0 fail |
 | `npm run smoke` | 17/17（3.1.44 十插件环境） |
-| CI / Windows build | `v0.5.0` 发布后由 CI 验证 |
+| CI / Windows build | 最新 `v0.5.0` 提交 success |
 | 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过；3.1.44 M1 P0 10/10 + smoke 17/17 |
 | 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，smoke 17/17；未进行完整功能矩阵逐项复测 |
 
