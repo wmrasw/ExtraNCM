@@ -678,7 +678,7 @@ export default function App() {
       if (!insp || !insp.ok) throw new Error((insp && insp.error) || '插件包检查失败');
       const info = insp.result || {};
       const perms = declaredPermissions(info);
-      if (perms.length) {
+      if (perms.length || info.hasExecutables) {
         setLocalInstallPending({ filename: file.name, base64, manifest: info });
         setLocalInstalling(false);
         return;
@@ -1465,6 +1465,13 @@ export default function App() {
                   ))}
                 </div>
               </>
+            ) : null}
+            {(installPlanState.plan.entries || []).some((e) => e.hasExecutables) ? (
+              <Alert
+                type="warning"
+                style={{ marginBottom: 12 }}
+                content={'该安装包含外部可执行文件：' + (installPlanState.plan.entries || []).filter((e) => e.hasExecutables).map((e) => (e.name || e.slug) + ' [' + (e.executables || []).join(', ') + ']').join('；') + '。请确认来源可信。'}
+              />
             ) : null}
             {(installPlanState.plan.entries || []).some((e) => declaredPermissions(e).length) ? (
               <div style={{ marginBottom: 12 }}>

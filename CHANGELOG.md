@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- v1 含外部可执行文件的插件在本地安装/市场安装确认中显示风险提示；无其他权限时也会弹出确认。
+
 ### Added
 
 - v2 `ctx.process.spawn` 基础实现：声明二进制、sha256/平台校验、宿主代启、进程生命周期清理；`ctx.process.exec` 仍未实现。

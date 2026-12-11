@@ -249,7 +249,7 @@ export function createMarket(opts) {
     }
     const fileName = (entry.file && /^[A-Za-z0-9._-]+\.plugin$/.test(entry.file)) ? entry.file : String(entry.slug) + '.plugin';
     if (!fileName.endsWith('.plugin')) throw new Error('非法文件名: ' + entry.slug);
-    return { entry, buffer: finalBuf, fileName, manifest: check.manifest };
+    return { entry, buffer: finalBuf, fileName, manifest: check.manifest, executables: check.executables || [], hasExecutables: !!check.hasExecutables };
   }
 
   async function install(slug, baseUrl) {
@@ -465,16 +465,18 @@ export function createMarket(opts) {
       if (conflict) conflicts.push({ slug: e.slug, source: prev.name || prev.baseUrl });
       const installedPermissions = rec ? (rec.permissions || []) : [];
       let permissions = [];
+      let executables = [];
       let permissionError = null;
       try {
         const pkg = await downloadPackage(e, idx.baseUrl);
         permissions = Array.isArray(pkg.manifest.permissions) ? pkg.manifest.permissions.map(String) : [];
+        executables = Array.isArray(pkg.executables) ? pkg.executables.map(String) : [];
         const manifestSlots = normalizeSlots(pkg.manifest.slots, { type: pkg.manifest.type });
         if (manifestSlots.length) e.slots = manifestSlots;
         e.native = !!(pkg.manifest.native_plugin) || e.native === true;
       } catch (err) { permissionError = String((err && err.message) || err); }
       const addedPermissions = permissions.filter(function (x) { return installedPermissions.indexOf(x) < 0; });
-      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', slots: normalizeSlots(e.slots, { type: e.type }), userVisible: e.userVisible !== false, ncm3Compatible: e.ncm3Compatible === true, native: e.native === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict };
+      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', slots: normalizeSlots(e.slots, { type: e.type }), userVisible: e.userVisible !== false, ncm3Compatible: e.ncm3Compatible === true, native: e.native === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict, executables: executables, hasExecutables: executables.length > 0 };
     }));
     const nativeEntries = entriesOut.filter(function (e) { return e.native; });
     return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, pluginsToDisable, themesToDisable, blocked: nativeEntries.length > 0, blockedReason: nativeEntries.length ? ('依赖包含原生插件：' + nativeEntries.map(function (e) { return e.slug; }).join(', ') + '；ExtraNCM 不支持原生插件') : null };
