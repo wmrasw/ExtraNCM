@@ -73,4 +73,5 @@ Arco Design 确实是字节跳动的开源项目（Apache-2.0）。可选方案�
 - 基线文件：`<ExtraNCM data>/plugin-storage-baselines.json`，只保存 key 名，不保存值；
 - 无法保证识别所有客户端动态生成的未知 key，因此清理动作必须由用户确认；
 - 客户端未注入、安装前无快照、插件主动保留数据（`keepData`）时不会执行自动对比；
-- 该功能只覆盖 v1 插件自定义 localStorage；v2 优先 `ctx.storage` / `ctx.fs` / `ctx.secrets`。
+- 该功能只覆盖 v1 插件自定义 localStorage；v2 优先 `ctx.storage` / `ctx.fs` / `ctx.secrets`；
+- **实验性限制**：只按安装前全局 key 快照做差异对比，无法证明 key 归属；多插件安装/非逆序卸载时可能把其他插件的 key 误判为残留。管理器会显示警告，清理必须由用户确认。

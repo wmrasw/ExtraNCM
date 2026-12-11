@@ -1378,22 +1378,23 @@ export default function App() {
         ) : null}
       </Modal>
       <Modal
-        title="发现 localStorage 残留"
+        title="发现可能的 localStorage 残留（实验性）"
         visible={!!storageResidue}
         onCancel={() => setStorageResidue(null)}
         footer={[
           <Button key="keep" onClick={() => setStorageResidue(null)}>保留</Button>,
-          <Button key="clean" type="primary" onClick={cleanupStorageResidue}>清理残留</Button>
+          <Button key="clean" status="danger" onClick={cleanupStorageResidue}>清理残留</Button>
         ]}
         style={{ width: 'min(640px, calc(100vw - 80px))' }}
       >
         {storageResidue ? (
           <div>
+            <Alert type="warning" style={{ marginBottom: 10 }} content="实验性功能：只按安装前快照做差异对比，无法证明这些 key 一定属于该插件。多插件安装、非逆序卸载或插件改写其他插件数据时可能误判；清理前请确认其他插件没有使用这些 key。不确定时请选择"保留"。" />
             <div>卸载 <b>{storageResidue.slug}</b> 后，检测到以下 key 是安装前不存在、卸载后仍存在的：</div>
             <div className="ncm-residue-list">
               {storageResidue.keys.map((k) => <div key={k} className="ncm-residue-key">{k}</div>)}
             </div>
-            <div className="ncm-muted" style={{ marginTop: 10 }}>只清理本次对比新增的 key，不会删除网易云或其他插件的已有数据。清理前建议确认没有被其他插件共用。</div>
+            <div className="ncm-muted" style={{ marginTop: 10 }}>清理只删除本次对比新增的 key，但仍建议先确认归属；尤其当前还安装多个插件时，不要盲目清理。</div>
           </div>
         ) : null}
       </Modal>
