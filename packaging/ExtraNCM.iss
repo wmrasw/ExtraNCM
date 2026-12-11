@@ -20,6 +20,9 @@
 #ifndef OutputDir
 #define OutputDir "..\dist\installer"
 #endif
+#ifndef WebView2Bootstrapper
+#define WebView2Bootstrapper "..\dist\webview2\MicrosoftEdgeWebview2Setup.exe"
+#endif
 
 [Setup]
 AppId={{8D5B5C6E-9E49-4A4E-8A94-6D3C8E4A1F27}
@@ -76,6 +79,7 @@ Name: "ncmicon"; Description: "{cm:IconTask}"; GroupDescription: "{cm:Additional
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#WebView2Bootstrapper}"; DestDir: "{tmp}"; Flags: dontcopy
 
 [Icons]
 Name: "{group}\ExtraNCM 管理器"; Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; WorkingDir: "{app}"
@@ -97,6 +101,43 @@ Type: dirifempty; Name: "{app}"
 [Code]
 var
   ClientPathPage: TInputFileWizardPage;
+
+function IsWebView2Installed: Boolean;
+var
+  V: string;
+begin
+  Result := False;
+  if RegQueryStringValue(HKLM, 'Software\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) then
+    Result := (V <> '') and (V <> '0.0.0.0');
+  if not Result then
+    if RegQueryStringValue(HKLM, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) then
+      Result := (V <> '') and (V <> '0.0.0.0');
+  if not Result then
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) then
+      Result := (V <> '') and (V <> '0.0.0.0');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Bootstrapper: string;
+  ResultCode: Integer;
+begin
+  Result := '';
+  if IsWebView2Installed then exit;
+  ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
+  Bootstrapper := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
+  if not FileExists(Bootstrapper) then
+  begin
+    Result := '未检测到 Microsoft Edge WebView2 Runtime，且安装器内缺少 WebView2 Bootstrapper。' + #13#10 +
+              '请安装 WebView2 Runtime 后重试。';
+    exit;
+  end;
+  if (not Exec(Bootstrapper, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
+    Result := 'WebView2 Runtime 自动安装失败（退出码 ' + IntToStr(ResultCode) + '）。' + #13#10 +
+              '请联网后重试，或手动安装 Microsoft Edge WebView2 Runtime。';
+  if (Result = '') and (not IsWebView2Installed) then
+    Result := 'WebView2 Runtime 安装后仍未检测到，请手动安装后重试。';
+end;
 
 function ReadExistingClientPath: string;
 var

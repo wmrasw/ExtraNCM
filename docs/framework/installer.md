@@ -38,6 +38,33 @@ scripts/build-installer.mjs 会：
   - 网易云音乐（ExtraNCM）-> ExtraNCM.exe
 - 可选桌面快捷方式。
 
+## WebView2 Runtime
+
+管理器宿主依赖 Microsoft Edge WebView2 Runtime。官方检测方式：
+
+- 检查 `pv` 注册表值：
+  ~~~
+  HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}
+  HKLM\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}
+  HKCU\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}
+  ~~~
+- `pv` 为空 / `0.0.0.0` 视为未安装。
+
+安装器行为：
+
+- 检测到已安装 → 直接继续；
+- 未安装 → 解压随安装器内置的官方 Evergreen Bootstrapper，执行：
+  ~~~
+  MicrosoftEdgeWebview2Setup.exe /silent /install
+  ~~~
+- 安装失败或安装后仍检测不到 → 中止安装并提示原因；
+- 启动器打开管理器前也会再次检查，缺失时提示并打开微软官方下载页。
+
+参考：
+
+- [Microsoft Edge WebView2 distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
+- [WebView2 Runtime 下载](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
+
 ## 网易云位置
 
 安装器会自动检测网易云位置，并提供一个文件选择页：

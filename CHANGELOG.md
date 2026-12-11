@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 安装器/启动器 WebView2 Runtime 检查：未安装时自动运行官方 Evergreen Bootstrapper；失败则中止并提示，管理器启动前也会再次检查。
+
 ### Changed
 
 - 长操作遮罩改为 Arco Modal + Spin，沿用 Arco 深色主题、4px 圆角和遮罩层，不再手写独立卡片样式。

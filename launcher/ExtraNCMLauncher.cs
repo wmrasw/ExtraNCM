@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace ExtraNCMLauncher
 {
@@ -87,8 +88,52 @@ namespace ExtraNCMLauncher
             }
         }
 
+        private static bool IsWebView2Installed()
+        {
+            string[] keys = new string[] {
+                @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+                @"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+            };
+            foreach (string key in keys)
+            {
+                try
+                {
+                    using (RegistryKey k = Registry.LocalMachine.OpenSubKey(key))
+                    {
+                        string pv = k == null ? null : k.GetValue("pv") as string;
+                        if (!string.IsNullOrEmpty(pv) && pv != "0.0.0.0") return true;
+                    }
+                }
+                catch { }
+            }
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"))
+                {
+                    string pv = k == null ? null : k.GetValue("pv") as string;
+                    if (!string.IsNullOrEmpty(pv) && pv != "0.0.0.0") return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
         private static void OpenManager(string appDir, int port, string token)
         {
+            if (!IsWebView2Installed())
+            {
+                DialogResult answer = MessageBox.Show(
+                    "未检测到 Microsoft Edge WebView2 Runtime。\n\nExtraNCM 管理器需要它才能打开。现在是否打开微软官方下载页面？",
+                    "缺少 WebView2 Runtime",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+                if (answer == DialogResult.Yes)
+                {
+                    try { Process.Start(new ProcessStartInfo("https://go.microsoft.com/fwlink/p/?LinkId=2124703") { UseShellExecute = true }); } catch { }
+                }
+                return;
+            }
+
             string managerExe = Path.Combine(appDir, "build", "manager-host", "ExtraNCMManager.exe");
             if (!File.Exists(managerExe)) throw new FileNotFoundException("找不到管理器宿主", managerExe);
             string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
