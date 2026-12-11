@@ -3,6 +3,7 @@ import { apiGet, hostPost, hostPostCap, log, state, pluginStatus, loadedPlugins,
 import { createCleanupTracker } from './cleanup.js';
 import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
+import { onPlaybackEvent } from './store.js';
 
   function createTarget() {
     var et = new EventTarget();
@@ -117,6 +118,34 @@ import { closePluginConfigPage } from './config-page.js';
       set: function (name, value) { return ctxPost('/api/secrets/set', { key: 'plugin.' + rec.slug + '.' + name, value: value, slug: rec.slug }).then(function (r) { return !!(r && r.ok); }); },
       remove: function (name) { return ctxPost('/api/secrets/remove', { key: 'plugin.' + rec.slug + '.' + name, slug: rec.slug }).then(function (r) { return !!(r && r.ok); }); }
     };
+    if (ctx.apiVersion === 2) {
+      var eventOffs = [];
+      ctx.events = {
+        on: function (type, fn) {
+          var off = onPlaybackEvent(String(type), fn);
+          eventOffs.push(off);
+          return function () {
+            try {
+              off();
+              var i = eventOffs.indexOf(off);
+              if (i >= 0) eventOffs.splice(i, 1);
+            } catch (e) {}
+          };
+        },
+        once: function (type, fn) {
+          var off = null;
+          off = ctx.events.on(type, function (payload) {
+            try { off(); } catch (e) {}
+            fn(payload);
+          });
+          return off;
+        }
+      };
+      hooks.unload.push(function () {
+        var list = eventOffs.splice(0);
+        list.forEach(function (off) { try { off(); } catch (e) {} });
+      });
+    }
     if (ctx.apiVersion === 2) {
       ctx.audio = {
         openFFT: function (opts) {

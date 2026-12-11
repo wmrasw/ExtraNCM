@@ -104,6 +104,36 @@ export interface ExtraNCMManifest {
   [key: string]: unknown;
 }
 
+export interface ExtraNCMSongEvent {
+  data?: { id?: string | number; name?: string; duration?: number; [key: string]: unknown };
+  from?: { fm?: boolean };
+  artists?: unknown[];
+  playId?: string | null;
+  state?: number;
+  volume?: number;
+}
+
+export interface ExtraNCMPlaybackStateEvent {
+  state: 'playing' | 'paused' | 'stopped' | 'ended' | 'unknown';
+  playingState: number | null;
+}
+
+export interface ExtraNCMProgressEvent {
+  position: number;
+  duration: number;
+  ratio: number;
+  playId: string | null;
+}
+
+export interface ExtraNCMEvents {
+  on(type: 'song-changed', fn: (song: ExtraNCMSongEvent | null) => void): () => void;
+  on(type: 'playback-state', fn: (state: ExtraNCMPlaybackStateEvent) => void): () => void;
+  on(type: 'progress', fn: (progress: ExtraNCMProgressEvent) => void): () => void;
+  once(type: 'song-changed', fn: (song: ExtraNCMSongEvent | null) => void): () => void;
+  once(type: 'playback-state', fn: (state: ExtraNCMPlaybackStateEvent) => void): () => void;
+  once(type: 'progress', fn: (progress: ExtraNCMProgressEvent) => void): () => void;
+}
+
 export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
@@ -114,6 +144,7 @@ export interface ExtraNCMPluginContext {
   path: string;
   logger: ExtraNCMLogger;
   storage: ExtraNCMStorage;
+  events: ExtraNCMEvents;
   config: Record<string, unknown>;
   fs: ExtraNCMFs;
   http: ExtraNCMHttp;

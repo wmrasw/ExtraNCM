@@ -289,6 +289,38 @@ if (stream.available) {
 
 宿主限制：HTTPS-only、每插件最多 8 个、不能覆盖已有源；插件禁用/卸载时自动清理。
 
+## `ctx.events`
+
+语义播放事件。共享 runtime 轮询器负责采样，插件不需要自己轮询。
+
+~~~js
+const off = ctx.events.on('song-changed', (song) => {
+  ctx.logger.info('now playing', song && song.data && song.data.name);
+});
+
+ctx.events.on('playback-state', (s) => {
+  // s.state: playing / paused / stopped / ended / unknown
+});
+
+ctx.events.on('progress', (p) => {
+  // p.position / p.duration / p.ratio / p.playId
+  // 默认约 1 秒一次
+});
+~~~
+
+- `on` 返回 unsubscribe；
+- `ctx.dispose` / `onUnload` / 插件禁用时会自动退订；
+- handler 同步调用，异常会被捕获并记录，不影响其他插件；
+- 事件来自共享快照轮询，不是逐帧精确事件；
+- `progress` 默认约 1Hz，不会按 60fps 派发；
+- `song-changed` payload 与 `ctx.ncm.getPlayingSong()` 的形状一致；
+- `playback-state` 的数值 `playingState`：`2=playing, 1=paused, 0=stopped, -1=ended`；
+- 事件是只读语义，不新增权限。
+
+~~~text
+[song-changed] → [playback-state] → 播放过程中周期性 [progress]
+~~~
+
 ## `ctx.hasPermission(name)`
 
 返回 `Promise<boolean>`；v2 检查 manifest 声明，v1 恒为 true。

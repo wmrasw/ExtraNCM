@@ -7,6 +7,38 @@ let snapshot = { song: null, playing: null, updatedAt: 0, found: false };
 let progress = { playId: null, current: 0, ratio: 0, updatedAt: 0 };
 let progressBusy = false;
 
+let lastSongKey = null;
+let lastState = null;
+let lastProgressKey = null;
+const eventListeners = new Map();
+
+function eventStateName(value) {
+  if (value === 2) return 'playing';
+  if (value === 1) return 'paused';
+  if (value === -1) return 'ended';
+  if (value === 0) return 'stopped';
+  return 'unknown';
+}
+function emitEvent(type, payload) {
+  var set = eventListeners.get(type);
+  if (!set) return;
+  Array.from(set).forEach(function (fn) {
+    try { fn(payload); } catch (e) { log('播放事件处理失败:', type, e); }
+  });
+}
+export function onPlaybackEvent(type, fn) {
+  var allowed = ['song-changed', 'playback-state', 'progress'];
+  if (allowed.indexOf(String(type)) < 0) throw new Error('未知播放事件: ' + type);
+  if (typeof fn !== 'function') throw new Error('事件回调必须是函数');
+  var key = String(type);
+  var set = eventListeners.get(key);
+  if (!set) { set = new Set(); eventListeners.set(key, set); }
+  set.add(fn);
+  var off = function () { set.delete(fn); if (!set.size) eventListeners.delete(key); };
+  return off;
+}
+
+
 export function findStore() {
   try {
     var root = document.getElementById('root');
@@ -67,6 +99,16 @@ function refresh() {
     snapshot.playing = st && st.playing ? st.playing : null;
     snapshot.song = buildSong(snapshot.playing);
     snapshot.updatedAt = Date.now();
+    var songKey = snapshot.song && snapshot.song.data && snapshot.song.data.id ? String(snapshot.song.data.id) : null;
+    if (songKey !== lastSongKey) {
+      lastSongKey = songKey;
+      emitEvent('song-changed', snapshot.song);
+    }
+    var state = snapshot.playing ? Number(snapshot.playing.playingState) : null;
+    if (state !== lastState) {
+      lastState = state;
+      emitEvent('playback-state', { state: eventStateName(state), playingState: state });
+    }
   } catch (e) {}
 }
 
@@ -106,6 +148,11 @@ function refreshProgress() {
       progress.updatedAt = Date.now();
       var durationMs = (s.song.data && s.song.data.duration) || 0;
       progress.ratio = durationMs > 0 ? Math.min(1, (v.playedTime * 1000) / durationMs) : 0;
+      var progressKey = playId + ':' + String(v.playedTime);
+      if (progressKey !== lastProgressKey) {
+        lastProgressKey = progressKey;
+        emitEvent('progress', { position: progress.current, duration: durationMs / 1000, ratio: progress.ratio, playId: playId });
+      }
     }
   }
   try { c.call('audioplayer.getPlayedTime', { playId: playId }, finish); }

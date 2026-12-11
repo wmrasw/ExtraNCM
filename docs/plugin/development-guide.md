@@ -191,6 +191,18 @@ window.parent.postMessage({ type: 'extrancm:ready' }, '*');
 
 主题/播放页的组合兼容性由插件自己负责；ExtraNCM 只保证槽位互斥。
 
+## 6.1 播放事件
+
+v2 插件用 `ctx.events` 接收语义事件，不要自己轮询：
+
+~~~js
+ctx.events.on('song-changed', function (song) {});
+ctx.events.on('playback-state', function (state) {});
+ctx.events.on('progress', function (p) {});
+~~~
+
+返回 unsubscribe；插件卸载/禁用时会自动清理。
+
 ## 7. 打包
 
 在 ExtraNCM 仓库中：

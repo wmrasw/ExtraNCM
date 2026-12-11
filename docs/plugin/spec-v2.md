@@ -107,6 +107,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.target` | ✅ | `main` / `subApp` / 其他页面路径 |
 | `ctx.logger` | ✅ | debug/info/warn/error，带 slug 前缀 |
 | `ctx.storage` | ✅ | get/set/remove，插件命名空间 |
+| `ctx.events` | ✅ | 播放语义事件：song-changed / playback-state / progress |
 | `ctx.config` | ✅ | 当前配置快照 |
 | `ctx.saveConfig(next)` | ✅ | 保存配置 |
 | `ctx.http.fetch()` | ✅ | 走 host HTTPS 代理，需 `net.fetch` |

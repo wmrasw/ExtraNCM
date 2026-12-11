@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- v2 语义播放事件：`ctx.events` 的 `song-changed` / `playback-state` / `progress`，共享轮询器、事件隔离与自动退订。
+
 ### Changed
 
 - localStorage 残留提示增加实验性/多插件误判警告，清理按钮改为危险操作，避免用户盲目清理。
