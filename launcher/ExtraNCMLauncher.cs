@@ -103,6 +103,7 @@ namespace ExtraNCMLauncher
                 WindowStyle = ProcessWindowStyle.Hidden
             };
             Process.Start(managerInfo);
+            try { PostJson(port, token, "/api/manager/presence", "{}"); } catch { }
         }
 
         private static void StopHost(string runtimeFile)

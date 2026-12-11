@@ -459,6 +459,11 @@ export function startHost(opts) {
       catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+    if (route === '/api/manager/presence' && req.method === 'POST') {
+      try { if (typeof opts.noteManagerPresence === 'function') opts.noteManagerPresence(); sendJSON(res, 200, { ok: true }); }
+      catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
     if (route === '/api/manager/open' && req.method === 'POST') {
       try { sendJSON(res, 200, Object.assign({ ok: true }, await opts.openManager())); }
       catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }

@@ -56,6 +56,8 @@ function arg(name, fallback) {
 const ATTACH_MODE = arg('attach', false) === true;
 const HOST_ONLY = arg('no-launch', false) === true;
 const KEEP_ALIVE = arg('keep-alive', false) === true;
+const MANAGER_STALE_MS = (function () { const v = Number(arg('manager-stale', 15)); return Number.isFinite(v) && v > 0 ? v * 1000 : 15000; })();
+const EXIT_GRACE_MS = (function () { const v = Number(arg('exit-grace', 30)); return Number.isFinite(v) && v > 0 ? v * 1000 : 30000; })();
 const IDLE_TIMEOUT_MS = (function () {
   if (KEEP_ALIVE) return 0;
   const v = Number(arg('idle-timeout', 600));
@@ -447,6 +449,9 @@ function writeManagerMarker(url) {
 const RUNTIME_FILE = join(RUNTIME_DIR, 'runtime.json');
 const LOCK_FILE = join(RUNTIME_DIR, 'host.lock');
 let lastManagerActivity = Date.now();
+let lastManagerSeen = Date.now();
+let noClientSince = 0;
+const HOST_STARTED_AT = Date.now();
 let shuttingDown = false;
 let launchInProgress = false;
 let recoveryRestarting = false;
@@ -1021,6 +1026,7 @@ host = await startHost({
   localDir: join(DATA_DIR, 'local'),
   ensurePluginFiles: ensurePluginFiles,
   noteActivity: () => { lastManagerActivity = Date.now(); },
+  noteManagerPresence: () => { lastManagerSeen = Date.now(); noClientSince = 0; },
   onConfigWrite: (key) => { if (String(key) === 'app.managerHotkey') applyGlobalHotkey(); },
   getContext: context,
   getDiagnostics: diagnosticsReport,
@@ -1229,7 +1235,22 @@ setInterval(async function () {
     try { loader.stop(); } catch (e) {}
     loader = null;
     attachAttemptAt = 0;
-    log('客户端已退出：停止注入，框架继续为管理器服务');
+    log('客户端已退出：停止注入');
+  }
+  if (running) {
+    noClientSince = 0;
+  } else if (!KEEP_ALIVE) {
+    const managerRecent = Date.now() - lastManagerSeen < MANAGER_STALE_MS;
+    if (!managerRecent) {
+      if (!noClientSince) noClientSince = Date.now();
+      if (Date.now() - noClientSince >= EXIT_GRACE_MS && Date.now() - HOST_STARTED_AT > MANAGER_STALE_MS) {
+        log('客户端与管理器均已关闭：静默退出框架');
+        shutdown('client and manager closed');
+        return;
+      }
+    } else {
+      noClientSince = 0;
+    }
   }
   const idle = KEEP_ALIVE ? 0 : IDLE_TIMEOUT_MS;
   if (idle > 0 && !running && Date.now() - lastManagerActivity > idle) {

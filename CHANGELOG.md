@@ -4,6 +4,10 @@
 
 ### Changed
 
+- host 生命周期：客户端退出且管理器关闭后，等待宽限期再静默退出，释放 Node/helper/热键；管理器通过心跳保活。
+
+### Changed
+
 - `ExtraNCM.exe` 启动器区分默认 / `--manager` / `--stop` 模式；安装器可接管当前用户网易云快捷方式，卸载时恢复原入口。
 
 ### Added

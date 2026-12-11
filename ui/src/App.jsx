@@ -19,7 +19,6 @@ const PERM_INFO = {
   'audio.fft': { title: '获取音频频谱', scope: '通过可选伴生助手捕获音频并返回 FFT bins；不读取客户端内部实现' },
   'process.spawn': { title: '运行插件声明的外部程序', scope: '仅限 manifest.binaries 声明的包内文件；运行时 API 待实现' },
   'exec': { title: '执行任意系统命令', scope: '极高风险；运行时 API 待实现，安装时必须明确确认' },
-  'exec': { title: '执行外部程序', scope: '高风险能力，v2 不提供正式 API' }
 };
 const declaredPermissions = (p) => ((p && p.permissions) || []).filter((x) => x !== 'storage');
 
@@ -315,6 +314,13 @@ export default function App() {
   }, []);
 
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
+
+  useEffect(() => {
+    const beat = () => { apiPost('/api/manager/presence', {}).catch(() => {}); };
+    beat();
+    const t = setInterval(beat, 5000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (!previewEntry || !previewEntry.preview) { setPreviewImage({ loading: false, dataUrl: '', error: '' }); return; }
