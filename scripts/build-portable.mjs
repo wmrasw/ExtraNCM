@@ -43,6 +43,7 @@ function compileLauncher() {
   const args = [
     '/nologo', '/target:winexe', '/platform:anycpu',
     '/out:' + out,
+    '/win32icon:' + join(ROOT, 'assets', 'extrancm.ico'),
     '/reference:System.dll', '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll',
     source
   ];
@@ -82,6 +83,7 @@ copyDir(join(ROOT, 'src'), join(APP, 'src'));
 copyDir(join(ROOT, 'data'), join(APP, 'data'));
 copyDir(join(ROOT, 'types'), join(APP, 'types'));
 copyDir(join(ROOT, 'docs'), join(APP, 'docs'));
+copyDir(join(ROOT, 'assets'), join(APP, 'assets'));
 copyDir(join(ROOT, 'build', 'manager-host'), join(APP, 'build', 'manager-host'));
 copyDir(join(ROOT, 'helper', 'bin'), join(APP, 'helper', 'bin'));
 copyDir(join(ROOT, 'ui', 'dist'), join(APP, 'ui', 'dist'));

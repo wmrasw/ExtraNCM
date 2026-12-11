@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `ExtraNCM.exe` 启动器区分默认 / `--manager` / `--stop` 模式；安装器可接管当前用户网易云快捷方式，卸载时恢复原入口。
+
+### Added
+
+- M2.1 Windows 安装器：per-user Inno Setup、桌面/开始菜单入口、首次安装打开管理器；可选接管当前用户网易云快捷方式（安装备份、卸载恢复）。
+
 ### Added
 
 - M2.0 便携版：`npm run build:portable` 生成内置 Node 的版本化发行包与 `ExtraNCM.exe` 启动器；用户数据继续放在 `%LOCALAPPDATA%\ExtraNCM`。

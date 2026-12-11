@@ -33,7 +33,8 @@
     "create:plugin": "node scripts/create-plugin.mjs",
     "pack:plugin": "node scripts/pack-plugin.mjs",
     "check:links": "node scripts/check-links.mjs",
-    "build:portable": "node scripts/build-portable.mjs"
+    "build:portable": "node scripts/build-portable.mjs",
+    "build:installer": "node scripts/build-installer.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -59,6 +59,7 @@ docs/
 | [framework/market.md](framework/market.md) | 市场索引、安装/回滚 |
 | [framework/manager-ui.md](framework/manager-ui.md) | 管理器 UI |
 | [framework/portable.md](framework/portable.md) | 便携版发行包 / 启动器 / 手动升级 |
+| [framework/installer.md](framework/installer.md) | per-user 安装器 / 快捷方式接管 / 卸载 |
 | [framework/folder-open.md](framework/folder-open.md) | 打开目录调用链 |
 | [framework/native-plugins.md](framework/native-plugins.md) | native DLL 插件限制 |
 | [framework/host-portability.md](framework/host-portability.md) | Open Orpheus 可移植性 |

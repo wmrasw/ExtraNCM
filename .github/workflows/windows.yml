@@ -29,3 +29,11 @@ jobs:
           name: extrancm-portable
           path: dist/ExtraNCM-*-win-x64.zip
           if-no-files-found: error
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - run: npm run build:installer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extrancm-installer
+          path: dist/installer/ExtraNCM-Setup-*.exe
+          if-no-files-found: error

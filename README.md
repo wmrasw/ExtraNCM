@@ -33,7 +33,8 @@
 
 - `npm run build:portable` 生成 `dist/ExtraNCM-<version>-win-x64.zip`；内置 Node、runtime、UI、管理器与 helper，不要求系统安装 Node；
 - 启动器 `ExtraNCM.exe` 读取 `current.txt`，启动 host 后打开 WebView2 管理器；用户数据保持在 `%LOCALAPPDATA%\ExtraNCM`；
-- 详见 [docs/framework/portable.md](docs/framework/portable.md)。未做代码签名，首次运行可能有 SmartScreen 提示。
+- 安装器：`npm run build:installer` 生成 per-user Inno Setup 安装包；可接管当前用户的网易云快捷方式，卸载时恢复；
+- 详见 [便携版](docs/framework/portable.md) 与 [安装器](docs/framework/installer.md)。未做代码签名，首次运行可能有 SmartScreen 提示。
 
 ### 管理器（WebView2 独立窗口）
 
