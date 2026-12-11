@@ -63,27 +63,27 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
-english.TakeoverTask=Create a desktop NetEase Cloud Music (ExtraNCM) shortcut
-chinesesimplified.TakeoverTask=创建桌面“网易云音乐（ExtraNCM）”快捷方式
-english.TakeoverDesc=Creates a separate desktop shortcut that starts NetEase through ExtraNCM. The original Public Desktop shortcut is left untouched.
-chinesesimplified.TakeoverDesc=创建一个独立的桌面入口，通过 ExtraNCM 启动网易云；不会修改公共桌面的原快捷方式。
+english.DesktopTask=Create desktop shortcuts (ExtraNCM Manager + NetEase entry)
+chinesesimplified.DesktopTask=创建桌面快捷方式（ExtraNCM 管理器 + 网易云音乐入口）
+english.IconTask=Use the NetEase Cloud Music icon for the launch entry
+chinesesimplified.IconTask=网易云启动入口使用网易云音乐图标
 english.UninstallDeleteData=Delete ExtraNCM settings and plugin data?%n%nChoose No to keep them for a future reinstall.
 chinesesimplified.UninstallDeleteData=是否删除 ExtraNCM 的配置和插件数据？%n%n选择“否”将保留，以便以后重新安装。
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "takeover"; Description: "{cm:TakeoverTask}"; GroupDescription: "{cm:TakeoverDesc}"; Flags: checkedonce
+Name: "desktopicon"; Description: "{cm:DesktopTask}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "ncmicon"; Description: "{cm:IconTask}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\ExtraNCM 管理器"; Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; WorkingDir: "{app}"
-Name: "{group}\网易云音乐（ExtraNCM）"; Filename: "{app}\ExtraNCM.exe"; WorkingDir: "{app}"
+Name: "{group}\网易云音乐（ExtraNCM）"; Filename: "{app}\ExtraNCM.exe"; WorkingDir: "{app}"; IconFilename: "{code:GetNcmIcon}"
 Name: "{autodesktop}\ExtraNCM 管理器"; Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\ExtraNCM.exe"; Parameters: "--takeover-shortcuts"; Tasks: takeover; Flags: runhidden waituntilterminated
+Filename: "{app}\ExtraNCM.exe"; Parameters: "--takeover-shortcuts"; Tasks: desktopicon; Flags: runhidden waituntilterminated
 Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; Description: "{cm:LaunchProgram,ExtraNCM}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
@@ -159,15 +159,27 @@ begin
   end;
 end;
 
+function GetNcmIcon(Param: String): String;
+begin
+  if WizardIsTaskSelected('ncmicon') then
+    Result := Trim(ClientPathPage.Values[0])
+  else
+    Result := ExpandConstant('{app}\ExtraNCM.exe');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   DataDir: string;
 begin
-  if CurStep = ssPostInstall then
+  if (CurStep = ssInstall) or (CurStep = ssPostInstall) then
   begin
     DataDir := ExpandConstant('{localappdata}\ExtraNCM');
     ForceDirectories(DataDir);
     SaveStringToFile(DataDir + '\client-path.txt', Trim(ClientPathPage.Values[0]), False);
+    if WizardIsTaskSelected('ncmicon') then
+      SaveStringToFile(DataDir + '\use-netease-icon.txt', '1', False)
+    else
+      DeleteFile(DataDir + '\use-netease-icon.txt');
   end;
 end;
 

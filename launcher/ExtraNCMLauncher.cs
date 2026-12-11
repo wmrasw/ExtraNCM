@@ -141,7 +141,7 @@ namespace ExtraNCMLauncher
             return shell.GetType().InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { path });
         }
 
-        private static void SaveShortcut(string path, string target, string workingDir)
+        private static void SaveShortcut(string path, string target, string workingDir, string iconPath)
         {
             object shell = CreateShell();
             object link = ShortcutObject(shell, path);
@@ -149,6 +149,7 @@ namespace ExtraNCMLauncher
             t.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { target });
             t.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { workingDir });
             t.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { "" });
+            if (!string.IsNullOrEmpty(iconPath)) t.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { iconPath + ",0" });
             t.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, link, null);
         }
 
@@ -164,6 +165,37 @@ namespace ExtraNCMLauncher
             catch { return null; }
         }
 
+        private static string ReadClientPath()
+        {
+            try
+            {
+                string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string file = Path.Combine(localData, "ExtraNCM", "client-path.txt");
+                if (File.Exists(file))
+                {
+                    string value = File.ReadAllText(file).Trim();
+                    if (value.Length > 0) return value;
+                }
+            }
+            catch { }
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Netease", "CloudMusic", "cloudmusic.exe");
+        }
+
+        private static string ShortcutIcon(string baseDir)
+        {
+            try
+            {
+                string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (File.Exists(Path.Combine(localData, "ExtraNCM", "use-netease-icon.txt")))
+                {
+                    string client = ReadClientPath();
+                    if (File.Exists(client)) return client;
+                }
+            }
+            catch { }
+            return Path.Combine(baseDir, "ExtraNCM.exe");
+        }
+
         private static void TakeoverShortcuts(string baseDir)
         {
             try
@@ -171,7 +203,7 @@ namespace ExtraNCMLauncher
                 string path = LauncherShortcutPath();
                 string launcher = Path.Combine(baseDir, "ExtraNCM.exe");
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                SaveShortcut(path, launcher, baseDir);
+                SaveShortcut(path, launcher, baseDir, ShortcutIcon(baseDir));
             }
             catch { }
         }
