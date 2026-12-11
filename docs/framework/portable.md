@@ -101,6 +101,10 @@ host 的退出条件：
 
 管理器打开期间 host 保持运行。下次从网易云快捷方式启动时会重新拉起 host。
 
+## 网易云位置
+
+host 读取 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`；不存在时查注册表 `Netease\cloudmusic\install_dir` 和常见路径。非默认安装目录也能找到。
+
 ## 依赖
 
 - Windows 10/11；

@@ -38,6 +38,28 @@ scripts/build-installer.mjs 会：
   - 网易云音乐（ExtraNCM）-> ExtraNCM.exe
 - 可选桌面快捷方式。
 
+## 网易云位置
+
+安装器会自动检测网易云位置，并提供一个文件选择页：
+
+- 优先读取 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`（升级时保留）；
+- 其次读取注册表：
+  ~~~
+  HKLM\Software\WOW6432Node\Netease\cloudmusic\install_dir
+  HKLM\Software\Netease\cloudmusic\install_dir
+  HKCU\Software\Netease\cloudmusic\install_dir
+  ~~~
+- 再回退到常见安装路径；
+- 如果都没找到，用户可浏览选择 `cloudmusic.exe`。
+
+安装完成后路径写入：
+
+~~~
+%LOCALAPPDATA%\ExtraNCM\client-path.txt
+~~~
+
+host 启动时优先使用这个路径，再查注册表和常见路径。
+
 ## 网易云启动入口
 
 安装时默认勾选创建独立的桌面入口：

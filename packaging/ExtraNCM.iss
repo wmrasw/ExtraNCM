@@ -95,6 +95,82 @@ Type: filesandordirs; Name: "{app}\app"
 Type: dirifempty; Name: "{app}"
 
 [Code]
+var
+  ClientPathPage: TInputFileWizardPage;
+
+function ReadExistingClientPath: string;
+var
+  Value: AnsiString;
+begin
+  Result := '';
+  if LoadStringFromFile(ExpandConstant('{localappdata}\ExtraNCM\client-path.txt'), Value) then
+    Result := Trim(String(Value));
+end;
+
+function DetectClientPath: string;
+var
+  Dir: string;
+begin
+  Dir := '';
+  if not RegQueryStringValue(HKLM, 'Software\WOW6432Node\Netease\cloudmusic', 'install_dir', Dir) then
+    RegQueryStringValue(HKLM, 'Software\Netease\cloudmusic', 'install_dir', Dir);
+  if (Dir = '') and (not RegQueryStringValue(HKCU, 'Software\Netease\cloudmusic', 'install_dir', Dir)) then
+    Dir := '';
+  if Dir <> '' then
+  begin
+    Result := AddBackslash(Dir) + 'cloudmusic.exe';
+    if FileExists(Result) then exit;
+  end;
+  Result := 'C:\Program Files\Netease\CloudMusic\cloudmusic.exe';
+  if FileExists(Result) then exit;
+  Result := 'C:\Program Files (x86)\Netease\CloudMusic\cloudmusic.exe';
+  if FileExists(Result) then exit;
+  Result := '';
+end;
+
+procedure InitializeWizard;
+var
+  Existing: string;
+begin
+  ClientPathPage := CreateInputFilePage(wpSelectDir,
+    '网易云音乐位置',
+    '选择网易云音乐 cloudmusic.exe',
+    'ExtraNCM 需要知道网易云音乐客户端的位置。通常可以自动检测；如果不是默认安装目录，请手动选择 cloudmusic.exe。');
+  ClientPathPage.Add('cloudmusic.exe 路径:', '可执行文件|cloudmusic.exe|所有文件|*.*', '.exe');
+  Existing := ReadExistingClientPath;
+  if (Existing <> '') and FileExists(Existing) then
+    ClientPathPage.Values[0] := Existing
+  else
+    ClientPathPage.Values[0] := DetectClientPath;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if CurPageID = ClientPathPage.ID then
+  begin
+    if not FileExists(Trim(ClientPathPage.Values[0])) then
+    begin
+      MsgBox('请选择有效的 cloudmusic.exe。' + #13#10 + #13#10 +
+             '如果还没安装网易云音乐，请先安装客户端，再运行 ExtraNCM 安装器。',
+             mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  DataDir: string;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    DataDir := ExpandConstant('{localappdata}\ExtraNCM');
+    ForceDirectories(DataDir);
+    SaveStringToFile(DataDir + '\client-path.txt', Trim(ClientPathPage.Values[0]), False);
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: string;

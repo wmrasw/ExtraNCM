@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 安装器增加网易云位置页：自动读取注册表/已有配置，支持浏览选择 `cloudmusic.exe`，写入 `client-path.txt`；host 启动时优先使用该路径。
+
 ### Changed
 
 - host 生命周期：客户端退出且管理器关闭后，等待宽限期再静默退出，释放 Node/helper/热键；管理器通过心跳保活。

@@ -11,8 +11,40 @@ const CANDIDATES = [
   'E:/CloudMusic/cloudmusic.exe'
 ].filter(Boolean);
 
-export function findClientPath() {
-  return CANDIDATES.find((p) => existsSync(p)) || null;
+function registryClientPaths() {
+  if (process.platform !== 'win32') return [];
+  const keys = [
+    'HKLM\\Software\\WOW6432Node\\Netease\\cloudmusic',
+    'HKLM\\Software\\Netease\\cloudmusic',
+    'HKCU\\Software\\Netease\\cloudmusic'
+  ];
+  const out = [];
+  keys.forEach(function (key) {
+    try {
+      const text = execFileSync('reg', ['query', key, '/v', 'install_dir'], { encoding: 'utf8', windowsHide: true });
+      const line = String(text || '').split(/\r?\n/).find(function (l) { return /\binstall_dir\b/i.test(l); });
+      if (!line) return;
+      const parts = line.trim().split(/\s{2,}/);
+      const dir = parts[parts.length - 1];
+      if (dir) out.push(dir.replace(/[\\/]+$/, '') + '\\cloudmusic.exe');
+    } catch (e) {}
+  });
+  return out;
+}
+
+export function findClientPath(configuredPath) {
+  const candidates = [];
+  if (configuredPath) candidates.push(String(configuredPath));
+  candidates.push(...CANDIDATES);
+  candidates.push(...registryClientPaths());
+  const seen = new Set();
+  for (const p of candidates) {
+    const key = String(p || '').trim();
+    if (!key || seen.has(key.toLowerCase())) continue;
+    seen.add(key.toLowerCase());
+    if (existsSync(key)) return key.replace(/\\/g, '/');
+  }
+  return null;
 }
 
 let processCache = { at: 0, running: false, pids: [] };

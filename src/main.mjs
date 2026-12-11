@@ -64,9 +64,12 @@ const IDLE_TIMEOUT_MS = (function () {
   return Number.isFinite(v) && v > 0 ? v * 1000 : 0;
 })();
 const FORCED_PORT = Number(arg('port', 0)) || 0;
-const NCM_PATH = findClientPath() || 'C:/Program Files/Netease/CloudMusic/cloudmusic.exe';
 const LOCALAPPDATA = process.env.LOCALAPPDATA || join(ROOT, 'runtime');
 const DATA_DIR = join(LOCALAPPDATA, 'ExtraNCM');
+function readConfiguredClientPath() {
+  try { return String(readFileSync(join(DATA_DIR, 'client-path.txt'), 'utf8') || '').trim(); } catch (e) { return ''; }
+}
+const NCM_PATH = findClientPath(readConfiguredClientPath()) || 'C:/Program Files/Netease/CloudMusic/cloudmusic.exe';
 const PLUGINS_DIR = arg('plugins-dir', join(DATA_DIR, 'plugins'));
 const PLUGINS_DEV_DIR = arg('plugins-dev-dir', join(DATA_DIR, 'plugins_dev'));
 const RUNTIME_DIR = join(ROOT, 'runtime');
