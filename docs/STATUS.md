@@ -1,13 +1,13 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-10。
+> 更新于 2026-12-11。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **0.3.2** |
+| 框架版本 | **0.4.0** |
 | 目标客户端 | 网易云音乐 3.1.x；验证基线 **3.1.41.205564** |
 | 兼容 API | v2 API 2.0 / v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -19,14 +19,14 @@
 | `npm run check` | 0 failed |
 | `npm test` | 65 pass / 0 fail |
 | `npm run smoke` | 17/17（7 插件基线） |
-| CI / Windows build | 最新 `v0.3.2` 提交 success |
+| CI / Windows build | `v0.4.0` 发布后由 CI 验证 |
 | 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过 |
 | 完整功能矩阵 | 仍以 0.2.x 人工结果为主；0.3.x 待逐插件复测 |
 
 ## 已实现能力
 
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
-- v2：manifest 校验、ctx 能力票据、slots、library、client.launch、market.sources、audio.fft、process.spawn（声明二进制）；
+- v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、client.launch、market.sources、audio.fft、process.spawn（声明二进制）；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断；
 - 工具：插件脚手架、打包器、隔离兼容工具；
 - 性能：事件循环监控、异步进程探测、SSE FFT；

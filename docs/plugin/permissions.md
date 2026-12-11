@@ -103,7 +103,7 @@ v2 可以声明 `process.spawn` + `binaries` 来携带包内外部程序；未�
 
 `exec` 是任意命令的预留高风险权限。
 
-注意：当前只完成 manifest/安装校验，`ctx.process` 运行时 API 尚未实现。
+注意：`ctx.process.spawn` 已实现；`ctx.process.exec` 仍未实现。
 
 v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显示风险标记，且 v1 不受 v2 权限模型保护。未来如启用外部进程，需要新增 `process.spawn` 权限、二进制声明、sha256 校验、宿主代启与生命周期清理；详见 [spec-v2.md](spec-v2.md)。
 

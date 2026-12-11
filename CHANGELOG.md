@@ -2,13 +2,14 @@
 
 ## [Unreleased]
 
-### Added
-
-- v2 库导出契约：`library.apiVersion`、`ctx.library.export()`、`ctx.libraries.require/get()`；依赖方必须在 `requirements` 中声明库。
+## [0.4.0] - 2026-12-11
 
 ### Added
 
 - v2 语义播放事件：`ctx.events` 的 `song-changed` / `playback-state` / `progress`，共享轮询器、事件隔离与自动退订。
+- v2 库导出契约：`library.apiVersion`、`ctx.library.export()`、`ctx.libraries.require/get()`；依赖方必须在 `requirements` 中声明库。
+- v2 `ctx.process.spawn` 基础实现：声明二进制、sha256/平台校验、宿主代启、进程生命周期清理。
+- v2 外部可执行文件策略：支持 `binaries` + `process.spawn` 声明和未声明文件校验；预留高风险 `exec` 权限；v1 兼容包允许外部程序并显示风险标记。
 
 ### Changed
 
@@ -16,19 +17,8 @@
 
 ### Fixed
 
-- 市场安装含外部可执行文件的插件但无其他权限时，安装确认弹窗被跳过，导致没有风险提示；现在 `hasExecutables` 也会强制打开确认弹窗。
-
-### Fixed
-
-- v1 含外部可执行文件的插件在本地安装/市场安装确认中显示风险提示；无其他权限时也会弹出确认。
-
-### Added
-
-- v2 `ctx.process.spawn` 基础实现：声明二进制、sha256/平台校验、宿主代启、进程生命周期清理；`ctx.process.exec` 仍未实现。
-
-### Added
-
-- v2 外部可执行文件策略：支持 `binaries` + `process.spawn` 声明和未声明文件校验；预留高风险 `exec` 权限；运行时 `ctx.process` 待实现。v1 兼容包允许外部程序并显示风险标记。
+- 市场安装含外部可执行文件但无其他权限的插件时，安装确认弹窗被跳过；现在 `hasExecutables` 也会强制打开确认弹窗。
+- v1 含外部可执行文件的插件在本地安装/市场安装确认中显示风险提示。
 
 ## [0.3.2] - 2026-12-10
 

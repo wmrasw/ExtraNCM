@@ -20,7 +20,7 @@
 | API | 状态 | 说明 |
 |---|---|---|
 | `app.exec(cmd, elevate, showWindow)` | ✅ | host `child_process.exec` 执行；`showWindow` 控制窗口显示，`elevate` 暂未实现（不弹 UAC） |
-| `app.getBetterNCMVersion()` | ✅ | 返回运行时版本（当前 `0.3.2`） |
+| `app.getBetterNCMVersion()` | ✅ | 返回运行时版本（当前 `0.4.0`） |
 | `app.takeBackgroundScreenshot()` | ✅ | helper 全屏截图（最大宽度 1920），返回 Blob；helper 不可用时返回 null |
 | `app.getNCMWinPos()` | ✅ | helper EnumWindows + GetWindowRect；失败回退 `window.screenX/outerWidth` |
 | `app.reloadPlugins()` | ⚠️ | 当前为页面 reload；host 会重新扫描插件目录，但不做上游“重新解压所有插件”的步骤 |
@@ -134,6 +134,9 @@
 | `ctx.market` | ✅ | 市场源管理，需 `market.sources` 权限 |
 | `ctx.hasPermission` | ✅ | 权限判定 |
 | `ctx.host.overlay` | ✅ | helper 悬浮窗，需 `helper.overlay` 权限 |
+| `ctx.events` | ✅ | song-changed / playback-state / progress 语义播放事件 |
+| `ctx.library` / `ctx.libraries` | ✅ | library.apiVersion、导出/依赖方 require/get |
+| `ctx.process.spawn` | ✅ | 声明二进制、sha256/平台校验、宿主代启、进程生命周期 |
 | `slots` / `userVisible` | ✅ | theme / player / combo 槽位互斥；library 默认 userVisible=false |
 | `client.launch` | ✅ | 受控启动客户端，需 `client.launch` 权限 |
 | `market.sources` | ✅ | 管理市场源，需 `market.sources` 权限 |
