@@ -289,6 +289,62 @@ AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只
 
 当前实现：helper 通过 NAudio `WasapiLoopbackCapture` 采集默认输出，计算 FFT bins；host 路由 `/api/audio/fft` 需要 `audio.fft` 权限，只允许 start/read/stop；页面用 `ctx.audio.openFFT({ bins, fps, onData })` 轮询。
 
+
+## 5.5 外部可执行文件与进程
+
+### 当前 v2.0 策略
+
+v2 插件**不允许携带外部可执行文件**，包括但不限于：
+
+```text
+exe / com / bat / cmd / ps1 / vbs / scr / msi / dll / so / dylib
+```
+
+校验规则：
+
+- 包内出现上述文件 → 安装/加载校验失败；
+- 管理器本地安装会拒绝该 v2 包；
+- 开发目录中的 v2 插件同样拒绝；
+- 即使文件没有被 manifest 引用，也拒绝。
+
+当前 v2 不提供 `app.exec` 或任意进程启动 API。
+
+### v1 兼容策略
+
+v1 存量插件允许携带外部程序以维持兼容，但管理器会显示“含外部程序”标记；v1 是信任模式，不承诺进程隔离。
+
+### 未来：声明二进制 + 宿主代启
+
+如果后续确实需要外部进程，建议扩展现有方案，而不是开放任意 exec：
+
+```json
+{
+  "permissions": ["process.spawn"],
+  "binaries": [
+    {
+      "id": "helper",
+      "path": "bin/helper.exe",
+      "sha256": "...",
+      "platform": "win32-x64",
+      "purpose": "本地歌词窗口宿主"
+    }
+  ]
+}
+```
+
+未来规则：
+
+- 只能启动 manifest 声明过的二进制；
+- 校验 sha256 与包内路径；
+- 使用宿主 API 启动，不走 shell；
+- 工作目录限制在插件数据目录；
+- 插件禁用/卸载时结束进程；
+- 安装/更新时明确提示“会运行外部程序”；
+- 不提供任意路径、任意命令、运行时下载 exe 后执行；
+- 仍然禁止 native DLL 注入和修改客户端本体。
+
+> `process.spawn` 目前是预留设计，未实现；在此之前 v2 包内可执行文件一律拒绝。
+
 ## 6. 多页面
 
 继续使用 `injects`：

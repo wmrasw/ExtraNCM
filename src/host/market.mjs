@@ -55,6 +55,11 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
+function packageExecutables(entries) {
+  return Object.keys(entries || {}).filter(function (name) { return EXECUTABLE_RE.test(name); }).slice(0, 200);
+}
+
 export function inspectPackage(buffer, expectedSlug) {
   let entries;
   try { entries = safeUnzip(new Uint8Array(buffer)); } catch (e) { return { ok: false, error: '不是合法的 zip: ' + String((e && e.message) || e) }; }
@@ -63,7 +68,11 @@ export function inspectPackage(buffer, expectedSlug) {
   try { manifest = JSON.parse(strFromU8(entries['manifest.json'])); } catch { return { ok: false, error: 'manifest.json 解析失败' }; }
   if (!manifest || typeof manifest !== 'object') return { ok: false, error: 'manifest 无效' };
   if (expectedSlug && manifest.slug && String(manifest.slug) !== String(expectedSlug)) return { ok: false, error: 'slug 不匹配: ' + manifest.slug };
-  return { ok: true, manifest: manifest };
+  const executables = packageExecutables(entries);
+  if (Number(manifest.manifest_version) === 2 && executables.length) {
+    return { ok: false, error: 'v2 插件不允许携带外部可执行文件（当前策略；v1 兼容插件除外）', manifest: manifest, executables: executables };
+  }
+  return { ok: true, manifest: manifest, executables: executables, hasExecutables: executables.length > 0 };
 }
 
 export function createMarket(opts) {

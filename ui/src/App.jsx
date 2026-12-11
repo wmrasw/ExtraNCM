@@ -628,7 +628,7 @@ export default function App() {
       title: '插件', dataIndex: 'name',
       render: (v, r) => (
         <div>
-          <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v || r.slug} {compatTag(r, runtimeStatus)}</div>
+          <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v || r.slug} {compatTag(r, runtimeStatus)} {r.hasExecutables ? <Tag color="orange">含外部程序</Tag> : null}</div>
           <div className="ncm-muted">{r.slug} · {TYPE_LABEL[r.type] || r.type || '扩展'} · {r.source === 'dev' ? '开发目录' : '插件包'}</div>
         </div>
       )
@@ -1317,6 +1317,7 @@ export default function App() {
           <div>
             <div><b>{localInstallPending.manifest.name || localInstallPending.manifest.slug}</b> 声明了以下权限：</div>
             <PermissionList permissions={localInstallPending.manifest.permissions} />
+            {localInstallPending.manifest.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (localInstallPending.manifest.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
             <div className="ncm-muted" style={{ marginTop: 10 }}>安装后插件只能使用这些能力，未声明的调用会被拒绝。</div>
           </div>
         ) : null}

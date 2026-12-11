@@ -23,14 +23,36 @@ function findZipKey(entries, relPath) {
   }) || null;
 }
 
-function readManifestFromZip(file) {
+const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
+function executablePathsFromEntries(entries) {
+  return Object.keys(entries || {}).filter((name) => EXECUTABLE_RE.test(name)).slice(0, 200);
+}
+function readPackageFromZip(file) {
   const buf = new Uint8Array(readFileSync(file));
   const entries = safeUnzip(buf);
   if (!entries['manifest.json']) {
     const nested = Object.keys(entries).filter((k) => /(^|\/)manifest\.json$/.test(k));
     throw new Error(nested.length ? 'manifest.json 不在压缩包根目录（发现 ' + nested[0] + '）' : '压缩包内没有 manifest.json');
   }
-  return JSON.parse(strFromU8(entries['manifest.json']));
+  return { manifest: JSON.parse(strFromU8(entries['manifest.json'])), entries: entries };
+}
+function executablePathsInDir(dir) {
+  const out = [];
+  function walk(path, rel) {
+    let list = [];
+    try { list = readdirSync(path); } catch { return; }
+    for (const name of list) {
+      if (out.length >= 200) return;
+      const child = join(path, name);
+      const childRel = rel ? rel + '/' + name : name;
+      let st = null;
+      try { st = statSync(child); } catch { continue; }
+      if (st.isDirectory()) { if (name !== 'node_modules' && name !== '.git') walk(child, childRel); }
+      else if (EXECUTABLE_RE.test(name)) out.push(childRel);
+    }
+  }
+  walk(dir, '');
+  return out;
 }
 
 function normalizeConfigSchema(cfg) {
@@ -146,8 +168,11 @@ export function scanPlugins(pluginsDir, devDir) {
     const rec = { source: 'packed', file: file, ok: false, error: null };
     try {
       rec.fileSize = statSync(file).size;
-      const manifest = readManifestFromZip(file);
+      const pkg = readPackageFromZip(file);
+      const manifest = pkg.manifest;
       Object.assign(rec, normalize(manifest));
+      rec.executables = executablePathsFromEntries(pkg.entries);
+      rec.hasExecutables = rec.executables.length > 0;
       const manifestVersion = Number(manifest.manifest_version);
       if (manifestVersion !== 1 && manifestVersion !== 2) {
         rec.ok = false;
@@ -156,6 +181,7 @@ export function scanPlugins(pluginsDir, devDir) {
         const entries = safeUnzip(new Uint8Array(readFileSync(file)));
         const errors = validateV2Manifest(manifest, function (rel) { return !!findZipKey(entries, rel); });
         rec.validationErrors = errors;
+        if (rec.hasExecutables) errors.push('v2 插件不允许携带外部可执行文件（当前策略；v1 兼容插件除外）');
         rec.ok = errors.length === 0;
         if (errors.length) rec.error = errors[0];
       } else {
@@ -180,12 +206,15 @@ export function scanPlugins(pluginsDir, devDir) {
     try {
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
       Object.assign(rec, normalize(manifest));
+      rec.executables = executablePathsInDir(dir);
+      rec.hasExecutables = rec.executables.length > 0;
       const mv = Number(manifest.manifest_version);
       rec.ok = mv === 1 || mv === 2;
       if (!rec.ok) rec.error = '不支持的 manifest_version: ' + String(manifest.manifest_version);
       else if (mv === 2) {
         const errors = validateV2Manifest(manifest, function (rel) { return existsSync(join(dir, rel)); });
         rec.validationErrors = errors;
+        if (rec.hasExecutables) errors.push('v2 插件不允许携带外部可执行文件（当前策略；v1 兼容插件除外）');
         rec.ok = errors.length === 0;
         if (errors.length) rec.error = errors[0];
       }

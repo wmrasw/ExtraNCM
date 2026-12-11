@@ -305,3 +305,25 @@ test('market: 插件源 owner 添加/列出/清理', () => {
     assert.equal(fixture.market.listOwnSources('my-plugin').sources.length, 0);
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
+
+test('market: v2 包拒绝外部可执行文件，v1 包标记但不拒绝', () => {
+  const exe = new Uint8Array([0x4d, 0x5a, 0x00, 0x00]);
+  const v2 = Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 2, api_version: '2.0', name: 'Exe V2', slug: 'exe-v2', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8(''),
+    'bin/helper.exe': exe
+  }));
+  const r2 = inspectPackage(v2, 'exe-v2');
+  assert.equal(r2.ok, false);
+  assert.match(r2.error, /外部可执行文件/);
+
+  const v1 = Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 1, name: 'Exe V1', slug: 'exe-v1', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8(''),
+    'bin/helper.exe': exe
+  }));
+  const r1 = inspectPackage(v1, 'exe-v1');
+  assert.equal(r1.ok, true);
+  assert.equal(r1.hasExecutables, true);
+  assert.deepEqual(r1.executables, ['bin/helper.exe']);
+});
