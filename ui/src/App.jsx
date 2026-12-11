@@ -1389,7 +1389,7 @@ export default function App() {
       >
         {storageResidue ? (
           <div>
-            <Alert type="warning" style={{ marginBottom: 10 }} content="实验性功能：只按安装前快照做差异对比，无法证明这些 key 一定属于该插件。多插件安装、非逆序卸载或插件改写其他插件数据时可能误判；清理前请确认其他插件没有使用这些 key。不确定时请选择"保留"。" />
+            <Alert type="warning" style={{ marginBottom: 10 }} content="实验性功能：只按安装前快照做差异对比，无法证明这些 key 一定属于该插件。多插件安装、非逆序卸载或插件改写其他插件数据时可能误判；清理前请确认其他插件没有使用这些 key。不确定时请选择「保留」。" />
             <div>卸载 <b>{storageResidue.slug}</b> 后，检测到以下 key 是安装前不存在、卸载后仍存在的：</div>
             <div className="ncm-residue-list">
               {storageResidue.keys.map((k) => <div key={k} className="ncm-residue-key">{k}</div>)}
