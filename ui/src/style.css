@@ -67,9 +67,9 @@ body { background: #17181b; }
 .ncm-residue-key { padding: 6px 10px; border-bottom: 1px solid #2a2b31; color: #e8e8ea; font: 12px/1.5 ui-monospace, Consolas, monospace; word-break: break-all; }
 .ncm-residue-key:last-child { border-bottom: none; }
 
-.ncm-busy-overlay { position: fixed; inset: 0; z-index: 2600; display: flex; align-items: center; justify-content: center; background: rgba(10,11,13,.62); backdrop-filter: blur(2px); pointer-events: all; }
-.ncm-busy-card { min-width: 300px; max-width: 440px; padding: 26px 28px; border-radius: 12px; background: #22242a; border: 1px solid #34363d; box-shadow: 0 18px 60px rgba(0,0,0,.5); text-align: center; color: #e8e8ea; }
-.ncm-busy-title { margin-top: 14px; font-size: 15px; font-weight: 600; }
-.ncm-busy-detail { margin-top: 7px; color: #a8adb5; font-size: 13px; line-height: 1.5; }
-.ncm-busy-meta { margin-top: 12px; color: #7f858d; font-size: 12px; }
-.ncm-busy-hint { margin-top: 10px; color: #f0b35a; font-size: 12px; line-height: 1.5; }
+.ncm-busy-modal-content { text-align: center; padding: 6px 0 8px; }
+.ncm-busy-title { margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--color-text-1); }
+.ncm-busy-detail { margin-top: 6px; color: var(--color-text-2); font-size: 13px; line-height: 1.5; }
+.ncm-busy-meta { margin-top: 10px; color: var(--color-text-3); font-size: 12px; }
+.ncm-busy-hint { margin-top: 10px; color: rgb(var(--warning-6)); font-size: 12px; line-height: 1.5; }
+

@@ -1638,17 +1638,26 @@ export default function App() {
         {installConfirmEntry ? <div className="ncm-muted" style={{ marginTop: 8 }}>{installConfirmEntry.name} · {installConfirmEntry.version}</div> : null}
         <div style={{ marginTop: 12 }}>确定要继续安装吗？</div>
       </Modal>
-      {busy ? (
-        <div className="ncm-busy-overlay">
-          <div className="ncm-busy-card">
-            <Spin size={34} />
+      <Modal
+        visible={!!busy}
+        title="正在处理"
+        footer={null}
+        closable={false}
+        maskClosable={false}
+        escToExit={false}
+        width={380}
+        className="ncm-busy-modal"
+      >
+        {busy ? (
+          <div className="ncm-busy-modal-content">
+            <Spin size={36} />
             <div className="ncm-busy-title">{busy.label}</div>
             {busy.detail ? <div className="ncm-busy-detail">{busy.detail}</div> : null}
             <div className="ncm-busy-meta">已用 {busyElapsed} 秒</div>
             {busyElapsed >= 10 ? <div className="ncm-busy-hint">网络较慢时可能需要更久，请保持管理器打开，不要重复操作。</div> : null}
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </Modal>
       <div className="ncm-toasts">
         {toasts.map((t) => <div key={t.id} className={'ncm-toast ' + t.type}>{t.content}</div>)}
       </div>
