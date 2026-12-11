@@ -1,6 +1,6 @@
 # 便携版发行包（M2.0）
 
-> 状态：M2.0 已完成基础打包与启动器；安装器 / 自动更新尚未实现。
+> 状态：M2.0 便携版与启动器已完成；安装器见 [installer.md](installer.md)。自动更新/版本回滚属于 M2.2，尚未实现。
 
 ## 生成
 
@@ -15,19 +15,19 @@ dist\portable\ExtraNCM-<version>-win-x64\
 dist\ExtraNCM-<version>-win-x64.zip
 ~~~
 
-Windows CI 会执行 `npm run build:portable` 并上传 `extrancm-portable` artifact。
+Windows CI 会执行便携版构建并上传 `extrancm-portable` artifact。
 
-构建脚本会检查/生成 \`build/runtime.js\`、管理器宿主、helper，然后打包：
+构建脚本会检查/生成 `build/runtime.js`、管理器宿主、helper，然后打包：
 
-- \`node.exe\`（内置 Node 运行时，不要求用户安装 Node）
-- \`src/\`
-- \`build/runtime.js\`
-- \`build/manager-host/\`
-- \`helper/bin/\`
-- \`ui/dist/\`
-- \`data/\`
-- \`types/\`、\`docs/\`、许可证与项目文档
-- \`node_modules/fflate\`
+- `node.exe`（内置 Node 运行时，不要求用户安装 Node）
+- `src/`
+- `build/runtime.js`
+- `build/manager-host/`
+- `helper/bin/`
+- `ui/dist/`
+- `data/`
+- `types/`、`docs/`、许可证与项目文档
+- `node_modules/fflate`
 
 ## 目录
 
@@ -43,7 +43,7 @@ ExtraNCM-<version>-win-x64\
       ui\dist\
       helper\bin\
       data\
-      node_modules\fflate
+      node_modules/fflate
   README-便携版.txt
 ~~~
 
@@ -55,40 +55,70 @@ ExtraNCM-<version>-win-x64\
   plugins_dev\
   plugin-data\
   config.json
+  client-path.txt
   ...
 ~~~
 
 ## 启动器
 
-\`ExtraNCM.exe\`：
+`ExtraNCM.exe` 默认启动 host 并启动/注入网易云客户端，不会自动打开管理器。
 
-1. 读 \`current.txt\`，找不到时选择 \`app/\` 下最大的版本目录；
-2. 以隐藏窗口启动 \`node.exe src/main.mjs\`；
-3. 等待 \`app/<version>/runtime/runtime.json\`；
-4. 读取 host 端口/token；
-5. 启动 WebView2 管理器并传入管理器数据目录。
-
-支持转发参数，便于测试：
+模式：
 
 ~~~powershell
-.\ExtraNCM.exe --no-launch --port=59123
+.\ExtraNCM.exe                  # host + 客户端
+.\ExtraNCM.exe --manager        # host + WebView2 管理器
+.\ExtraNCM.exe --stop           # 停止 host
+.\ExtraNCM.exe --no-launch      # 只启动 host，不启动客户端
+.\ExtraNCM.exe --port=59123     # 指定 host 端口，便于测试
 ~~~
+
+启动器行为：
+
+1. 读 `current.txt`，找不到时选择 `app/` 下最大的版本目录；
+2. 以隐藏窗口启动 `node.exe src/main.mjs`；
+3. 等待 `app/<version>/runtime/runtime.json`；
+4. 读取 host 端口/token；
+5. 默认模式补发客户端启动请求；`--manager` 模式打开 WebView2 管理器。
+
+安装版通过安装器创建快捷方式；便携版用户可手动固定 `ExtraNCM.exe`。
+
+## 网易云位置
+
+host 读取 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`；不存在时查注册表：
+
+~~~text
+HKLM\Software\WOW6432Node\Netease\cloudmusic\install_dir
+HKLM\Software\Netease\cloudmusic\install_dir
+HKCU\Software\Netease\cloudmusic\install_dir
+~~~
+
+再回退到常见路径。便携版没有安装器的路径选择页，必要时手动创建 `client-path.txt`。
+
+## WebView2
+
+管理器需要 Microsoft Edge WebView2 Runtime。
+
+- 安装版：安装器检测、下载（带进度/取消）并安装；
+- 便携版：通常依赖系统已有 Runtime；缺失时启动器会提示并打开微软官方下载页。
 
 ## 升级与卸载（当前手动）
 
 升级：
 
-1. 解压新版本到 \`app/<new-version>/\`；
-2. 修改 \`current.txt\`；
-3. 重启 \`ExtraNCM.exe\`。
+1. 解压新版本到 `app/<new-version>/`；
+2. 修改 `current.txt`；
+3. 重启 `ExtraNCM.exe`。
+
+回滚：把 `current.txt` 改回旧版本目录。
 
 卸载：
 
 1. 关闭 ExtraNCM / 管理器；
 2. 删除程序目录；
-3. 如需清理配置，再删除 \`%LOCALAPPDATA%\ExtraNCM\`。
+3. 如需清理配置，再删除 `%LOCALAPPDATA%\ExtraNCM`。
 
-自动更新、版本回滚、安装器在 M2.2/M2.3 实现。
+自动更新、版本回滚、安装版升级策略见 [release.md](release.md)。
 
 ## 退出与常驻
 
@@ -99,16 +129,12 @@ host 的退出条件：
 - 再等待 30 秒仍没有客户端/管理器活动；
 → 静默退出，释放 Node、helper、热键和插件进程。
 
-管理器打开期间 host 保持运行。下次从网易云快捷方式启动时会重新拉起 host。
-
-## 网易云位置
-
-host 读取 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`；不存在时查注册表 `Netease\cloudmusic\install_dir` 和常见路径。非默认安装目录也能找到。
+管理器打开期间 host 保持运行。下次从启动器启动时会重新拉起 host。
 
 ## 依赖
 
 - Windows 10/11；
-- Microsoft Edge WebView2 Runtime（Win10/11 通常已安装）；
+- Microsoft Edge WebView2 Runtime；
 - 网易云音乐 3.1.x；
 - 不需要系统 Node.js。
 

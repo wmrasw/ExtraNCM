@@ -2,45 +2,27 @@
 
 ## [Unreleased]
 
-### Changed
-
-- 安装器 WebView2 缺失时改用 Inno `CreateDownloadPage` 下载官方 Evergreen Standalone Installer，显示进度、已下载数据并支持取消；静默安装保留内置 Bootstrapper fallback。
-
 ### Added
 
-- 安装器/启动器 WebView2 Runtime 检查：未安装时自动运行官方 Evergreen Bootstrapper；失败则中止并提示，管理器启动前也会再次检查。
-
-### Changed
-
-- 长操作遮罩改为 Arco Modal + Spin，沿用 Arco 深色主题、4px 圆角和遮罩层，不再手写独立卡片样式。
-
-### Added
-
-- 管理器长操作遮罩：市场安装/更新/卸载、安装计划、本地安装检查期间显示操作名称和已用时间，阻止重复操作；API 增加超时并提示后台可能仍在继续。
+- M2.0 便携版：`npm run build:portable` 生成内置 Node 的版本化 ZIP 与 `ExtraNCM.exe` 启动器；用户数据继续放在 `%LOCALAPPDATA%\ExtraNCM`。
+- M2.1 per-user Inno Setup 安装器：安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不需要管理员权限；开始菜单/可选桌面入口；首次安装打开管理器。
+- 独立的“网易云音乐（ExtraNCM）”启动入口，不修改公共桌面官方快捷方式；可选使用网易云音乐图标；桌面“ExtraNCM 管理器”入口。
+- 安装器“网易云位置”页：自动读取注册表/已有 `client-path.txt`，支持浏览 `cloudmusic.exe`；host 启动时优先使用该路径。
+- 安装器/启动器 WebView2 Runtime 检查；GUI 安装使用 Inno `CreateDownloadPage` 下载官方 Evergreen Standalone Installer，显示进度、已下载数据并支持取消；静默安装保留内置 Bootstrapper fallback。
+- 管理器长操作遮罩：市场安装/更新/卸载、安装计划、本地安装检查期间显示操作名称、已用时间和慢网络提示，阻止重复操作。
+- 请求超时：安装 180 秒、安装计划 90 秒、卸载 60 秒、本地检查 60 秒、本地安装 120 秒；超时后提示操作可能仍在后台进行。
+- host 生命周期：客户端退出且管理器关闭后，管理器心跳超过 15 秒未更新，再等 30 秒宽限期后静默退出，释放 Node/helper/热键/插件进程。
 
 ### Changed
 
 - 安装器附加任务合并为“创建桌面快捷方式”（管理器 + 网易云入口），并新增可选的“使用网易云音乐图标”任务。
+- 长操作遮罩改为 Arco Modal + Spin，沿用 Arco 深色主题、4px 圆角和遮罩层，不再手写独立卡片样式。
+- 启动器默认模式启动 host + 客户端；`--manager` 打开管理器；`--stop` 停止 host。
 
-### Added
+### Fixed
 
-- 安装器增加网易云位置页：自动读取注册表/已有配置，支持浏览选择 `cloudmusic.exe`，写入 `client-path.txt`；host 启动时优先使用该路径。
-
-### Changed
-
-- host 生命周期：客户端退出且管理器关闭后，等待宽限期再静默退出，释放 Node/helper/热键；管理器通过心跳保活。
-
-### Changed
-
-- `ExtraNCM.exe` 启动器区分默认 / `--manager` / `--stop` 模式；安装器创建独立网易云启动入口，不替换公共桌面原快捷方式。
-
-### Added
-
-- M2.1 Windows 安装器：per-user Inno Setup、桌面/开始菜单入口、首次安装打开管理器；可选创建独立的“网易云音乐（ExtraNCM）”桌面入口，不修改公共桌面原快捷方式。
-
-### Added
-
-- M2.0 便携版：`npm run build:portable` 生成内置 Node 的版本化发行包与 `ExtraNCM.exe` 启动器；用户数据继续放在 `%LOCALAPPDATA%\ExtraNCM`。
+- 修复安装器同时创建两个同名绿色网易云快捷方式的问题；现在只创建一个独立启动入口。
+- 修复卸载后快捷方式残留和公共桌面误修改风险：公共桌面原快捷方式不再被接管/备份/恢复。
 
 ## [0.5.0] - 2026-12-11
 

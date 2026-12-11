@@ -1,14 +1,14 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-11。
+> 更新于 2026-12-11；0.6.0 发布准备中。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **0.5.0** |
-| 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；**3.1.44.205670 P0 10/10 + smoke 17/17** |
+| 框架版本 | **0.5.0 已发布；0.6.0 发布准备中** |
+| 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670 P0 10/10 + smoke 17/17** |
 | 兼容 API | v2 API 2.0 / v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
 
@@ -19,18 +19,22 @@
 | `npm run check` | 0 failed |
 | `npm test` | 68 pass / 0 fail |
 | `npm run smoke` | 17/17（3.1.44 十插件环境） |
-| CI / Windows build | 最新 `v0.5.0` 提交 success |
-| 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过；3.1.44 M1 P0 10/10 + smoke 17/17 |
+| CI / Windows build | 最新 master 提交 success（0.6.0 发布准备） |
+| 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过；3.1.44 P0 10/10 + smoke 17/17 |
 | 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，smoke 17/17；未进行完整功能矩阵逐项复测 |
+| 干净环境安装 | 网易云官方安装 + WebView2 缺失场景已实测自动安装成功；快捷方式、客户端路径、卸载已测；最新 Inno 下载页进度/取消待复测 |
 
 ## 已实现能力
 
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
 - v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；
-- 工具：插件脚手架、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查；
+- 工具：插件脚手架、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；
-- 生命周期：客户端退出且管理器关闭后 host 静默退出；管理器通过心跳保活；
+- 生命周期：客户端退出且管理器关闭后 host 静默退出；管理器通过 5 秒心跳保活；
+- 快捷方式：独立“网易云音乐（ExtraNCM）”入口 + 可选网易云图标 + 管理器桌面入口；不修改公共桌面原快捷方式；
+- 网易云位置：安装器自动检测/浏览选择 `cloudmusic.exe`，写入 `client-path.txt`；
+- 分发：便携 ZIP + per-user 安装器；均未签名；
 - 文档：Apache-2.0 代码、CC BY 4.0 文档。
 
 ## 已知限制
@@ -39,12 +43,15 @@
 - v1 插件是信任模式；v2 权限也不是安全沙箱；
 - helper 可选；audio.fft 依赖 helper/NAudio；
 - 圆角 API 仅为 v1 兼容占位；
-- 完整兼容矩阵功能状态仍需复测。
+- 完整兼容矩阵功能状态仍需复测；
+- 安装版更新/回滚（M2.2）尚未实现；
+- 安装器/便携包未签名。
 
 ## 权威文档
 
 - API 能力：[plugin/api-coverage.md](plugin/api-coverage.md)
 - v2 实现状态：[plugin/spec-v2.md](plugin/spec-v2.md)
 - 兼容矩阵：[../COMPATIBILITY.md](../COMPATIBILITY.md)
+- 发行流程：[framework/release.md](framework/release.md)
 - 回归：[quality/regression.md](quality/regression.md)
 - 性能：[quality/performance.md](quality/performance.md)

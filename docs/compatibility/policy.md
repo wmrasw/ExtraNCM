@@ -1,6 +1,6 @@
 # 兼容性策略
 
-ExtraNCM 的兼容目标明确限定在 **网易云音乐 3.x PC 客户端**（当前验证基线 3.1.41.205564，CEF / `orpheus://orpheus/pub/app.html`）。
+ExtraNCM 的兼容目标明确限定在 **网易云音乐 3.x PC 客户端**（完整验证基线 3.1.41.205564；当前目标 3.1.44.205670，CEF / `orpheus://orpheus/pub/app.html`）。
 
 ## 支持范围
 

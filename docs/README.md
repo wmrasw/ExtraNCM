@@ -10,6 +10,7 @@
 | 项目总览 / 安装 / 运行 | [README](../README.md) |
 | 当前版本与验证状态 | [STATUS.md](STATUS.md) |
 | 版本变更 | [CHANGELOG](../CHANGELOG.md) |
+| 发版与升级 | [framework/release.md](framework/release.md) |
 | 贡献与 DCO | [CONTRIBUTING](../CONTRIBUTING.md) |
 | 安全上报 | [SECURITY](../SECURITY.md) |
 | 兼容矩阵 | [COMPATIBILITY](../COMPATIBILITY.md) |
@@ -59,7 +60,8 @@ docs/
 | [framework/market.md](framework/market.md) | 市场索引、安装/回滚 |
 | [framework/manager-ui.md](framework/manager-ui.md) | 管理器 UI |
 | [framework/portable.md](framework/portable.md) | 便携版发行包 / 启动器 / 手动升级 |
-| [framework/installer.md](framework/installer.md) | per-user 安装器 / 快捷方式接管 / 卸载 |
+| [framework/installer.md](framework/installer.md) | per-user 安装器 / 独立快捷方式 / WebView2 / 卸载 |
+| [framework/release.md](framework/release.md) | 版本、构建产物、发版检查、升级/回滚策略 |
 | [framework/folder-open.md](framework/folder-open.md) | 打开目录调用链 |
 | [framework/native-plugins.md](framework/native-plugins.md) | native DLL 插件限制 |
 | [framework/host-portability.md](framework/host-portability.md) | Open Orpheus 可移植性 |

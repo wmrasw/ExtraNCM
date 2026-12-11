@@ -2,11 +2,11 @@
 
 网易云音乐 3.1.x PC 客户端的**插件框架 / 注入器 / 管理器**（Windows，clean-room 实现）。定位类似 LSPosed：只提供「加载器 + 管理器 + 插件 API」，**框架本身不内置任何美化、优化、歌词、播放页功能**；主题、歌词、播放页、工具等全部由插件提供。未来官方功能也必须以标准 `.plugin` 插件形式安装、可禁用、可卸载，不使用框架私有权限。
 
-- 当前版本：**0.5.0**
-- 兼容目标：网易云音乐 **3.1.x** PC 客户端（验证基线 3.1.41.205564），仅 Windows，不支持 2.x
+- 当前版本：**0.5.0 已发布；0.6.0 发布准备中**
+- 兼容目标：网易云音乐 **3.1.x** PC 客户端（完整验证基线 3.1.41.205564；当前目标 3.1.44.205670，P0 10/10 + smoke 17/17），仅 Windows，不支持 2.x
 - 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
 - 许可：代码 **Apache-2.0**；文档与文档图片 **CC BY 4.0**；插件示例代码 Apache-2.0。见 [LICENSE](./LICENSE) / [LICENSE-DOCS](./LICENSE-DOCS)；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
-- 分发形态：源码 + Node.js（**暂无安装器/便携包**）
+- 分发形态：源码开发、**便携 ZIP**、**per-user Windows 安装器**；打包产物内置 Node，不需要系统安装 Node；未做代码签名
 
 插件规范（v2 主线 / v1 兼容）：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md) · [docs/plugin/spec-v1.md](docs/plugin/spec-v1.md) · **开发指南/脚手架**：[docs/plugin/development-guide.md](docs/plugin/development-guide.md) · **v2 API 参考**：[docs/plugin/api-reference-v2.md](docs/plugin/api-reference-v2.md) · **打包/上架**：[docs/plugin/publishing.md](docs/plugin/publishing.md) · 分类/独占槽位：[docs/plugin/categories.md](docs/plugin/categories.md) · v2 能力示例：[docs/plugin/examples/v2-capabilities.md](docs/plugin/examples/v2-capabilities.md)
 兼容性矩阵：[COMPATIBILITY.md](./COMPATIBILITY.md) · 兼容性策略：[docs/compatibility/policy.md](docs/compatibility/policy.md) · 当前状态：[docs/STATUS.md](docs/STATUS.md) · Agent 指南：[AGENTS.md](AGENTS.md)
@@ -24,16 +24,19 @@
 - **CDP 注入**：附加/重连、document-start 注入、页面刷新与客户端重启后自动重挂。
 - **hijack**：通过 CDP Debugger 改写客户端脚本（版本区间 / URL 前缀 / replace / regex / append / prepend），内置规则在 `data/hijack-builtins.json`，`getSucceededHijacks` 可查询应用结果。
 - **多 target 注入**：主页面之外，自动注入 `orpheus://orpheus/pub/*.html` 的其它页面（subApp、桌面歌词、迷你窗等），每个 target 独立挂载运行时与 hijack；过滤启动页 / crashrestore 页面。
-- **稳定性**：启动遮罩等待插件首轮加载后再消失、页面健康检查、渲染进程崩溃检测、注入恢复；客户端退出且管理器关闭后 host 静默退出；hijack 失败时自动以注入模式重启客户端。
+- **稳定性**：启动遮罩等待插件首轮加载后再消失、页面健康检查、渲染进程崩溃检测、注入恢复；客户端退出且管理器关闭后 host 静默退出；hijack 失败时自动以注入模式重启客户端；管理器长操作有遮罩和超时。
 - **BetterNCM v1 兼容**：`betterncm.*`、`plugin.onLoad/onConfig/onAllPluginsLoaded`、`loadedPlugins`、`startup_script`、`hijacks`、`requirements/loadAfter/loadBefore` 稳定拓扑排序、插件热启用/禁用与资源清理。
 - **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`ctx.events` 语义播放事件、`ctx.library` 库导出契约、`ctx.layers` 受控 UI 层级、`ctx.process.spawn` 声明二进制、`incompatibleWith` 插件冲突提示、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
 - **开发期能力**：`plugins_dev` 递归监听 + 防抖自动重载，`manifest.noDevReload` 可关闭；管理器支持安装本地 `.plugin`。
 
-### 便携版（M2.0）
+### 便携版 / 安装器（M2.0 / M2.1）
 
-- `npm run build:portable` 生成 `dist/ExtraNCM-<version>-win-x64.zip`；内置 Node、runtime、UI、管理器与 helper，不要求系统安装 Node；
-- 启动器 `ExtraNCM.exe` 读取 `current.txt`，启动 host 后打开 WebView2 管理器；用户数据保持在 `%LOCALAPPDATA%\ExtraNCM`；安装器会记录网易云位置到 `client-path.txt`，host 也会从注册表自动探测；
-- 安装器：`npm run build:installer` 生成 per-user Inno Setup 安装包；可创建独立的“网易云音乐（ExtraNCM）”桌面入口，不修改公共桌面原快捷方式；安装时可选择是否使用网易云音乐图标；
+- **便携版**：`npm run build:portable` 生成 `dist/ExtraNCM-<version>-win-x64.zip`，解压即用；内置 Node、runtime、UI、管理器与 helper，不要求系统安装 Node；
+- **启动器**：`ExtraNCM.exe` 读取 `current.txt`，默认启动 host 并启动/注入网易云；`--manager` 打开 WebView2 管理器；`--stop` 停止 host；用户数据保持在 `%LOCALAPPDATA%\ExtraNCM`；
+- **安装器**：`npm run build:installer` 生成 per-user Inno Setup 安装包，安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不需要管理员权限；
+- **网易云位置**：安装器自动/手动选择 `cloudmusic.exe`，写入 `client-path.txt`；host 也会查注册表和常见路径；
+- **入口**：创建独立的“网易云音乐（ExtraNCM）”桌面/开始菜单入口，不修改公共桌面原快捷方式；可选使用网易云音乐图标；桌面“ExtraNCM 管理器”可选；
+- **WebView2**：安装器/GUI 缺失 Runtime 时显示下载进度并可取消，静默安装有内置 Bootstrapper fallback；
 - 详见 [便携版](docs/framework/portable.md) 与 [安装器](docs/framework/installer.md)。未做代码签名，首次运行可能有 SmartScreen 提示。
 
 ### 管理器（WebView2 独立窗口）
@@ -102,14 +105,15 @@
 ### 环境
 
 - Windows 10 / 11
-- Node.js **>= 20**（CI 22/24；开发机验证 24）
-- 网易云音乐 3.1.x（验证基线 3.1.41.205564）
-- WebView2 Runtime（Win10/11 一般自带；管理器宿主需要）
+- **源码开发**：Node.js **>= 20**（CI 22/24；开发机验证 24）
+- **便携版/安装版**：不需要系统 Node.js
+- 网易云音乐 3.1.x（完整基线 3.1.41.205564；当前目标 3.1.44.205670）
+- WebView2 Runtime（管理器宿主需要；安装器会自动安装，便携版需系统已有）
 - 首次构建管理器宿主需要 .NET Framework 4.x `csc`（Windows 自带）并联网下载 WebView2 SDK 到 `.cache/`
 
 ### 构建与启动
 
-    npm install
+    npm ci
     npm run build               # 页面运行时 build/runtime.js + 管理 UI ui/dist
     npm run build:manager-host  # 首次需要：下载 WebView2 SDK 并编译 ExtraNCMManager.exe
     npm start                   # 构建并启动 host；客户端未运行则自动以注入模式启动，已运行则附加 9223
@@ -135,7 +139,9 @@
 
 - Host 是单例后台服务（`runtime/host.lock` + PID 健康检查）；管理器、插件、市场、配置都在 host 里；第二个实例会复用/退出。
 - 客户端退出只停止注入，host 和管理器继续可用；客户端启动/重启后自动 attach 并注入。
-- 空闲回收：无客户端且管理器 10 分钟无活动时自动退出（`--idle-timeout=<秒>` 可调；`--keep-alive` / `npm run start:keep` 禁用）。
+- 管理器 UI 每 5 秒发送一次心跳；管理器打开期间 host 保持运行。
+- 客户端退出且管理器心跳超过 15 秒未更新后，再等 30 秒宽限期，仍无客户端/管理器活动则静默退出；可用 `--manager-stale`、`--exit-grace` 调整，`--keep-alive` / `npm run start:keep` 禁用退出。
+- 旧空闲回收仍保留为兜底：无客户端且长时间无 API 活动时退出（`--idle-timeout=<秒>`）。
 - `runtime/runtime.json` 记录 host 端口、token、CDP 端口与插件目录；管理器 URL 为 `http://127.0.0.1:<hostPort>/ui/?token=<token>`。
 
 ## 插件开发
@@ -159,6 +165,8 @@
 | `%LOCALAPPDATA%/ExtraNCM/secrets.json` | 密钥（按插件 slug 命名空间） |
 | `%LOCALAPPDATA%/ExtraNCM/market-sources.json` / `plugin-sources.json` | 市场源 / 安装来源记录 |
 | `%LOCALAPPDATA%/ExtraNCM/safety.json` | 安全模式与崩溃/启动失败记录 |
+| `%LOCALAPPDATA%/ExtraNCM/client-path.txt` | 安装器记录的网易云客户端路径 |
+| `%LOCALAPPDATA%/ExtraNCM/use-netease-icon.txt` | 快捷方式是否使用网易云图标的标记 |
 | `%LOCALAPPDATA%/ExtraNCM/exports/` | 导出的诊断 JSON |
 | `runtime/runtime.json` | host 端口、token、CDP 端口、插件目录（运行期） |
 | `build/`、`ui/dist/`、`build/manager-host/`、`helper/bin/` | 构建产物（不提交） |
@@ -173,14 +181,14 @@
 
 ## 已知限制
 
-- 仅 Windows；仅网易云音乐 3.1.x。3.1.44 尚未复验，2.x 不支持。
+- 仅 Windows；仅网易云音乐 3.1.x。3.1.44 已完成 P0/smoke，完整功能矩阵尚未逐项复测；2.x 不支持。
 - 不支持原生 DLL 插件（`native_plugin`），依赖原生 DLL 的插件无法使用。
 - `config.page` 仍为基础沙箱（sandbox iframe + postMessage 保存/通知），复杂自定义交互能力有限。
-- 暂无安装器/便携包；运行框架需要 Node.js（>= 20）。
+- 安装版更新/回滚尚未实现；当前升级方式为重新运行新版安装器；便携版为手动替换 `app/<version>` 与 `current.txt`。
 - 权限模型是透明展示 + API 生效点检查，**不是安全沙箱**；插件是可执行本地代码，请只安装可信插件。
 - hijack 与 DOM 兼容依赖客户端内部实现，客户端更新后可能失效，需要更新 `data/` 适配数据与兼容矩阵。
 - helper 为可选组件，需 `npm run build:helper` 构建；未构建时相关 API 返回 `available:false`。
-- 管理器宿主首次构建需要联网下载 WebView2 SDK；离线环境需自行预置 `.cache/`。
+- 管理器宿主首次构建需要联网下载 WebView2 SDK；安装器构建会下载 WebView2 Bootstrapper fallback；离线环境需自行预置 `.cache/`/`dist/webview2/`。
 - 不提供去广告、绕过会员/DRM、破解类能力，核心也不内置美化功能。
 
 ## 文档
@@ -194,6 +202,7 @@
 - 兼容性：[docs/compatibility/policy.md](./docs/compatibility/policy.md) · [COMPATIBILITY.md](./COMPATIBILITY.md) · [docs/compatibility/baseline.md](./docs/compatibility/baseline.md)
 - 管理器 / 市场 / 配置 / API 覆盖：[docs/framework/manager-ui.md](./docs/framework/manager-ui.md) · [docs/framework/market.md](./docs/framework/market.md) · [docs/plugin/config.md](./docs/plugin/config.md) · [docs/plugin/api-coverage.md](./docs/plugin/api-coverage.md)
 - 边界 / 权限 / 稳定性：[docs/framework/boundary.md](./docs/framework/boundary.md) · [docs/plugin/permissions.md](./docs/plugin/permissions.md) · [docs/quality/soak.md](./docs/quality/soak.md)
+- 发行流程：[docs/framework/release.md](./docs/framework/release.md)
 - 版本变更记录：[CHANGELOG.md](./CHANGELOG.md)
 
 ## 贡献与安全

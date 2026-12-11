@@ -5,7 +5,7 @@
 
 ## 1. 项目定位
 
-- Windows-only 的网易云音乐 **3.1.x** 插件宿主 / 注入器 / 管理器；验证基线 **3.1.41.205564**。
+- Windows-only 的网易云音乐 **3.1.x** 插件宿主 / 注入器 / 管理器；完整验证基线 **3.1.41.205564**，当前目标 **3.1.44.205670**。
 - 核心只提供加载器、管理器、插件 API 和 UI 基座；主题、歌词、播放页、工具等功能一律是 `.plugin`。
 - 不修改客户端 exe/dll/资源文件，不绕过签名/DRM/会员限制，不支持 native DLL 插件，不支持 2.x。
 - 定位与边界：[docs/framework/boundary.md](docs/framework/boundary.md)；支持策略：[docs/compatibility/policy.md](docs/compatibility/policy.md)。
@@ -14,6 +14,7 @@
 
 - Windows 10/11；Node.js >= 20（CI 使用 22/24）。
 - 安装依赖：`npm ci`。
+- 发版/安装器构建需 Inno Setup 6；`npm run build:installer` 会联网下载 WebView2 Bootstrapper fallback 到 `dist/webview2/`。
 - 客户端调试启动：`powershell -File poc/restart-debug.ps1`（CDP 9223），然后 `npm start`。
 - host 单实例；端口/token 从 `runtime/runtime.json` 读取，禁止硬编码或提交。
 - C# 构建使用 .NET Framework 自带 `csc.exe`，**不需要 dotnet SDK**：
@@ -27,7 +28,7 @@
 |---|---|
 | 构建 runtime + UI | `npm run build` |
 | 构建便携版 | `npm run build:portable` |
-| 构建 Windows 安装器 | `npm run build:installer` |
+| 构建 Windows 安装器 | `npm run build:installer`（Inno Setup 6） |
 | UI 开发 | `npm run dev:ui` |
 | 语法检查（不是 lint） | `npm run check` |
 | 单测（pretest 会先构建） | `npm test` |
@@ -47,6 +48,7 @@
 - 改 host / loader / runtime / manager / helper：按 [docs/quality/regression.md](docs/quality/regression.md) 阶梯验证；必要时真机 `npm run smoke`。
 - 改注入 / hijack / 客户端交互：必须真机 smoke 或补兼容记录。
 - 改 UI：没有 UI 单测框架，至少 `npm run build:ui` + 管理器冒烟。
+- 改安装器/启动器/便携版：至少 `npm run build:portable`、`npm run build:installer`，并在干净环境验证安装/卸载、快捷方式、WebView2 和退出生命周期；发版流程见 [docs/framework/release.md](docs/framework/release.md)。
 - 改插件契约 / 权限 / 槽位：同步 `docs/plugin/spec-v2.md`、`docs/plugin/api-coverage.md`、`CHANGELOG.md`，并补测试。
 - 文档改动：`npm run check:links`。
 

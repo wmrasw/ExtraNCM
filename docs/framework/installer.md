@@ -1,6 +1,6 @@
 # Windows 安装器（M2.1）
 
-> 状态：per-user Inno Setup 安装包已可构建并实测安装/卸载；无代码签名。
+> 状态：M2.1 per-user Inno Setup 安装包已可构建并实测安装/卸载；无代码签名。M2.2 更新器尚未实现，当前升级为重新运行新版安装器。
 
 ## 构建
 
@@ -24,8 +24,9 @@ dist\installer\ExtraNCM-Setup-<version>.exe
 scripts/build-installer.mjs 会：
 
 1. 检查 dist\portable\ExtraNCM-<version>-win-x64，不存在则构建；
-2. 查找 ISCC.exe（环境变量 ISCC / 当前用户 Inno / Program Files）；
-3. 用 packaging/ExtraNCM.iss 编译安装器。
+2. 下载 WebView2 Bootstrapper 到 `dist/webview2/`，作为静默安装 fallback；
+3. 查找 ISCC.exe（环境变量 ISCC / 当前用户 Inno / Program Files）；
+4. 用 packaging/ExtraNCM.iss 编译安装器。
 
 ## 安装行为
 
@@ -36,7 +37,10 @@ scripts/build-installer.mjs 会：
 - 安装开始菜单：
   - ExtraNCM 管理器 -> ExtraNCM.exe --manager
   - 网易云音乐（ExtraNCM）-> ExtraNCM.exe
-- 可选桌面快捷方式。
+- 附加任务：
+  - 创建桌面快捷方式：同时创建 ExtraNCM 管理器和网易云启动入口；
+  - 网易云启动入口使用网易云音乐图标：可选，默认勾选；
+- 不修改公共桌面的官方网易云快捷方式。
 
 ## WebView2 Runtime
 
@@ -123,18 +127,29 @@ ExtraNCM 管理器
 
 ## 首次启动与后续
 
-客户端退出且管理器关闭后，host 会在约 45 秒内静默退出；下次启动入口会重新拉起。
-
 - 安装完成后打开一次管理器；
-- 以后正常通过“网易云音乐”入口启动，不再自动弹管理器；
-- 需要管理器时用开始菜单/桌面 ExtraNCM 管理器或全局热键。
+- 以后通过“网易云音乐（ExtraNCM）”入口启动，不再自动弹管理器；
+- 需要管理器时用开始菜单/桌面 ExtraNCM 管理器或全局热键；
+- 客户端退出且管理器关闭后，host 会在约 45 秒内静默退出；下次启动入口会重新拉起。
+
+## 升级
+
+当前升级方式是重新运行新版安装器：
+
+1. 下载/运行 `ExtraNCM-Setup-<new>.exe`；
+2. 停止 host/管理器；
+3. 按向导覆盖安装（同一 AppId，保留用户数据）；
+4. 安装器更新注册表、卸载信息和快捷方式。
+
+不要只替换 `app/` 文件，否则 Inno 的注册表版本和卸载信息会与实际不一致。M2.2 将提供管理器内检查和自动升级流程，详见 [release.md](release.md)。
 
 ## 卸载
 
-- 先恢复接管快捷方式；
+- 卸载器先调用启动器清理自己创建的桌面快捷方式；
 - 停止 host；
-- 删除程序目录；
-- 询问是否删除 %LOCALAPPDATA%\ExtraNCM 用户数据，默认保留。
+- 删除程序目录和开始菜单/桌面快捷方式；
+- 询问是否删除 %LOCALAPPDATA%\ExtraNCM 用户数据，默认保留；
+- 不恢复/修改公共桌面的官方网易云原快捷方式（安装器从未修改它）。
 
 ## 无签名
 

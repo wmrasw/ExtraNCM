@@ -12,6 +12,8 @@ npm test
 npm run build
 npm run build:helper
 npm run build:manager-host   # 首次或管理器宿主改动时
+npm run build:portable       # 发行包改动时
+npm run build:installer      # 安装器改动时（需要 Inno Setup 6，会联网下载 WebView2 Bootstrapper fallback）
 ~~~
 
 期望：
@@ -143,3 +145,46 @@ LOCALAPPDATA=D:/ExtraNCM-test node src/main.mjs
 - 框架：修复并补测试；
 - 客户端更新：记录版本/选择器变化；
 - 插件自身：记录到 [COMPATIBILITY.md](../../COMPATIBILITY.md) / [docs/compatibility/notes.md](../compatibility/notes.md)。
+
+## 11. 管理器长操作
+
+- 市场安装/更新、卸载、安装计划、本地安装检查时出现 Arco Modal + Spin 遮罩；
+- 遮罩阻止重复点击；
+- 显示当前操作和已用时间；
+- 超过 10 秒显示网络较慢提示；
+- 请求超时后遮罩关闭并提示；不出现半安装状态。
+
+## 12. 生命周期
+
+使用加速参数：
+
+~~~bash
+node src/main.mjs --manager-stale=2 --exit-grace=2
+~~~
+
+- 无客户端、无管理器心跳 → 约数秒退出；
+- 管理器持续心跳 → host 保持；
+- 停止心跳 → 宽限期后退出；
+- 退出后无残留 Node/helper/热键。
+
+## 13. 安装器 / 便携版
+
+- 便携 ZIP 解压后直接运行，不需要系统 Node；
+- 安装器 per-user 安装、开始菜单/桌面入口正确；
+- “网易云音乐（ExtraNCM）”入口使用可选网易云图标；
+- 公共桌面官方快捷方式不被修改；
+- 客户端路径页面自动检测/浏览选择，写入 `client-path.txt`；
+- 卸载移除非公共桌面入口，询问是否保留用户数据；
+- 升级重新运行安装器后，注册表 DisplayVersion 与实际版本一致。
+
+## 14. WebView2
+
+在快照 VM 上验证：
+
+- 无 WebView2 时 GUI 安装出现下载页，显示进度/已下载数据/取消；
+- 取消下载后不继续安装；
+- 下载完成后自动安装并继续；
+- 静默安装使用内置 Bootstrapper fallback；
+- 管理器启动前缺失提示并打开官方下载页。
+
+> 不要在非快照机器上删除 WebView2。
