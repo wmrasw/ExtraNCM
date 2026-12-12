@@ -20,7 +20,7 @@
 | API | 状态 | 说明 |
 |---|---|---|
 | `app.exec(cmd, elevate, showWindow)` | ✅ | host `child_process.exec` 执行；`showWindow` 控制窗口显示，`elevate` 暂未实现（不弹 UAC） |
-| `app.getBetterNCMVersion()` | ✅ | 返回运行时版本（当前 `0.7.3`） |
+| `app.getBetterNCMVersion()` | ✅ | 返回运行时版本（当前 `0.7.4`） |
 | `app.takeBackgroundScreenshot()` | ✅ | helper 全屏截图（最大宽度 1920），返回 Blob；helper 不可用时返回 null |
 | `app.getNCMWinPos()` | ✅ | helper EnumWindows + GetWindowRect；失败回退 `window.screenX/outerWidth` |
 | `app.reloadPlugins()` | ⚠️ | 当前为页面 reload；host 会重新扫描插件目录，但不做上游“重新解压所有插件”的步骤 |

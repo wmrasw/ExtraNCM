@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.4] - 2026-12-12
+
+### Fixed
+
+- 管理器窗口在后台/最小化一段时间后 host 自动退出的问题：WebView UI 的 5 秒心跳会被 WebView2 后台节流；管理器宿主现在独立发送 `/api/manager/presence` 心跳。
+- WebView2 增加 `--disable-background-timer-throttling`、`--disable-renderer-backgrounding`、`--disable-backgrounding-occluded-windows`，避免后台窗口计时器被暂停。
+
 ## [0.7.3] - 2026-12-12
 
 ### Fixed

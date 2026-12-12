@@ -3,7 +3,9 @@ using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Net;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -105,6 +107,10 @@ namespace ExtraNCMManagerHost {
       private readonly string dataFolder;
       private bool wasMinimized;
       private string pendingUrl = null;
+      private string presenceUrl = null;
+      private string presenceToken = null;
+      private int presenceBusy = 0;
+      private System.Windows.Forms.Timer presenceTimer = null;
 
       protected override void WndProc(ref Message m) {
         if (m.Msg == WM_COPYDATA) {
@@ -121,6 +127,7 @@ namespace ExtraNCMManagerHost {
 
       private void NavigateTo(string next) {
         if (string.IsNullOrEmpty(next)) return;
+        SetPresenceEndpoint(next);
         try {
           if (webView != null && webView.CoreWebView2 != null) webView.Source = new Uri(next);
           else pendingUrl = next;
@@ -128,9 +135,51 @@ namespace ExtraNCMManagerHost {
         } catch (Exception) { }
       }
 
+      private void SetPresenceEndpoint(string raw) {
+        try {
+          var uri = new Uri(raw);
+          string query = uri.Query;
+          if (query.StartsWith("?")) query = query.Substring(1);
+          foreach (string part in query.Split(new char[] { '&' }, StringSplitOptions.RemoveEmptyEntries)) {
+            string[] kv = part.Split(new char[] { '=' }, 2);
+            if (kv.Length > 0 && kv[0] == "token") presenceToken = Uri.UnescapeDataString(kv.Length > 1 ? kv[1] : "");
+          }
+          presenceUrl = "http://127.0.0.1:" + uri.Port + "/api/manager/presence";
+        } catch (Exception) { }
+      }
+
+      private void SendPresence() {
+        string endpoint = presenceUrl;
+        string token = presenceToken;
+        if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(token)) return;
+        if (Interlocked.CompareExchange(ref presenceBusy, 1, 0) != 0) return;
+        Task.Run(delegate {
+          try {
+            var req = (HttpWebRequest)WebRequest.Create(endpoint);
+            req.Method = "POST";
+            req.ContentType = "application/json";
+            req.Headers["x-extrancm-token"] = token;
+            req.Timeout = 3000;
+            req.ReadWriteTimeout = 3000;
+            byte[] bytes = Encoding.UTF8.GetBytes("{}");
+            req.ContentLength = bytes.Length;
+            using (var stream = req.GetRequestStream()) stream.Write(bytes, 0, bytes.Length);
+            using (var res = (HttpWebResponse)req.GetResponse()) { }
+          } catch (Exception) { }
+          finally { Interlocked.Exchange(ref presenceBusy, 0); }
+        });
+      }
+
       public ManagerForm(string url, string dataFolder) {
         this.url = url;
         this.dataFolder = dataFolder;
+        SetPresenceEndpoint(url);
+        presenceTimer = new System.Windows.Forms.Timer();
+        presenceTimer.Interval = 5000;
+        presenceTimer.Tick += delegate { SendPresence(); };
+        presenceTimer.Start();
+        SendPresence();
+        FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } };
         Text = Title;
         float scale = 1f;
         try { uint dpi = GetDpiForSystem(); if (dpi > 0) scale = dpi / 96f; } catch (Exception) {}
@@ -173,7 +222,9 @@ namespace ExtraNCMManagerHost {
             string folder = dataFolder;
             if (string.IsNullOrEmpty(folder)) folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExtraNCM", "webview2");
             Directory.CreateDirectory(folder);
-            var env = await CoreWebView2Environment.CreateAsync(null, folder, null);
+            var envOptions = new CoreWebView2EnvironmentOptions();
+            envOptions.AdditionalBrowserArguments = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
+            var env = await CoreWebView2Environment.CreateAsync(null, folder, envOptions);
             await webView.EnsureCoreWebView2Async(env);
             try {
               webView.CoreWebView2.ProcessFailed += delegate(object sender, CoreWebView2ProcessFailedEventArgs args) {
