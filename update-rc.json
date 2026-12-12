@@ -2,15 +2,15 @@
   "version": "0.8.0",
   "channel": "rc",
   "releasedAt": "2026-12-12",
-  "notes": "0.8.0 RC4 验收包：客户端运行中更新确认 + WebView2 深色首帧。",
+  "notes": "0.8.0 RC5 验收包：客户端运行中直接更新（内联提示，不弹确认框）。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0-rc.4/ExtraNCM-Setup-0.8.0.exe",
-    "sha256": "6158599217f36d5beb8728055ddcd6ec2a6568a76e02c0449ba1a5dcc84d9b8e",
-    "size": 27324649
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0-rc.5/ExtraNCM-Setup-0.8.0.exe",
+    "sha256": "d2a29cd6a6266e58c84bb879c951b197133907623ecffa35cb01bf47de27cf22",
+    "size": 27327279
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0-rc.4/ExtraNCM-0.8.0-win-x64.zip",
-    "sha256": "981f6d821238931af5aa23bb55cea108ed9153fac969266ab036e2d907ee356b",
-    "size": 36316101
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0-rc.5/ExtraNCM-0.8.0-win-x64.zip",
+    "sha256": "791c5afea3ba06881e66f86d5752ce050f7648f1328cac9ada402fa4f30986dd",
+    "size": 36316000
   }
 }

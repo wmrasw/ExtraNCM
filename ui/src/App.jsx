@@ -507,20 +507,7 @@ export default function App() {
     }
   };
 
-  const applyUpdate = () => {
-    if (applyingUpdate) return;
-    if (ctx && ctx.clientRunning) {
-      Modal.confirm({
-        title: '网易云正在运行',
-        content: '更新会短暂停止 host，插件注入会断开；客户端会保持运行，更新完成后管理器会尝试重新附加。\n\n如果更新后插件未恢复，请点右上角「以注入模式重启」。',
-        okText: '继续更新',
-        cancelText: '取消',
-        onOk: runApplyUpdate
-      });
-      return;
-    }
-    return runApplyUpdate();
-  };
+  const applyUpdate = runApplyUpdate;
 
   const clearUpdateError = async () => {
     try { await apiPost('/api/update/clear-error', {}); } catch (e) {}
@@ -1302,6 +1289,7 @@ export default function App() {
             ) : downloadState.status === 'done' ? (
               <div>
                 <Alert type="success" content={'下载完成，SHA256 校验通过：' + (downloadState.file || '')} />
+                {ctx && ctx.clientRunning ? <Alert type="warning" style={{ marginTop: 10 }} content="网易云正在运行：更新会短暂停止 host，插件注入会断开；更新完成后管理器会尝试重新附加。若未恢复，请点右上角「以注入模式重启」。" /> : null}
                 <Button type="primary" style={{ marginTop: 10 }} loading={applyingUpdate} onClick={applyUpdate}>安装更新</Button>
               </div>
             ) : downloadState.status === 'error' ? (
