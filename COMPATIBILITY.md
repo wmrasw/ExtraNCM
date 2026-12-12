@@ -1,9 +1,9 @@
 # ExtraNCM 插件兼容性
 
 > 目标客户端：网易云音乐 **3.1.44.205670**；完整验证基线 **3.1.41.205564**
-> 框架版本：ExtraNCM **0.7.4**
-> 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.x 完成基线 smoke 和 22 个安全插件加载复测；3.1.44 完成 P0 10/10 + smoke 17/17，完整功能复测仍在进行
-> 测试日期：2026-12-11
+> 框架版本：ExtraNCM **0.8.0**
+> 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.x 完成基线 smoke 和 22 个安全插件加载复测；3.1.44 完成 P0 10/10 + smoke 17/17；0.8.0 发布后开始逐插件完整功能复测
+> 测试日期：2026-12-12
 > 测试数据目录：独立目录，不影响日常数据
 
 ## 状态说明
@@ -40,6 +40,7 @@
   - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
 - 2026-12-11 **3.1.44.205670 目标复测（0.7.4）**：P0 10/10 加载/健康通过；smoke 17/17；未进行完整功能矩阵逐项复测。
+- 2026-12-12 **0.8.0 发布**：插件运行时兼容行为未改变；0.7.4 的加载/健康结果继续适用，完整功能复测从 0.8.0 + 3.1.44 重新记录，进度见 [0.8.0 复测清单](./docs/compatibility/matrix-0.8.0.md)。
 - 2026-12-10 0.3.1 **P0 隔离复测：10/10 通过**（安装 / 加载 / 页面健康，每插件独立数据目录 + host/client）：
   - advanced-playbar 1.3.0、AppleNowPlaying 0.5.70、ncm-better-mv 1.1.0、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5
   - 报告：`runtime/compat-isolated/2026-12-10T14-20-49-075Z/report.md`

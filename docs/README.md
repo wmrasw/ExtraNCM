@@ -71,6 +71,7 @@ docs/
 
 | 文档 | 内容 |
 |---|---|
+| [compatibility/matrix-0.8.0.md](compatibility/matrix-0.8.0.md) | 0.8.0 × 3.1.44 兼容复测清单 |
 | [quality/regression.md](quality/regression.md) | 回归清单 |
 | [quality/performance.md](quality/performance.md) | 事件循环与性能规则 |
 | [quality/soak.md](quality/soak.md) | soak 长跑 |
