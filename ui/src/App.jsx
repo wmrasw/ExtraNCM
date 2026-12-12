@@ -480,8 +480,7 @@ export default function App() {
       setDownloadState({ status: 'error', kind: kind, downloaded: 0, total: 0, percent: 0, error: String((e && e.message) || e), verified: false });
     }
   };
-  const applyUpdate = async () => {
-    if (applyingUpdate) return;
+  const runApplyUpdate = async () => {
     if (!beginBusy('正在应用更新', '管理器将自动重启，请稍候…', '正在解压/运行安装器并重启管理器，可能需要几十秒，请勿重复操作。')) return;
     setApplyingUpdate(true);
     try {
@@ -506,6 +505,21 @@ export default function App() {
       endBusy();
       notify.error('应用更新失败：' + ((e && e.message) || e));
     }
+  };
+
+  const applyUpdate = () => {
+    if (applyingUpdate) return;
+    if (ctx && ctx.clientRunning) {
+      Modal.confirm({
+        title: '网易云正在运行',
+        content: '更新会短暂停止 host，插件注入会断开；客户端会保持运行，更新完成后管理器会尝试重新附加。\n\n如果更新后插件未恢复，请点右上角「以注入模式重启」。',
+        okText: '继续更新',
+        cancelText: '取消',
+        onOk: runApplyUpdate
+      });
+      return;
+    }
+    return runApplyUpdate();
   };
 
   const clearUpdateError = async () => {

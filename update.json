@@ -5,12 +5,12 @@
   "notes": "M2.2 自动更新、关于页、更新失败恢复与旧版本清理。",
   "installer": {
     "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0/ExtraNCM-Setup-0.8.0.exe",
-    "sha256": "9b6216463b61f7df39c6f59e1a3b4d4dfd0784defb8892bb096ada975584e93a",
-    "size": 27324240
+    "sha256": "6158599217f36d5beb8728055ddcd6ec2a6568a76e02c0449ba1a5dcc84d9b8e",
+    "size": 27324649
   },
   "portable": {
     "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0/ExtraNCM-0.8.0-win-x64.zip",
-    "sha256": "170f740e68e1e4ce3c98c444c784fe83fe860ab1cddb4e82165e83770d8e5d4e",
-    "size": 36315407
+    "sha256": "981f6d821238931af5aa23bb55cea108ed9153fac969266ab036e2d907ee356b",
+    "size": 36316101
   }
 }
