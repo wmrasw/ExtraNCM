@@ -6,10 +6,10 @@
 #define AppName "ExtraNCM"
 #endif
 #ifndef AppVersion
-#define AppVersion "0.7.4"
+#define AppVersion "0.8.0"
 #endif
 #ifndef VersionInfoVersion
-#define VersionInfoVersion "0.7.4.0"
+#define VersionInfoVersion "0.8.0.0"
 #endif
 #ifndef AppPublisher
 #define AppPublisher "ExtraNCM"
@@ -18,7 +18,7 @@
 #define AppURL "https://github.com/wmrasw/ExtraNCM"
 #endif
 #ifndef SourceDir
-#define SourceDir "..\dist\portable\ExtraNCM-0.7.4-win-x64"
+#define SourceDir "..\dist\portable\ExtraNCM-0.8.0-win-x64"
 #endif
 #ifndef OutputDir
 #define OutputDir "..\dist\installer"

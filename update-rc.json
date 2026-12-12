@@ -1,0 +1,16 @@
+{
+  "version": "0.8.0",
+  "channel": "rc",
+  "releasedAt": "2026-12-12",
+  "notes": "0.8.0 RC 验收包。",
+  "installer": {
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0-rc.1/ExtraNCM-Setup-0.8.0.exe",
+    "sha256": "41e0016ef9193406f0302ea6698ad0fafb088fb09f38ec0e6d7b63f277ea0bd2",
+    "size": 27325236
+  },
+  "portable": {
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0-rc.1/ExtraNCM-0.8.0-win-x64.zip",
+    "sha256": "3e2a9b37e7860421ddc9d90983c8adc723ce5bf0c9a964f1b03554329b8d892b",
+    "size": 36313410
+  }
+}
