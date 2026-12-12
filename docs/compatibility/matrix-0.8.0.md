@@ -2,7 +2,7 @@
 
 > 目标客户端：**3.1.44.205670**
 > 框架版本：**0.8.0**
-> 状态：进行中；本清单只记录 0.8.0 + 3.1.44 的新复测结果，不覆盖历史结论。
+> 状态：P0 自动隔离 10/10 通过；功能/界面手工复测进行中。本清单只记录 0.8.0 + 3.1.44 的新复测结果，不覆盖历史结论。
 
 ## 原则
 
@@ -25,16 +25,24 @@ npm run compat:isolated -- --plugins <slug1>,<slug2>
 
 | # | 插件 | 版本 | 历史结论 | 0.8.0 + 3.1.44 | 必测点 |
 |---|---|---|---|---|---|
-| 1 | advanced-playbar | 1.3.0 | ✅ | 待测 | 底部迷你播放栏、播放控制、卸载恢复 |
-| 2 | AppleNowPlaying | 0.5.70 | ✅ | 待测 | 播放页动画、设置、歌词/封面 |
-| 3 | ncm-better-mv | 1.1.0 | ✅ | 待测 | MV 打开/播放、配置页 |
-| 4 | FuriganaapifixedJanpaneseFonts | 1.2.0 | ✅ | 待测 | 本地词典注音、字体、逐字歌词 |
-| 5 | md3e-glass-theme | 1.0.12 | ✅ | 待测 | 主界面主题、设置入口、关闭恢复 |
-| 6 | RefinedNowPlayingNext | 3.0.2 | ✅ | 待测 | 播放页、歌词、主题、设置 |
-| 7 | TinyNCM | 1.0.3 | ✅ | 待测 | 配置页、隐藏组件、字体修改 |
-| 8 | daily-recommend-history-30 | 2.2.1 | ✅ | 待测 | 每日推荐写入、账号/日期统计 |
-| 9 | jp-furigana | 1.2.1 | ✅ | 待测 | 振假名、配置页、首次加载等待 |
-| 10 | jp-furigana-plus | 1.6.5 | ✅ | 待测 | 振假名、RNP 歌词、设置 |
+| 1 | advanced-playbar | 1.3.0 | ✅ | ✅ 安装/加载/健康 | 底部迷你播放栏、播放控制、卸载恢复 |
+| 2 | AppleNowPlaying | 0.5.70 | ✅ | ✅ 安装/加载/健康 | 播放页动画、设置、歌词/封面 |
+| 3 | ncm-better-mv | 1.1.0 | ✅ | ✅ 安装/加载/健康 | MV 打开/播放、配置页 |
+| 4 | FuriganaapifixedJanpaneseFonts | 1.2.0 | ✅ | ✅ 安装/加载/健康 | 本地词典注音、字体、逐字歌词 |
+| 5 | md3e-glass-theme | 1.0.12 | ✅ | ✅ 安装/加载/健康 | 主界面主题、设置入口、关闭恢复 |
+| 6 | RefinedNowPlayingNext | 3.0.2 | ✅ | ✅ 安装/加载/健康 | 播放页、歌词、主题、设置 |
+| 7 | TinyNCM | 1.0.3 | ✅ | ✅ 安装/加载/健康 | 配置页、隐藏组件、字体修改 |
+| 8 | daily-recommend-history-30 | 2.2.1 | ✅ | ✅ 安装/加载/健康 | 每日推荐写入、账号/日期统计 |
+| 9 | jp-furigana | 1.2.1 | ✅ | ✅ 安装/加载/健康 | 振假名、配置页、首次加载等待 |
+| 10 | jp-furigana-plus | 1.6.5 | ✅ | ✅ 安装/加载/健康 | 振假名、RNP 歌词、设置 |
+
+### P0 自动隔离结果（2026-12-12）
+
+- 框架：0.8.0；客户端：3.1.44.205670；
+- 工具：`npm run compat:isolated`，每插件独立数据目录 + host/client；
+- 结果：**10 / 10 安装 / 加载 / 页面健康 PASS**；
+- 版本：advanced-playbar 1.3.0、AppleNowPlaying 0.5.70、ncm-better-mv 1.1.0、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5；
+- 这轮**不证明具体功能正常**，功能/配置/视觉仍需手工复测。
 
 P0 通过标准：安装、加载、核心功能、配置、卸载全部正常；出现框架回归则阻断 0.8.x。
 
