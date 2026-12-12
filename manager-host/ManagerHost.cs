@@ -38,6 +38,7 @@ namespace ExtraNCMManagerHost {
 
     [STAThread]
     private static void Main(string[] args) {
+      try { Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0xFF17181B"); } catch (Exception) { }
       string url = null;
       string data = null;
       for (int i = 0; i < args.Length; i++) {
@@ -222,6 +223,7 @@ namespace ExtraNCMManagerHost {
         BackColor = Color.FromArgb(23, 24, 27);
         webView = new WebView2();
         webView.Dock = DockStyle.Fill;
+        try { webView.DefaultBackgroundColor = Color.FromArgb(255, 23, 24, 27); } catch (Exception) { }
         webView.Visible = false;
         Controls.Add(webView);
         Resize += delegate {
