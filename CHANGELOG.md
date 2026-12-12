@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.3] - 2026-12-12
+
+### Fixed
+
+- 修复陈旧 `runtime/host.lock` 的 PID 被系统复用（例如 msedge）后，健康检查失败但 host 仍等待/退出，导致 `npm run manager` 卡住无响应。现在健康检查失败的存活 PID 锁会被清理并重新获取。
+
 ## [0.7.2] - 2026-12-11
 
 ### Fixed

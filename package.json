@@ -1,6 +1,6 @@
 {
   "name": "extrancm",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "type": "module",
   "description": "ExtraNCM — NetEase Cloud Music plugin framework, injector and manager",

@@ -43,3 +43,13 @@ test('singleton: 失效锁会被清理并重新获取', async () => {
     releaseHostLock(t.file);
   } finally { rmSync(t.dir, { recursive: true, force: true }); }
 });
+
+test('singleton: 存活 PID 但健康检查失败的锁会被接管', async () => {
+  const t = tempFile();
+  try {
+    writeFileSync(t.file, JSON.stringify({ pid: process.pid }));
+    const r = await acquireHostLock({ file: t.file, isHealthy: async () => false, waitMs: 300 });
+    assert.equal(r.acquired, true);
+    releaseHostLock(t.file);
+  } finally { rmSync(t.dir, { recursive: true, force: true }); }
+});
