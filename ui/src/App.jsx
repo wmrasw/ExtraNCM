@@ -487,6 +487,12 @@ export default function App() {
     try {
       const r = await apiPost('/api/update/apply', { kind: downloadState.kind }, { timeoutMs: 30000 });
       if (!r.ok) throw new Error(r.error || '应用更新失败');
+      if (r.result && r.result.restarting === false) {
+        setApplyingUpdate(false);
+        endBusy();
+        notify.info(String(r.result.message || '新版本已切换，请重新打开 ExtraNCM 管理器。'));
+        return;
+      }
       notify.success('更新已开始，管理器即将重启');
       if (applyWatchdogRef.current) clearTimeout(applyWatchdogRef.current);
       applyWatchdogRef.current = setTimeout(() => {

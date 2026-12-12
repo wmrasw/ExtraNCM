@@ -1102,8 +1102,7 @@ function writeUpdateMarker(kind, state) {
 }
 
 function launchDetached(launcher, args) {
-  const cmd = 'start "" "' + String(launcher).replace(/"/g, '""') + '" ' + (args || []).map(function (a) { return '"' + String(a).replace(/"/g, '""') + '"'; }).join(' ');
-  spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', cmd], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  spawn(launcher, args || [], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
 }
 
 async function waitForFile(file, timeoutMs) {
@@ -1145,7 +1144,7 @@ async function applyDownloadedUpdate(kind) {
       throw new Error('启动新版本失败: ' + ((e && e.message) || e));
     }
     const started = await waitForFile(join(committed.path, 'runtime', 'runtime.json'), 15000);
-    if (!started) throw new Error('新版本 host 启动超时；请重新打开 ExtraNCM 管理器。');
+    if (!started) return { mode: 'portable', previousVersion: committed.previousVersion, version: committed.version, restarting: false, message: '新版本已切换，但管理器没有自动重启。请关闭当前管理器后重新打开 ExtraNCM。' };
     setTimeout(function () { shutdown('update portable'); }, 800);
     return { mode: 'portable', previousVersion: committed.previousVersion, version: committed.version, restarting: true };
   } catch (e) {
