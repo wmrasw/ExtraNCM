@@ -229,15 +229,13 @@ namespace ExtraNCMLauncher
             {
                 try
                 {
-                    string file = proc.MainModule.FileName;
-                    if (!string.IsNullOrEmpty(file) && file.StartsWith(appDir, StringComparison.OrdinalIgnoreCase))
-                    {
-                        proc.Kill();
-                        proc.WaitForExit(3000);
-                    }
+                    proc.Kill();
+                    proc.WaitForExit(3000);
                 }
                 catch { }
             }
+            // WebView2 子进程释放同一个 userDataFolder 需要一点时间。
+            Thread.Sleep(2000);
         }
 
         private static void StopProcessesUnder(string baseDir)
