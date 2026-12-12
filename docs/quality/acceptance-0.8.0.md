@@ -7,9 +7,9 @@
 | 项 | 值 |
 |---|---|
 | 版本 | 0.8.0 |
-| RC tag | `v0.8.0-rc.2` |
-| 便携包 SHA256 | `5b2ad7a8c9371e13b9871ae5837a961f0d879692f24a725552c754c1cb771458` |
-| 安装包 SHA256 | `92178ece5b57c315ad15892661acb83e632e572ce98fae46bfbe3a7687b354a3` |
+| RC tag | `v0.8.0-rc.3` |
+| 便携包 SHA256 | 170f740e68e1e4ce3c98c444c784fe83fe860ab1cddb4e82165e83770d8e5d4e |
+| 安装包 SHA256 | 9b6216463b61f7df39c6f59e1a3b4d4dfd0784defb8892bb096ada975584e93a |
 | 测试更新源 | `https://raw.githubusercontent.com/wmrasw/ExtraNCM/master/update-rc.json` |
 
 ## 自动检查

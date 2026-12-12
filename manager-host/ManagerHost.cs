@@ -27,6 +27,8 @@ namespace ExtraNCMManagerHost {
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
+    [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
+    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string windowName);
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, ref COPYDATASTRUCT lParam);
     [StructLayout(LayoutKind.Sequential)] private struct COPYDATASTRUCT { public IntPtr dwData; public int cbData; public IntPtr lpData; }
@@ -129,12 +131,14 @@ namespace ExtraNCMManagerHost {
 
       private void ForceWebViewRepaint() {
         try {
-          webView.Visible = false;
-          webView.Bounds = ClientRectangle;
           webView.Visible = true;
+          webView.Bounds = ClientRectangle;
+          webView.Focus();
           webView.Invalidate();
+          RedrawWindow(webView.Handle, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080 | 0x0100);
           Invalidate(true);
           Update();
+          try { DwmFlush(); } catch (Exception) { }
         } catch (Exception) { }
       }
 
@@ -218,6 +222,7 @@ namespace ExtraNCMManagerHost {
         BackColor = Color.FromArgb(23, 24, 27);
         webView = new WebView2();
         webView.Dock = DockStyle.Fill;
+        webView.Visible = false;
         Controls.Add(webView);
         Resize += delegate {
           if (WindowState == FormWindowState.Minimized) { wasMinimized = true; return; }
@@ -261,9 +266,13 @@ namespace ExtraNCMManagerHost {
             webView.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs args) {
               if (args.IsSuccess) {
                 navRetries = 0;
-                var repaintTimer = new System.Windows.Forms.Timer { Interval = 250 };
-                repaintTimer.Tick += delegate { try { repaintTimer.Stop(); repaintTimer.Dispose(); } catch (Exception) {} ForceWebViewRepaint(); };
-                repaintTimer.Start();
+                webView.Visible = true;
+                try { webView.Focus(); ActiveControl = webView; } catch (Exception) { }
+                foreach (int delay in new int[] { 100, 500, 1500 }) {
+                  var repaintTimer = new System.Windows.Forms.Timer { Interval = delay };
+                  repaintTimer.Tick += delegate { try { repaintTimer.Stop(); repaintTimer.Dispose(); } catch (Exception) {} ForceWebViewRepaint(); ForceForeground(Handle); };
+                  repaintTimer.Start();
+                }
                 return;
               }
               if (navRetries < 20) { navRetries += 1; ScheduleReload(1000); }
