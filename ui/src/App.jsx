@@ -282,11 +282,11 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
-  const beginBusy = (label, detail) => {
+  const beginBusy = (label, detail, slowHint) => {
     if (busyRef.current) return false;
     busyRef.current = true;
     setBusyTick(0);
-    setBusy({ label: String(label || '正在处理…'), detail: String(detail || ''), startedAt: Date.now() });
+    setBusy({ label: String(label || '正在处理…'), detail: String(detail || ''), slowHint: String(slowHint || ''), startedAt: Date.now() });
     return true;
   };
   const endBusy = () => {
@@ -482,7 +482,7 @@ export default function App() {
   };
   const applyUpdate = async () => {
     if (applyingUpdate) return;
-    if (!beginBusy('正在应用更新', '管理器将自动重启，请稍候…')) return;
+    if (!beginBusy('正在应用更新', '管理器将自动重启，请稍候…', '正在解压/运行安装器并重启管理器，可能需要几十秒，请勿重复操作。')) return;
     setApplyingUpdate(true);
     try {
       const r = await apiPost('/api/update/apply', { kind: downloadState.kind }, { timeoutMs: 30000 });
@@ -2052,7 +2052,7 @@ export default function App() {
             <div className="ncm-busy-title">{busy.label}</div>
             {busy.detail ? <div className="ncm-busy-detail">{busy.detail}</div> : null}
             <div className="ncm-busy-meta">已用 {busyElapsed} 秒</div>
-            {busyElapsed >= 10 ? <div className="ncm-busy-hint">网络较慢时可能需要更久，请保持管理器打开，不要重复操作。</div> : null}
+            {busyElapsed >= 10 ? <div className="ncm-busy-hint">{busy.slowHint || '操作可能需要更久，请保持管理器打开，不要重复操作。'}</div> : null}
           </div>
         ) : null}
       </Modal>
