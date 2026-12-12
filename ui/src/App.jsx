@@ -235,7 +235,7 @@ export default function App() {
   const [updateState, setUpdateState] = useState({ loading: false, checked: false, result: null, error: '' });
   const [downloadState, setDownloadState] = useState({ status: 'idle', kind: null, downloaded: 0, total: 0, percent: 0, error: '', verified: false });
   const [applyingUpdate, setApplyingUpdate] = useState(false);
-  const [rollbackState, setRollbackState] = useState(null);
+  const [updateMeta, setRollbackState] = useState(null);
   const applyWatchdogRef = useRef(null);
   const downloadPollRef = useRef(null);
   const [licenseState, setLicenseState] = useState({ open: false, id: '', name: '', license: '', text: '', loading: false, error: '' });
@@ -506,29 +506,6 @@ export default function App() {
     try { await apiPost('/api/update/clear-error', {}); } catch (e) {}
     setRollbackState((prev) => { if (!prev) return prev; const next = Object.assign({}, prev); delete next.lastError; return next; });
   };
-  const rollbackUpdate = async () => {
-    if (!beginBusy('正在回滚版本', '管理器将自动重启，请稍候…')) return;
-    try {
-      const r = await apiPost('/api/update/rollback', {}, { timeoutMs: 30000 });
-      if (!r.ok) throw new Error(r.error || '回滚失败');
-      notify.success('已切换回旧版本，管理器即将重启');
-    } catch (e) {
-      endBusy();
-      notify.error('回滚失败：' + ((e && e.message) || e));
-    }
-  };
-  const confirmRollback = () => {
-    const prev = rollbackState && rollbackState.previousVersion ? rollbackState.previousVersion : '';
-    if (!prev) return;
-    Modal.confirm({
-      title: '回滚版本',
-      content: '将切换到 ' + prev + ' 并重启管理器。' + (rollbackState.kind === 'installer' ? ' 安装版回滚不会自动恢复 Inno 注册表信息。' : ''),
-      okText: '回滚',
-      cancelText: '取消',
-      onOk: rollbackUpdate
-    });
-  };
-
   const cancelUpdateDownload = async () => {
     try { await apiPost('/api/update/download/cancel', {}); } catch (e) {}
     pollDownload();
@@ -1274,11 +1251,11 @@ export default function App() {
         </Space>
       </Card>
       <Card style={{ marginTop: 16 }} title="软件更新">
-        {rollbackState && rollbackState.lastError ? (
+        {updateMeta && updateMeta.lastError ? (
           <Alert
             type="error"
             style={{ marginBottom: 12 }}
-            content={<div><div style={{ whiteSpace: 'pre-wrap' }}>{rollbackState.lastError}</div><Button size="mini" style={{ marginTop: 6 }} onClick={clearUpdateError}>清除提示</Button></div>}
+            content={<div><div style={{ whiteSpace: 'pre-wrap' }}>{updateMeta.lastError}</div><Button size="mini" style={{ marginTop: 6 }} onClick={clearUpdateError}>清除提示</Button></div>}
           />
         ) : null}
         <div className="ncm-detail-grid">
@@ -1312,12 +1289,6 @@ export default function App() {
             ) : (
               <Button type="primary" onClick={startUpdateDownload}>{appInfo && appInfo.installMode === 'installer' ? '下载安装包' : '下载便携包'}</Button>
             )}
-          </div>
-        ) : null}
-        {rollbackState && rollbackState.previousVersion && (!appInfo || appInfo.runtimeVersion !== rollbackState.previousVersion) ? (
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #2a2b31' }}>
-            <div className="ncm-muted" style={{ marginBottom: 8 }}>可回滚到上一版本 {rollbackState.previousVersion}</div>
-            <Button status="warning" onClick={confirmRollback}>回滚版本</Button>
           </div>
         ) : null}
       </Card>

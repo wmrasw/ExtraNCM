@@ -1101,21 +1101,6 @@ function writeUpdateMarker(kind, state) {
   try { writeFileSync(join(DATA_DIR, 'update-state.json'), JSON.stringify(Object.assign({ kind: kind, at: new Date().toISOString() }, state || {}), null, 2), 'utf8'); } catch (e) {}
 }
 
-async function rollbackUpdate() {
-  const st = readUpdateState();
-  if (!st || !st.previousVersion) throw new Error('没有可回滚的更新记录');
-  const previous = String(st.previousVersion);
-  const previousDir = join(PACKAGE_BASE_DIR, 'app', previous);
-  if (!existsSync(previousDir)) throw new Error('旧版本目录不存在: ' + previous);
-  const launcher = join(PACKAGE_BASE_DIR, 'ExtraNCM.exe');
-  if (!existsSync(launcher)) throw new Error('找不到启动器 ExtraNCM.exe');
-  writeFileSync(join(PACKAGE_BASE_DIR, 'current.txt'), previous + '\r\n', 'utf8');
-  try { spawn(launcher, ['--manager'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
-  catch (e) { throw new Error('启动回滚版本失败: ' + ((e && e.message) || e)); }
-  setTimeout(function () { shutdown('update rollback'); }, 600);
-  return { previousVersion: previous, restarting: true, registryNote: st.kind === 'installer' ? '安装版回滚只切换程序目录，Inno 注册表信息可能仍指向新版本。' : null };
-}
-
 async function applyDownloadedUpdate(kind) {
   clearUpdateError();
   const state = updateDownloads.status();
@@ -1316,7 +1301,6 @@ host = await startHost({
   checkUpdate: (refresh) => updateChecker.check(!!refresh),
   startUpdateDownload: (kind) => updateDownloads.start(kind),
   applyUpdate: (kind) => applyDownloadedUpdate(kind),
-  rollbackUpdate: () => rollbackUpdate(),
   getUpdateState: () => readUpdateState(),
   clearUpdateError: () => clearUpdateError(),
   getUpdateDownload: () => updateDownloads.status(),

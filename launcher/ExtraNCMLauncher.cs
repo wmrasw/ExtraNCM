@@ -72,7 +72,7 @@ namespace ExtraNCMLauncher
                     string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                     string updateLog = Path.Combine(localData, "ExtraNCM", "update-setup.log");
                     try { Directory.CreateDirectory(Path.GetDirectoryName(updateLog)); } catch { }
-                    var setupInfo = new ProcessStartInfo(setup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /LOG=\"" + updateLog + "\"")
+                    var setupInfo = new ProcessStartInfo(setup, "/SILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /LOG=\"" + updateLog + "\"")
                     {
                         UseShellExecute = false,
                         CreateNoWindow = true,
@@ -342,11 +342,8 @@ namespace ExtraNCMLauncher
         {
             try
             {
-                if (File.Exists(Path.Combine(LocalDataDir(), "ExtraNCM", "use-netease-icon.txt")))
-                {
-                    string client = ReadClientPath();
-                    if (File.Exists(client)) return client;
-                }
+                string client = ReadClientPath();
+                if (File.Exists(client)) return client;
             }
             catch { }
             return Path.Combine(baseDir, "ExtraNCM.exe");

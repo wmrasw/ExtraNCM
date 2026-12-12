@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { zipSync } from 'fflate';
-import { stagePortableUpdate, commitPortableUpdate, rollbackPortable } from '../src/host/update-apply.mjs';
+import { stagePortableUpdate, commitPortableUpdate } from '../src/host/update-apply.mjs';
 
 test('portable update stages app/<version> and switches current.txt', () => {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-apply-'));
@@ -24,8 +24,6 @@ test('portable update stages app/<version> and switches current.txt', () => {
     assert.equal(committed.previousVersion, '0.7.4');
     assert.equal(readFileSync(join(root, 'current.txt'), 'utf8').trim(), '9.9.9');
     assert.equal(existsSync(join(root, 'app', '9.9.9', 'node.exe')), true);
-    rollbackPortable(root, '0.7.4');
-    assert.equal(readFileSync(join(root, 'current.txt'), 'utf8').trim(), '0.7.4');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

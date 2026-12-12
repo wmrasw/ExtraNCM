@@ -522,11 +522,6 @@ export function startHost(opts) {
       }
       if (route === '/api/update/clear-error' && req.method === 'POST') { sendJSON(res, 200, { ok: true, result: opts.clearUpdateError() }); return; }
       if (route === '/api/update/state' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.getUpdateState() }); return; }
-      if (route === '/api/update/rollback' && req.method === 'POST') {
-        try { sendJSON(res, 200, { ok: true, result: await opts.rollbackUpdate() }); }
-        catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
-        return;
-      }
       if (route === '/api/update/apply' && req.method === 'POST') {
         try { const body = await readBody(req); sendJSON(res, 200, { ok: true, result: await opts.applyUpdate(String(body.kind || '')) }); }
         catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }

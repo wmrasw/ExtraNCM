@@ -88,7 +88,7 @@ npm run build:installer
 
 便携版没有注册表状态，适合直接切换版本。
 
-## 更新与回滚
+## 更新
 
 ### M2.2 第一步：检查更新（已实现）
 
@@ -99,8 +99,6 @@ npm run build:installer
 - 下载 + 进度 + 取消 + SHA256 校验已实现；
 - 便携版：解压 `app/<version>`、切换 `current.txt`、启动新版本；
 - 安装版：调用启动器 `--update-setup`，由启动器停止 host 并静默运行 Inno Setup；
-- 便携版回滚：读取 `update-state.json`，切回 `app/<previous>` 并重启；
-- 安装版回滚：同样切回旧 app 目录，但不会自动恢复 Inno 注册表信息；
 - 安装器失败：启动器先复制到临时目录再运行 Setup，避免 Setup 覆盖正在运行的 `ExtraNCM.exe`；启动前停止该目录下 host/manager/helper 进程；Setup 使用 `/LOG` 记录 `%LOCALAPPDATA%\ExtraNCM\update-setup.log`；失败时恢复旧 `current.txt`、写入 `update-error.txt` 并重新打开管理器。
 - `GET /api/update/download/status` 轮询进度，`POST /api/update/download` 开始下载，`POST /api/update/download/cancel` 取消；
 - 本地开发可用 `EXTRANCM_UPDATE_FILE=runtime/update-test.json npm run manager` 或 `--update-file` 测试更新可用状态。
@@ -111,8 +109,7 @@ npm run build:installer
 - 管理器检查更新；
 - 安装版下载 Setup，校验后交给 Inno 静默升级；
 - 便携版下载 ZIP，校验后切 `current.txt`；
-- 安装版保留上一版安装器用于回滚；
-- 便携版保留旧 `app/<version>`，通过 `current.txt` 回滚；
+- 不提供自动回滚；旧 `app/<version>` 和 `current.txt` 仍可用于人工排查。
 - 更新失败时恢复旧 `current.txt` / 重新运行旧版安装器。
 
 更新器尚未实现，当前升级为手动。

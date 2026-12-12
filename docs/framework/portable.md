@@ -114,7 +114,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 2. 修改 `current.txt`；
 3. 重启 `ExtraNCM.exe`。
 
-回滚：把 `current.txt` 改回旧版本目录。
+人工回退：把 `current.txt` 改回旧版本目录（不属于自动更新功能）。
 
 卸载：
 
@@ -122,7 +122,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 2. 删除程序目录；
 3. 如需清理配置，再删除 `%LOCALAPPDATA%\ExtraNCM`。
 
-自动更新、版本回滚、安装版升级策略见 [release.md](release.md)。
+自动更新、安装版升级策略见 [release.md](release.md)；不提供自动回滚。
 
 ## 退出与常驻
 

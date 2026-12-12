@@ -250,8 +250,13 @@ begin
 end;
 
 function GetNcmIcon(Param: String): String;
+var
+  DataDir: String;
 begin
-  if WizardIsTaskSelected('ncmicon') then
+  DataDir := ExpandConstant('{localappdata}\ExtraNCM');
+  if FileExists(DataDir + '\use-netease-icon.txt') then
+    Result := Trim(ClientPathPage.Values[0])
+  else if (not WizardSilent()) and WizardIsTaskSelected('ncmicon') then
     Result := Trim(ClientPathPage.Values[0])
   else
     Result := ExpandConstant('{app}\ExtraNCM.exe');
@@ -265,11 +270,20 @@ begin
   begin
     DataDir := ExpandConstant('{localappdata}\ExtraNCM');
     ForceDirectories(DataDir);
-    SaveStringToFile(DataDir + '\client-path.txt', Trim(ClientPathPage.Values[0]), False);
-    if WizardIsTaskSelected('ncmicon') then
-      SaveStringToFile(DataDir + '\use-netease-icon.txt', '1', False)
+    if WizardSilent() then
+    begin
+      if not FileExists(DataDir + '\client-path.txt') then
+        SaveStringToFile(DataDir + '\client-path.txt', Trim(ClientPathPage.Values[0]), False);
+      // 静默更新保留用户之前选择的图标；不要用未选择的默认任务覆盖。
+    end
     else
-      DeleteFile(DataDir + '\use-netease-icon.txt');
+    begin
+      SaveStringToFile(DataDir + '\client-path.txt', Trim(ClientPathPage.Values[0]), False);
+      if WizardIsTaskSelected('ncmicon') then
+        SaveStringToFile(DataDir + '\use-netease-icon.txt', '1', False)
+      else
+        DeleteFile(DataDir + '\use-netease-icon.txt');
+    end;
   end;
 end;
 

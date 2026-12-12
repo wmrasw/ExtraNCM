@@ -64,12 +64,3 @@ export function commitPortableUpdate(staged, baseDir) {
   }
   return { previousVersion: previousVersion, version: staged.version, path: staged.target, backup: backup };
 }
-
-export function rollbackPortable(baseDir, previousVersion) {
-  const v = String(previousVersion || '').trim();
-  if (!v) throw new Error('没有可回滚的版本');
-  const target = join(baseDir, 'app', v);
-  if (!existsSync(target)) throw new Error('旧版本目录不存在: ' + v);
-  writeFileSync(join(baseDir, 'current.txt'), v + '\r\n', 'utf8');
-  return { version: v, path: target };
-}

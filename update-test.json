@@ -2,15 +2,15 @@
   "version": "0.7.5-test",
   "channel": "test",
   "releasedAt": "2026-12-12",
-  "notes": "更新演练测试版本：包含检查更新、下载/进度/取消、SHA256、安装与回滚。",
+  "notes": "更新演练测试版本：检查更新、下载/进度/取消、SHA256、安装（显示 Inno 进度）、图标保留。",
   "installer": {
     "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.7.5-test/ExtraNCM-Setup-0.7.5-test.exe",
-    "sha256": "921e9c0bdb5a105065ae1446911a44481d986ad0321a671aa74c270f5fd65a76",
-    "size": 27324566
+    "sha256": "ecdfc88041e0e1be2592b8e608ad4738adadccc94ec545d3d897237234ce59c0",
+    "size": 27325032
   },
   "portable": {
     "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.7.5-test/ExtraNCM-0.7.5-test-win-x64.zip",
-    "sha256": "51b87b9072bb42cdfdf37774fe37650d072732acab650878dd844020e74c1200",
-    "size": 36314918
+    "sha256": "256fb559185068045cfe01bc47a1c6953c4c83b4dd63236ebe7a190d4fd98fd6",
+    "size": 36314594
   }
 }
