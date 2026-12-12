@@ -8,6 +8,9 @@
 #ifndef AppVersion
 #define AppVersion "0.7.4"
 #endif
+#ifndef VersionInfoVersion
+#define VersionInfoVersion "0.7.4.0"
+#endif
 #ifndef AppPublisher
 #define AppPublisher "ExtraNCM"
 #endif
@@ -55,7 +58,7 @@ RestartApplications=no
 SetupLogging=yes
 LicenseFile=..\LICENSE
 InfoBeforeFile=..\THIRD-PARTY-NOTICES.md
-VersionInfoVersion={#AppVersion}.0
+VersionInfoVersion={#VersionInfoVersion}
 VersionInfoTextVersion={#AppVersion}
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription={#AppName} installer

@@ -7,6 +7,10 @@ import { spawnSync } from 'node:child_process';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const VERSION = String(pkg.version || '0.0.0');
+const VERSION_INFO = (function () {
+  const m = VERSION.match(/^(\d+)\.(\d+)\.(\d+)/);
+  return m ? m[1] + '.' + m[2] + '.' + m[3] + '.0' : '0.0.0.0';
+})();
 const SOURCE = join(ROOT, 'dist', 'portable', 'ExtraNCM-' + VERSION + '-win-x64');
 const OUT = join(ROOT, 'dist', 'installer');
 const ISS = join(ROOT, 'packaging', 'ExtraNCM.iss');
@@ -48,6 +52,7 @@ mkdirSync(OUT, { recursive: true });
 const args = [
   '/Qp',
   '/DAppVersion=' + VERSION,
+  '/DVersionInfoVersion=' + VERSION_INFO,
   '/DSourceDir=' + SOURCE,
   '/DOutputDir=' + OUT,
   '/DWebView2Bootstrapper=' + WEBVIEW2_BOOTSTRAPPER,
