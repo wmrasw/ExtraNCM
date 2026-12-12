@@ -22,6 +22,7 @@ import { createSecretStore } from './host/secrets.mjs';
 import { createNetProxy } from './host/net.mjs';
 import { createMarket, inspectPackage } from './host/market.mjs';
 import { createStorageAudit } from './host/storage-audit.mjs';
+import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep } from './shared/util.mjs';
 import { findClientPath, isClientRunning, refreshClientProcess, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
@@ -1216,8 +1217,13 @@ host = await startHost({
     dataPath: DATA_DIR,
     pluginsDir: PLUGINS_DIR,
     ncmPath: NCM_PATH,
-    clientVersion: clientStatus().version
+    clientVersion: clientStatus().version,
+    node: process.version,
+    platform: process.platform + ' ' + process.arch,
+    appRoot: ROOT
   }),
+  getAppLicenses: () => listLicenses(),
+  getAppLicense: (id) => readLicense(ROOT, id),
   mountResolve: mountResolve,
   getHelperStatus: () => helper.status(),
   getPageReloadReason: () => pageReloadReason(),

@@ -1,7 +1,11 @@
 html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 body { background: #17181b; }
 .ncm-shell { height: 100vh; min-height: 0; overflow: hidden; background: #17181b; }
-.ncm-sider { height: 100vh; overflow-y: auto; background: #1b1c21; border-right: 1px solid #2a2b31; }
+.ncm-sider { height: 100vh; overflow: hidden; background: #1b1c21; border-right: 1px solid #2a2b31; }
+.ncm-sider .arco-layout-sider-children { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.ncm-sider .arco-layout-sider-children > .arco-menu { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.ncm-sider-footer { flex: 0 0 auto; margin-top: auto; padding: 8px 0 12px; }
+.ncm-sider-footer .arco-menu { background: var(--color-menu-dark-bg, #232324); }
 .ncm-brand { padding: 16px 18px; color: #e8e8ea; font-weight: 700; font-size: 15px; }
 .ncm-shell > .arco-layout { height: 100vh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .ncm-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid #2a2b31; background: #1b1c21; flex-shrink: 0; }
@@ -75,3 +79,11 @@ body { background: #17181b; }
 
 
 .ncm-changelog { margin: 0; padding: 12px; max-height: 60vh; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #1b1c21; border: 1px solid #2a2b31; border-radius: 4px; color: #d9dde3; font: 12px/1.65 Consolas, "Cascadia Mono", monospace; }
+
+.ncm-license-layout { display: flex; gap: 16px; min-height: 420px; }
+.ncm-license-list { width: 190px; flex-shrink: 0; max-height: 60vh; overflow-y: auto; border-right: 1px solid #2a2b31; padding-right: 10px; }
+.ncm-license-item { padding: 9px 10px; border-radius: 4px; cursor: pointer; color: #d9dde3; font-size: 13px; line-height: 1.5; }
+.ncm-license-item:hover { background: #23242a; }
+.ncm-license-item.active { background: #2a2b31; color: #fff; }
+.ncm-license-body { flex: 1; min-width: 0; }
+.ncm-license-text { margin: 0; padding: 12px; max-height: 60vh; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #1b1c21; border: 1px solid #2a2b31; border-radius: 4px; color: #d9dde3; font: 12px/1.6 Consolas, "Cascadia Mono", monospace; }

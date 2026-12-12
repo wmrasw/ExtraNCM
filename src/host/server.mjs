@@ -513,6 +513,8 @@ export function startHost(opts) {
         return;
       }
       if (route === '/api/app/info') { sendJSON(res, 200, { ok: true, info: opts.getAppInfo() }); return; }
+      if (route === '/api/app/licenses') { sendJSON(res, 200, { ok: true, result: opts.getAppLicenses() }); return; }
+      if (route === '/api/app/license') { const data = opts.getAppLicense(url.searchParams.get('id') || ''); sendJSON(res, 200, data ? { ok: true, result: data } : { ok: false, error: '未知许可证' }); return; }
       if (route === '/api/app/config') {
         const body = await readBody(req);
         if (body.op === 'write') {

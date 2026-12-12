@@ -8,7 +8,7 @@ const Sider = Layout.Sider;
 const TabPane = Tabs.TabPane;
 
 const TYPE_LABEL = { extension: '扩展', theme: '主题', dependency: '依赖', library: '库' };
-const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', settings: '设置' };
+const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', settings: '设置', about: '关于' };
 const PERM_INFO = {
   'files': { title: '读写插件数据目录', scope: '仅允许访问 plugin-data/<slug>/' },
   'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
@@ -229,6 +229,10 @@ export default function App() {
   const [localInstalling, setLocalInstalling] = useState(false);
   const [localInstallPending, setLocalInstallPending] = useState(null);
   const [changelogState, setChangelogState] = useState({ open: false, loading: false, slug: '', text: '', filename: '', available: false, truncated: false, error: '' });
+  const [appInfo, setAppInfo] = useState(null);
+  const [appLicenses, setAppLicenses] = useState([]);
+  const [aboutLoading, setAboutLoading] = useState(false);
+  const [licenseState, setLicenseState] = useState({ open: false, id: '', name: '', license: '', text: '', loading: false, error: '' });
   const localPluginInput = useRef(null);
   const configFrameRef = useRef(null);
   const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
@@ -398,6 +402,36 @@ export default function App() {
       .then((r) => { if (r && r.ok) setShowClientPanel(!!r.result); })
       .catch(() => {});
   }, [view]);
+
+  const loadAbout = async (showToast) => {
+    setAboutLoading(true);
+    try {
+      const [info, lic] = await Promise.all([apiGet('/api/app/info'), apiGet('/api/app/licenses')]);
+      if (info && info.ok) setAppInfo(info.info || null);
+      if (lic && lic.ok) setAppLicenses(Array.isArray(lic.result) ? lic.result : []);
+      if (showToast) notify.success('关于信息已刷新');
+    } catch (e) {
+      if (showToast) notify.error('刷新失败：' + ((e && e.message) || e));
+    } finally { setAboutLoading(false); }
+  };
+
+  useEffect(() => {
+    if (view !== 'about') return;
+    loadAbout(false);
+  }, [view]);
+
+  const openLicense = async (entry) => {
+    const item = entry || appLicenses[0] || { id: 'project', name: 'ExtraNCM', license: 'Apache-2.0' };
+    setLicenseState({ open: true, id: item.id, name: item.name, license: item.license, text: '', loading: true, error: '' });
+    try {
+      const r = await apiGet('/api/app/license?id=' + encodeURIComponent(item.id));
+      if (!r.ok) throw new Error(r.error || '读取许可证失败');
+      const result = r.result || {};
+      setLicenseState((prev) => prev.id !== item.id ? prev : { open: true, id: item.id, name: result.name || item.name, license: result.license || item.license, text: String(result.text || ''), loading: false, error: '' });
+    } catch (e) {
+      setLicenseState((prev) => prev.id === item.id ? Object.assign({}, prev, { loading: false, error: String((e && e.message) || e) }) : prev);
+    }
+  };
 
   const toggleKeepUninstallBackup = async (on) => {
     setKeepUninstallBackup(on);
@@ -1102,6 +1136,40 @@ export default function App() {
     </>
   );
 
+  const aboutView = (
+    <>
+      <Card title="ExtraNCM">
+        <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 14 }}>
+          Windows 网易云音乐 3.1.x 插件框架 / 注入器 / 管理器。Clean-room 实现，不修改客户端文件。
+        </div>
+        <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 14 }}>
+          © 2026 ExtraNCM contributors · Apache License 2.0
+        </div>
+        <div className="ncm-detail-grid">
+          {[
+            ['版本', (appInfo && appInfo.runtimeVersion) || (ctx && ctx.runtimeVersion) || '-'],
+            ['客户端版本', (appInfo && appInfo.clientVersion) || (ctx && ctx.clientVersion) || '未知'],
+            ['Node.js', (appInfo && appInfo.node) || '-'],
+            ['数据目录', (appInfo && appInfo.dataPath) || (ctx && ctx.dataPath) || '-']
+          ].map(([k, v]) => <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value" style={{ wordBreak: 'break-all' }}>{String(v)}</span></div>)}
+        </div>
+        <Space style={{ marginTop: 16 }} wrap>
+          <Button type="primary" onClick={() => openUrl('https://github.com/wmrasw/ExtraNCM')}>GitHub 仓库</Button>
+          <Button onClick={() => openUrl('https://github.com/wmrasw/ExtraNCM/releases')}>Releases</Button>
+          <Button onClick={() => openFolder('data')}>打开数据目录</Button>
+        </Space>
+      </Card>
+      <Card style={{ marginTop: 16 }} title="开源许可">
+        <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
+          代码 Apache-2.0，文档 CC BY 4.0；完整第三方许可见下方声明。
+        </div>
+        <Space wrap>
+          <Button type="primary" onClick={() => openLicense({ id: 'project', name: 'ExtraNCM（本项目）', license: 'Apache-2.0' })}>查看开源许可声明</Button>
+        </Space>
+      </Card>
+    </>
+  );
+
   const configCandidates = plugins.filter((p) => p.ok && !p.nativePlugin && (p.configSchema || p.configPage || (p.apiVersion !== 2 && p.hasConfigPage)));
   const selectedConfig = configCandidates.find((p) => p.slug === configSlug) || null;
   const fullConfigPage = !!(selectedConfig && selectedConfig.configPage && !(selectedConfig.configSchema && selectedConfig.configSchema.properties));
@@ -1287,6 +1355,7 @@ export default function App() {
     if (view === 'config') return configView;
     if (view === 'market') return marketView;
     if (view === 'diagnostics') return <DiagnosticsView notify={notify} />;
+    if (view === 'about') return aboutView;
     return settingsView;
   };
 
@@ -1296,13 +1365,18 @@ export default function App() {
     <Layout className="ncm-shell">
       <Sider className="ncm-sider" width={200}>
         <div className="ncm-brand">ExtraNCM <span className="ncm-muted">管理器</span></div>
-        <Menu selectedKeys={[view]} onClickMenuItem={(k) => { if (k === 'config') setConfigSlug(null); setView(k); }}>
+        <Menu selectedKeys={view === 'about' ? [] : [view]} onClickMenuItem={(k) => { if (k === 'config') setConfigSlug(null); setView(k); }}>
           <Menu.Item key="plugins">插件</Menu.Item>
           <Menu.Item key="config">配置</Menu.Item>
           <Menu.Item key="market">市场</Menu.Item>
           <Menu.Item key="diagnostics">诊断</Menu.Item>
           <Menu.Item key="settings">设置</Menu.Item>
         </Menu>
+        <div className="ncm-sider-footer">
+          <Menu selectedKeys={view === 'about' ? ['about'] : []} onClickMenuItem={() => setView('about')}>
+            <Menu.Item key="about">关于</Menu.Item>
+          </Menu>
+        </div>
       </Sider>
       <Layout>
         <div className="ncm-header">
@@ -1312,6 +1386,11 @@ export default function App() {
                 <Button key="back-config" onClick={() => { if (configSlug) setConfigSlug(null); else setView('plugins'); }}>← 返回</Button>
                 <span key="config-title" style={{ color: '#e8e8ea', fontSize: 16, fontWeight: 600 }}>{selectedConfig ? (selectedConfig.name || selectedConfig.slug) : '配置'}</span>
               </Space>
+            </>
+          ) : view === 'about' ? (
+            <>
+              <div className="ncm-title">{VIEW_TITLE[view]}</div>
+              <Button key="refresh-about" onClick={() => loadAbout(true)} loading={aboutLoading}>刷新</Button>
             </>
           ) : (
             <>
@@ -1537,6 +1616,33 @@ export default function App() {
           <Button loading={clientPathPicking} onClick={() => browseClientPath((p) => setFirstRunPath((prev) => Object.assign({}, prev, { path: p })))}>浏览…</Button>
         </Space>
         <div className="ncm-muted" style={{ marginTop: 10 }}>保存后可在「设置 → 网易云客户端路径」中随时修改。</div>
+      </Modal>
+      <Modal
+        title="开源许可声明"
+        visible={licenseState.open}
+        footer={null}
+        width={860}
+        onCancel={() => setLicenseState((prev) => Object.assign({}, prev, { open: false }))}
+      >
+        <div className="ncm-license-layout">
+          <div className="ncm-license-list">
+            {(appLicenses.length ? appLicenses : [{ id: 'project', name: 'ExtraNCM（本项目）', license: 'Apache-2.0' }]).map((item) => (
+              <div
+                key={item.id}
+                className={'ncm-license-item' + (licenseState.id === item.id ? ' active' : '')}
+                onClick={() => openLicense(item)}
+              >
+                <div>{item.name}</div>
+                <div className="ncm-muted">{item.license}</div>
+              </div>
+            ))}
+          </div>
+          <div className="ncm-license-body">
+            {licenseState.loading ? <div className="ncm-muted">正在读取许可证…</div> : null}
+            {licenseState.error ? <Alert type="error" content={licenseState.error} /> : null}
+            {!licenseState.loading && !licenseState.error ? <pre className="ncm-license-text">{licenseState.text}</pre> : null}
+          </div>
+        </div>
       </Modal>
       <Modal
         title="确认安装本地插件"

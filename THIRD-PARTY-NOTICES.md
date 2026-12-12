@@ -4,16 +4,38 @@ ExtraNCM 的代码以 Apache-2.0 发布；发行包中内置或链接的第三�
 
 ## 运行时与原生组件
 
-| 组件 | 版本 | 许可证 | 许可证文件 / 来源 |
-|---|---|---|---|
-| Node.js | v24.21.0（构建机） | MIT + 内置第三方许可证 | `app/<version>/licenses/node-LICENSE`；https://github.com/nodejs/node |
-| fflate | 0.8.4 | MIT | `licenses/fflate-LICENSE`；https://github.com/101arrowz/fflate |
-| React / React DOM | 19.3.1 | MIT | `licenses/react-LICENSE`、`licenses/react-dom-LICENSE`；https://github.com/facebook/react |
-| Arco Design React | 2.66.19 | MIT | `licenses/arco-LICENSE`；https://github.com/arco-design/arco-design |
-| Microsoft Edge WebView2 SDK | 1.0.4370.26 | Microsoft 许可证 | `licenses/webview2-LICENSE.txt`、`licenses/webview2-NOTICE.txt`；https://www.nuget.org/packages/Microsoft.Web.WebView2 |
-| NAudio | 1.10.0 | MIT | `licenses/naudio-LICENSE`；https://github.com/naudio/NAudio |
+- Node.js
+  - 版本：v24.21.0（构建机）
+  - 许可证：MIT + 内置第三方许可证
+  - 许可证文件：`app/<version>/licenses/node-LICENSE`
+  - 来源：https://github.com/nodejs/node
+- fflate
+  - 版本：0.8.4
+  - 许可证：MIT
+  - 许可证文件：`licenses/fflate-LICENSE`
+  - 来源：https://github.com/101arrowz/fflate
+- React / React DOM
+  - 版本：19.3.1
+  - 许可证：MIT
+  - 许可证文件：`licenses/react-LICENSE`、`licenses/react-dom-LICENSE`
+  - 来源：https://github.com/facebook/react
+- Arco Design React
+  - 版本：2.66.19
+  - 许可证：MIT
+  - 许可证文件：`licenses/arco-LICENSE`
+  - 来源：https://github.com/arco-design/arco-design
+- Microsoft Edge WebView2 SDK
+  - 版本：1.0.4370.26
+  - 许可证：Microsoft 许可证
+  - 许可证文件：`licenses/webview2-LICENSE.txt`、`licenses/webview2-NOTICE.txt`
+  - 来源：https://www.nuget.org/packages/Microsoft.Web.WebView2
+- NAudio
+  - 版本：1.10.0
+  - 许可证：MIT
+  - 许可证文件：`licenses/naudio-LICENSE`
+  - 来源：https://github.com/naudio/NAudio
 
-说明：
+## 说明
 
 - Node.js 完整许可证包含 Node 本体及其内置第三方库的许可证；便携版/安装版必须随附，不能只放一个链接。
 - WebView2 Runtime 本身不随包分发；安装器按需下载并安装 Evergreen Runtime。
