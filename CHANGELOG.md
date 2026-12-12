@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 安装版更新不再由正在运行的 `ExtraNCM.exe` 直接启动 Setup：先复制到临时目录运行，停止该目录下 manager/helper/host，避免 Setup 覆盖自身失败；失败写入日志和 `update-error.txt`，管理器重启后提示。
+
 ### Added
 
 - M2.2 更新检查/下载/应用/回滚：新增 `update.json`、host 检查/下载/进度/取消/状态接口，以及管理器「关于 → 软件更新」检查、下载、安装和回滚；便携版切换 `current.txt`，安装版通过启动器静默运行 Inno Setup；安装器失败时启动器恢复旧版本并重开管理器。

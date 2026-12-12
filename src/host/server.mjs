@@ -520,6 +520,7 @@ export function startHost(opts) {
         catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
         return;
       }
+      if (route === '/api/update/clear-error' && req.method === 'POST') { sendJSON(res, 200, { ok: true, result: opts.clearUpdateError() }); return; }
       if (route === '/api/update/state' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.getUpdateState() }); return; }
       if (route === '/api/update/rollback' && req.method === 'POST') {
         try { sendJSON(res, 200, { ok: true, result: await opts.rollbackUpdate() }); }

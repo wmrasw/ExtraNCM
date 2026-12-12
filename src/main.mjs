@@ -1085,7 +1085,16 @@ function readBaseCurrentVersion() {
 }
 
 function readUpdateState() {
-  try { return JSON.parse(readFileSync(join(DATA_DIR, 'update-state.json'), 'utf8')); } catch (e) { return null; }
+  let state = null;
+  try { state = JSON.parse(readFileSync(join(DATA_DIR, 'update-state.json'), 'utf8')); } catch (e) {}
+  let lastError = '';
+  try { lastError = String(readFileSync(join(DATA_DIR, 'update-error.txt'), 'utf8')).trim(); } catch (e) {}
+  return Object.assign({}, state || {}, lastError ? { lastError: lastError } : {});
+}
+
+function clearUpdateError() {
+  try { unlinkSync(join(DATA_DIR, 'update-error.txt')); } catch (e) {}
+  return readUpdateState();
 }
 
 function writeUpdateMarker(kind, state) {
@@ -1108,6 +1117,7 @@ async function rollbackUpdate() {
 }
 
 async function applyDownloadedUpdate(kind) {
+  clearUpdateError();
   const state = updateDownloads.status();
   if (!state || state.status !== 'done' || !state.verified) throw new Error('更新包尚未下载并校验');
   if (!state.file || !existsSync(state.file)) throw new Error('更新包文件不存在');
@@ -1308,6 +1318,7 @@ host = await startHost({
   applyUpdate: (kind) => applyDownloadedUpdate(kind),
   rollbackUpdate: () => rollbackUpdate(),
   getUpdateState: () => readUpdateState(),
+  clearUpdateError: () => clearUpdateError(),
   getUpdateDownload: () => updateDownloads.status(),
   cancelUpdateDownload: () => updateDownloads.cancel(),
   mountResolve: mountResolve,

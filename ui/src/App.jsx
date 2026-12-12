@@ -236,6 +236,7 @@ export default function App() {
   const [downloadState, setDownloadState] = useState({ status: 'idle', kind: null, downloaded: 0, total: 0, percent: 0, error: '', verified: false });
   const [applyingUpdate, setApplyingUpdate] = useState(false);
   const [rollbackState, setRollbackState] = useState(null);
+  const applyWatchdogRef = useRef(null);
   const downloadPollRef = useRef(null);
   const [licenseState, setLicenseState] = useState({ open: false, id: '', name: '', license: '', text: '', loading: false, error: '' });
   const localPluginInput = useRef(null);
@@ -270,6 +271,16 @@ export default function App() {
     return { success: function (m) { push('success', m); }, error: function (m) { push('error', m); }, info: function (m) { push('info', m); } };
   }, []);
 
+
+  useEffect(() => {
+    apiGet('/api/update/state').then((r) => {
+      const st = r && r.ok ? r.result : null;
+      if (st && st.lastError) {
+        setRollbackState(st);
+        notify.error('上次更新失败：' + String(st.lastError).split('\n')[0]);
+      }
+    }).catch(() => {});
+  }, []);
 
   const beginBusy = (label, detail) => {
     if (busyRef.current) return false;
@@ -427,6 +438,7 @@ export default function App() {
   }, [view]);
 
   useEffect(() => () => stopDownloadPoll(), []);
+  useEffect(() => () => { if (applyWatchdogRef.current) clearTimeout(applyWatchdogRef.current); }, []);
 
   const checkForUpdates = async () => {
     setUpdateState((prev) => Object.assign({}, prev, { loading: true, error: '' }));
@@ -476,13 +488,24 @@ export default function App() {
       const r = await apiPost('/api/update/apply', { kind: downloadState.kind }, { timeoutMs: 30000 });
       if (!r.ok) throw new Error(r.error || '应用更新失败');
       notify.success('更新已开始，管理器即将重启');
+      if (applyWatchdogRef.current) clearTimeout(applyWatchdogRef.current);
+      applyWatchdogRef.current = setTimeout(() => {
+        setApplyingUpdate(false);
+        endBusy();
+        notify.error('更新未完成：管理器没有在预期时间内重启，请查看更新日志。');
+      }, 60000);
     } catch (e) {
+      if (applyWatchdogRef.current) clearTimeout(applyWatchdogRef.current);
       setApplyingUpdate(false);
       endBusy();
       notify.error('应用更新失败：' + ((e && e.message) || e));
     }
   };
 
+  const clearUpdateError = async () => {
+    try { await apiPost('/api/update/clear-error', {}); } catch (e) {}
+    setRollbackState((prev) => { if (!prev) return prev; const next = Object.assign({}, prev); delete next.lastError; return next; });
+  };
   const rollbackUpdate = async () => {
     if (!beginBusy('正在回滚版本', '管理器将自动重启，请稍候…')) return;
     try {
@@ -1251,6 +1274,13 @@ export default function App() {
         </Space>
       </Card>
       <Card style={{ marginTop: 16 }} title="软件更新">
+        {rollbackState && rollbackState.lastError ? (
+          <Alert
+            type="error"
+            style={{ marginBottom: 12 }}
+            content={<div><div style={{ whiteSpace: 'pre-wrap' }}>{rollbackState.lastError}</div><Button size="mini" style={{ marginTop: 6 }} onClick={clearUpdateError}>清除提示</Button></div>}
+          />
+        ) : null}
         <div className="ncm-detail-grid">
           <div className="ncm-detail-row"><span className="ncm-detail-label">当前版本</span><span className="ncm-detail-value">{updateState.result ? updateState.result.currentVersion : ((appInfo && appInfo.runtimeVersion) || (ctx && ctx.runtimeVersion) || '-')}</span></div>
           {updateState.result ? <div className="ncm-detail-row"><span className="ncm-detail-label">最新版本</span><span className="ncm-detail-value">{updateState.result.latestVersion} <Tag color={updateState.result.updateAvailable ? 'orange' : 'green'}>{updateState.result.updateAvailable ? '有新版本' : '已是最新'}</Tag></span></div> : null}

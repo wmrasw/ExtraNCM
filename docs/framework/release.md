@@ -101,7 +101,7 @@ npm run build:installer
 - 安装版：调用启动器 `--update-setup`，由启动器停止 host 并静默运行 Inno Setup；
 - 便携版回滚：读取 `update-state.json`，切回 `app/<previous>` 并重启；
 - 安装版回滚：同样切回旧 app 目录，但不会自动恢复 Inno 注册表信息；
-- 安装器失败：启动器恢复旧 `current.txt` 并重新打开管理器。
+- 安装器失败：启动器先复制到临时目录再运行 Setup，避免 Setup 覆盖正在运行的 `ExtraNCM.exe`；启动前停止该目录下 host/manager/helper 进程；Setup 使用 `/LOG` 记录 `%LOCALAPPDATA%\ExtraNCM\update-setup.log`；失败时恢复旧 `current.txt`、写入 `update-error.txt` 并重新打开管理器。
 - `GET /api/update/download/status` 轮询进度，`POST /api/update/download` 开始下载，`POST /api/update/download/cancel` 取消；
 - 本地开发可用 `EXTRANCM_UPDATE_FILE=runtime/update-test.json npm run manager` 或 `--update-file` 测试更新可用状态。
 

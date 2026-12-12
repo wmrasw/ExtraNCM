@@ -20,6 +20,33 @@ namespace ExtraNCMLauncher
             try
             {
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+                bool isUpdateSetup = args.Contains("--update-setup");
+                string updateBaseArg = null;
+                for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--update-base") updateBaseArg = args[i + 1];
+                if (!string.IsNullOrEmpty(updateBaseArg)) baseDir = updateBaseArg.TrimEnd(Path.DirectorySeparatorChar);
+                if (isUpdateSetup && string.IsNullOrEmpty(updateBaseArg))
+                {
+                    string setupArg = null;
+                    for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--update-setup") setupArg = args[i + 1];
+                    if (!string.IsNullOrEmpty(setupArg) && File.Exists(setupArg))
+                    {
+                        try
+                        {
+                            string self = Process.GetCurrentProcess().MainModule.FileName;
+                            string tempUpdater = Path.Combine(Path.GetTempPath(), "ExtraNCM-updater-" + Guid.NewGuid().ToString("N") + ".exe");
+                            File.Copy(self, tempUpdater, true);
+                            var updaterInfo = new ProcessStartInfo(tempUpdater, "--update-setup \"" + setupArg + "\" --update-base \"" + baseDir + "\"")
+                            {
+                                UseShellExecute = false,
+                                CreateNoWindow = true,
+                                WorkingDirectory = baseDir
+                            };
+                            Process.Start(updaterInfo);
+                            return;
+                        }
+                        catch { }
+                    }
+                }
                 string version = ReadCurrentVersion(baseDir);
                 string appDir = Path.Combine(baseDir, "app", version);
                 string runtimeFile = Path.Combine(appDir, "runtime", "runtime.json");
@@ -40,8 +67,12 @@ namespace ExtraNCMLauncher
                     }
                     string previousVersion = version;
                     StopHost(runtimeFile);
-                    Thread.Sleep(900);
-                    var setupInfo = new ProcessStartInfo(setup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART")
+                    StopProcessesUnder(baseDir);
+                    Thread.Sleep(2000);
+                    string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    string updateLog = Path.Combine(localData, "ExtraNCM", "update-setup.log");
+                    try { Directory.CreateDirectory(Path.GetDirectoryName(updateLog)); } catch { }
+                    var setupInfo = new ProcessStartInfo(setup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /LOG=\"" + updateLog + "\"")
                     {
                         UseShellExecute = false,
                         CreateNoWindow = true,
@@ -58,10 +89,12 @@ namespace ExtraNCMLauncher
                     if (setupExit != 0 || !File.Exists(nextMain))
                     {
                         try { File.WriteAllText(Path.Combine(baseDir, "current.txt"), previousVersion + "\r\n"); } catch { }
-                        MessageBox.Show("更新安装器失败（退出码 " + setupExit + "）。\n\n已尝试恢复旧版本；如仍无法启动，请重新运行 ExtraNCM 安装器。", "ExtraNCM 更新失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        WriteUpdateError("更新安装器失败（退出码 " + setupExit + "）。\n日志：" + updateLog);
+                        MessageBox.Show("更新安装器失败（退出码 " + setupExit + "）。\n\n已尝试恢复旧版本；如仍无法启动，请重新运行 ExtraNCM 安装器。\n\n日志：" + updateLog, "ExtraNCM 更新失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
                         return;
                     }
+                    try { File.Delete(Path.Combine(localData, "ExtraNCM", "update-error.txt")); } catch { }
                     try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
                     return;
                 }
@@ -186,6 +219,37 @@ namespace ExtraNCMLauncher
             };
             Process.Start(managerInfo);
             try { PostJson(port, token, "/api/manager/presence", "{}"); } catch { }
+        }
+
+        private static void StopProcessesUnder(string baseDir)
+        {
+            int self = Process.GetCurrentProcess().Id;
+            foreach (var proc in Process.GetProcesses())
+            {
+                try
+                {
+                    if (proc.Id == self) continue;
+                    string file = proc.MainModule.FileName;
+                    if (string.IsNullOrEmpty(file)) continue;
+                    if (file.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase))
+                    {
+                        proc.Kill();
+                        proc.WaitForExit(3000);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private static void WriteUpdateError(string message)
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExtraNCM");
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "update-error.txt"), message + "\r\n" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            }
+            catch { }
         }
 
         private static void StopHost(string runtimeFile)

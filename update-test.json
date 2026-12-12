@@ -5,12 +5,12 @@
   "notes": "更新演练测试版本：包含检查更新、下载/进度/取消、SHA256、安装与回滚。",
   "installer": {
     "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.7.5-test/ExtraNCM-Setup-0.7.5-test.exe",
-    "sha256": "661b3a2bd40574dbd752cdf2b8a2393fc190b3ffe23c7afdfc5afd38ebd068ca",
-    "size": 27326604
+    "sha256": "921e9c0bdb5a105065ae1446911a44481d986ad0321a671aa74c270f5fd65a76",
+    "size": 27324566
   },
   "portable": {
     "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.7.5-test/ExtraNCM-0.7.5-test-win-x64.zip",
-    "sha256": "01e1b6fcce70d7ee4686f9fb55f6e1265bbdeb2afcaa709e1ac903491030d070",
-    "size": 36313844
+    "sha256": "51b87b9072bb42cdfdf37774fe37650d072732acab650878dd844020e74c1200",
+    "size": 36314918
   }
 }
