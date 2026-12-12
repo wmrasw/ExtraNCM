@@ -127,6 +127,17 @@ namespace ExtraNCMManagerHost {
         base.WndProc(ref m);
       }
 
+      private void ForceWebViewRepaint() {
+        try {
+          webView.Visible = false;
+          webView.Bounds = ClientRectangle;
+          webView.Visible = true;
+          webView.Invalidate();
+          Invalidate(true);
+          Update();
+        } catch (Exception) { }
+      }
+
       private void ScheduleReload(int delayMs) {
         if (reloadTimer != null) return;
         reloadTimer = new System.Windows.Forms.Timer { Interval = delayMs };
@@ -248,7 +259,13 @@ namespace ExtraNCMManagerHost {
             webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             webView.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs args) {
-              if (args.IsSuccess) { navRetries = 0; return; }
+              if (args.IsSuccess) {
+                navRetries = 0;
+                var repaintTimer = new System.Windows.Forms.Timer { Interval = 250 };
+                repaintTimer.Tick += delegate { try { repaintTimer.Stop(); repaintTimer.Dispose(); } catch (Exception) {} ForceWebViewRepaint(); };
+                repaintTimer.Start();
+                return;
+              }
               if (navRetries < 20) { navRetries += 1; ScheduleReload(1000); }
             };
             webView.Source = new Uri(pendingUrl != null ? pendingUrl : url);

@@ -1,15 +1,15 @@
 # ExtraNCM 0.8.0 验收记录
 
-> 状态：RC1 自动检查通过；安装版干净环境手工验收待执行。
+> 状态：RC2 已构建；安装版干净环境手工验收待执行。
 
 ## 候选版本
 
 | 项 | 值 |
 |---|---|
 | 版本 | 0.8.0 |
-| RC tag | `v0.8.0-rc.1` |
-| 便携包 SHA256 | `3e2a9b37e7860421ddc9d90983c8adc723ce5bf0c9a964f1b03554329b8d892b` |
-| 安装包 SHA256 | `41e0016ef9193406f0302ea6698ad0fafb088fb09f38ec0e6d7b63f277ea0bd2` |
+| RC tag | `v0.8.0-rc.2` |
+| 便携包 SHA256 | `5b2ad7a8c9371e13b9871ae5837a961f0d879692f24a725552c754c1cb771458` |
+| 安装包 SHA256 | `92178ece5b57c315ad15892661acb83e632e572ce98fae46bfbe3a7687b354a3` |
 | 测试更新源 | `https://raw.githubusercontent.com/wmrasw/ExtraNCM/master/update-rc.json` |
 
 ## 自动检查
@@ -25,7 +25,7 @@
 
 ### 便携版更新链路（已自动执行）
 
-- 0.7.4 基线检查更新：发现 0.8.0；
+- 0.7.4 基线检查更新：发现 0.8.0（RC1 执行，RC2 仅 manager-host 首次重绘变更）；
 - 下载：36,313,410 字节，SHA256 校验通过；
 - 安装：`current.txt` = 0.8.0；
 - 新 host 启动：health ok；
