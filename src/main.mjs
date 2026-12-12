@@ -1101,6 +1101,20 @@ function writeUpdateMarker(kind, state) {
   try { writeFileSync(join(DATA_DIR, 'update-state.json'), JSON.stringify(Object.assign({ kind: kind, at: new Date().toISOString() }, state || {}), null, 2), 'utf8'); } catch (e) {}
 }
 
+function launchDetached(launcher, args) {
+  const cmd = 'start "" "' + String(launcher).replace(/"/g, '""') + '" ' + (args || []).map(function (a) { return '"' + String(a).replace(/"/g, '""') + '"'; }).join(' ');
+  spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', cmd], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+}
+
+async function waitForFile(file, timeoutMs) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (existsSync(file)) return true;
+    await new Promise(function (resolve) { setTimeout(resolve, 250); });
+  }
+  return existsSync(file);
+}
+
 async function applyDownloadedUpdate(kind) {
   clearUpdateError();
   const state = updateDownloads.status();
@@ -1113,7 +1127,7 @@ async function applyDownloadedUpdate(kind) {
     if (kind !== 'installer') throw new Error('安装版必须使用安装包更新');
     try {
       writeUpdateMarker('installer', { file: state.file, version: state.version, previousVersion: readBaseCurrentVersion() });
-      spawn(launcher, ['--update-setup', state.file], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      launchDetached(launcher, ['--update-setup', state.file]);
     } catch (e) { throw new Error('启动更新安装器失败: ' + ((e && e.message) || e)); }
     setTimeout(function () { shutdown('update installer'); }, 500);
     return { mode: 'installer', source: state.file, restarting: true };
@@ -1125,12 +1139,14 @@ async function applyDownloadedUpdate(kind) {
     const committed = commitPortableUpdate(staged, PACKAGE_BASE_DIR);
     writeUpdateMarker('portable', { previousVersion: committed.previousVersion, version: committed.version });
     try {
-      spawn(launcher, ['--manager'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      launchDetached(launcher, ['--manager', '--restart-manager']);
     } catch (e) {
       try { writeFileSync(join(PACKAGE_BASE_DIR, 'current.txt'), (committed.previousVersion || '') + '\r\n', 'utf8'); } catch (err) {}
       throw new Error('启动新版本失败: ' + ((e && e.message) || e));
     }
-    setTimeout(function () { shutdown('update portable'); }, 600);
+    const started = await waitForFile(join(committed.path, 'runtime', 'runtime.json'), 15000);
+    if (!started) throw new Error('新版本 host 启动超时；请重新打开 ExtraNCM 管理器。');
+    setTimeout(function () { shutdown('update portable'); }, 800);
     return { mode: 'portable', previousVersion: committed.previousVersion, version: committed.version, restarting: true };
   } catch (e) {
     if (staged && staged.staging) { try { rmSync(staged.staging, { recursive: true, force: true }); } catch (err) {} }

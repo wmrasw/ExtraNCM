@@ -47,6 +47,7 @@ namespace ExtraNCMLauncher
                         catch { }
                     }
                 }
+                bool restartManager = args.Contains("--restart-manager");
                 string version = ReadCurrentVersion(baseDir);
                 string appDir = Path.Combine(baseDir, "app", version);
                 string runtimeFile = Path.Combine(appDir, "runtime", "runtime.json");
@@ -91,11 +92,11 @@ namespace ExtraNCMLauncher
                         try { File.WriteAllText(Path.Combine(baseDir, "current.txt"), previousVersion + "\r\n"); } catch { }
                         WriteUpdateError("更新安装器失败（退出码 " + setupExit + "）。\n日志：" + updateLog);
                         MessageBox.Show("更新安装器失败（退出码 " + setupExit + "）。\n\n已尝试恢复旧版本；如仍无法启动，请重新运行 ExtraNCM 安装器。\n\n日志：" + updateLog, "ExtraNCM 更新失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
+                        try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager --restart-manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
                         return;
                     }
                     try { File.Delete(Path.Combine(localData, "ExtraNCM", "update-error.txt")); } catch { }
-                    try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
+                    try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager --restart-manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
                     return;
                 }
                 if (args.Contains("--takeover-shortcuts"))
@@ -116,7 +117,7 @@ namespace ExtraNCMLauncher
 
                 bool firstRunSetup = !File.Exists(ClientPathConfigFile());
                 bool managerMode = args.Contains("--manager") || firstRunSetup;
-                var hostArgs = args.Where(a => a != "--manager").ToList();
+                var hostArgs = args.Where(a => a != "--manager" && a != "--restart-manager").ToList();
                 if (managerMode && !hostArgs.Contains("--no-launch")) hostArgs.Insert(0, "--no-launch");
                 string argumentLine = "\"src/main.mjs\"";
                 if (hostArgs.Count > 0) argumentLine += " " + string.Join(" ", hostArgs.Select(Quote));
@@ -144,7 +145,7 @@ namespace ExtraNCMLauncher
 
                 if (managerMode)
                 {
-                    OpenManager(appDir, port, token);
+                    OpenManager(appDir, port, token, restartManager);
                 }
                 else
                 {
@@ -188,7 +189,7 @@ namespace ExtraNCMLauncher
             return false;
         }
 
-        private static void OpenManager(string appDir, int port, string token)
+        private static void OpenManager(string appDir, int port, string token, bool restartManager)
         {
             if (!IsWebView2Installed())
             {
@@ -210,6 +211,7 @@ namespace ExtraNCMLauncher
             string managerData = Path.Combine(localData, "ExtraNCM", "webview2");
             Directory.CreateDirectory(managerData);
             string url = "http://127.0.0.1:" + port + "/ui/?token=" + Uri.EscapeDataString(token);
+            if (restartManager) StopManagerProcesses(Path.GetDirectoryName(Path.GetDirectoryName(appDir)));
             var managerInfo = new ProcessStartInfo(managerExe, "--url " + Quote(url) + " --data " + Quote(managerData))
             {
                 WorkingDirectory = appDir,
@@ -219,6 +221,23 @@ namespace ExtraNCMLauncher
             };
             Process.Start(managerInfo);
             try { PostJson(port, token, "/api/manager/presence", "{}"); } catch { }
+        }
+
+        private static void StopManagerProcesses(string appDir)
+        {
+            foreach (var proc in Process.GetProcessesByName("ExtraNCMManager"))
+            {
+                try
+                {
+                    string file = proc.MainModule.FileName;
+                    if (!string.IsNullOrEmpty(file) && file.StartsWith(appDir, StringComparison.OrdinalIgnoreCase))
+                    {
+                        proc.Kill();
+                        proc.WaitForExit(3000);
+                    }
+                }
+                catch { }
+            }
         }
 
         private static void StopProcessesUnder(string baseDir)
