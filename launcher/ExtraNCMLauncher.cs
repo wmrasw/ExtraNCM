@@ -29,6 +29,42 @@ namespace ExtraNCMLauncher
                     StopHost(runtimeFile);
                     return;
                 }
+                if (args.Contains("--update-setup"))
+                {
+                    string setup = null;
+                    for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--update-setup") setup = args[i + 1];
+                    if (string.IsNullOrEmpty(setup) || !File.Exists(setup))
+                    {
+                        MessageBox.Show("找不到更新安装包：\n" + (setup ?? ""), "ExtraNCM 更新失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+                    string previousVersion = version;
+                    StopHost(runtimeFile);
+                    Thread.Sleep(900);
+                    var setupInfo = new ProcessStartInfo(setup, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART")
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        WorkingDirectory = Path.GetDirectoryName(setup) ?? baseDir
+                    };
+                    int setupExit = -1;
+                    using (var proc = Process.Start(setupInfo))
+                    {
+                        proc.WaitForExit();
+                        setupExit = proc.ExitCode;
+                    }
+                    string nextVersion = ReadCurrentVersion(baseDir);
+                    string nextMain = Path.Combine(baseDir, "app", nextVersion, "src", "main.mjs");
+                    if (setupExit != 0 || !File.Exists(nextMain))
+                    {
+                        try { File.WriteAllText(Path.Combine(baseDir, "current.txt"), previousVersion + "\r\n"); } catch { }
+                        MessageBox.Show("更新安装器失败（退出码 " + setupExit + "）。\n\n已尝试恢复旧版本；如仍无法启动，请重新运行 ExtraNCM 安装器。", "ExtraNCM 更新失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
+                        return;
+                    }
+                    try { Process.Start(new ProcessStartInfo(Path.Combine(baseDir, "ExtraNCM.exe"), "--manager") { UseShellExecute = true, WorkingDirectory = baseDir }); } catch { }
+                    return;
+                }
                 if (args.Contains("--takeover-shortcuts"))
                 {
                     TakeoverShortcuts(baseDir);

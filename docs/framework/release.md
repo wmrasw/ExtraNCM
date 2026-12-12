@@ -90,7 +90,22 @@ npm run build:installer
 
 ## 更新与回滚
 
-M2.2 计划：
+### M2.2 第一步：检查更新（已实现）
+
+- 根目录 `update.json` 提供版本、通道、更新说明和 installer/portable 包元数据；
+- host 默认读取 `https://raw.githubusercontent.com/wmrasw/ExtraNCM/master/update.json`；
+- `GET /api/update/check` 返回当前版本、最新版本、是否可更新和包信息；
+- 管理器「关于 → 软件更新」提供检查按钮；
+- 下载 + 进度 + 取消 + SHA256 校验已实现；
+- 便携版：解压 `app/<version>`、切换 `current.txt`、启动新版本；
+- 安装版：调用启动器 `--update-setup`，由启动器停止 host 并静默运行 Inno Setup；
+- 便携版回滚：读取 `update-state.json`，切回 `app/<previous>` 并重启；
+- 安装版回滚：同样切回旧 app 目录，但不会自动恢复 Inno 注册表信息；
+- 安装器失败：启动器恢复旧 `current.txt` 并重新打开管理器。
+- `GET /api/update/download/status` 轮询进度，`POST /api/update/download` 开始下载，`POST /api/update/download/cancel` 取消；
+- 本地开发可用 `EXTRANCM_UPDATE_FILE=runtime/update-test.json npm run manager` 或 `--update-file` 测试更新可用状态。
+
+### 后续计划
 
 - `update.json` 提供版本、安装版 URL/SHA256/大小、便携版 URL/SHA256/大小；
 - 管理器检查更新；

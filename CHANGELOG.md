@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- M2.2 更新检查/下载/应用/回滚：新增 `update.json`、host 检查/下载/进度/取消/状态接口，以及管理器「关于 → 软件更新」检查、下载、安装和回滚；便携版切换 `current.txt`，安装版通过启动器静默运行 Inno Setup；安装器失败时启动器恢复旧版本并重开管理器。
+## [Unreleased]
+
 ### Changed
 
 - 第三方声明去掉 Markdown 表格，改为普通列表，便于 Inno 安装器页和关于页的纯文本展示；Markdown 标题/列表保留。

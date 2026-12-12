@@ -37,7 +37,7 @@ export function validateTargetUrl(input) {
   return { ok: true, url };
 }
 
-async function assertPublicHost(hostname) {
+export async function assertPublicHost(hostname) {
   const host = hostname.replace(/^\[|\]$/g, '');
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.indexOf(':') >= 0) return;
   const addrs = await dns.lookup(host, { all: true });

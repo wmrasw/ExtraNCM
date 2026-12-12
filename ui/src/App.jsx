@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Modal, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
+import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Modal, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost } from './api.js';
 
 const { Row, Col } = Grid;
@@ -232,6 +232,11 @@ export default function App() {
   const [appInfo, setAppInfo] = useState(null);
   const [appLicenses, setAppLicenses] = useState([]);
   const [aboutLoading, setAboutLoading] = useState(false);
+  const [updateState, setUpdateState] = useState({ loading: false, checked: false, result: null, error: '' });
+  const [downloadState, setDownloadState] = useState({ status: 'idle', kind: null, downloaded: 0, total: 0, percent: 0, error: '', verified: false });
+  const [applyingUpdate, setApplyingUpdate] = useState(false);
+  const [rollbackState, setRollbackState] = useState(null);
+  const downloadPollRef = useRef(null);
   const [licenseState, setLicenseState] = useState({ open: false, id: '', name: '', license: '', text: '', loading: false, error: '' });
   const localPluginInput = useRef(null);
   const configFrameRef = useRef(null);
@@ -406,9 +411,10 @@ export default function App() {
   const loadAbout = async (showToast) => {
     setAboutLoading(true);
     try {
-      const [info, lic] = await Promise.all([apiGet('/api/app/info'), apiGet('/api/app/licenses')]);
+      const [info, lic, stateRes] = await Promise.all([apiGet('/api/app/info'), apiGet('/api/app/licenses'), apiGet('/api/update/state')]);
       if (info && info.ok) setAppInfo(info.info || null);
       if (lic && lic.ok) setAppLicenses(Array.isArray(lic.result) ? lic.result : []);
+      if (stateRes && stateRes.ok) setRollbackState(stateRes.result || null);
       if (showToast) notify.success('关于信息已刷新');
     } catch (e) {
       if (showToast) notify.error('刷新失败：' + ((e && e.message) || e));
@@ -419,6 +425,91 @@ export default function App() {
     if (view !== 'about') return;
     loadAbout(false);
   }, [view]);
+
+  useEffect(() => () => stopDownloadPoll(), []);
+
+  const checkForUpdates = async () => {
+    setUpdateState((prev) => Object.assign({}, prev, { loading: true, error: '' }));
+    try {
+      const r = await apiGet('/api/update/check?refresh=1', { timeoutMs: 20000 });
+      if (!r.ok) throw new Error(r.error || '检查更新失败');
+      setUpdateState({ loading: false, checked: true, result: r.result || null, error: '' });
+    } catch (e) {
+      setUpdateState((prev) => Object.assign({}, prev, { loading: false, checked: true, error: String((e && e.message) || e) }));
+    }
+  };
+
+  const stopDownloadPoll = () => {
+    if (downloadPollRef.current) { clearTimeout(downloadPollRef.current); downloadPollRef.current = null; }
+  };
+  const pollDownload = async () => {
+    try {
+      const r = await apiGet('/api/update/download/status');
+      if (r && r.ok) {
+        const next = r.result || {};
+        setDownloadState(next);
+        if (next.status === 'downloading' || next.status === 'cancelling') downloadPollRef.current = setTimeout(pollDownload, 500);
+        else stopDownloadPoll();
+      }
+    } catch (e) {
+      downloadPollRef.current = setTimeout(pollDownload, 800);
+    }
+  };
+  const startUpdateDownload = async () => {
+    const kind = appInfo && appInfo.installMode === 'installer' ? 'installer' : 'portable';
+    stopDownloadPoll();
+    setDownloadState({ status: 'starting', kind: kind, downloaded: 0, total: 0, percent: 0, error: '', verified: false });
+    try {
+      const r = await apiPost('/api/update/download', { kind: kind }, { timeoutMs: 20000 });
+      if (!r.ok) throw new Error(r.error || '开始下载失败');
+      setDownloadState(r.result || { status: 'downloading' });
+      pollDownload();
+    } catch (e) {
+      setDownloadState({ status: 'error', kind: kind, downloaded: 0, total: 0, percent: 0, error: String((e && e.message) || e), verified: false });
+    }
+  };
+  const applyUpdate = async () => {
+    if (applyingUpdate) return;
+    if (!beginBusy('正在应用更新', '管理器将自动重启，请稍候…')) return;
+    setApplyingUpdate(true);
+    try {
+      const r = await apiPost('/api/update/apply', { kind: downloadState.kind }, { timeoutMs: 30000 });
+      if (!r.ok) throw new Error(r.error || '应用更新失败');
+      notify.success('更新已开始，管理器即将重启');
+    } catch (e) {
+      setApplyingUpdate(false);
+      endBusy();
+      notify.error('应用更新失败：' + ((e && e.message) || e));
+    }
+  };
+
+  const rollbackUpdate = async () => {
+    if (!beginBusy('正在回滚版本', '管理器将自动重启，请稍候…')) return;
+    try {
+      const r = await apiPost('/api/update/rollback', {}, { timeoutMs: 30000 });
+      if (!r.ok) throw new Error(r.error || '回滚失败');
+      notify.success('已切换回旧版本，管理器即将重启');
+    } catch (e) {
+      endBusy();
+      notify.error('回滚失败：' + ((e && e.message) || e));
+    }
+  };
+  const confirmRollback = () => {
+    const prev = rollbackState && rollbackState.previousVersion ? rollbackState.previousVersion : '';
+    if (!prev) return;
+    Modal.confirm({
+      title: '回滚版本',
+      content: '将切换到 ' + prev + ' 并重启管理器。' + (rollbackState.kind === 'installer' ? ' 安装版回滚不会自动恢复 Inno 注册表信息。' : ''),
+      okText: '回滚',
+      cancelText: '取消',
+      onOk: rollbackUpdate
+    });
+  };
+
+  const cancelUpdateDownload = async () => {
+    try { await apiPost('/api/update/download/cancel', {}); } catch (e) {}
+    pollDownload();
+  };
 
   const openLicense = async (entry) => {
     const item = entry || appLicenses[0] || { id: 'project', name: 'ExtraNCM', license: 'Apache-2.0' };
@@ -1158,6 +1249,47 @@ export default function App() {
           <Button onClick={() => openUrl('https://github.com/wmrasw/ExtraNCM/releases')}>Releases</Button>
           <Button onClick={() => openFolder('data')}>打开数据目录</Button>
         </Space>
+      </Card>
+      <Card style={{ marginTop: 16 }} title="软件更新">
+        <div className="ncm-detail-grid">
+          <div className="ncm-detail-row"><span className="ncm-detail-label">当前版本</span><span className="ncm-detail-value">{updateState.result ? updateState.result.currentVersion : ((appInfo && appInfo.runtimeVersion) || (ctx && ctx.runtimeVersion) || '-')}</span></div>
+          {updateState.result ? <div className="ncm-detail-row"><span className="ncm-detail-label">最新版本</span><span className="ncm-detail-value">{updateState.result.latestVersion} <Tag color={updateState.result.updateAvailable ? 'orange' : 'green'}>{updateState.result.updateAvailable ? '有新版本' : '已是最新'}</Tag></span></div> : null}
+          {updateState.result && updateState.result.channel ? <div className="ncm-detail-row"><span className="ncm-detail-label">通道</span><span className="ncm-detail-value">{updateState.result.channel}</span></div> : null}
+        </div>
+        {updateState.result && updateState.result.updateAvailable && updateState.result.notes ? <pre className="ncm-changelog" style={{ marginTop: 12 }}>{updateState.result.notes}</pre> : null}
+        {updateState.error ? <Alert type="error" style={{ marginTop: 10 }} content={updateState.error} /> : null}
+        <Space style={{ marginTop: 12 }}>
+          <Button type="primary" loading={updateState.loading} onClick={checkForUpdates}>检查更新</Button>
+          {updateState.result && !updateState.result.updateAvailable ? <span className="ncm-muted">当前已是最新版本</span> : null}
+        </Space>
+        {updateState.result && updateState.result.updateAvailable ? (
+          <div style={{ marginTop: 14 }}>
+            {downloadState.status === 'downloading' || downloadState.status === 'cancelling' || downloadState.status === 'starting' ? (
+              <div>
+                <Progress percent={downloadState.percent || 0} showText={false} />
+                <div className="ncm-muted" style={{ marginTop: 6 }}>
+                  {downloadState.status === 'starting' ? '正在准备下载…' : (Math.round((downloadState.downloaded || 0) / 1048576 * 10) / 10) + ' / ' + (Math.round((downloadState.total || 0) / 1048576 * 10) / 10) + ' MB · ' + (downloadState.percent || 0) + '%'}
+                  　<Button size="mini" onClick={cancelUpdateDownload}>取消下载</Button>
+                </div>
+              </div>
+            ) : downloadState.status === 'done' ? (
+              <div>
+                <Alert type="success" content={'下载完成，SHA256 校验通过：' + (downloadState.file || '')} />
+                <Button type="primary" style={{ marginTop: 10 }} loading={applyingUpdate} onClick={applyUpdate}>安装更新</Button>
+              </div>
+            ) : downloadState.status === 'error' ? (
+              <Alert type="error" content={'下载失败：' + (downloadState.error || '未知错误')} />
+            ) : (
+              <Button type="primary" onClick={startUpdateDownload}>{appInfo && appInfo.installMode === 'installer' ? '下载安装包' : '下载便携包'}</Button>
+            )}
+          </div>
+        ) : null}
+        {rollbackState && rollbackState.previousVersion && (!appInfo || appInfo.runtimeVersion !== rollbackState.previousVersion) ? (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #2a2b31' }}>
+            <div className="ncm-muted" style={{ marginBottom: 8 }}>可回滚到上一版本 {rollbackState.previousVersion}</div>
+            <Button status="warning" onClick={confirmRollback}>回滚版本</Button>
+          </div>
+        ) : null}
       </Card>
       <Card style={{ marginTop: 16 }} title="开源许可">
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>

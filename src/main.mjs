@@ -22,6 +22,9 @@ import { createSecretStore } from './host/secrets.mjs';
 import { createNetProxy } from './host/net.mjs';
 import { createMarket, inspectPackage } from './host/market.mjs';
 import { createStorageAudit } from './host/storage-audit.mjs';
+import { createUpdateChecker, DEFAULT_UPDATE_URL } from './host/update.mjs';
+import { createUpdateDownloadManager } from './host/update-download-manager.mjs';
+import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep } from './shared/util.mjs';
@@ -68,11 +71,21 @@ const IDLE_TIMEOUT_MS = (function () {
   return Number.isFinite(v) && v > 0 ? v * 1000 : 0;
 })();
 const FORCED_PORT = Number(arg('port', 0)) || 0;
+const UPDATE_URL = typeof arg('update-url', process.env.EXTRANCM_UPDATE_URL || DEFAULT_UPDATE_URL) === 'string' ? String(arg('update-url', process.env.EXTRANCM_UPDATE_URL || DEFAULT_UPDATE_URL)) : DEFAULT_UPDATE_URL;
+const UPDATE_FILE = typeof arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '') === 'string' ? String(arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '')) : '';
 const LOCALAPPDATA = process.env.LOCALAPPDATA || join(ROOT, 'runtime');
 const DATA_DIR = join(LOCALAPPDATA, 'ExtraNCM');
 function readConfiguredClientPath() {
   try { return String(readFileSync(join(DATA_DIR, 'client-path.txt'), 'utf8') || '').trim(); } catch (e) { return ''; }
 }
+const PACKAGE_BASE_DIR = dirname(dirname(ROOT));
+function detectInstallMode() {
+  try {
+    const installedRoot = join(LOCALAPPDATA, 'Programs', 'ExtraNCM');
+    return ROOT.toLowerCase().indexOf(installedRoot.toLowerCase()) === 0 ? 'installer' : 'portable';
+  } catch (e) { return 'portable'; }
+}
+
 let configuredClientPath = readConfiguredClientPath();
 let NCM_PATH = findClientPath(configuredClientPath) || 'C:/Program Files/Netease/CloudMusic/cloudmusic.exe';
 const PLUGINS_DIR = arg('plugins-dir', join(DATA_DIR, 'plugins'));
@@ -148,6 +161,8 @@ const safety = createSafetyState(DATA_DIR);
 const helper = createHelperManager({ rootDir: ROOT });
 const secrets = createSecretStore(DATA_DIR);
 const netFetch = createNetProxy({});
+const updateChecker = createUpdateChecker({ currentVersion: CORE_VERSION, url: UPDATE_URL, file: UPDATE_FILE, netFetch: netFetch });
+const updateDownloads = createUpdateDownloadManager({ dataDir: DATA_DIR, check: (refresh) => updateChecker.check(!!refresh) });
 const market = createMarket({ dataDir: DATA_DIR, pluginsDir: PLUGINS_DIR, netFetch: netFetch, pluginState: pluginState, keepUninstallBackup: () => !!fsApi.configRead('app.keepUninstallBackup', false) });
 
 let host = null;
@@ -1065,6 +1080,69 @@ async function uninstallPlugin(slug, options) {
   return Object.assign({}, result, { sourcesRemoved: sourceCleanup.removed, dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup, storageResidue: storageResidue });
 }
 
+function readBaseCurrentVersion() {
+  try { return readFileSync(join(PACKAGE_BASE_DIR, 'current.txt'), 'utf8').trim(); } catch (e) { return ''; }
+}
+
+function readUpdateState() {
+  try { return JSON.parse(readFileSync(join(DATA_DIR, 'update-state.json'), 'utf8')); } catch (e) { return null; }
+}
+
+function writeUpdateMarker(kind, state) {
+  try { writeFileSync(join(DATA_DIR, 'update-state.json'), JSON.stringify(Object.assign({ kind: kind, at: new Date().toISOString() }, state || {}), null, 2), 'utf8'); } catch (e) {}
+}
+
+async function rollbackUpdate() {
+  const st = readUpdateState();
+  if (!st || !st.previousVersion) throw new Error('没有可回滚的更新记录');
+  const previous = String(st.previousVersion);
+  const previousDir = join(PACKAGE_BASE_DIR, 'app', previous);
+  if (!existsSync(previousDir)) throw new Error('旧版本目录不存在: ' + previous);
+  const launcher = join(PACKAGE_BASE_DIR, 'ExtraNCM.exe');
+  if (!existsSync(launcher)) throw new Error('找不到启动器 ExtraNCM.exe');
+  writeFileSync(join(PACKAGE_BASE_DIR, 'current.txt'), previous + '\r\n', 'utf8');
+  try { spawn(launcher, ['--manager'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
+  catch (e) { throw new Error('启动回滚版本失败: ' + ((e && e.message) || e)); }
+  setTimeout(function () { shutdown('update rollback'); }, 600);
+  return { previousVersion: previous, restarting: true, registryNote: st.kind === 'installer' ? '安装版回滚只切换程序目录，Inno 注册表信息可能仍指向新版本。' : null };
+}
+
+async function applyDownloadedUpdate(kind) {
+  const state = updateDownloads.status();
+  if (!state || state.status !== 'done' || !state.verified) throw new Error('更新包尚未下载并校验');
+  if (!state.file || !existsSync(state.file)) throw new Error('更新包文件不存在');
+  const mode = detectInstallMode();
+  const launcher = join(PACKAGE_BASE_DIR, 'ExtraNCM.exe');
+  if (!existsSync(launcher)) throw new Error('当前不是可更新的便携版/安装版目录，找不到 ExtraNCM.exe');
+  if (mode === 'installer') {
+    if (kind !== 'installer') throw new Error('安装版必须使用安装包更新');
+    try {
+      writeUpdateMarker('installer', { file: state.file, version: state.version, previousVersion: readBaseCurrentVersion() });
+      spawn(launcher, ['--update-setup', state.file], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    } catch (e) { throw new Error('启动更新安装器失败: ' + ((e && e.message) || e)); }
+    setTimeout(function () { shutdown('update installer'); }, 500);
+    return { mode: 'installer', source: state.file, restarting: true };
+  }
+  if (kind !== 'portable') throw new Error('便携版必须使用便携包更新');
+  let staged = null;
+  try {
+    staged = stagePortableUpdate(state.file, PACKAGE_BASE_DIR, state.version);
+    const committed = commitPortableUpdate(staged, PACKAGE_BASE_DIR);
+    writeUpdateMarker('portable', { previousVersion: committed.previousVersion, version: committed.version });
+    try {
+      spawn(launcher, ['--manager'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    } catch (e) {
+      try { writeFileSync(join(PACKAGE_BASE_DIR, 'current.txt'), (committed.previousVersion || '') + '\r\n', 'utf8'); } catch (err) {}
+      throw new Error('启动新版本失败: ' + ((e && e.message) || e));
+    }
+    setTimeout(function () { shutdown('update portable'); }, 600);
+    return { mode: 'portable', previousVersion: committed.previousVersion, version: committed.version, restarting: true };
+  } catch (e) {
+    if (staged && staged.staging) { try { rmSync(staged.staging, { recursive: true, force: true }); } catch (err) {} }
+    throw e;
+  }
+}
+
 enforceSlotConflicts('startup');
 host = await startHost({
   token: TOKEN,
@@ -1220,10 +1298,18 @@ host = await startHost({
     clientVersion: clientStatus().version,
     node: process.version,
     platform: process.platform + ' ' + process.arch,
-    appRoot: ROOT
+    appRoot: ROOT,
+    installMode: detectInstallMode()
   }),
   getAppLicenses: () => listLicenses(),
   getAppLicense: (id) => readLicense(ROOT, id),
+  checkUpdate: (refresh) => updateChecker.check(!!refresh),
+  startUpdateDownload: (kind) => updateDownloads.start(kind),
+  applyUpdate: (kind) => applyDownloadedUpdate(kind),
+  rollbackUpdate: () => rollbackUpdate(),
+  getUpdateState: () => readUpdateState(),
+  getUpdateDownload: () => updateDownloads.status(),
+  cancelUpdateDownload: () => updateDownloads.cancel(),
   mountResolve: mountResolve,
   getHelperStatus: () => helper.status(),
   getPageReloadReason: () => pageReloadReason(),

@@ -514,6 +514,29 @@ export function startHost(opts) {
       }
       if (route === '/api/app/info') { sendJSON(res, 200, { ok: true, info: opts.getAppInfo() }); return; }
       if (route === '/api/app/licenses') { sendJSON(res, 200, { ok: true, result: opts.getAppLicenses() }); return; }
+      if (route === '/api/update/download/status' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.getUpdateDownload() }); return; }
+      if (route === '/api/update/download' && req.method === 'POST') {
+        try { const body = await readBody(req); sendJSON(res, 200, { ok: true, result: await opts.startUpdateDownload(String(body.kind || '')) }); }
+        catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+        return;
+      }
+      if (route === '/api/update/state' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.getUpdateState() }); return; }
+      if (route === '/api/update/rollback' && req.method === 'POST') {
+        try { sendJSON(res, 200, { ok: true, result: await opts.rollbackUpdate() }); }
+        catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+        return;
+      }
+      if (route === '/api/update/apply' && req.method === 'POST') {
+        try { const body = await readBody(req); sendJSON(res, 200, { ok: true, result: await opts.applyUpdate(String(body.kind || '')) }); }
+        catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+        return;
+      }
+      if (route === '/api/update/download/cancel' && req.method === 'POST') { sendJSON(res, 200, { ok: true, result: opts.cancelUpdateDownload() }); return; }
+      if (route === '/api/update/check' && req.method === 'GET') {
+        try { sendJSON(res, 200, { ok: true, result: await opts.checkUpdate(url.searchParams.get('refresh') === '1') }); }
+        catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+        return;
+      }
       if (route === '/api/app/license') { const data = opts.getAppLicense(url.searchParams.get('id') || ''); sendJSON(res, 200, data ? { ok: true, result: data } : { ok: false, error: '未知许可证' }); return; }
       if (route === '/api/app/config') {
         const body = await readBody(req);

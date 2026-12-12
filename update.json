@@ -1,0 +1,16 @@
+{
+  "version": "0.7.4",
+  "channel": "stable",
+  "releasedAt": "2026-12-12",
+  "notes": "当前发布版本。M2.2 更新检查阶段：管理器可读取 update.json 并比较版本。",
+  "installer": {
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.7.4/ExtraNCM-Setup-0.7.4.exe",
+    "sha256": "113ec6fc15508f3b52bba4a664b9716d7a08803fe444d23213289c691cb89615",
+    "size": 27313060
+  },
+  "portable": {
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.7.4/ExtraNCM-0.7.4-win-x64.zip",
+    "sha256": "0e857c858fc76229e35b011fff67626c560e3d78ab48a963b4d40358a6091488",
+    "size": 36294658
+  }
+}

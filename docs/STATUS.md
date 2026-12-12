@@ -17,7 +17,7 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 73 pass / 0 fail |
+| `npm test` | 81 pass / 0 fail |
 | `npm run smoke` | 17/17（3.1.44 十插件环境） |
 | CI / Windows build | 最新 master / v0.7.4 构建 success |
 | 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过；3.1.44 P0 10/10 + smoke 17/17 |
@@ -28,7 +28,7 @@
 
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
 - v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）；
-- 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；插件详情支持主页/源码与包内更新日志，本地安装先确认插件身份；
+- 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；插件详情支持主页/源码与包内更新日志，本地安装先确认插件身份；关于页含检查更新、下载进度/取消、SHA256 校验、安装更新和回滚；
 - 工具：插件脚手架、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；
 - 生命周期：客户端退出且管理器关闭后 host 静默退出；管理器通过 5 秒心跳保活；
