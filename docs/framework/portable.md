@@ -114,7 +114,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 2. 修改 `current.txt`；
 3. 重启 `ExtraNCM.exe`。
 
-人工回退：把 `current.txt` 改回旧版本目录（不属于自动更新功能）。
+更新成功后新 host 会保留当前 `app/<version>`，清理旧版本目录；更新暂存/旧备份目录也会清理。不提供自动回滚。
 
 卸载：
 

@@ -25,10 +25,11 @@ import { createStorageAudit } from './host/storage-audit.mjs';
 import { createUpdateChecker, DEFAULT_UPDATE_URL } from './host/update.mjs';
 import { createUpdateDownloadManager } from './host/update-download-manager.mjs';
 import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.mjs';
+import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep } from './shared/util.mjs';
-import { findClientPath, isClientRunning, refreshClientProcess, killClient, listClientPids, pickPort, startClientInjected, cdpAlive } from './client/launcher.mjs';
+import { findClientPath, isClientRunning, refreshClientProcess, killClient, listClientPids, pickPort, startClientInjected, cdpAlive, findClientDebugPort } from './client/launcher.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -828,7 +829,12 @@ async function initialCdpPort() {
   if (HOST_ONLY && !isClientRunning()) return 9223;
   if (ATTACH_MODE) return 9223;
   if (isClientRunning()) {
-    log('检测到客户端已在运行：尝试附加 9223；若未以调试端口启动，管理器会显示未注入');
+    const discovered = await findClientDebugPort();
+    if (discovered) {
+      log('检测到客户端已在运行：使用 CDP 端口 ' + discovered);
+      return discovered;
+    }
+    log('检测到客户端已在运行：未发现可用调试端口，尝试 9223');
     return 9223;
   }
   log('客户端未运行：自动以注入模式启动');
@@ -1154,6 +1160,15 @@ async function applyDownloadedUpdate(kind) {
 }
 
 enforceSlotConflicts('startup');
+if (existsSync(join(PACKAGE_BASE_DIR, 'ExtraNCM.exe'))) {
+  setTimeout(function () {
+    try {
+      const current = CORE_VERSION;
+      const removed = cleanupOldAppVersions(PACKAGE_BASE_DIR, current);
+      if (removed.length) log('已清理旧版本目录:', removed.join(', '));
+    } catch (e) {}
+  }, 8000).unref();
+}
 host = await startHost({
   token: TOKEN,
   localDir: join(DATA_DIR, 'local'),

@@ -109,7 +109,7 @@ npm run build:installer
 - 管理器检查更新；
 - 安装版下载 Setup，校验后交给 Inno 静默升级；
 - 便携版下载 ZIP，校验后切 `current.txt`；
-- 不提供自动回滚；旧 `app/<version>` 和 `current.txt` 仍可用于人工排查。
+- 不提供自动回滚；新 host 启动 8 秒后清理旧 `app/<version>`、更新暂存目录和旧备份目录，只保留当前运行版本。
 - 更新失败时恢复旧 `current.txt` / 重新运行旧版安装器。
 
 更新器尚未实现，当前升级为手动。

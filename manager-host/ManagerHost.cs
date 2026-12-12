@@ -110,7 +110,9 @@ namespace ExtraNCMManagerHost {
       private string presenceUrl = null;
       private string presenceToken = null;
       private int presenceBusy = 0;
+      private int navRetries = 0;
       private System.Windows.Forms.Timer presenceTimer = null;
+      private System.Windows.Forms.Timer reloadTimer = null;
 
       protected override void WndProc(ref Message m) {
         if (m.Msg == WM_COPYDATA) {
@@ -125,8 +127,20 @@ namespace ExtraNCMManagerHost {
         base.WndProc(ref m);
       }
 
+      private void ScheduleReload(int delayMs) {
+        if (reloadTimer != null) return;
+        reloadTimer = new System.Windows.Forms.Timer { Interval = delayMs };
+        reloadTimer.Tick += delegate {
+          try { reloadTimer.Stop(); reloadTimer.Dispose(); } catch (Exception) {}
+          reloadTimer = null;
+          try { webView.Reload(); } catch (Exception) {}
+        };
+        reloadTimer.Start();
+      }
+
       private void NavigateTo(string next) {
         if (string.IsNullOrEmpty(next)) return;
+        navRetries = 0;
         SetPresenceEndpoint(next);
         try {
           if (webView != null && webView.CoreWebView2 != null) webView.Source = new Uri(next);
@@ -228,11 +242,15 @@ namespace ExtraNCMManagerHost {
             await webView.EnsureCoreWebView2Async(env);
             try {
               webView.CoreWebView2.ProcessFailed += delegate(object sender, CoreWebView2ProcessFailedEventArgs args) {
-                try { webView.Reload(); } catch (Exception) {}
+                ScheduleReload(800);
               };
             } catch (Exception) {}
             webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            webView.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs args) {
+              if (args.IsSuccess) { navRetries = 0; return; }
+              if (navRetries < 20) { navRetries += 1; ScheduleReload(1000); }
+            };
             webView.Source = new Uri(pendingUrl != null ? pendingUrl : url);
             ForceForeground(Handle);
             var focusTimer = new System.Windows.Forms.Timer { Interval = 350 };

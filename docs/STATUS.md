@@ -17,7 +17,7 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 81 pass / 0 fail |
+| `npm test` | 82 pass / 0 fail |
 | `npm run smoke` | 17/17（3.1.44 十插件环境） |
 | CI / Windows build | 最新 master / v0.7.4 构建 success |
 | 隔离兼容 | 22 个安全插件加载/页面健康 PASS；P0 10/10 通过（0.3.1），功能抽测全部通过；3.1.44 P0 10/10 + smoke 17/17 |

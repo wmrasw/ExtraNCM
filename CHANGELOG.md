@@ -10,6 +10,7 @@
 
 - M2.2 更新检查/下载/应用：新增 `update.json`、host 检查/下载/进度/取消/状态接口，以及管理器「关于 → 软件更新」检查、下载和安装；便携版切换 `current.txt`，安装版通过启动器显示 Inno 进度窗口升级；不提供自动回滚。
 - 修复：静默更新保留用户选择的网易云图标；安装器由临时 updater 运行，避免覆盖正在运行的 ExtraNCM.exe；失败写入 update-setup.log/update-error.txt 并在管理器提示。
+- 更新成功后新 host 延迟清理旧 `app/<version>`、更新暂存/旧备份目录，只保留当前版本。
 ## [Unreleased]
 
 ### Changed

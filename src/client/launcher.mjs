@@ -131,6 +131,20 @@ export function startClientInjected({ exe, port, extraArgs }) {
   return child.pid;
 }
 
+export function findClientDebugPort() {
+  if (process.platform !== 'win32') return Promise.resolve(null);
+  return new Promise(function (resolve) {
+    execFile('powershell.exe', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='cloudmusic.exe'\" | Select-Object -ExpandProperty CommandLine"], { windowsHide: true, timeout: 3000 }, function (err, stdout) {
+      if (err) { resolve(null); return; }
+      const m = String(stdout || '').match(/--remote-debugging-port=(\d+)/);
+      if (!m) { resolve(null); return; }
+      const port = Number(m[1]);
+      if (!port) { resolve(null); return; }
+      cdpAlive(port).then(function (alive) { resolve(alive ? port : null); }).catch(function () { resolve(null); });
+    });
+  });
+}
+
 export async function cdpAlive(port, timeoutMs = 1500) {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), timeoutMs);
