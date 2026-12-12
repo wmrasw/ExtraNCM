@@ -11,7 +11,7 @@
 - 同步 `package.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本；
 - Git tag 使用 `vX.Y.Z`。
 
-0.7.4 为当前发布版本。
+0.8.0 为当前发布版本。
 
 ## 产物
 
@@ -70,7 +70,7 @@ npm run build:installer
 下载 ExtraNCM-Setup-<new>.exe
 → 校验
 → 停止 host / 管理器
-→ /VERYSILENT 安装
+→ /SILENT 安装（显示 Inno 进度窗口）
 → 新安装器更新注册表、卸载信息、快捷方式和文件
 ~~~
 
@@ -90,30 +90,20 @@ npm run build:installer
 
 ## 更新
 
-### M2.2 第一步：检查更新（已实现）
+M2.2 已实现：
 
-- 根目录 `update.json` 提供版本、通道、更新说明和 installer/portable 包元数据；
+- 根目录 [`update.json`](../../update.json) 提供版本、通道、更新说明和 installer/portable 包元数据；
 - host 默认读取 `https://raw.githubusercontent.com/wmrasw/ExtraNCM/master/update.json`；
-- `GET /api/update/check` 返回当前版本、最新版本、是否可更新和包信息；
-- 管理器「关于 → 软件更新」提供检查按钮；
-- 下载 + 进度 + 取消 + SHA256 校验已实现；
-- 便携版：解压 `app/<version>`、切换 `current.txt`、启动新版本；
-- 安装版：调用启动器 `--update-setup`，由启动器停止 host 并静默运行 Inno Setup；
-- 安装器失败：启动器先复制到临时目录再运行 Setup，避免 Setup 覆盖正在运行的 `ExtraNCM.exe`；启动前停止该目录下 host/manager/helper 进程；Setup 使用 `/LOG` 记录 `%LOCALAPPDATA%\ExtraNCM\update-setup.log`；失败时恢复旧 `current.txt`、写入 `update-error.txt` 并重新打开管理器。
-- `GET /api/update/download/status` 轮询进度，`POST /api/update/download` 开始下载，`POST /api/update/download/cancel` 取消；
-- 本地开发可用 `EXTRANCM_UPDATE_FILE=runtime/update-test.json npm run manager` 或 `--update-file` 测试更新可用状态。
+- `GET /api/update/check` 检查版本；`POST /api/update/download` 下载，`GET /api/update/download/status` 轮询，`POST /api/update/download/cancel` 取消；
+- 下载完成后校验文件大小和 SHA256；
+- 便携版：解压 `app/<version>`、切换 `current.txt`、启动新版本并重启管理器；
+- 安装版：启动器复制到临时目录运行新版 Setup，先停止 host/manager/helper，再用 `/SILENT /LOG` 运行 Inno，失败恢复旧 `current.txt`；
+- 客户端运行中更新：管理器显示内联提示，不强制关闭客户端；更新后 host 自动发现客户端 CDP 端口并尝试重新附加；
+- 更新成功后新 host 延迟 8 秒清理旧 `app/<version>`、暂存和旧备份目录；
+- 不提供自动回滚；
+- 更新失败写入 `%LOCALAPPDATA%\ExtraNCM\update-setup.log` 和 `update-error.txt`，管理器重启后提示。
 
-### 后续计划
-
-- `update.json` 提供版本、安装版 URL/SHA256/大小、便携版 URL/SHA256/大小；
-- 管理器检查更新；
-- 安装版下载 Setup，校验后交给 Inno 静默升级；
-- 便携版下载 ZIP，校验后切 `current.txt`；
-- 不提供自动回滚；新 host 启动 8 秒后清理旧 `app/<version>`、更新暂存目录和旧备份目录，只保留当前运行版本。
-- 更新失败时恢复旧 `current.txt` / 重新运行旧版安装器。
-
-更新器尚未实现，当前升级为手动。
-
+本地调试更新可用 `EXTRANCM_UPDATE_FILE` / `--update-file` 指向测试 manifest，或用 `EXTRANCM_UPDATE_URL` / `--update-url` 指定测试源；测试 manifest 不提交。
 ## 发布步骤
 
 1. 完成 `CHANGELOG.md`；
@@ -124,4 +114,5 @@ npm run build:installer
 6. 打 tag `vX.Y.Z` 并推送；
 7. 创建 GitHub Release，上传 ZIP 和 Setup；
 8. 在发布说明写明未签名、兼容客户端版本和已知限制；
-9. 更新 `docs/STATUS.md` 的版本与 CI 状态。
+9. 更新 `docs/STATUS.md` 的版本与 CI 状态；
+10. 发布后删除临时 RC/测试预发布。
