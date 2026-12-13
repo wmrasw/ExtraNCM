@@ -397,7 +397,28 @@ export default function App() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const webview = window.chrome && window.chrome.webview;
+    if (!webview || typeof webview.addEventListener !== 'function') return undefined;
+    const onSnapshot = function (event) {
+      const raw = typeof event.data === 'string' ? event.data : '';
+      if (raw.indexOf('snapshot:') !== 0) return;
+      try {
+        const payload = JSON.parse(raw.slice('snapshot:'.length));
+        if (payload && payload.context) setCtx(payload.context);
+        if (payload && payload.plugins) {
+          setPlugins(payload.plugins.plugins || []);
+          setRuntimeStatus(payload.plugins.runtime || { loaded: [], statuses: {} });
+        }
+        if (payload && payload.hijacks) setHijackStatus(payload.hijacks);
+        setError('');
+      } catch (e) {}
+    };
+    webview.addEventListener('message', onSnapshot);
+    return function () { webview.removeEventListener('message', onSnapshot); };
+  }, []);
+
 
   useEffect(() => {
     if (!busy) return undefined;

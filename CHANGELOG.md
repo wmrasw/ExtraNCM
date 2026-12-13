@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.0] - 2026-12-13
+
+### Added
+
+- 新增 `/api/snapshot` 管理器快照接口。
+- 管理器宿主定时拉取快照并通过 WebView2 `PostWebMessage` 推送给页面，页面静默更新插件、客户端和 Hijack 状态。
+
+### Fixed
+
+- 移除管理器页面 5 秒自动轮询，避免 WebView2 后台第二次 fetch 触发长转圈；自动更新改由宿主侧完成。
+
 ## [0.8.4] - 2026-12-13
 
 ### Changed

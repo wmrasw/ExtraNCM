@@ -1,16 +1,16 @@
 {
-  "version": "0.8.4",
+  "version": "0.9.0",
   "channel": "stable",
   "releasedAt": "2026-12-13",
-  "notes": "0.8.4 稳定版：修复安装器进程占用/旧 host 端口、通知与配置聚焦；补齐 v1 fs 流式写入和 rename；大型插件本地安装与对齐包下载恢复；3.1.44 P0 手工复测完成。",
+  "notes": "0.9.0：管理器改为宿主侧快照推送，恢复自动更新且不再触发页面长转圈；包含 0.8.4 的安装器、文件写入、通知与兼容性修复。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.4/ExtraNCM-Setup-0.8.4.exe",
-    "sha256": "15722aaac4ace258332844f592a507eaa8041e45d021429e3e8720f066163835",
-    "size": 27337454
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.0/ExtraNCM-Setup-0.9.0.exe",
+    "sha256": "5d89edc678e7adf8b0397ef9f2337dd87bc27633ac71bd6b79a4878d78e600a1",
+    "size": 27334094
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.4/ExtraNCM-0.8.4-win-x64.zip",
-    "sha256": "cd857d7cf85731d58c3a5e0e626915e5cd05d6cd625d85f3e77dd518a114fb64",
-    "size": 36326994
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.0/ExtraNCM-0.9.0-win-x64.zip",
+    "sha256": "0e470256aa273a3c5eb87054b0eeaa1fa29984a26131f977d8e3fada88328d98",
+    "size": 36327973
   }
 }

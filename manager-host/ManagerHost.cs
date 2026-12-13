@@ -145,6 +145,10 @@ namespace ExtraNCMManagerHost {
       private string presenceUrl = null;
       private string presenceToken = null;
       private int presenceBusy = 0;
+      private string snapshotUrl = null;
+      private string snapshotToken = null;
+      private int snapshotBusy = 0;
+      private System.Windows.Forms.Timer snapshotTimer = null;
       private int navRetries = 0;
       private System.Windows.Forms.Timer presenceTimer = null;
       private System.Windows.Forms.Timer reloadTimer = null;
@@ -207,6 +211,8 @@ namespace ExtraNCMManagerHost {
             if (kv.Length > 0 && kv[0] == "token") presenceToken = Uri.UnescapeDataString(kv.Length > 1 ? kv[1] : "");
           }
           presenceUrl = "http://127.0.0.1:" + uri.Port + "/api/manager/presence";
+          snapshotUrl = "http://127.0.0.1:" + uri.Port + "/api/snapshot";
+          snapshotToken = presenceToken;
         } catch (Exception) { }
       }
 
@@ -232,6 +238,42 @@ namespace ExtraNCMManagerHost {
         });
       }
 
+      private void StartSnapshotPolling() {
+        if (snapshotTimer != null) return;
+        snapshotTimer = new System.Windows.Forms.Timer { Interval = 4000 };
+        snapshotTimer.Tick += delegate { SendSnapshot(); };
+        snapshotTimer.Start();
+        SendSnapshot();
+      }
+
+      private void SendSnapshot() {
+        string endpoint = snapshotUrl;
+        string token = snapshotToken;
+        if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(token)) return;
+        if (Interlocked.CompareExchange(ref snapshotBusy, 1, 0) != 0) return;
+        Task.Run(delegate {
+          try {
+            var req = (HttpWebRequest)WebRequest.Create(endpoint);
+            req.Method = "GET";
+            req.Headers["x-extrancm-token"] = token;
+            req.Timeout = 3000;
+            req.ReadWriteTimeout = 3000;
+            req.Proxy = null;
+            string text = null;
+            using (var res = (HttpWebResponse)req.GetResponse())
+            using (var reader = new System.IO.StreamReader(res.GetResponseStream(), Encoding.UTF8))
+              text = reader.ReadToEnd();
+            if (!string.IsNullOrEmpty(text)) {
+              BeginInvoke(new Action(delegate {
+                try { if (webView.CoreWebView2 != null) webView.CoreWebView2.PostWebMessageAsString("snapshot:" + text); }
+                catch (Exception) { }
+              }));
+            }
+          } catch (Exception) { }
+          finally { Interlocked.Exchange(ref snapshotBusy, 0); }
+        });
+      }
+
       public ManagerForm(string url, string dataFolder) {
         this.url = url;
         this.dataFolder = dataFolder;
@@ -241,7 +283,7 @@ namespace ExtraNCMManagerHost {
         presenceTimer.Tick += delegate { SendPresence(); };
         presenceTimer.Start();
         SendPresence();
-        FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } };
+        FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } try { if (snapshotTimer != null) snapshotTimer.Stop(); } catch (Exception) { } };
         Text = Title;
         float scale = 1f;
         try { uint dpi = GetDpiForSystem(); if (dpi > 0) scale = dpi / 96f; } catch (Exception) {}
@@ -308,6 +350,7 @@ namespace ExtraNCMManagerHost {
                 navRetries = 0;
                 webView.Visible = true;
                 try { webView.Focus(); ActiveControl = webView; } catch (Exception) { }
+                StartSnapshotPolling();
                 foreach (int delay in new int[] { 100, 500, 1500 }) {
                   var repaintTimer = new System.Windows.Forms.Timer { Interval = delay };
                   repaintTimer.Tick += delegate { try { repaintTimer.Stop(); repaintTimer.Dispose(); } catch (Exception) {} ForceWebViewRepaint(); ForceForeground(Handle); };
@@ -319,6 +362,7 @@ namespace ExtraNCMManagerHost {
             };
             webView.Source = new Uri(pendingUrl != null ? pendingUrl : url);
             ForceForeground(Handle);
+
             var focusTimer = new System.Windows.Forms.Timer { Interval = 350 };
             focusTimer.Tick += delegate { try { focusTimer.Stop(); ForceForeground(Handle); } catch (Exception) {} };
             focusTimer.Start();
