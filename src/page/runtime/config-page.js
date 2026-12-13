@@ -1,5 +1,5 @@
 // 旧插件 onConfig 配置页：在客户端页面内以普通 DOM 浮层渲染（让插件自身 CSS 生效）
-import { loadedPlugins, log } from './core.js';
+import { loadedPlugins, log, hostPost } from './core.js';
 
 var hostEl = null;
 var currentSlug = null;
@@ -16,19 +16,38 @@ function close() {
 
 function onKey(e) { if (e && e.key === 'Escape') close(); }
 
+function colorLuma(value) {
+  try {
+    var m = String(value || '').match(/rgba?\((\d+)\D+(\d+)\D+(\d+)(?:\D+([\d.]+))?/);
+    if (!m) return null;
+    var a = m[4] == null ? 1 : Number(m[4]);
+    if (!(a > 0)) return null;
+    return 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
+  } catch (e) { return null; }
+}
 function clientTheme() {
   var bg = '#1b1c21';
   var fg = '#e8e8ea';
+  var bodyBg = '';
   try {
     var bs = getComputedStyle(document.body);
-    if (bs.backgroundColor && bs.backgroundColor !== 'rgba(0, 0, 0, 0)' && bs.backgroundColor !== 'transparent') bg = bs.backgroundColor;
+    bodyBg = bs.backgroundColor || '';
     if (bs.color) fg = bs.color;
   } catch (e) {}
+  var bgLuma = colorLuma(bodyBg);
+  var fgLuma = colorLuma(fg);
   var light = false;
-  try {
-    var m = String(bg).match(/rgba?\((\d+)\D+(\d+)\D+(\d+)/);
-    if (m) light = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) > 150;
-  } catch (e) {}
+  if (bgLuma != null) {
+    // 不透明背景：按背景亮度判断。
+    bg = bodyBg;
+    light = bgLuma > 150;
+  } else if (fgLuma != null) {
+    // 玻璃/透明背景：正文是深色说明是浅色主题，反之是深色主题。
+    light = fgLuma < 120;
+    bg = light ? '#f7f9fc' : '#1b1c21';
+  }
+  if (light && fgLuma != null && fgLuma < 20) fg = '#283248';
+  if (!light && fgLuma != null && fgLuma > 220) fg = '#e8e8ea';
   return { bg: bg, fg: fg, light: light };
 }
 
@@ -86,6 +105,7 @@ function render(slug, ctx, content) {
 
 export function openPluginConfigPage(slug) {
   currentSlug = slug;
+  try { hostPost('/api/client/focus', {}).catch(function () {}); } catch (e) {}
   var ctx = loadedPlugins[slug];
   if (!ctx) { log('插件未加载，无法打开设置:', slug); return false; }
   var hook = ctx.__hooks && ctx.__hooks.config;
