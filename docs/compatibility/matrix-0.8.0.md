@@ -29,7 +29,7 @@ npm run compat:isolated -- --plugins <slug1>,<slug2>
 | 2 | AppleNowPlaying | 0.5.70 | ✅ | ✅ 安装/加载/健康 | 播放页动画、设置、歌词/封面 |
 | 3 | ncm-better-mv | 1.1.0 | ✅ | ✅ 安装/加载/健康 | MV 打开/播放、配置页 |
 | 4 | FuriganaapifixedJanpaneseFonts | 1.2.0 | ✅ | ✅ 安装/加载/健康 | 本地词典注音、字体、逐字歌词 |
-| 5 | md3e-glass-theme | 1.0.12 | ✅ | ✅ 功能/配置/焦点 | 主界面主题、设置入口、关闭恢复 |
+| 5 | md3e-glass-theme | 1.0.12 | ✅ | ⚠️ 主题/配置正常；播放页收起+切页 bug | 主界面主题、设置入口、播放页收起/切页 |
 | 6 | RefinedNowPlayingNext | 3.0.2 | ✅ | ✅ 安装/加载/健康 | 播放页、歌词、主题、设置 |
 | 7 | TinyNCM | 1.0.3 | ✅ | ✅ 安装/加载/健康 | 配置页、隐藏组件、字体修改 |
 | 8 | daily-recommend-history-30 | 2.2.1 | ✅ | ✅ 安装/加载/健康 | 每日推荐写入、账号/日期统计 |
@@ -47,6 +47,7 @@ npm run compat:isolated -- --plugins <slug1>,<slug2>
 ### 手工复测记录
 
 - md3e-glass-theme 1.0.12：主题/设置功能正常；配置页可读；配置页打开时网易云可切到前台（0.8.3 本地修复托盘聚焦）。
+- md3e 播放页收起后切页异常：插件 keep-alive 状态机问题，已定位到 `main.js` keepAlive/observer 逻辑，详见 [notes.md](./notes.md#md3e-glass-theme)。
 - 测试中移除主题时出现过一次主界面空白，属于测试过程中主题层切换残留，重新加载后恢复；未复现为正常启动问题。
 
 P0 通过标准：安装、加载、核心功能、配置、卸载全部正常；出现框架回归则阻断 0.8.x。

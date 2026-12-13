@@ -333,3 +333,39 @@ const SCOPE = '#page_pc_mini_bar';
 - 清理重复 RNP 安装、`plugins_dev` 监听与连续安装造成的多次重载后，整组 10 个 P0 插件 + RNP hijack 稳定，smoke 17/17；未进行完整功能矩阵逐项复测。
 
 结论：首轮空白是测试环境干扰，不是 3.1.44 上 RNP 规则本身的必然崩溃；后续仍应避免重复安装同名插件和并发重载。
+
+## md3e-glass-theme
+
+版本：1.0.12；客户端：3.1.44.205670；框架：0.8.x。
+
+### 现象
+
+1. 打开播放页后收起；
+2. 点击任意按钮切页；
+3. 播放页短暂显示后立即收起；
+4. 之后切页不再显示播放页，直到再次打开/收起播放页。
+
+禁用 MD3E 后不再出现，确认是插件侧问题。
+
+### 定位
+
+MD3E 的 Vinyl keep-alive stage 逻辑（插件 `main.js`，v1.0.12）：
+
+- `keepAliveCollapsed`（约 L5818）；
+- `isVinylOpenNow()`（约 L6262）：`keepAliveCollapsed=true` 时始终返回 false；
+- `canUseKeepAliveStage()`（约 L6939）；
+- `collapseKeepAliveStage()`（约 L6962）：收起时设置 `md3e-stage-keepalive-*` 并剥离网易云原生 `vinyl-mode`/`vinyl-mainpage-hidden` 类；
+- `htmlMinibarObserver` / `bodyClassObserver`（约 L7720、L7752）：在 `keepAliveCollapsed` 时持续调用 `stripNcmVinylShellClassesForKeepAlive(false)` 剥离原生类；
+- 点击处理（约 L8269）：收起状态只处理特定播放栏/展开目标。
+
+切页时网易云原生会重新添加 `vinyl-mode`/`vinyl-mainpage-hidden`，插件的 MutationObserver 立即再次剥离；这会造成播放页一帧显示后收起，并把原生 vinyl shell 状态留在不一致状态。`keepAliveCollapsed` 仍为 true，后续普通切页不会触发展开，只有重新打开/收起播放页才会重置。
+
+### 插件侧修法建议
+
+- `keepAliveCollapsed` 期间不要在每次 DOM mutation 上无条件剥离原生 vinyl 类；只处理明确的收起动画帧；
+- 检测到页面/路由切换时调用 `exitKeepAliveState(true)` 或 `expandKeepAliveStage()`，重置 keep-alive 状态；
+- 或给 keep-alive 加短期抑制标记，避免插件自己触发的类变化反复进入 observer。
+
+### 结论
+
+插件功能主体可用；播放页收起 + 切页存在插件侧状态机 bug。框架不接管播放页路由，暂不在框架侧打补丁。

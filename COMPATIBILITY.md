@@ -22,8 +22,8 @@
 
 | 手动结果 | 数量 |
 |---|---|
-| ✅ 功能正常 | 10 |
-| ⚠️ 可用但有缺陷/未完整验证 | 11 |
+| ✅ 功能正常 | 9 |
+| ⚠️ 可用但有缺陷/未完整验证 | 12 |
 | ❌ 不可用 | 7 |
 | ⛔ 永久不支持 | 2 |
 
@@ -84,7 +84,7 @@
 | 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 本地词典注音、字体、逐字歌词正常；设置页自绘提示框曾因配置浮层 z-index 过高被盖住，已修复 |
 | 13 | [HideLyric](./docs/compatibility/notes.md#hidelyric) | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
 | 14 | [LyricBarNext](./docs/compatibility/notes.md#lyricbarnext) | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
-| 15 | md3e-glass-theme | 1.0.12 | - | ✅ | 主题、设置正常 |
+| 15 | md3e-glass-theme | 1.0.12 | - | ⚠️ | 主题/设置正常；播放页收起后切页会闪出再收起，之后切页不再显示，直到重新打开/收起播放页（插件 keep-alive 状态机 bug，见 notes） |
 | 16 | [material-u-theme-ncmv3](./docs/compatibility/notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ⚠️ | 主题正常；设置入口在 3.1.41 消失，插件自身适配问题 |
 | 17 | [MiniLyrics](./docs/compatibility/notes.md#minilyrics) | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
 | 18 | [PluginMarket](./docs/compatibility/notes.md#pluginmarket) | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
