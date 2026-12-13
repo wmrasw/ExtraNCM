@@ -1,16 +1,16 @@
 {
-  "version": "0.8.0",
+  "version": "0.8.1",
   "channel": "stable",
-  "releasedAt": "2026-12-12",
-  "notes": "M2.2 自动更新、关于页、更新失败恢复与旧版本清理。",
+  "releasedAt": "2026-12-13",
+  "notes": "0.8.1 热修：修复启动遮罩卡在“正在加载插件…”的问题。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0/ExtraNCM-Setup-0.8.0.exe",
-    "sha256": "d2a29cd6a6266e58c84bb879c951b197133907623ecffa35cb01bf47de27cf22",
-    "size": 27327279
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.1/ExtraNCM-Setup-0.8.1.exe",
+    "sha256": "7822470fb9092db20a31fcaf26a41189a9912bde0749988f27cb94f316997af5",
+    "size": 27330080
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.0/ExtraNCM-0.8.0-win-x64.zip",
-    "sha256": "791c5afea3ba06881e66f86d5752ce050f7648f1328cac9ada402fa4f30986dd",
-    "size": 36316000
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.1/ExtraNCM-0.8.1-win-x64.zip",
+    "sha256": "57c2d071bbe8b2b4a3cde32a872b747ce0e48114a41d3289028cd8ed966c24b2",
+    "size": 36319013
   }
 }

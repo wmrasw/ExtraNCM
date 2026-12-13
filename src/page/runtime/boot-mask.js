@@ -9,6 +9,7 @@ var fadeTimer = null;
 var hideScheduled = false;
 var holdReasons = new Set();
 var holdTimer = null;
+var loadedWatchTimer = null;
 var startedAt = Date.now();
 var RECOVER_KEY = '__ncm_core_boot_recover_at__';
 
@@ -76,6 +77,19 @@ function createMask() {
     mask.appendChild(label);
     host.appendChild(mask);
     log('boot mask shown');
+    // 兜底：插件已加载但 boot mask 因异常/竞态未释放时，强制隐藏。
+    if (!loadedWatchTimer) {
+      loadedWatchTimer = setInterval(function () {
+        try {
+          var s = window.__EXTRANCM__;
+          if (s && s.pluginsLoaded) {
+            clearInterval(loadedWatchTimer); loadedWatchTimer = null;
+            holdReasons.clear();
+            hideBootMask();
+          }
+        } catch (e) {}
+      }, 1000);
+    }
     hideTimer = setTimeout(function () { if (rootReady()) scheduleHide(); }, 12000);
     pollTimer = setInterval(function () {
       try {
@@ -120,14 +134,11 @@ function scheduleHide() {
   if (!rootReady()) return;
   hideScheduled = true;
   clearHideTimers();
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      fadeTimer = setTimeout(function () {
-        try { if (mask) mask.style.opacity = '0'; } catch (e) {}
-        fadeTimer = setTimeout(finishHide, 260);
-      }, 260);
-    });
-  });
+  // 页面被遮挡时 requestAnimationFrame 可能暂停；启动遮罩不能依赖 rAF。
+  fadeTimer = setTimeout(function () {
+    try { if (mask) mask.style.opacity = '0'; } catch (e) {}
+    fadeTimer = setTimeout(finishHide, 260);
+  }, 120);
 }
 
 export function holdBootMask(reason) {
@@ -160,5 +171,6 @@ export function hideBootMask() {
   if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
   hideScheduled = false;
   holdReasons.clear();
+  if (loadedWatchTimer) { clearInterval(loadedWatchTimer); loadedWatchTimer = null; }
   if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
 }
