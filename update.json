@@ -1,16 +1,16 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1",
   "channel": "stable",
   "releasedAt": "2026-12-13",
-  "notes": "0.9.0：管理器改为宿主侧快照推送，恢复自动更新且不再触发页面长转圈；包含 0.8.4 的安装器、文件写入、通知与兼容性修复。",
+  "notes": "0.9.1：修复客户端工作目录导致 debug.log 写入旧版本目录、旧版本清理残留；管理器快照推送保持自动更新。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.0/ExtraNCM-Setup-0.9.0.exe",
-    "sha256": "5d89edc678e7adf8b0397ef9f2337dd87bc27633ac71bd6b79a4878d78e600a1",
-    "size": 27334094
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.1/ExtraNCM-Setup-0.9.1.exe",
+    "sha256": "ed78a95009fc06be2db6c60c1774f0f808f4a2cc717c244e0152f17b0a94997c",
+    "size": 27337807
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.0/ExtraNCM-0.9.0-win-x64.zip",
-    "sha256": "0e470256aa273a3c5eb87054b0eeaa1fa29984a26131f977d8e3fada88328d98",
-    "size": 36327973
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.1/ExtraNCM-0.9.1-win-x64.zip",
+    "sha256": "3d95c16d18bc783b8da0bf11062c63d2851de3936894d1eb3adb4faa2f9fbf3c",
+    "size": 36328510
   }
 }

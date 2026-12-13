@@ -2,6 +2,7 @@
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import net from 'node:net';
+import { dirname } from 'node:path';
 
 const CANDIDATES = [
   process.env.NCM_PATH,
@@ -126,7 +127,8 @@ export function pickPort() {
 
 export function startClientInjected({ exe, port, extraArgs }) {
   const args = ['--remote-debugging-port=' + port].concat(Array.isArray(extraArgs) ? extraArgs : []);
-  const child = spawn(exe, args, { detached: true, stdio: 'ignore' });
+  // 不要继承 host 的 app\<version> 工作目录；否则客户端内嵌 Chromium 会把 debug.log 写进版本目录。
+  const child = spawn(exe, args, { detached: true, stdio: 'ignore', cwd: dirname(exe) });
   child.unref();
   return child.pid;
 }
