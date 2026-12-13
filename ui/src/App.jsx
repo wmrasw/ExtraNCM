@@ -856,6 +856,12 @@ export default function App() {
     if (!plugin) return;
     try {
       const r = await apiPost('/api/runtime/config-page', { slug: plugin.slug });
+      try {
+        if (window.chrome && window.chrome.webview) {
+          window.chrome.webview.postMessage('focus-client');
+          setTimeout(function () { try { window.chrome.webview.postMessage('focus-client'); } catch (e) {} }, 600);
+        }
+      } catch (e) {}
       notify.success(r.ok ? '已请求在客户端内打开设置页' : ('失败：' + (r.error || '未知')));
     } catch (e) { notify.error('失败：' + e.message); }
   };

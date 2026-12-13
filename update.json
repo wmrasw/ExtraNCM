@@ -1,16 +1,16 @@
 {
-  "version": "0.8.2",
+  "version": "0.8.3",
   "channel": "stable",
   "releasedAt": "2026-12-13",
-  "notes": "0.8.2 热修：插件配置页前台切换与玻璃主题可读性修复。",
+  "notes": "0.8.3 热修：配置页打开时由管理器宿主聚焦网易云窗口。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.2/ExtraNCM-Setup-0.8.2.exe",
-    "sha256": "d02127fc1e1f2cb47f471654759ff2734e41570fd1cdb6d4f8acb0ab8de2db2c",
-    "size": 27328883
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.3/ExtraNCM-Setup-0.8.3.exe",
+    "sha256": "b330e396d0890df147f1b3d0d5d3ba116b7ab999365ef30d30f618955b4056d3",
+    "size": 27329794
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.2/ExtraNCM-0.8.2-win-x64.zip",
-    "sha256": "f185e07dc5a9ede5abec22305d90c6473211c750994612b51d23bb2f49fb0237",
-    "size": 36319615
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.3/ExtraNCM-0.8.3-win-x64.zip",
+    "sha256": "cf78fea7a1fb6a76fb05538bc21fd51ac6b4e37876b9ae606c2fc357dfceadc1",
+    "size": 36320134
   }
 }

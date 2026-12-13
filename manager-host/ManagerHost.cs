@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -15,6 +16,7 @@ namespace ExtraNCMManagerHost {
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
     private delegate bool EnumProc(IntPtr h, IntPtr l);
     [DllImport("user32.dll")] private static extern int GetWindowText(IntPtr h, StringBuilder sb, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder sb, int n);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
@@ -102,6 +104,27 @@ namespace ExtraNCMManagerHost {
         }
         return true;
       }, IntPtr.Zero);
+    }
+
+    private static void FocusClientWindow() {
+      try {
+        EnumWindows(delegate(IntPtr h, IntPtr l) {
+          try {
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (pid == 0) return true;
+            var proc = Process.GetProcessById((int)pid);
+            if (!string.Equals(proc.ProcessName, "cloudmusic", StringComparison.OrdinalIgnoreCase)) return true;
+            if (!IsWindowVisible(h)) return true;
+            var cls = new StringBuilder(128);
+            GetClassName(h, cls, 128);
+            if (cls.ToString() != "OrpheusBrowserHost") return true;
+            ForceForeground(h);
+            return false;
+          } catch (Exception) { }
+          return true;
+        }, IntPtr.Zero);
+      } catch (Exception) { }
     }
 
     private sealed class ManagerForm : Form {
@@ -265,6 +288,12 @@ namespace ExtraNCMManagerHost {
             } catch (Exception) {}
             webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            webView.CoreWebView2.WebMessageReceived += delegate(object sender, CoreWebView2WebMessageReceivedEventArgs e) {
+              try {
+                string text = e.TryGetWebMessageAsString();
+                if (!string.IsNullOrEmpty(text) && text.IndexOf("focus-client", StringComparison.Ordinal) >= 0) BeginInvoke(new Action(FocusClientWindow));
+              } catch (Exception) { }
+            };
             webView.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs args) {
               if (args.IsSuccess) {
                 navRetries = 0;
