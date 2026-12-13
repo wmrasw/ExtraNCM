@@ -62,7 +62,8 @@ function sendJSON(res, code, obj) {
 function readBody(req) {
   return new Promise((resolve) => {
     let raw = '';
-    req.on('data', (c) => { raw += c; if (raw.length > 4 * 1024 * 1024) req.destroy(); });
+    // 本地安装/对齐包需要 base64 上传；256MB 覆盖 99MB 模型分片。
+    req.on('data', (c) => { raw += c; if (raw.length > 256 * 1024 * 1024) req.destroy(); });
     req.on('end', () => { try { resolve(JSON.parse(raw || '{}')); } catch { resolve({}); } });
   });
 }
@@ -549,6 +550,15 @@ export function startHost(opts) {
         const body = await readBody(req);
         const ok = await opts.execAppCommand(body);
         sendJSON(res, 200, { ok: true, result: !!ok });
+        return;
+      }
+      if (route === '/api/fs/writeFileBinary' && req.method === 'POST') {
+        rejectV2CompatApi(req, opts);
+        try {
+          const filePath = url.searchParams.get('path') || '';
+          const result = await opts.pluginFs.writeFileBinary(filePath, req, 768 * 1024 * 1024);
+          sendJSON(res, 200, { ok: true, result: result });
+        } catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
         return;
       }
       if (route.indexOf('/api/fs/') === 0) {

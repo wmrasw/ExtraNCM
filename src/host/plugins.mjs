@@ -34,7 +34,8 @@ function findZipKey(entries, relPath) {
 
 const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
 function executablePathsFromEntries(entries) {
-  return Object.keys(entries || {}).filter((name) => EXECUTABLE_RE.test(name)).slice(0, 200);
+  const list = Array.isArray(entries) ? entries : Object.keys(entries || {});
+  return list.filter((name) => EXECUTABLE_RE.test(String(name))).slice(0, 200);
 }
 function readPackageFromZip(file) {
   const buf = new Uint8Array(readFileSync(file));

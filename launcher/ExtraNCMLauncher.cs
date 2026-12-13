@@ -128,14 +128,24 @@ namespace ExtraNCMLauncher
                     CreateNoWindow = true,
                     WindowStyle = ProcessWindowStyle.Hidden
                 };
-                Process.Start(nodeInfo);
-
                 int port = 0;
                 string token = null;
-                for (int i = 0; i < 120; i++)
+                bool reuseExistingHost = RuntimeUsable(runtimeFile, out port, out token);
+                if (!reuseExistingHost)
                 {
-                    if (TryReadRuntime(runtimeFile, out port, out token)) break;
-                    Thread.Sleep(250);
+                    port = 0;
+                    token = null;
+                    // 安装/升级会停掉 host，但 runtime.json 可能残留旧端口。
+                    // 先清掉死实例的 runtime 文件，避免管理器打开已失效的 URL。
+                    try { File.Delete(runtimeFile); } catch { }
+                    Process.Start(nodeInfo);
+                    for (int i = 0; i < 120; i++)
+                    {
+                        if (RuntimeUsable(runtimeFile, out port, out token)) break;
+                        port = 0;
+                        token = null;
+                        Thread.Sleep(250);
+                    }
                 }
                 if (port <= 0 || string.IsNullOrEmpty(token))
                 {
@@ -405,6 +415,46 @@ namespace ExtraNCMLauncher
             string[] dirs = Directory.GetDirectories(appRoot);
             if (dirs.Length == 0) throw new DirectoryNotFoundException("app 目录为空：" + appRoot);
             return Path.GetFileName(dirs.OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase).First());
+        }
+
+        private static bool HostResponds(int port, string token)
+        {
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/context");
+                req.Method = "GET";
+                req.Timeout = 800;
+                req.ReadWriteTimeout = 800;
+                req.Headers["x-extrancm-token"] = token;
+                using (var res = (HttpWebResponse)req.GetResponse())
+                {
+                    return (int)res.StatusCode == 200;
+                }
+            }
+            catch { return false; }
+        }
+
+        private static bool RuntimeUsable(string file, out int port, out string token)
+        {
+            if (!TryReadRuntime(file, out port, out token)) return false;
+            if (!RuntimeProcessAlive(file)) return false;
+            return HostResponds(port, token);
+        }
+
+        private static bool RuntimeProcessAlive(string file)
+        {
+            try
+            {
+                string text = File.ReadAllText(file);
+                Match p = Regex.Match(text, "\"pid\"\\s*:\\s*(\\d+)");
+                if (!p.Success) return false;
+                int pid = int.Parse(p.Groups[1].Value);
+                using (Process proc = Process.GetProcessById(pid))
+                {
+                    return !proc.HasExited;
+                }
+            }
+            catch { return false; }
         }
 
         private static bool TryReadRuntime(string file, out int port, out string token)

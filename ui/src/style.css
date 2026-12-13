@@ -28,10 +28,6 @@ body { background: #17181b; }
 .ncm-detail-label { width: 96px; padding: 8px 10px; color: #9aa0a6; background: #1b1c21; flex-shrink: 0; }
 .ncm-detail-value { padding: 8px 10px; color: #e8e8ea; word-break: break-all; }
 
-.ncm-toasts { position: fixed; top: 16px; right: 18px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.ncm-toast { pointer-events: auto; max-width: 420px; padding: 10px 14px; border-radius: 8px; background: #22242a; color: #e8e8ea; border: 1px solid #34363d; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 13px; line-height: 1.5; }
-.ncm-toast.success { border-color: #2f5f3f; background: #1c2a22; }
-.ncm-toast.error { border-color: #6b3030; background: #2a1d1d; }
 
 * { box-sizing: border-box; }
 .ncm-header { gap: 12px; }
@@ -87,3 +83,16 @@ body { background: #17181b; }
 .ncm-license-item.active { background: #2a2b31; color: #fff; }
 .ncm-license-body { flex: 1; min-width: 0; }
 .ncm-license-text { margin: 0; padding: 12px; max-height: 60vh; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #1b1c21; border: 1px solid #2a2b31; border-radius: 4px; color: #d9dde3; font: 12px/1.6 Consolas, "Cascadia Mono", monospace; }
+
+/* Arco Message 默认子项 inline-block，多条短消息会横排；管理器内改为纵向堆叠。 */
+.arco-message-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding-top: 8px;
+}
+.arco-message-wrapper .arco-message {
+  margin-bottom: 0 !important;
+  max-width: min(620px, calc(100vw - 32px));
+}

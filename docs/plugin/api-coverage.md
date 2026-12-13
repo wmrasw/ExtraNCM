@@ -59,7 +59,7 @@
 | API | 状态 | 说明 |
 |---|---|---|
 | `fs.readDir / readFileText / readFile` | ✅ | `readFile` 返回 Blob；v1 语义下页面侧 fs 允许任意绝对路径（token 鉴权） |
-| `fs.writeFileText / writeFile / mkdir / exists / remove` | ✅ | `writeFile` 支持 Blob / ArrayBuffer |
+| `fs.writeFileText / writeFile / mkdir / exists / remove` | ✅ | `writeFile` 支持 Blob / ArrayBuffer；二进制走流式 `/api/fs/writeFileBinary`，不再 base64/请求体上限 |
 | `fs.unzip(zip, dest?)` | ✅ | 默认目标 `<zip>_extracted/` |
 | `fs.mountFile / mountDir` | ✅ | 返回 host 挂载 URL（token 内嵌）；限制在数据目录 / 插件目录，越权 404 |
 

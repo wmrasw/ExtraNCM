@@ -1,5 +1,5 @@
 // 页面运行时 - betterncm API 兼容层
-import { state, RUNTIME_VERSION, log, hostGet, hostPost, syncNative, clientVersion, loadedPlugins } from './core.js';
+import { state, RUNTIME_VERSION, log, hostGet, hostPost, hostPostBinary, syncNative, clientVersion, loadedPlugins } from './core.js';
 import { findApiFunctionImpl } from './webpack.js';
 import { createServices } from './services.js';
 import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './store.js';
@@ -62,11 +62,14 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './stor
       writeFile: function (p, c) {
         if (typeof c === 'string') return hostPost('/api/fs/writeFileText', { path: p, content: c });
         try {
-          if (c && typeof c.arrayBuffer === 'function') {
-            return c.arrayBuffer().then(function (buf) { return hostPost('/api/fs/writeFileBase64', { path: p, base64: arrayBufferToBase64(buf) }); });
+          var isBlob = (typeof Blob !== 'undefined' && c instanceof Blob);
+          var isBuffer = (typeof ArrayBuffer !== 'undefined' && (c instanceof ArrayBuffer || ArrayBuffer.isView(c)));
+          if (isBlob || isBuffer) {
+            return hostPostBinary('/api/fs/writeFileBinary?path=' + encodeURIComponent(p), c).then(function () { return true; });
           }
-          if (c && c.buffer) return hostPost('/api/fs/writeFileBase64', { path: p, base64: arrayBufferToBase64(c.buffer) });
-          if (c instanceof ArrayBuffer) return hostPost('/api/fs/writeFileBase64', { path: p, base64: arrayBufferToBase64(c) });
+          if (c && typeof c.arrayBuffer === 'function') {
+            return c.arrayBuffer().then(function (buf) { return hostPostBinary('/api/fs/writeFileBinary?path=' + encodeURIComponent(p), buf).then(function () { return true; }); });
+          }
         } catch (e) {}
         return Promise.resolve(false);
       },
@@ -74,6 +77,7 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './stor
       exists: function (p) { return hostPost('/api/fs/exists', { path: p }); },
       remove: function (p) { return hostPost('/api/fs/remove', { path: p }); },
       unzip: function (zip, dest) { return hostPost('/api/fs/unzip', { zip: zip, dest: dest || (String(zip) + '_extracted/') }); },
+      rename: function (p, dest) { return hostPost('/api/fs/rename', { path: p, dest: dest }); },
       mountFile: function (p) {
         var b = b64url(p);
         if (!b) { console.warn('[ncm-ui] mountFile 路径编码失败', p); return ''; }

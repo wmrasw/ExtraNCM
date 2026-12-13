@@ -15,7 +15,7 @@ test('hijack: 版本比较与区间', () => {
 
 test('hijack: replace / regex / append / prepend', () => {
   const rules = [
-    { slug: 'p', id: 'r1', range: '>= 3.1.0', url: 'orpheus://orpheus/pub/hybrid/app.chunk', type: 'replace', from: 'FOO', to: 'BAR' },
+    { slug: 'p', name: 'RefinedNowPlayingNext', id: 'r1', range: '>= 3.1.0', url: 'orpheus://orpheus/pub/hybrid/app.chunk', type: 'replace', from: 'FOO', to: 'BAR' },
     { slug: 'p', id: 'r2', range: '>= 3.1.0', url: 'orpheus://orpheus/pub/hybrid/app.chunk', type: 'regex', from: 'X(\\d+)', to: 'Y$1' },
     { slug: 'p', id: 'r3', range: '>= 3.1.0', url: 'orpheus://orpheus/pub/hybrid/app.chunk', type: 'prepend', code: 'window.A=1;' },
     { slug: 'p', id: 'r4', range: '>= 3.1.0', url: 'orpheus://orpheus/pub/hybrid/app.chunk', type: 'append', code: 'window.B=2;' }
@@ -25,6 +25,7 @@ test('hijack: replace / regex / append / prepend', () => {
   assert.match(res.code, /BAR Y12/);
   assert.ok(res.code.indexOf('window.B=2;') < res.code.indexOf('//# sourceMappingURL='));
   assert.deepEqual(res.applied.map((a) => a.id), ['r1', 'r2', 'r3', 'r4']);
+  assert.equal(res.applied[0].name, 'RefinedNowPlayingNext');
   assert.deepEqual(res.errors, []);
 });
 

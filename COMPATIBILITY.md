@@ -22,8 +22,8 @@
 
 | 手动结果 | 数量 |
 |---|---|
-| ✅ 功能正常 | 9 |
-| ⚠️ 可用但有缺陷/未完整验证 | 12 |
+| ✅ 功能正常 | 6 |
+| ⚠️ 可用但有缺陷/未完整验证 | 15 |
 | ❌ 不可用 | 7 |
 | ⛔ 永久不支持 | 2 |
 
@@ -73,9 +73,9 @@
 | 1 | [amll-ws-connector](./docs/compatibility/notes.md#amll-ws-connector) | 0.1.4 | InfLinkrs | ❌ | 配置页正常，但依赖 InfLinkrs；InfLinkrs 是 native_plugin: backend.dll，ExtraNCM 不支持原生插件，连接会一直等待，功能不可用 |
 | 2 | [ActionEnhancement](./docs/compatibility/notes.md#actionenhancement) | 0.1.9 | - | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
 | 3 | [advanced-playbar](./docs/compatibility/notes.md#advanced-playbar) | 1.3.0 | - | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
-| 4 | AppleNowPlaying | 0.5.70 | - | ✅ | 动画、设置正常 |
+| 4 | AppleNowPlaying | 0.5.70 | - | ⚠️ | 动画、设置正常；拖动进度/点击歌词跳转后歌词行定位偏移（插件 transport/clock 同步，见 notes） |
 | 5 | [BGEnhanced](./docs/compatibility/notes.md#bgenhanced) | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
-| 6 | ncm-better-mv | 1.1.0 | - | ✅ | 3D MV、流畅度、配置页正常 |
+| 6 | ncm-better-mv | 1.1.0 | - | ⚠️ | 3D MV、配置页、对齐包下载/安装/删除正常；OBS 输出启动参数引用不兼容（兼容限制，不修） |
 | 7 | [DSTrans](./docs/compatibility/notes.md#dstrans-配置页对比度) | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页对比度正常；翻译未验证，需要 RNP + LLM API |
 | 8 | [DowngradeOK](./docs/compatibility/notes.md#downgradeok) | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
 | 9 | [easy-audio-visualizer](./docs/compatibility/notes.md#easy-audio-visualizer) | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
@@ -89,7 +89,7 @@
 | 17 | [MiniLyrics](./docs/compatibility/notes.md#minilyrics) | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
 | 18 | [PluginMarket](./docs/compatibility/notes.md#pluginmarket) | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
 | 19 | [rnp-video-background](./docs/compatibility/notes.md#rnp-video-background) | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
-| 20 | RefinedNowPlayingNext | 3.0.2 | - | ✅ | 播放页、歌词、主题正常；曾发现框架 hijack 刷新问题，已修复 |
+| 20 | RefinedNowPlayingNext | 3.0.2 | - | ⚠️ | 播放页/歌词/主题正常；拖动进度歌词略偏、首次音量显示 50%；插件侧初始状态/seek 同步问题 |
 | 21 | [remove-tracking-attribute](./docs/compatibility/notes.md#remove-tracking-attribute) | 1.0.2 | - | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
 | 22 | [RevivedSource](./docs/compatibility/notes.md#revivedsource) | 0.1.1 | PluginMarket（未声明） | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
 | 23 | [StyleSnippet](./docs/compatibility/notes.md#stylesnippet) | 0.2.2 | - | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |

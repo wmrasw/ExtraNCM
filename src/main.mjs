@@ -448,6 +448,7 @@ function collectHijackRules() {
             targets.forEach(function (target) {
               rules.push({
                 slug: p.slug,
+                name: p.name,
                 range: String(range),
                 url: String(target || ''),
                 type: String(builtin.type || 'replace'),
@@ -463,6 +464,7 @@ function collectHijackRules() {
           if (!a || typeof a !== 'object') return;
           rules.push({
             slug: p.slug,
+            name: p.name,
             range: String(range),
             url: String(url),
             type: String(a.type || 'replace'),
@@ -1230,7 +1232,7 @@ host = await startHost({
     const check = inspectPackage(buffer, '');
     if (!check.ok) throw new Error('插件包无效: ' + check.error);
     const manifest = check.manifest || {};
-    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', author: manifest.author ? String(manifest.author) : '', description: manifest.description ? String(manifest.description) : '', type: manifest.type ? String(manifest.type) : 'extension', manifestVersion: Number(manifest.manifest_version) || 0, fileSize: buffer ? buffer.length : 0, permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, fileName: String(fileName || '') };
+    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', author: manifest.author ? String(manifest.author) : '', description: manifest.description ? String(manifest.description) : '', type: manifest.type ? String(manifest.type) : 'extension', manifestVersion: Number(manifest.manifest_version) || 0, fileSize: buffer ? buffer.length : 0, permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], requirements: Array.isArray(manifest.requirements) ? manifest.requirements.filter(function (x) { return typeof x === 'string'; }).slice(0, 32) : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, fileName: String(fileName || '') };
   },
   requirePermission: (slug, perm) => {
     const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);

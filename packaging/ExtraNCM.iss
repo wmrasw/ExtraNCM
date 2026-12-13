@@ -6,10 +6,10 @@
 #define AppName "ExtraNCM"
 #endif
 #ifndef AppVersion
-#define AppVersion "0.8.3"
+#define AppVersion "0.8.4"
 #endif
 #ifndef VersionInfoVersion
-#define VersionInfoVersion "0.8.3.0"
+#define VersionInfoVersion "0.8.4.0"
 #endif
 #ifndef AppPublisher
 #define AppPublisher "ExtraNCM"
@@ -18,7 +18,7 @@
 #define AppURL "https://github.com/wmrasw/ExtraNCM"
 #endif
 #ifndef SourceDir
-#define SourceDir "..\dist\portable\ExtraNCM-0.8.3-win-x64"
+#define SourceDir "..\dist\portable\ExtraNCM-0.8.4-win-x64"
 #endif
 #ifndef OutputDir
 #define OutputDir "..\dist\installer"
@@ -29,6 +29,7 @@
 
 [Setup]
 AppId={{8D5B5C6E-9E49-4A4E-8A94-6D3C8E4A1F27}
+UsePreviousTasks=yes
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
@@ -52,8 +53,8 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-CloseApplications=yes
-CloseApplicationsFilter=ExtraNCM.exe,ExtraNCMManager.exe
+CloseApplications=force
+CloseApplicationsFilter=ExtraNCM.exe,ExtraNCMManager.exe,node.exe,extrancm-helper.exe
 RestartApplications=no
 SetupLogging=yes
 LicenseFile=..\LICENSE
@@ -125,8 +126,12 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Bootstrapper: string;
   ResultCode: Integer;
+  StopCode: Integer;
 begin
   Result := '';
+  // 先请求启动器优雅停止 host；再让 Restart Manager 关闭残留的管理器/助手。
+  if FileExists(ExpandConstant('{app}\ExtraNCM.exe')) then
+    Exec(ExpandConstant('{app}\ExtraNCM.exe'), '--stop', '', SW_HIDE, ewWaitUntilTerminated, StopCode);
   if IsWebView2Installed then exit;
   Bootstrapper := ExpandConstant('{tmp}\MicrosoftEdgeWebView2RuntimeInstallerX64.exe');
   if not FileExists(Bootstrapper) then
@@ -184,6 +189,18 @@ begin
   Result := '';
 end;
 
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpSelectTasks then
+  begin
+    if FileExists(ExpandConstant('{autodesktop}\ExtraNCM 管理器.lnk')) or
+       FileExists(ExpandConstant('{autodesktop}\网易云音乐（ExtraNCM）.lnk')) then
+      WizardSelectTasks('desktopicon');
+    if FileExists(ExpandConstant('{localappdata}\ExtraNCM\use-netease-icon.txt')) then
+      WizardSelectTasks('ncmicon');
+  end;
+end;
+
 procedure InitializeWizard;
 var
   Existing: string;
@@ -200,6 +217,12 @@ begin
     ClientPathPage.Values[0] := Existing
   else
     ClientPathPage.Values[0] := DetectClientPath;
+  // 升级时沿用用户已有的快捷方式/图标偏好。
+  if FileExists(ExpandConstant('{autodesktop}\ExtraNCM 管理器.lnk')) or
+     FileExists(ExpandConstant('{autodesktop}\网易云音乐（ExtraNCM）.lnk')) then
+    WizardSelectTasks('desktopicon');
+  if FileExists(ExpandConstant('{localappdata}\ExtraNCM\use-netease-icon.txt')) then
+    WizardSelectTasks('ncmicon');
 end;
 
 function DownloadWebView2IfNeeded: Boolean;

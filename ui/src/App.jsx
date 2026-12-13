@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Modal, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
+import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost } from './api.js';
 
 const { Row, Col } = Grid;
@@ -249,7 +249,6 @@ export default function App() {
   const firstRunInit = useRef(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [showClientPanel, setShowClientPanel] = useState(false);
-  const [toasts, setToasts] = useState([]);
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [clientBusy, setClientBusy] = useState(false);
@@ -261,17 +260,55 @@ export default function App() {
   const configReadyReceived = useRef(false);
   const [runtimeStatus, setRuntimeStatus] = useState({ loaded: [], statuses: {} });
   const [hijackStatus, setHijackStatus] = useState({ applied: [], errors: [] });
+  const [messageApi, messageContextHolder] = Message.useMessage({ maxCount: 4 });
+  const [notificationApi, notificationContextHolder] = Notification.useNotification({ maxCount: 3 });
+  const notifyQueueRef = useRef([]);
+  const notifyTimerRef = useRef(null);
 
   const notify = useMemo(function () {
-    function push(type, content) {
-      const id = Date.now() + '-' + Math.random().toString(36).slice(2);
-      setToasts(function (list) { return list.concat([{ id: id, type: type, content: String(content) }]); });
-      setTimeout(function () { setToasts(function (list) { return list.filter(function (x) { return x.id !== id; }); }); }, 3200);
+    function text(m) { return String(m === undefined || m === null ? '' : m); }
+    function splitTitle(value, fallback) {
+      const raw = text(value);
+      const idx = raw.indexOf('：');
+      if (idx > 0 && idx <= 32) return { title: raw.slice(0, idx), content: raw.slice(idx + 1) };
+      return { title: fallback, content: raw };
     }
-    return { success: function (m) { push('success', m); }, error: function (m) { push('error', m); }, info: function (m) { push('info', m); } };
-  }, []);
-
-
+    function push(item) {
+      notifyQueueRef.current.push(item);
+      if (notifyTimerRef.current !== null) return;
+      const flush = function () {
+        notifyTimerRef.current = null;
+        const next = notifyQueueRef.current.shift();
+        if (!next) return;
+        try {
+          if (next.kind === 'notification') {
+            const options = { title: next.title, content: next.content, duration: next.duration, closable: true };
+            if (next.level === 'error') notificationApi.error(options);
+            else notificationApi.info(options);
+          } else {
+            messageApi[next.level](next.content);
+          }
+        } catch (e) {}
+        if (notifyQueueRef.current.length) notifyTimerRef.current = setTimeout(flush, 120);
+      };
+      notifyTimerRef.current = setTimeout(flush, 0);
+    }
+    function enqueue(level, value) {
+      const raw = text(value);
+      if ((level === 'error' || level === 'info') && (raw.length > 96 || raw.indexOf('\n') >= 0)) {
+        const parts = splitTitle(raw, level === 'error' ? '操作失败' : '提示');
+        push({ kind: 'notification', level: level, title: parts.title, content: parts.content, duration: level === 'error' ? 8000 : 6000 });
+        return;
+      }
+      push({ kind: 'message', level: level, content: raw });
+    }
+    return {
+      success: function (m) { enqueue('success', m); },
+      error: function (m) { enqueue('error', m); },
+      info: function (m) { enqueue('info', m); }
+    };
+  }, [messageApi, notificationApi]);
+  useEffect(function () { return function () { if (notifyTimerRef.current !== null) { clearTimeout(notifyTimerRef.current); notifyTimerRef.current = null; } }; }, []);
   useEffect(() => {
     apiGet('/api/update/state').then((r) => {
       const st = r && r.ok ? r.result : null;
@@ -862,7 +899,8 @@ export default function App() {
           setTimeout(function () { try { window.chrome.webview.postMessage('focus-client'); } catch (e) {} }, 600);
         }
       } catch (e) {}
-      notify.success(r.ok ? '已请求在客户端内打开设置页' : ('失败：' + (r.error || '未知')));
+      if (r.ok) notify.success('已请求在客户端内打开设置页');
+      else notify.error('失败：' + (r.error || '未知'));
     } catch (e) { notify.error('失败：' + e.message); }
   };
 
@@ -901,7 +939,7 @@ export default function App() {
   const reloadPage = async () => {
     if (clientBusy) return;
     setClientBusy(true);
-    try { const r = await apiPost('/api/runtime/reload', {}); notify.success(r && r.reloaded ? '已请求重载客户端页面' : '重载失败：客户端未注入'); }
+    try { const r = await apiPost('/api/runtime/reload', {}); if (r && r.reloaded) notify.success('已请求重载客户端页面'); else notify.error('重载失败：客户端未注入'); }
     catch (e) { notify.error('重载失败：' + e.message); }
     finally { setClientBusy(false); }
   };
@@ -1806,6 +1844,8 @@ export default function App() {
         {localInstallPending ? (() => {
           const m = localInstallPending.manifest || {};
           const perms = Array.isArray(m.permissions) ? m.permissions : [];
+          const declaredDeps = Array.isArray(m.requirements) ? m.requirements.filter(Boolean).map(String) : [];
+          const missingDeps = declaredDeps.filter(function (dep) { return !(plugins || []).some(function (p) { return p.slug === dep; }); });
           return (
             <div>
               <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
@@ -1821,6 +1861,7 @@ export default function App() {
               <div style={{ marginBottom: 6 }}>声明权限：</div>
               {perms.length ? <PermissionList permissions={perms} /> : <div className="ncm-muted">无声明权限</div>}
               {m.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (m.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
+              {missingDeps.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'依赖未安装：' + missingDeps.join('、') + '；插件可能无法正常工作，请先安装对应依赖。'} /> : null}
               {(() => {
                 const forward = conflictNamesFor(m.incompatibleWith);
                 const reverse = reverseConflictNames([m.slug]);
@@ -2064,9 +2105,8 @@ export default function App() {
           </div>
         ) : null}
       </Modal>
-      <div className="ncm-toasts">
-        {toasts.map((t) => <div key={t.id} className={'ncm-toast ' + t.type}>{t.content}</div>)}
-      </div>
+      {messageContextHolder}
+      {notificationContextHolder}
     </Layout>
   );
 }

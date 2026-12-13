@@ -83,7 +83,7 @@ export function applyHijackRules(source, url, version, rules) {
         errors.push({ slug: rule.slug, id: rule.id, error: 'unknown type: ' + rule.type });
         return;
       }
-      if (code !== before) applied.push({ slug: rule.slug, id: rule.id || '' });
+      if (code !== before) applied.push({ slug: rule.slug, name: rule.name || '', id: rule.id || '' });
     } catch (e) {
       errors.push({ slug: rule && rule.slug, id: rule && rule.id, error: String((e && e.message) || e) });
     }

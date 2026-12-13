@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.8.4] - 2026-12-13
+
+### Changed
+
+- 管理器提示统一迁移到 Arco `Message`；长错误/多行信息使用 `Notification`，移除自定义 `.ncm-toast` 样式。
+- 管理器 API 默认 15 秒超时，避免旧 host 端口失效时刷新按钮永久转圈。
+- 修复 React 19 下 Arco 静态 `Message`/`Notification` 不渲染的问题，改用 `useMessage` / `useNotification` hooks。
+- 多条 Arco Message 改为纵向堆叠，避免短消息横向挤在一起。
+- 同一时刻连续触发的通知改为串行入队，避免 Arco 在首个 Message 挂载前创建多个 fixed wrapper 导致重叠。
+
+### Fixed
+
+- `getSucceededHijacks()` 兼容 BetterNCM 插件：在 slug 标识之外同时返回插件显示名，修复 RefinedNowPlayingNext 只匹配 `RefinedNowPlaying` 而误报“Hijack 错误”。
+- 安装器升级时根据现有桌面快捷方式和图标标记自动勾选附加任务，避免每次升级都回到默认未勾选。
+- 修复已安装插件 `hasExecutables` 扫描：`entryNames` 数组被当成对象取 key，导致“含外部程序”徽章不显示。
+- 本地安装确认弹窗新增依赖缺失提醒；inspect-local 同时返回 `requirements`。
+- 启动器校验 runtime 中 host 的 pid 和 `/api/context` 健康状态，自动清理失效 runtime，避免升级后管理器打开旧端口、刷新一直转圈。
+- 安装器升级时先调用 `ExtraNCM.exe --stop` 优雅停止 host，再强制关闭仍占用 `node.exe` / `ExtraNCMManager.exe` / `extrancm-helper.exe` 的 ExtraNCM 进程，避免 `node.exe` 被占用导致 DeleteFile 错误 5；不触碰 `cloudmusic.exe`。
+- 本地安装 `.plugin` 的请求体上限从 4MB 提高到 64MB，修复 4MB 以上插件（如 ncm-better-mv、jp-furigana）在管理器提示“本地安装失败：Failed to fetch”。
+- 对齐包等大文件写入请求体上限提高到 256MB，覆盖 BetterMV 的 99MB 模型分片。
+- v1 `betterncm.fs.rename` 补齐，修复 jp-furigana 等插件提示“当前 BetterNCM 缺少文件替换接口”。
+- 新增 `/api/fs/writeFileBinary` 流式二进制写入，`betterncm.fs.writeFile` 对 Blob/ArrayBuffer 不再走 base64 JSON；BetterMV 对齐包等大文件不再触发请求体限制。
+
 ## [0.8.3] - 2026-12-13
 
 ### Fixed

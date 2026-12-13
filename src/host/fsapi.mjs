@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync, statSync, createWriteStream } from 'node:fs';
 import { join, resolve, sep, isAbsolute, dirname } from 'node:path';
 import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
 
@@ -47,6 +47,32 @@ export function createFsApi(opts) {
       return true;
     },
     writeFileBase64(p, base64) { writeFileSync(checkPath(p), Buffer.from(String(base64 || ''), 'base64')); return true; },
+    writeFileBinary(p, readable, limitBytes) {
+      const file = checkPath(p);
+      mkdirSync(dirname(file), { recursive: true });
+      return new Promise(function (resolve, reject) {
+        let received = 0;
+        const limit = Number(limitBytes) || 768 * 1024 * 1024;
+        const out = createWriteStream(file);
+        let failed = false;
+        function fail(err) {
+          if (failed) return;
+          failed = true;
+          try { readable.destroy(); } catch (e) {}
+          try { out.destroy(); } catch (e) {}
+          try { rmSync(file, { force: true }); } catch (e) {}
+          reject(err);
+        }
+        readable.on('data', function (chunk) {
+          received += chunk.length;
+          if (received > limit) fail(new Error('file too large'));
+        });
+        readable.on('error', fail);
+        out.on('error', fail);
+        out.on('finish', function () { if (!failed) resolve({ ok: true, bytes: received }); });
+        readable.pipe(out);
+      });
+    },
     rename(p, dest) {
       const src = checkPath(p);
       if (dest === undefined || dest === null || dest === '') { mkdirSync(src, { recursive: true }); return true; }

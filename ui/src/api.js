@@ -3,7 +3,8 @@ export const token = params.get('token') || '';
 
 async function request(path, opts) {
   const options = Object.assign({}, opts || {});
-  const timeoutMs = Number(options.timeoutMs) || 0;
+  // 默认超时，避免旧管理器窗口指向已停止的 host 时刷新按钮永久转圈。
+  const timeoutMs = Number(options.timeoutMs) || 15000;
   delete options.timeoutMs;
   let timer = null;
   let controller = null;

@@ -291,6 +291,8 @@ https://music.163.com/song?id=26115988&uct2=U2FsdGVkX1...
 
 颜色修改区只有“重置”按钮：插件请求旧的 skin.ls.css 返回 404，解析不到颜色列表。
 
+2026-12-13 / 3.1.44 复测确认：`orpheus://orpheus/style/res/less/default/css/skin.ls.css` 仍返回 404；字体修改、预设/自定义屏蔽正常，颜色修改不可用。
+
 建议：改读当前客户端颜色来源；失败时隐藏颜色区或显示说明。
 
 ### material-u-theme-ncmv3
@@ -369,3 +371,105 @@ MD3E 的 Vinyl keep-alive stage 逻辑（插件 `main.js`，v1.0.12）：
 ### 结论
 
 插件功能主体可用；播放页收起 + 切页存在插件侧状态机 bug。框架不接管播放页路由，暂不在框架侧打补丁。
+
+## AppleNowPlaying
+
+版本：0.5.70；客户端：3.1.44.205670；框架：0.8.x。
+
+### 现象
+
+- 加载正常；配置页正常；
+- 播放页歌词在拖动进度条或点击歌词跳转后定位不准确，当前行与实际播放位置不一致。
+
+### 定位
+
+插件使用自己的歌词播放器和 transport 时钟（`main.js` v0.5.70）：
+
+- `progress` 共享流与 `seekSequence`：约 L5164–L5261；
+- 位置/时长换算与 native progress 选择：约 L5278–L5314；
+- `seek(id, seconds)`：约 L5456；
+- 歌词 clock / `pendingSeek` / `deferredSeek` / `seekAlignment`：约 L6091 起；
+- `setCurrentTime(time, seek)`：约 L3884。
+
+拖动/点击歌词后，插件先发起 seek，但歌词播放器仍可能保留旧的 spring/clock 位置，等下一次 progress 才对齐；`seekSequence`/`seekAlignment` 没有在 seek 返回时用实际位置强制重同步，导致短暂/持续的歌词行偏移。
+
+### 插件侧修法建议
+
+- seek 发起时立即把目标秒数换算成毫秒并调用 `setCurrentTime(targetMs, true)`；
+- 清空 `pendingSeek`/`deferredSeek`/`seekAlignment`，避免旧的延迟同步覆盖；
+- seek 返回后以实际 `position` 再同步一次，而不是只依赖下一条 progress；
+- 校验 plugin position 单位（秒/毫秒）与 native progress 一致。
+
+### 结论
+
+加载/配置正常，歌词 seek 对齐存在插件侧时钟同步缺陷；框架不接管歌词行渲染，暂不在框架侧打补丁。
+## RefinedNowPlayingNext
+
+版本：3.0.2；客户端：3.1.44.205670；框架：0.8.4 本地构建。
+
+### 已确认
+
+- 加载正常，播放页可用；
+- 早期 Hijack 错误是框架 `getSucceededHijacks()` 只返回小写 slug、插件匹配 `RefinedNowPlaying` 大小写失败导致的误报；0.8.4 已同时返回插件显示名。
+
+### 遗留小问题
+
+1. 拖动进度条后歌词行定位略有误差；点击歌词行跳转正常。
+2. 首次进入播放页时音量条显示中间位置，即使客户端实际音量为 100%；调整音量功能正常。
+
+### 定位
+
+插件 `main.js` v3.0.2 的 volume/lyric 组件：
+
+- 音量初始值：`Pm()` 读取 `localStorage.NM_SETTING_PLAYER.volume`，失败时 fallback `.5`：
+  `var v=xm(function(){var e=Pm();return null!==e?e:.5}())`；
+- `Pm` 只读 localStorage，不读取当前 native/宿主音量，所以首次进入显示 50%；
+- 进度条 `onAfterChange` 调用 native `audioplayer.seek` 并更新本地 `f(t)/h(t)`，但歌词 clock 的 `_.current` 仍来自后续 `PlayProgress` 事件，没有在 seek 时立即重同步；
+- 点击歌词行走另一条 jump 路径，因此定位正常。
+
+### 结论
+
+两个都是 RNP 插件自身的初始状态/seek 同步问题，不是框架接管了音量或歌词。框架暂不改。
+
+## ncm-better-mv
+
+版本：1.1.0；客户端：3.1.44.205670；框架：0.8.4 本地构建。
+
+### 已验证
+
+- 插件加载、MV 播放正常。
+
+### 对齐包安装失败
+
+- BetterMV 对齐包约 485MB，分片模型单个约 99MB；
+- 旧 host 的 JSON/base64 请求体上限 64MB，写入 48.5MB 的 `aligner-runtime.zip` 时 base64 已超过限制，请求被销毁，页面显示 `Failed to fetch`；
+- 已提高到 256MB，并新增流式二进制写入接口；本地 0.8.4 重新构建后实测**对齐包下载、安装、删除均正常**。流式写入已实测 100MB 成功，不再依赖 base64 JSON。
+
+### OBS 输出失败
+
+- `bettermv-obs.exe` 已复制并启动，端口 32109 在监听；
+- 但启动参数 `--root` 被传入为 `"C:\...\ncm-better-mv\"`（带一层引号），服务根路径无效；
+- 手工用正确 `--root C:\...\ncm-better-mv` 启动同一 exe，`GET /` 返回 200；
+- 插件命令构造使用 `QD()` 双重引号，与当前框架 `app.exec` 的 cmd 命令解析不一致；这是插件/兼容层参数引用问题。
+- 决定：记录为**兼容性限制，不修**；OBS 输出为可选功能，不在框架侧改写通用 app.exec 命令解析。
+
+### 结论
+
+MV 主体正常；对齐包失败已由框架请求体上限修复；OBS 输出需插件修正命令引号或后续兼容层适配。
+## jp-furigana
+
+版本：1.2.1；客户端：3.1.44.205670；框架：0.8.4 本地构建。
+
+### 现象
+
+- 配置页提示：`当前 BetterNCM 缺少文件替换接口，请更新 BetterNCM`；
+- 外部歌词来源报：`获取失败: UtaTen: 未找到同名歌曲`。
+
+### 定位
+
+- 插件保存外部歌词缓存时优先调用 `betterncm.fs.rename`；框架 v1 兼容层漏了 `rename`，插件才回退到 `betterncm.betterncmFetch`，两者都没有就报“缺少文件替换接口”。host 端 `/api/fs/rename` 本来已存在，补上客户端封装即可。已在本地 0.8.4 补 `betterncm.fs.rename`。
+- UtaTen 的“未找到同名歌曲”是外部检索匹配失败：插件先按歌名+歌手严格匹配，再放宽歌手。后续复测该曲已成功获取 UtaTen 振假名；编辑模式、本地歌词管理也正常。
+
+### 结论
+
+文件替换接口问题已由框架修复；UtaTen 单曲未匹配属于外部歌词源，继续观察。

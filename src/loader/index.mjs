@@ -115,8 +115,14 @@ export function startLoader(opts) {
         status.hijacks.scripts++;
       }
       result.applied.forEach((a) => {
-        const key = a.slug + '::' + (a.id || '');
-        if (status.hijacks.applied.indexOf(key) < 0) status.hijacks.applied.push(key);
+        const keys = [a.slug + '::' + (a.id || '')];
+        if (a.name) {
+          keys.push(a.name + '::' + (a.id || ''));
+          keys.push(a.name);
+        }
+        keys.forEach((key) => {
+          if (status.hijacks.applied.indexOf(key) < 0) status.hijacks.applied.push(key);
+        });
       });
       result.errors.forEach((e) => {
         if (status.hijacks.errors.length < 50) status.hijacks.errors.push(e);
