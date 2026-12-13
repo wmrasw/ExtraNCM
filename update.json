@@ -1,16 +1,16 @@
 {
-  "version": "0.8.3",
+  "version": "0.8.4",
   "channel": "stable",
   "releasedAt": "2026-12-13",
-  "notes": "0.8.3 热修：配置页打开时由管理器宿主聚焦网易云窗口。",
+  "notes": "0.8.4 稳定版：修复安装器进程占用/旧 host 端口、通知与配置聚焦；补齐 v1 fs 流式写入和 rename；大型插件本地安装与对齐包下载恢复；3.1.44 P0 手工复测完成。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.3/ExtraNCM-Setup-0.8.3.exe",
-    "sha256": "b330e396d0890df147f1b3d0d5d3ba116b7ab999365ef30d30f618955b4056d3",
-    "size": 27329794
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.4/ExtraNCM-Setup-0.8.4.exe",
+    "sha256": "15722aaac4ace258332844f592a507eaa8041e45d021429e3e8720f066163835",
+    "size": 27337454
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.3/ExtraNCM-0.8.3-win-x64.zip",
-    "sha256": "cf78fea7a1fb6a76fb05538bc21fd51ac6b4e37876b9ae606c2fc357dfceadc1",
-    "size": 36320134
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.4/ExtraNCM-0.8.4-win-x64.zip",
+    "sha256": "cd857d7cf85731d58c3a5e0e626915e5cd05d6cd625d85f3e77dd518a114fb64",
+    "size": 36326994
   }
 }
