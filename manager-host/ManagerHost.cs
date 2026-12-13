@@ -108,6 +108,7 @@ namespace ExtraNCMManagerHost {
 
     private static void FocusClientWindow() {
       try {
+        IntPtr hiddenFallback = IntPtr.Zero;
         EnumWindows(delegate(IntPtr h, IntPtr l) {
           try {
             uint pid;
@@ -115,15 +116,23 @@ namespace ExtraNCMManagerHost {
             if (pid == 0) return true;
             var proc = Process.GetProcessById((int)pid);
             if (!string.Equals(proc.ProcessName, "cloudmusic", StringComparison.OrdinalIgnoreCase)) return true;
-            if (!IsWindowVisible(h)) return true;
             var cls = new StringBuilder(128);
             GetClassName(h, cls, 128);
             if (cls.ToString() != "OrpheusBrowserHost") return true;
+            var title = new StringBuilder(256);
+            GetWindowText(h, title, 256);
+            if (title.Length == 0) {
+              if (hiddenFallback == IntPtr.Zero) hiddenFallback = h;
+              return true;
+            }
+            // 托盘/最小化时主窗口可能不可见；ForceForeground 里会 ShowWindow。
             ForceForeground(h);
+            hiddenFallback = IntPtr.Zero;
             return false;
           } catch (Exception) { }
           return true;
         }, IntPtr.Zero);
+        if (hiddenFallback != IntPtr.Zero) ForceForeground(hiddenFallback);
       } catch (Exception) { }
     }
 
