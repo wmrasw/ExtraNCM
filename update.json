@@ -1,16 +1,16 @@
 {
-  "version": "0.9.1",
+  "version": "0.10.0",
   "channel": "stable",
   "releasedAt": "2026-12-13",
-  "notes": "0.9.1：修复客户端工作目录导致 debug.log 写入旧版本目录、旧版本清理残留；管理器快照推送保持自动更新。",
+  "notes": "0.10.0：v2 ctx.fs 增加 rename 和流式二进制写入；管理器本地安装/市场安装改为流式传输；自动更新增加 /NOCANCEL。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.1/ExtraNCM-Setup-0.9.1.exe",
-    "sha256": "ed78a95009fc06be2db6c60c1774f0f808f4a2cc717c244e0152f17b0a94997c",
-    "size": 27337807
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.10.0/ExtraNCM-Setup-0.10.0.exe",
+    "sha256": "953f25b8877e8589bb6b1d42dbd0c5d39530419533635c181f4b9e6921e79dee",
+    "size": 27337104
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.9.1/ExtraNCM-0.9.1-win-x64.zip",
-    "sha256": "3d95c16d18bc783b8da0bf11062c63d2851de3936894d1eb3adb4faa2f9fbf3c",
-    "size": 36328510
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.10.0/ExtraNCM-0.10.0-win-x64.zip",
+    "sha256": "ae67626f07157105d61c44ec54739173d2f1f9c88e8b270c4d33f21e84b1ca21",
+    "size": 36330528
   }
 }

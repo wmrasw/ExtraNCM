@@ -61,10 +61,12 @@ export function hostPost(path, body) {
     });
   }
 
-export function hostPostBinary(path, body) {
+export function hostPostBinary(path, body, capability) {
+    var headers = { 'content-type': 'application/octet-stream', 'x-extrancm-token': state.token };
+    if (capability) headers['x-extrancm-capability'] = String(capability);
     return fetch(state.hostUrl + path, {
       method: 'POST',
-      headers: { 'content-type': 'application/octet-stream', 'x-extrancm-token': state.token },
+      headers: headers,
       body: body
     }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);

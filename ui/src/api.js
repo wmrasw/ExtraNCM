@@ -30,3 +30,7 @@ export function apiGet(path, opts) { return request(path, opts); }
 export function apiPost(path, body, opts) {
   return request(path, Object.assign({}, opts || {}, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, (opts && opts.headers) || {}), body: JSON.stringify(body || {}) }));
 }
+
+export function apiPostBinary(path, body, opts) {
+  return request(path, Object.assign({}, opts || {}, { method: 'POST', headers: Object.assign({ 'content-type': 'application/octet-stream' }, (opts && opts.headers) || {}), body: body, timeoutMs: (opts && opts.timeoutMs) || 300000 }));
+}

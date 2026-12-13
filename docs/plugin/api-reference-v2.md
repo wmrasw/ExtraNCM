@@ -155,11 +155,12 @@ img.src = logo;
 | `readFileText(path)` | string | 读文本 |
 | `writeFileText(path, text)` | unknown | 写文本 |
 | `readFile(path)` | Blob | 读二进制 |
-| `writeFile(path, blob)` | unknown | 写二进制 |
+| `writeFile(path, blob)` | unknown | 写二进制；流式上传，不经过 base64 |
 | `exists(path)` | boolean | 是否存在 |
 | `mkdir(path)` | unknown | 创建目录 |
 | `remove(path)` | unknown | 删除 |
 | `unzip(zip, dest)` | unknown | 解压 |
+| `rename(path, dest)` | unknown | 重命名/原子替换（同 slug 数据目录内） |
 
 路径使用相对路径；`..` 越界会被拒绝。
 

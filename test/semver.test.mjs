@@ -6,6 +6,10 @@ test('semver: parse/compare/satisfies', () => {
   assert.equal(parseVersion('v3.1.41').patch, 41);
   assert.equal(parseVersion('3.1.41.205564').patch, 41);
   assert.equal(compareVersions('3.1.41', '3.1.42'), -1);
+  assert.equal(compareVersions('0.9.1', '0.10.0'), -1);
+  assert.equal(compareVersions('0.10.0', '0.9.1'), 1);
+  assert.equal(compareVersions('0.10.0', '0.9.99'), 1);
+  assert.equal(compareVersions('0.10.0', '0.10.0'), 0);
   assert.equal(satisfies('3.1.41', '>=3.1.41'), true);
   assert.equal(satisfies('3.1.40', '>=3.1.41'), false);
   assert.equal(satisfies('3.2.0', '>=3.1.41 <4.0.0'), true);

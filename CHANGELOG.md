@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.0] - 2026-12-13
+
+### Added
+
+- v2 `ctx.fs.rename(path, dest)`，作用域限定在 `plugin-data/<slug>/`。
+- v2 `ctx.fs.writeFile` 改为流式二进制上传，大文件不再经过 base64/JSON。
+- 管理器自动更新调用安装器时增加 `/NOCANCEL`，更新开始后不再允许中途取消，避免留下半安装状态。
+- 管理器本地安装改为二进制流式上传 `/api/plugins/inspect-local-binary`、`/api/plugins/install-local-binary`，不再经过 base64/JSON，去掉约 192MB 有效上限。
+- 市场安装改为 host 流式下载到临时文件，单包上限 64MB → 512MB；保留自定义 netFetch/base64 兼容路径。
+
 ## [0.9.1] - 2026-12-13
 
 ### Fixed

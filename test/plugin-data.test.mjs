@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createPluginDataStore } from '../src/host/plugin-data.mjs';
 
-test('plugin-data: 按 slug 隔离且阻止越界', () => {
+test('plugin-data: 按 slug 隔离且阻止越界', async () => {
   const root = mkdtempSync(join(tmpdir(), 'ncm-pdata-'));
   const store = createPluginDataStore(root);
   store.writeFileText('demo', { path: 'a.txt', content: 'hello' });
@@ -14,6 +15,15 @@ test('plugin-data: 按 slug 隔离且阻止越界', () => {
   assert.equal(store.exists('demo', { path: 'a.txt' }), true);
   store.writeFileText('other', { path: 'a.txt', content: 'other' });
   assert.equal(store.readFileText('other', { path: 'a.txt' }), 'other');
+  store.writeFileText('demo', { path: 'tmp.txt', content: 'renamed' });
+  assert.equal(store.rename('demo', { path: 'tmp.txt', dest: 'final.txt' }), true);
+  assert.equal(store.readFileText('demo', { path: 'final.txt' }), 'renamed');
+  assert.equal(store.exists('demo', { path: 'tmp.txt' }), false);
+  assert.throws(() => store.rename('demo', { path: 'final.txt', dest: '../other/final.txt' }));
+  const bin = await store.writeFileBinary('demo', 'blob.bin', Readable.from([Buffer.from([1, 2, 3])]), 1024);
+  assert.deepEqual(bin, { ok: true, bytes: 3 });
+  assert.equal(store.readFileBase64('demo', { path: 'blob.bin' }), Buffer.from([1, 2, 3]).toString('base64'));
+  await assert.rejects(store.writeFileBinary('demo', 'too.bin', Readable.from([Buffer.alloc(8)]), 4), /file too large/);
   assert.throws(() => store.readFileText('demo', { path: '../other/a.txt' }));
   assert.throws(() => store.readFileText('demo', { path: join(root, 'outside.txt') }));
   assert.throws(() => store.readFileText('../escape', { path: 'a.txt' }));

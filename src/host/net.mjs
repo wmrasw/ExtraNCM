@@ -1,5 +1,8 @@
 // host 受控网络代理：只允许 https + 公网目标，带超时/大小/重定向限制
 import { promises as dns } from 'node:dns';
+import { createWriteStream, unlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { finished } from 'node:stream/promises';
 
 const BLOCKED_HOST_RE = /^(localhost|.*\.local|.*\.internal|.*\.lan)$/i;
 
@@ -62,8 +65,8 @@ export function createNetProxy(opts) {
       Object.keys(src).forEach((k) => {
         if (SAFE_HEADERS.indexOf(k.toLowerCase()) >= 0) headers[k] = String(src[k]);
       });
-      const reqTimeout = Math.min(Number((input && input.timeoutMs) || timeoutMs) || timeoutMs, 60000);
-      const reqMaxBytes = Math.min(Number((input && input.maxBytes) || maxBytes) || maxBytes, 64 * 1024 * 1024);
+      const reqTimeout = Math.min(Number((input && input.timeoutMs) || timeoutMs) || timeoutMs, 600000);
+      const reqMaxBytes = Math.min(Number((input && input.maxBytes) || maxBytes) || maxBytes, 512 * 1024 * 1024);
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), reqTimeout);
       let res;
@@ -75,39 +78,79 @@ export function createNetProxy(opts) {
           redirect: 'manual',
           signal: controller.signal
         });
-      } finally { clearTimeout(timer); }
+      } catch (e) { clearTimeout(timer); throw e; }
       if ([301, 302, 303, 307, 308].indexOf(res.status) >= 0) {
+        clearTimeout(timer);
         const loc = res.headers.get('location');
         if (!loc) throw new Error('redirect without location');
         current = new URL(loc, v.url).toString();
         continue;
       }
-      const reader = res.body && res.body.getReader ? res.body.getReader() : null;
-      const chunks = [];
-      let total = 0;
-      if (reader) {
-        while (true) {
-          const step = await reader.read();
-          if (step.done) break;
-          total += step.value.byteLength;
-          if (total > reqMaxBytes) { try { reader.cancel(); } catch (e) {} throw new Error('response too large'); }
-          chunks.push(Buffer.from(step.value));
+      const savePath = input && input.savePath;
+      try {
+        if (savePath) {
+          if (!res.body || !res.body.getReader) throw new Error('empty response');
+          const reader = res.body.getReader();
+          const hash = createHash('sha256');
+          const out = createWriteStream(savePath);
+          let total = 0;
+          try {
+            while (true) {
+              const step = await reader.read();
+              if (step.done) break;
+              const chunk = Buffer.from(step.value);
+              total += chunk.length;
+              if (total > reqMaxBytes) { try { reader.cancel(); } catch (e) {} throw new Error('response too large'); }
+              hash.update(chunk);
+              if (!out.write(chunk)) await new Promise((resolve, reject) => { out.once('drain', resolve); out.once('error', reject); });
+            }
+            out.end();
+            await finished(out);
+          } catch (e) {
+            try { reader.cancel(); } catch (e2) {}
+            try { out.destroy(); } catch (e2) {}
+            try { unlinkSync(savePath); } catch (e2) {}
+            throw e;
+          }
+          return {
+            ok: res.ok,
+            status: res.status,
+            contentType: res.headers.get('content-type') || '',
+            size: total,
+            sha256: hash.digest('hex'),
+            path: savePath,
+            text: '',
+            bodyBase64: null,
+            json: null
+          };
         }
-      }
-      const buf = Buffer.concat(chunks);
-      const wantBase64 = input && input.responseType === 'base64';
-      const text = wantBase64 ? '' : buf.toString('utf8');
-      let json = null;
-      try { json = JSON.parse(text); } catch (e) {}
-      return {
-        ok: res.ok,
-        status: res.status,
-        contentType: res.headers.get('content-type') || '',
-        size: buf.length,
-        text: wantBase64 ? '' : text.slice(0, 200000),
-        bodyBase64: wantBase64 ? buf.toString('base64') : null,
-        json: wantBase64 ? null : json
-      };
+        const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+        const chunks = [];
+        let total = 0;
+        if (reader) {
+          while (true) {
+            const step = await reader.read();
+            if (step.done) break;
+            total += step.value.byteLength;
+            if (total > reqMaxBytes) { try { reader.cancel(); } catch (e) {} throw new Error('response too large'); }
+            chunks.push(Buffer.from(step.value));
+          }
+        }
+        const buf = Buffer.concat(chunks);
+        const wantBase64 = input && input.responseType === 'base64';
+        const text = wantBase64 ? '' : buf.toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) {}
+        return {
+          ok: res.ok,
+          status: res.status,
+          contentType: res.headers.get('content-type') || '',
+          size: buf.length,
+          text: wantBase64 ? '' : text.slice(0, 200000),
+          bodyBase64: wantBase64 ? buf.toString('base64') : null,
+          json: wantBase64 ? null : json
+        };
+      } finally { clearTimeout(timer); }
     }
     throw new Error('too many redirects');
   };

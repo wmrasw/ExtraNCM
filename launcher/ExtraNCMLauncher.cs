@@ -73,7 +73,7 @@ namespace ExtraNCMLauncher
                     string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                     string updateLog = Path.Combine(localData, "ExtraNCM", "update-setup.log");
                     try { Directory.CreateDirectory(Path.GetDirectoryName(updateLog)); } catch { }
-                    var setupInfo = new ProcessStartInfo(setup, "/SILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /LOG=\"" + updateLog + "\"")
+                    var setupInfo = new ProcessStartInfo(setup, "/SILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NOCANCEL /LOG=\"" + updateLog + "\"")
                     {
                         UseShellExecute = false,
                         CreateNoWindow = true,

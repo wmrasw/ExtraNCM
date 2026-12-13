@@ -59,6 +59,29 @@ function sendJSON(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+function readRawBody(req, limitBytes) {
+  return new Promise((resolve, reject) => {
+    const limit = Number(limitBytes) || 768 * 1024 * 1024;
+    const chunks = [];
+    let size = 0;
+    let done = false;
+    function fail(err) {
+      if (done) return;
+      done = true;
+      try { req.destroy(); } catch (e) {}
+      reject(err);
+    }
+    req.on('data', (chunk) => {
+      if (done) return;
+      size += chunk.length;
+      if (size > limit) { fail(new Error('文件过大')); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => { if (done) return; done = true; resolve(Buffer.concat(chunks)); });
+    req.on('error', fail);
+  });
+}
+
 function readBody(req) {
   return new Promise((resolve) => {
     let raw = '';
@@ -161,6 +184,24 @@ export function startHost(opts) {
     if (route === '/api/diagnostics/export' && req.method === 'POST') {
       try { sendJSON(res, 200, { ok: true, result: opts.exportDiagnostics() }); }
       catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugins/inspect-local-binary' && req.method === 'POST') {
+      try {
+        const buf = await readRawBody(req, 768 * 1024 * 1024);
+        if (!buf.length) throw new Error('空文件');
+        const filename = url.searchParams.get('filename') || '';
+        sendJSON(res, 200, { ok: true, result: opts.inspectLocalPlugin(buf, filename) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugins/install-local-binary' && req.method === 'POST') {
+      try {
+        const buf = await readRawBody(req, 768 * 1024 * 1024);
+        if (!buf.length) throw new Error('空文件');
+        const filename = url.searchParams.get('filename') || '';
+        sendJSON(res, 200, { ok: true, result: await opts.installLocalPlugin(buf, filename) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
     if (route === '/api/plugins/install-local' && req.method === 'POST') {
@@ -266,6 +307,15 @@ export function startHost(opts) {
         const body = await readBody(req);
         sendJSON(res, 200, { ok: opts.setPluginCapabilities(String(body.slug || ''), body.capabilities || {}) });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
+    if (route === '/api/plugin-data/writeFileBinary' && req.method === 'POST') {
+      try {
+        const slug = requireSlugPermission(req, opts, { slug: url.searchParams.get('slug') || '' }, 'files');
+        if (!slug) throw new Error('缺少 slug');
+        const result = await opts.pluginData.writeFileBinary(slug, url.searchParams.get('path') || '', req, 768 * 1024 * 1024);
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
     if (route === '/api/plugin-data' && req.method === 'POST') {

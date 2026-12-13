@@ -34,6 +34,7 @@ export function createPluginDataStore(dataDir) {
       case 'mkdir': return api.mkdir(p.path);
       case 'remove': return api.remove(p.path);
       case 'unzip': return api.unzip(p.zip || p.path, p.dest);
+      case 'rename': return api.rename(p.path, p.dest);
       default: throw new Error('未知插件数据操作: ' + op);
     }
   }
@@ -48,6 +49,8 @@ export function createPluginDataStore(dataDir) {
     mkdir: (slug) => rootFor(slug),
     remove: (slug, p) => run(slug, 'remove', p),
     unzip: (slug, p) => run(slug, 'unzip', p),
+    writeFileBinary: (slug, p, readable, limitBytes) => apiFor(slug).writeFileBinary(p, readable, limitBytes),
+    rename: (slug, p) => run(slug, 'rename', p),
     run: run,
     clear: (slug) => { const root = rootFor(slug); rmSync(root, { recursive: true, force: true }); return true; }
   };

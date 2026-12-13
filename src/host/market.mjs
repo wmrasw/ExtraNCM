@@ -1,5 +1,5 @@
 // 插件市场：兼容 BetterNCM PluginMarket 的 plugins.json 索引格式
-import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync, readdirSync, unlinkSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { zipSync, strFromU8, strToU8 } from 'fflate';
@@ -226,30 +226,39 @@ export function createMarket(opts) {
   async function downloadPackage(entry, baseUrl) {
     if (!entry.fileUrl) throw new Error('索引缺少下载地址: ' + entry.slug);
     const pkgUrl = new URL(entry.fileUrl, baseUrl).toString();
-    const res = await netFetch({ url: pkgUrl, responseType: 'base64', maxBytes: 64 * 1024 * 1024, timeoutMs: 60000 });
-    if (!res || !res.ok) throw new Error('插件包下载失败(' + entry.slug + '): ' + (res ? res.status : 'no response'));
-    const buf = Buffer.from(res.bodyBase64 || '', 'base64');
-    if (!buf.length) throw new Error('插件包为空: ' + entry.slug);
-    if (entry.size && buf.length !== entry.size) throw new Error('大小校验失败: ' + entry.slug);
-    if (entry.sha256) {
-      const sha = createHash('sha256').update(buf).digest('hex');
-      if (sha !== entry.sha256) throw new Error('sha256 校验失败: ' + entry.slug);
+    const downloadDir = join(dataDir, 'downloads');
+    mkdirSync(downloadDir, { recursive: true });
+    const tempFile = join(downloadDir, 'market-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.plugin');
+    try {
+      const res = await netFetch({ url: pkgUrl, responseType: 'file', savePath: tempFile, maxBytes: 512 * 1024 * 1024, timeoutMs: 300000 });
+      if (!res || !res.ok) throw new Error('插件包下载失败(' + entry.slug + '): ' + (res ? res.status : 'no response'));
+      // 兼容自定义 netFetch / 旧测试桩：没有流式文件时接受 bodyBase64。
+      if (!res.path && res.bodyBase64) writeFileSync(tempFile, Buffer.from(String(res.bodyBase64), 'base64'));
+      const buf = readFileSync(tempFile);
+      if (!buf.length) throw new Error('插件包为空: ' + entry.slug);
+      if (entry.size && buf.length !== entry.size) throw new Error('大小校验失败: ' + entry.slug);
+      if (entry.sha256) {
+        const sha = createHash('sha256').update(buf).digest('hex');
+        if (sha !== entry.sha256) throw new Error('sha256 校验失败: ' + entry.slug);
+      }
+      const check = inspectPackage(buf, entry.slug);
+      if (!check.ok) throw new Error(entry.slug + ': ' + check.error);
+      let finalBuf = buf;
+      if (!check.manifest.slug) {
+        // 兼容老插件：manifest 没写 slug 时，按市场索引 slug 补全，保证安装/更新/卸载一致
+        try {
+          const files = safeUnzip(new Uint8Array(buf));
+          files['manifest.json'] = strToU8(JSON.stringify(Object.assign({}, check.manifest, { slug: entry.slug })));
+          finalBuf = Buffer.from(zipSync(files));
+          check.manifest.slug = entry.slug;
+        } catch (e) {}
+      }
+      const fileName = (entry.file && /^[A-Za-z0-9._-]+\.plugin$/.test(entry.file)) ? entry.file : String(entry.slug) + '.plugin';
+      if (!fileName.endsWith('.plugin')) throw new Error('非法文件名: ' + entry.slug);
+      return { entry, buffer: finalBuf, fileName, manifest: check.manifest, executables: check.executables || [], hasExecutables: !!check.hasExecutables };
+    } finally {
+      try { unlinkSync(tempFile); } catch (e) {}
     }
-    const check = inspectPackage(buf, entry.slug);
-    if (!check.ok) throw new Error(entry.slug + ': ' + check.error);
-    let finalBuf = buf;
-    if (!check.manifest.slug) {
-      // 兼容老插件：manifest 没写 slug 时，按市场索引 slug 补全，保证安装/更新/卸载一致
-      try {
-        const files = safeUnzip(new Uint8Array(buf));
-        files['manifest.json'] = strToU8(JSON.stringify(Object.assign({}, check.manifest, { slug: entry.slug })));
-        finalBuf = Buffer.from(zipSync(files));
-        check.manifest.slug = entry.slug;
-      } catch (e) {}
-    }
-    const fileName = (entry.file && /^[A-Za-z0-9._-]+\.plugin$/.test(entry.file)) ? entry.file : String(entry.slug) + '.plugin';
-    if (!fileName.endsWith('.plugin')) throw new Error('非法文件名: ' + entry.slug);
-    return { entry, buffer: finalBuf, fileName, manifest: check.manifest, executables: check.executables || [], hasExecutables: !!check.hasExecutables };
   }
 
   async function install(slug, baseUrl) {

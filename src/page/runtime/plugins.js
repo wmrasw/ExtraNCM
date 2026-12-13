@@ -1,5 +1,5 @@
 // 页面运行时 - 插件加载与生命周期
-import { apiGet, hostPost, hostPostCap, log, state, pluginStatus, loadedPlugins, runtimeFlags, hooks } from './core.js';
+import { apiGet, hostPost, hostPostCap, hostPostBinary, log, state, pluginStatus, loadedPlugins, runtimeFlags, hooks } from './core.js';
 import { createCleanupTracker } from './cleanup.js';
 import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
@@ -148,11 +148,20 @@ function libraryTarget(libSlug) {
       readFileText: function (p) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'readFileText', path: p }); },
       writeFileText: function (p, text) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'writeFileText', path: p, content: text }); },
       readFile: function (p) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'readFileBase64', path: p }).then(function (b64) { var bin = atob(String(b64 || '')); var bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new Blob([bytes]); }); },
-      writeFile: function (p, blob) { return blob.arrayBuffer().then(function (buf) { var bytes = new Uint8Array(buf); var bin = ''; for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'writeFileBase64', path: p, base64: btoa(bin) }); }); },
+      writeFile: function (p, blob) {
+        var isBlob = (typeof Blob !== 'undefined' && blob instanceof Blob);
+        var isBuffer = (typeof ArrayBuffer !== 'undefined' && (blob instanceof ArrayBuffer || ArrayBuffer.isView(blob)));
+        if (isBlob || isBuffer) {
+          var url = '/api/plugin-data/writeFileBinary?slug=' + encodeURIComponent(rec.slug) + '&path=' + encodeURIComponent(p);
+          return hostPostBinary(url, blob, capability).then(function () { return true; });
+        }
+        return Promise.resolve(false);
+      },
       exists: function (p) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'exists', path: p }); },
       mkdir: function (p) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'mkdir', path: p }); },
       remove: function (p) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'remove', path: p }); },
-      unzip: function (zip, dest) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'unzip', zip: zip, dest: dest }); }
+      unzip: function (zip, dest) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'unzip', zip: zip, dest: dest }); },
+      rename: function (p, dest) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'rename', path: p, dest: dest }); }
     };
     ctx.secrets = {
       get: function (name) { return ctxPost('/api/secrets/get', { key: 'plugin.' + rec.slug + '.' + name, slug: rec.slug }).then(function (r) { return r && r.value; }).catch(function () { return null; }); },

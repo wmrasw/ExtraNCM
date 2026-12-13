@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
-import { apiGet, apiPost } from './api.js';
+import { apiGet, apiPost, apiPostBinary } from './api.js';
 
 const { Row, Col } = Grid;
 const { Text } = Typography;
@@ -990,11 +990,11 @@ export default function App() {
   const okCount = plugins.filter((p) => p.ok).length;
   const disabledCount = plugins.filter((p) => p.disabled).length;
 
-  const doInstallLocal = async (base64, filename) => {
+  const doInstallLocal = async (file, filename) => {
     if (!beginBusy('正在安装本地插件', '正在写入插件文件并检查槽位…')) { notify.info('已有操作正在进行'); return; }
     setLocalInstalling(true);
     try {
-      const r = await apiPost('/api/plugins/install-local', { filename, fileBase64: base64 }, { timeoutMs: 120000 });
+      const r = await apiPostBinary('/api/plugins/install-local-binary?filename=' + encodeURIComponent(filename), file, { timeoutMs: 300000 });
       if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
       const res = r.result || {};
       notify.success('已安装本地插件 ' + (res.slug || filename) + (res.pluginsDisabled && res.pluginsDisabled.length ? '；已停用槽位冲突插件: ' + res.pluginsDisabled.join(', ') : (res.themesDisabled && res.themesDisabled.length ? '；已停用旧主题: ' + res.themesDisabled.join(', ') : '')));
@@ -1010,17 +1010,10 @@ export default function App() {
     setLocalInstalling(true);
     let pending = null;
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('读取文件失败'));
-        reader.readAsDataURL(file);
-      });
-      const base64 = dataUrl.indexOf(',') >= 0 ? dataUrl.slice(dataUrl.indexOf(',') + 1) : '';
-      const insp = await apiPost('/api/plugins/inspect-local', { filename: file.name, fileBase64: base64 }, { timeoutMs: 60000 });
+      const insp = await apiPostBinary('/api/plugins/inspect-local-binary?filename=' + encodeURIComponent(file.name), file, { timeoutMs: 120000 });
       if (!insp || !insp.ok) throw new Error((insp && insp.error) || '插件包检查失败');
       const info = insp.result || {};
-      pending = { filename: file.name, base64, manifest: info };
+      pending = { filename: file.name, file: file, manifest: info };
     } catch (e) { notify.error('本地安装失败：' + e.message + timeoutSuffix(e)); }
     finally { setLocalInstalling(false); endBusy(); }
     if (pending) setLocalInstallPending(pending);
@@ -1856,7 +1849,7 @@ export default function App() {
         onOk={async () => {
           const p = localInstallPending;
           setLocalInstallPending(null);
-          if (p) await doInstallLocal(p.base64, p.filename);
+          if (p) await doInstallLocal(p.file, p.filename);
         }}
         onCancel={() => { setLocalInstallPending(null); if (localPluginInput.current) localPluginInput.current.value = ''; }}
         okText="安装"

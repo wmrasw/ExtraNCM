@@ -117,7 +117,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.http.fetch()` | ✅ | 走 host HTTPS 代理，需 `net.fetch` |
 | `ctx.ncm` | ✅ | 复用 betterncm.ncm 的播放/客户端能力 |
 | `ctx.services` | ✅ | 托盘/通知/热键等现有 services |
-| `ctx.fs` | ✅ | 插件数据目录读写，需 `files` 权限 |
+| `ctx.fs` | ✅ | 插件数据目录读写/rename/unzip，二进制写入流式上传；需 `files` 权限 |
 | `ctx.assets.url(file)` | ✅ | 插件包内只读资源 URL |
 | `ctx.dispose(fn)` | ✅ | 注册卸载清理 |
 | `ctx.onConfigChange(fn)` | ✅ | 管理器保存配置后热更新，回调 `(ctx, next)` |
