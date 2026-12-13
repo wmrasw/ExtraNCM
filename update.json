@@ -1,16 +1,16 @@
 {
-  "version": "0.8.1",
+  "version": "0.8.2",
   "channel": "stable",
   "releasedAt": "2026-12-13",
-  "notes": "0.8.1 热修：修复启动遮罩卡在“正在加载插件…”的问题。",
+  "notes": "0.8.2 热修：插件配置页前台切换与玻璃主题可读性修复。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.1/ExtraNCM-Setup-0.8.1.exe",
-    "sha256": "7822470fb9092db20a31fcaf26a41189a9912bde0749988f27cb94f316997af5",
-    "size": 27330080
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.2/ExtraNCM-Setup-0.8.2.exe",
+    "sha256": "d02127fc1e1f2cb47f471654759ff2734e41570fd1cdb6d4f8acb0ab8de2db2c",
+    "size": 27328883
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.1/ExtraNCM-0.8.1-win-x64.zip",
-    "sha256": "57c2d071bbe8b2b4a3cde32a872b747ce0e48114a41d3289028cd8ed966c24b2",
-    "size": 36319013
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.8.2/ExtraNCM-0.8.2-win-x64.zip",
+    "sha256": "f185e07dc5a9ede5abec22305d90c6473211c750994612b51d23bb2f49fb0237",
+    "size": 36319615
   }
 }
