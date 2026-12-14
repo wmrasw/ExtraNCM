@@ -6,7 +6,9 @@
 
 - 管理器全区域 iframe；
 - 插件自己控制 padding、布局和滚动；
-- `extrancm:init` / `extrancm:save` / `extrancm:notify` 协议；
+- `extrancm:init` / `ready` / `save` / `notify` 协议；
+- 校验消息来源、消费 init 的 `theme` / `colorScheme`；
+- 与 `wooden-fish` 通过 `incompatibleWith` 互斥；
 - `plugin.onConfigChange` 保存后实时更新。
 
 安装：把本目录复制到 `%LOCALAPPDATA%\\ExtraNCM\\plugins_dev\\wooden-fish-page\\`。

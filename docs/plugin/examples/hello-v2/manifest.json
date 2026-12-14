@@ -19,8 +19,13 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "title": "启用",
+          "title": "显示提示",
           "default": true
+        },
+        "message": {
+          "type": "string",
+          "title": "提示文字",
+          "default": "Hello ExtraNCM"
         }
       }
     }

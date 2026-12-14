@@ -47,6 +47,15 @@
   .preview { margin-top: 22px; padding: 18px; border: 1px dashed #3a3c44; border-radius: 10px; color: #9aa0a6; display: flex; align-items: center; gap: 16px; }
   .fish { width: 58px; height: 48px; border-radius: 48% 52% 45% 55% / 58% 55% 45% 42%; background: radial-gradient(circle at 35% 26%, #e0ae6f, #b9773e 42%, #8a4f25 68%, #643315); position: relative; box-shadow: inset -5px -7px 11px rgba(0,0,0,.38), inset 4px 4px 8px rgba(255,225,180,.25); }
   .fish::before { content: ""; position: absolute; left: 17%; right: 17%; top: 46%; height: 6px; border-radius: 50%; background: #3d1f0e; }
+  :root[data-theme="light"] body { background: radial-gradient(circle at 18% 16%, rgba(224,174,111,.16), transparent 34%), #f6f7fb; color: #202124; }
+  :root[data-theme="light"] .eyebrow { color: #9a6a2f; }
+  :root[data-theme="light"] .lead, :root[data-theme="light"] .hint, :root[data-theme="light"] .preview { color: #5f6368; }
+  :root[data-theme="light"] .field { background: #fff; border-color: #d9dbe1; }
+  :root[data-theme="light"] .field label { color: #303134; }
+  :root[data-theme="light"] input[type="text"], :root[data-theme="light"] select { background: #fff; color: #202124; border-color: #c9ccd3; }
+  :root[data-theme="light"] button { background: #fff; color: #202124; border-color: #c9ccd3; }
+  :root[data-theme="light"] button.primary { background: #b9773e; border-color: #d39a61; color: #1a1009; }
+  :root[data-theme="light"] .preview { border-color: #c9ccd3; }
   @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -112,6 +121,11 @@
     next.sound = document.getElementById('sound').checked;
     return next;
   }
+  function applyTheme(theme) {
+    var light = theme === 'light';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+  }
   function render(cfg) {
     current = Object.assign({}, DEFAULTS, cfg || {});
     document.getElementById('enabled').checked = current.enabled !== false;
@@ -133,13 +147,15 @@
     el.addEventListener('change', function () { save(); });
   });
   window.addEventListener('message', function (e) {
+    if (window.parent && e.source !== window.parent) return;
     var data = e.data || {};
     if (data.type === 'extrancm:init' && data.payload) {
+      applyTheme(data.payload.theme || data.payload.colorScheme || 'dark');
       render(data.payload.config || {});
       window.parent.postMessage({ type: 'extrancm:ready' }, '*');
+      window.parent.postMessage({ type: 'extrancm:notify', payload: { level: 'success', text: '自定义配置页已加载' } }, '*');
     }
   });
-  window.parent.postMessage({ type: 'extrancm:notify', payload: { level: 'success', text: '自定义配置页已加载' } }, '*');
 })();
 </script>
 </body>

@@ -1,5 +1,5 @@
-// 电子木鱼 - ExtraNCM v2 示例插件
-// 功能：右下角木鱼、点击动画、音效、功德计数、schema 配置、onConfigChange。
+// 电子木鱼（config.page 版）- ExtraNCM v2 示例插件
+// 功能：右下角木鱼、点击动画、音效、功德计数；设置页由 settings.html 提供。
 plugin.onLoad(function (ctx) {
   var DEFAULTS = { enabled: true, showCount: true, size: 'medium', label: '功德', sound: true };
   var SIZES = { small: 'ncm-fish-small', medium: 'ncm-fish-medium', large: 'ncm-fish-large' };

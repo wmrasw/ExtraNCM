@@ -8,6 +8,8 @@
 - `ctx.fs.pickFile` 返回的 `name` 改为用户原始文件名（`storedName` 为随机存储名）。
 - v2 卸载默认清理 `storage.betterncm.<slug>`，并同步 storage/docs 说明。
 - `background-picker` 示例补 engines、onUninstall、取消/坏图处理、旧 imports 清理、透明度写入节流和 `ctx.layers` 控件挂载。
+- `wooden-fish` / `wooden-fish-page` 互相声明 `incompatibleWith`；config.page 补 source 校验、ready 协议与 theme/colorScheme 消费。
+- `hello-v2` 配置实际生效并支持 onConfigChange；`permission-demo` 改走 `ctx.layers`；player 模板改用 `ctx.events` 降低轮询；v2-capabilities 纯库片段补 `library.apiVersion`。
 
 ### Added
 

@@ -59,5 +59,8 @@
   "engines": {
     "ncm": ">=3.1.41",
     "extrancm": ">=0.3.0"
-  }
+  },
+  "incompatibleWith": [
+    "wooden-fish-page"
+  ]
 }

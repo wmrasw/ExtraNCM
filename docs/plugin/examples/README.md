@@ -11,8 +11,9 @@
 | [wooden-fish-page](./wooden-fish-page) | 同一个电子木鱼，改用 config.page 自定义全区域设置页 |
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
 | [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
+| [v2-capabilities.md](./v2-capabilities.md) | v2 能力片段索引（非可运行插件） |
 
-> **两个木鱼功能相同，二选一安装，不要同时装两个。**
+> **两个木鱼功能相同，manifest 已互相声明 `incompatibleWith`；二选一安装，不要同时装两个。**
 
 ## 打包
 

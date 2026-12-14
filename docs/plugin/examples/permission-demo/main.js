@@ -3,12 +3,12 @@
 plugin.onLoad(function (ctx) {
   var host = document.createElement('div');
   host.id = 'ncm-permission-demo';
-  host.style.cssText = 'position:fixed;left:22px;bottom:148px;z-index:2147483000;';
+  host.style.cssText = 'position:fixed;left:22px;bottom:148px;pointer-events:none;';
   var shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = [
     '<style>',
     ':host{all:initial}',
-    '.card{font:12px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Microsoft YaHei,sans-serif;color:#e8e8ea;background:rgba(23,24,27,.94);border:1px solid #3a3c44;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);padding:12px 14px;min-width:230px;max-width:300px}',
+    '.card{pointer-events:auto;font:12px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Microsoft YaHei,sans-serif;color:#e8e8ea;background:rgba(23,24,27,.94);border:1px solid #3a3c44;border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.35);padding:12px 14px;min-width:230px;max-width:300px}',
     '.title{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;margin-bottom:6px}',
     '.tag{font-size:10px;color:#8fbf9a;border:1px solid #2f5f3f;background:#1c2a22;border-radius:8px;padding:1px 6px}',
     '.line{color:#b8bdc5}',
@@ -21,11 +21,11 @@ plugin.onLoad(function (ctx) {
     '  <div class="hint" id="hint"></div>',
     '</div>'
   ].join('');
-  document.body.appendChild(host);
+  var offLayer = ctx.layers.mount('floating', host);
   var line = shadow.getElementById('line');
   var hint = shadow.getElementById('hint');
   shadow.querySelector('.x').addEventListener('click', function () { host.remove(); });
-  ctx.dispose(function () { try { host.remove(); } catch (e) {} });
+  ctx.dispose(function () { try { offLayer(); } catch (e) {} try { host.remove(); } catch (e) {} });
 
   (async function () {
     try {

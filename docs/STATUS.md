@@ -17,7 +17,7 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 99 pass / 0 fail |
+| `npm test` | 102 pass / 0 fail |
 | `npm run smoke` | 17/17（3.1.44 十插件环境） |
 | CI / Windows build | v0.12.0 发布构建 success |
 | 隔离兼容 | 0.11.1 × 3.1.44 全量自动隔离 29/30 通过（1 个为原生依赖预期失败），报告见 docs/compatibility/isolated-0.11.1.md |

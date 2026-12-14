@@ -38,10 +38,12 @@
 ~~~json
 {
   "manifest_version": 2,
+  "api_version": "2.0",
   "slug": "shared-lib",
   "version": "1.0.0",
   "type": "library",
   "userVisible": false,
+  "library": { "apiVersion": "1" },
   "slots": [],
   "injects": { "Main": [{ "file": "main.js" }] }
 }
