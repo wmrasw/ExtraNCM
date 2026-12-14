@@ -481,7 +481,7 @@ ctx.layers.mount('overlay', el);
 
 - 使用 `ctx.layers.mount(layer, element)`，不要直接 `document.body.appendChild`；
 - 插件内部不要设置超过所在层级的全屏 z-index；
-- 层级根容器默认 `pointer-events:none`，插件挂载的元素会自动恢复 `pointer-events:auto`；
+- 层级根容器默认 `pointer-events:none`，插件挂载的元素通常会自动恢复 `pointer-events:auto`；例外：`underlay` 挂载节点强制保持 `pointer-events:none`；
 - 返回 unsubscribe；插件卸载/禁用时自动移除；
 - 禁止新增自定义层级名；
 - v1 插件不受此约束，但管理器会把它视为兼容插件。

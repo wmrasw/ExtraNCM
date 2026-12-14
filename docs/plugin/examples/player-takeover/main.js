@@ -1,36 +1,28 @@
 // 播放页接管示例（player-takeover，v2 / slots: ["player"]）
-// 真实接管网易云音乐播放页：
-//   1. 通过真实容器（#vinyl-page-container / #page_pc_songplay 等）检测播放页进入与离开；
-//   2. 隐藏原生播放页内容，保留原生顶部栏（.page-header）与底部播放栏（.page-footer）；
-//   3. 在内容区挂载自绘播放页（ctx.layers.mount('content', ...)），不覆盖导航/顶栏/底栏；
-//   4. 离开播放页、禁用或卸载时恢复原生页面；
-//   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress 与 ctx.events，不轮询、不读内部 store；
-//   6. 控制走 ctx.ncm.play/pause/togglePlay/next/prev，并兼容 Promise 与同步返回值。
-// 不使用 hijack / localStorage / 内部 store / 额外权限。
+// 完全基于 v2 正式能力接管网易云音乐播放页：
+//   1. ctx.pages.current/onChange 检测播放页；仅 player.state === 'opened' 时显示；
+//   2. ctx.layers.mount('takeover', root) 挂载自绘页（z-index 1500，高于原生黑胶页）；
+//   3. ctx.pages.region/watchRegion 提供安全内容区矩形，不读取/计算原生栏几何；
+//   4. ctx.pages.back() 退出播放页，原生顶部栏仍可退出并由 onChange 驱动隐藏；
+//   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress/getPlaybackState 与 ctx.events；
+//   6. 控制走 ctx.ncm.seek/play/pause/togglePlay/next/prev，并兼容 Promise 与同步返回值。
+// 不绕过客户端、不读写浏览器存储或内部 store、不申请额外权限、不查询原生选择器。
 plugin.onLoad(function (ctx) {
   'use strict';
 
   var ROOT_ID = 'extrancm-player-takeover';
   var STYLE_ID = 'extrancm-player-takeover-style';
-  var HIDE_ATTR = 'data-extrancm-pt-hidden';
-  var HOST_ATTR = 'data-extrancm-pt-host';
-  var VINYL_ID = 'vinyl-page-container';
-  var VINYL_CLASS_SELECTOR = '[class*="VinylPageContainer_"]';
-  var PAGE_SELECTORS = ['#page_pc_songplay', '#page_pc_voiceplay', '#page_pc_userfm_songplay'];
-  var HEADER_SELECTOR = '.page-header';
-  var FOOTER_SELECTOR = '.page-footer';
   var DEFAULTS = { enabled: true, showProgress: true, showAlbum: true, accent: '#6ea8fe' };
-  var CHECK_DELAY_MS = 60;
   var REFRESH_DELAY_MS = 180;
   var STATE_LABELS = { playing: '播放中', paused: '已暂停', stopped: '已停止', ended: '已结束', unknown: '状态未知' };
 
   var disposed = false;
   var config = normalizeConfig(ctx.config || {});
   var active = false;
-  var currentState = null;
-  var hiddenNodes = [];
-  var hostNode = null;
-  var warnedInvalidGeometry = false;
+  var page = null;
+  var region = null;
+  var warnedInvalidRegion = false;
+  var exiting = false;
 
   var currentSong = null;
   var currentProgress = null;
@@ -71,17 +63,11 @@ plugin.onLoad(function (ctx) {
   var lastCoverUrl = '';
   var coverLoaded = false;
 
-  var structureObserver = null;
-  var shellAttrObserver = null;
-  var attrObserver = null;
-  var resizeObserver = null;
-  var attrObserved = new Set();
-  var resizeObserved = new Set();
   var listeners = [];
   var eventOffs = [];
-  var checkTimer = null;
+  var pageOff = null;
+  var regionOff = null;
   var refreshTimer = null;
-  var deferTimer = null;
 
   // ---------- 工具 ----------
 
@@ -129,25 +115,6 @@ plugin.onLoad(function (ctx) {
 
   function hasAnyControl() {
     return hasNcmMethod('prev') || hasNcmMethod('next') || hasNcmMethod('togglePlay') || hasNcmMethod('play') || hasNcmMethod('pause');
-  }
-
-  function rectOf(el) {
-    if (!el || !el.isConnected) return null;
-    try {
-      var r = el.getBoundingClientRect();
-      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-    } catch (e) { return null; }
-  }
-
-  function ownUiContains(node) {
-    if (!node) return false;
-    var el = node.nodeType === 1 ? node : node.parentNode;
-    if (!el || !el.closest) return false;
-    try {
-      if (el.closest('#' + ROOT_ID)) return true;
-      if (el.id === STYLE_ID) return true;
-    } catch (e) {}
-    return false;
   }
 
   function makeIcon(kind) {
@@ -203,8 +170,6 @@ plugin.onLoad(function (ctx) {
   // ---------- 样式 ----------
 
   var CSS_TEXT = [
-    '[' + HIDE_ATTR + '="1"]{visibility:hidden !important;pointer-events:none !important;}',
-    '[' + HOST_ATTR + '="1"]{background:#0c0e16 !important;}',
     '#' + ROOT_ID + '{position:fixed;display:none;box-sizing:border-box;overflow:hidden;margin:0;padding:0;color:#f4f6fb;',
     '  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;',
     '  background:#0c0e16;background-image:linear-gradient(160deg,#0d1020 0%,#0b0d16 55%,#080a12 100%);',
@@ -225,8 +190,9 @@ plugin.onLoad(function (ctx) {
     '#' + ROOT_ID + ' .pt-exit{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:7px 12px;border-radius:999px;',
     '  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f4f6fb;font:inherit;font-size:12px;line-height:1.2;cursor:pointer;',
     '  transition:background-color .15s ease,border-color .15s ease,transform .15s ease;}',
-    '#' + ROOT_ID + ' .pt-exit:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);}',
+    '#' + ROOT_ID + ' .pt-exit:not(:disabled):hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);}',
     '#' + ROOT_ID + ' .pt-exit:active{transform:scale(.97);}',
+    '#' + ROOT_ID + ' .pt-exit:disabled{opacity:.5;cursor:default;transform:none;}',
     '#' + ROOT_ID + ' .pt-exit .pt-icon{width:15px;height:15px;}',
     '#' + ROOT_ID + ' .pt-main{flex:1 1 auto;min-height:0;min-width:0;display:flex;align-items:center;gap:clamp(20px,4vw,56px);overflow:auto;padding-right:2px;}',
     '#' + ROOT_ID + ' .pt-cover-wrap{position:relative;flex:0 0 auto;width:clamp(150px,30vw,320px);max-width:38%;aspect-ratio:1/1;',
@@ -460,19 +426,20 @@ plugin.onLoad(function (ctx) {
     root.appendChild(glowEl);
     root.appendChild(shellEl);
 
+    try {
+      if (!ctx.layers || typeof ctx.layers.mount !== 'function') throw new Error('ctx.layers.mount 不可用');
+      unmountLayer = ctx.layers.mount('takeover', root);
+    } catch (e) {
+      ctx.logger.warn('playback takeover: takeover 层挂载失败，自绘页未启用', e);
+      unmountLayer = null;
+      return false;
+    }
+
     styleEl = document.createElement('style');
     styleEl.id = STYLE_ID;
     styleEl.setAttribute('data-extrancm-plugin', 'player-takeover');
     styleEl.textContent = CSS_TEXT;
     (document.head || document.documentElement).appendChild(styleEl);
-
-    if (ctx.layers && typeof ctx.layers.mount === 'function') {
-      unmountLayer = ctx.layers.mount('content', root);
-    } else {
-      (document.body || document.documentElement).appendChild(root);
-      unmountLayer = function () { if (root && root.parentNode) root.parentNode.removeChild(root); };
-      ctx.logger.warn('ctx.layers 不可用，已回退为直接挂载到 body');
-    }
 
     on(prevBtn, 'click', function () { runControl('prev'); });
     on(playBtn, 'click', function () { runControl('toggle'); });
@@ -489,6 +456,7 @@ plugin.onLoad(function (ctx) {
     on(exitBtn, 'click', exitPlaybackPage);
     on(coverEl, 'load', handleCoverLoad);
     on(coverEl, 'error', handleCoverError);
+    return true;
   }
 
   // ---------- 渲染：歌曲 / 进度 / 状态 ----------
@@ -872,311 +840,106 @@ plugin.onLoad(function (ctx) {
     }
   }
 
-  // ---------- 播放页检测与内容区几何 ----------
+  // ---------- ctx.pages：播放页状态与安全内容区 ----------
 
-  function isElementInViewport(el) {
-    if (!el || !el.isConnected) return false;
+  function normalizePage(raw) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    var player = raw.player && typeof raw.player === 'object' ? raw.player : {};
+    return {
+      kind: raw.kind || 'other',
+      player: {
+        open: !!player.open,
+        state: player.state == null ? 'closed' : String(player.state),
+        fullscreen: !!player.fullscreen,
+        headerHidden: !!player.headerHidden,
+        displayType: player.displayType == null ? null : String(player.displayType)
+      }
+    };
+  }
+
+  function normalizeRegion(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var left = Number(raw.left);
+    var top = Number(raw.top);
+    var width = Number(raw.width);
+    var height = Number(raw.height);
+    if (!isFinite(left) || !isFinite(top) || !isFinite(width) || !isFinite(height)) return null;
+    return { left: left, top: top, width: Math.max(0, width), height: Math.max(0, height) };
+  }
+
+  function isUsableRegion(rect) {
+    return !!(rect && rect.width >= 200 && rect.height >= 120);
+  }
+
+  function readRegion() {
     try {
-      var cs = window.getComputedStyle(el);
-      if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
-      var r = el.getBoundingClientRect();
-      var vw = window.innerWidth || 0;
-      var vh = window.innerHeight || 0;
-      return r.width > 60 && r.height > 60 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh;
-    } catch (e) { return false; }
-  }
-
-  function getOpenVinylContainer() {
-    var list = [];
-    var exact = document.getElementById(VINYL_ID);
-    if (exact) list.push(exact);
-    var extra = document.querySelectorAll(VINYL_CLASS_SELECTOR);
-    for (var i = 0; i < extra.length; i++) {
-      if (list.indexOf(extra[i]) < 0) list.push(extra[i]);
-    }
-    var vw = window.innerWidth || 0;
-    var vh = window.innerHeight || 0;
-    for (var j = 0; j < list.length; j++) {
-      var el = list[j];
-      if (!el || !el.isConnected) continue;
-      var cs;
-      try { cs = window.getComputedStyle(el); } catch (e) { continue; }
-      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') continue;
-      var r = rectOf(el);
-      if (!r || r.width < 200 || r.height < 200) continue;
-      // 黑胶播放页是 fixed inset:0 容器：关闭/收起动画时 transform: translateY(100%)（移到视口下方）。
-      // 原生进入动画结束前（r.top > 96）不接管，避免在滑动过程中闪切；开始退场（r.top 上升）即恢复原生内容。
-      if (r.top >= vh - 40) continue;
-      if (r.height >= vh - 40 && r.top > 96) continue;
-      if (r.bottom <= 80 || r.right <= 0 || r.left >= vw) continue;
-      return el;
-    }
-    return null;
-  }
-
-  function getVisiblePageNodes() {
-    var nodes = [];
-    for (var i = 0; i < PAGE_SELECTORS.length; i++) {
-      var list = [];
-      try { list = document.querySelectorAll(PAGE_SELECTORS[i]); } catch (e) { list = []; }
-      for (var j = 0; j < list.length; j++) {
-        var el = list[j];
-        if (!el || !el.isConnected) continue;
-        if (el.closest && el.closest('#' + VINYL_ID + ', ' + VINYL_CLASS_SELECTOR)) continue;
-        if (!isElementInViewport(el)) continue;
-        if (nodes.indexOf(el) < 0) nodes.push(el);
-      }
-    }
-    return nodes;
-  }
-
-  function findVisibleDescendant(container, selector) {
-    if (!container) return null;
-    var el = null;
-    try { el = container.querySelector(selector); } catch (e) { return null; }
-    if (!el) return null;
-    try {
-      var cs = window.getComputedStyle(el);
-      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return null;
-      var r = el.getBoundingClientRect();
-      if (r.width < 8 || r.height < 8) return null;
-    } catch (e) { return null; }
-    return el;
-  }
-
-  function detectPlaybackPage() {
-    var vinyl = getOpenVinylContainer();
-    if (vinyl) {
-      return {
-        open: true,
-        mode: 'vinyl',
-        vinyl: vinyl,
-        header: findVisibleDescendant(vinyl, HEADER_SELECTOR),
-        footer: findVisibleDescendant(vinyl, FOOTER_SELECTOR),
-        pages: []
-      };
-    }
-    var pages = getVisiblePageNodes();
-    if (pages.length) {
-      return { open: true, mode: 'page', vinyl: null, header: null, footer: null, pages: pages };
-    }
-    return { open: false, mode: null, vinyl: null, header: null, footer: null, pages: [] };
-  }
-
-  function isInsidePlaybackContainer(el) {
-    if (!el || !el.closest) return false;
-    if (el.closest('#' + VINYL_ID + ', ' + VINYL_CLASS_SELECTOR)) return true;
-    for (var i = 0; i < PAGE_SELECTORS.length; i++) {
-      if (el.closest(PAGE_SELECTORS[i])) return true;
-    }
-    return false;
-  }
-
-  function isRectCoveredBy(r, cover) {
-    return r.left >= cover.left - 4 && r.top >= cover.top - 4 && r.right <= cover.right + 4 && r.bottom <= cover.bottom + 4;
-  }
-
-  function getChromeRects(coverRect, vw, vh) {
-    var found = [];
-    function add(el, kind) {
-      if (!el || !el.isConnected) return;
-      if (ownUiContains(el)) return;
-      if (isInsidePlaybackContainer(el)) return;
-      var cs;
-      try { cs = window.getComputedStyle(el); } catch (e) { return; }
-      if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || cs.contentVisibility === 'hidden' || Number(cs.opacity) === 0) return;
-      var r = rectOf(el);
-      if (!r || r.width < 8 || r.height < 8) return;
-      if (r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) return;
-      for (var i = 0; i < found.length; i++) { if (found[i].el === el) return; }
-      found.push({ el: el, kind: kind, rect: r });
-    }
-    add(document.getElementById('page_pc_main_tab'), 'left');
-    add(document.getElementById('page_pc_main_nav'), 'top');
-    var headers = [];
-    try { headers = document.querySelectorAll('#root header, header'); } catch (e) { headers = []; }
-    for (var i = 0; i < headers.length; i++) add(headers[i], 'top');
-    var footers = [];
-    try { footers = document.querySelectorAll('footer'); } catch (e) { footers = []; }
-    for (var j = 0; j < footers.length; j++) add(footers[j], 'bottom');
-    add(document.getElementById('page_pc_mini_bar'), 'bottom');
-    var bars = [];
-    try { bars = document.querySelectorAll('[class*="DefaultBarWrapper"], [class*="VinylPageBarWrapper"]'); } catch (e) { bars = []; }
-    for (var k = 0; k < bars.length; k++) add(bars[k], 'bottom');
-
-    var result = [];
-    for (var m = 0; m < found.length; m++) {
-      var item = found[m];
-      var r2 = item.rect;
-      var kind = item.kind;
-      if (kind === 'left') {
-        if (!(r2.left <= 24 && r2.width <= vw * 0.45 && r2.height >= vh * 0.45)) continue;
-      } else if (kind === 'top') {
-        if (!(r2.top <= 48 && r2.width >= vw * 0.35 && r2.height <= 240 && r2.left < vw * 0.5)) continue;
-      } else if (kind === 'bottom') {
-        if (r2.bottom >= vh - 48 && r2.width >= vw * 0.35 && r2.height <= 240) {
-          // 正常底栏
-        } else if (r2.bottom >= vh - 48 && r2.width < 160 && r2.height <= 240) {
-          kind = (r2.left + r2.width / 2) < vw / 2 ? 'side-left' : 'side-right';
-        } else {
-          continue;
-        }
-      }
-      // 已被播放页容器本身完整覆盖的原生栏（如全屏黑胶页覆盖整个窗口时）不收缩内容区；
-      // 仅在原生栏确实露在播放页容器之外时避让，避免遮挡左侧导航 / 顶部栏 / 底部播放栏。
-      if (coverRect && isRectCoveredBy(r2, coverRect)) continue;
-      result.push({ el: item.el, kind: kind, rect: r2 });
-    }
-    return result;
-  }
-
-  function clampRectToChrome(base, chrome) {
-    var out = { left: base.left, top: base.top, right: base.right, bottom: base.bottom };
-    for (var i = 0; i < chrome.length; i++) {
-      var c = chrome[i];
-      var r = c.rect;
-      if (r.right <= out.left || r.left >= out.right || r.bottom <= out.top || r.top >= out.bottom) continue;
-      if (c.kind === 'left' || c.kind === 'side-left') out.left = Math.max(out.left, r.right);
-      else if (c.kind === 'side-right') out.right = Math.min(out.right, r.left);
-      else if (c.kind === 'top') out.top = Math.max(out.top, r.bottom);
-      else if (c.kind === 'bottom') out.bottom = Math.min(out.bottom, r.top);
-    }
-    return out;
-  }
-
-  function computeContentRect(state) {
-    var vw = Math.max(0, window.innerWidth || document.documentElement.clientWidth || 0);
-    var vh = Math.max(0, window.innerHeight || document.documentElement.clientHeight || 0);
-    if (vw < 200 || vh < 160) return null;
-    var raw = null;
-    var headerRect = null;
-    var footerRect = null;
-    if (state.mode === 'vinyl') {
-      var vr = rectOf(state.vinyl);
-      if (!vr) return null;
-      raw = { left: Math.max(0, vr.left), top: Math.max(0, vr.top), right: Math.min(vw, vr.right), bottom: Math.min(vh, vr.bottom) };
-      if (state.header) {
-        var hr = rectOf(state.header);
-        if (hr && hr.width > 8 && hr.height > 8) headerRect = hr;
-      }
-      if (state.footer) {
-        var fr = rectOf(state.footer);
-        if (fr && fr.width > 8 && fr.height > 8) footerRect = fr;
-      }
-    } else if (state.mode === 'page') {
-      var pages = state.pages || [];
-      var minL = Infinity;
-      var minT = Infinity;
-      var maxR = -Infinity;
-      var maxB = -Infinity;
-      for (var i = 0; i < pages.length; i++) {
-        var pr = rectOf(pages[i]);
-        if (!pr || pr.width < 40 || pr.height < 40) continue;
-        minL = Math.min(minL, pr.left);
-        minT = Math.min(minT, pr.top);
-        maxR = Math.max(maxR, pr.right);
-        maxB = Math.max(maxB, pr.bottom);
-      }
-      if (!isFinite(minL)) return null;
-      raw = { left: Math.max(0, minL), top: Math.max(0, minT), right: Math.min(vw, maxR), bottom: Math.min(vh, maxB) };
-    } else {
+      return normalizeRegion(ctx.pages.region('content'));
+    } catch (e) {
+      ctx.logger.warn('playback takeover: ctx.pages.region 调用失败', e);
       return null;
     }
-    if (raw.right - raw.left < 100 || raw.bottom - raw.top < 80) return null;
-
-    var base = { left: raw.left, top: raw.top, right: raw.right, bottom: raw.bottom };
-    // 保留原生播放页自己的顶部栏与底部播放栏（黑胶页 .page-header / .page-footer）
-    if (headerRect) base.top = Math.max(base.top, Math.min(headerRect.bottom, base.bottom));
-    if (footerRect) base.bottom = Math.min(base.bottom, Math.max(footerRect.top, base.top));
-
-    var chrome = getChromeRects(raw, vw, vh);
-    base = clampRectToChrome(base, chrome);
-
-    if (base.right - base.left < 200 || base.bottom - base.top < 120) return null;
-    return base;
   }
 
-  // ---------- 隐藏 / 恢复原生页面 ----------
-
-  function directChildContaining(container, node) {
-    var cur = node;
-    while (cur && cur.parentNode && cur.parentNode !== container) cur = cur.parentNode;
-    return cur && cur.parentNode === container ? cur : null;
+  function isPlayerOpened() {
+    return !!(page && page.player && page.player.state === 'opened');
   }
 
-  function collectHideTargets(state) {
-    var targets = [];
-    if (!state || !state.open) return targets;
-    if (state.mode === 'vinyl') {
-      var container = state.vinyl;
-      if (!state.header && !state.footer) {
-        // 找不到可保留的原生顶栏/底栏时，整体隐藏播放页容器，由自绘页提供退出按钮
-        targets.push(container);
-        return targets;
+  function syncActive() {
+    if (disposed || !root) return;
+    if (!config.enabled || !isPlayerOpened()) {
+      if (active) deactivate(!config.enabled ? 'config-disabled' : 'not-opened');
+      else hideRoot();
+      return;
+    }
+    if (!isUsableRegion(region)) {
+      if (active) deactivate('invalid-region');
+      else hideRoot();
+      if (!warnedInvalidRegion) {
+        warnedInvalidRegion = true;
+        ctx.logger.warn('playback takeover: 内容区过小或不可用（region=' + (region ? region.width + 'x' + region.height : 'null') + '），暂不显示');
       }
-      var keepHeader = state.header ? directChildContaining(container, state.header) : null;
-      var keepFooter = state.footer ? directChildContaining(container, state.footer) : null;
-      var children = container.children;
-      for (var i = 0; i < children.length; i++) {
-        var ch = children[i];
-        if (ch === keepHeader || ch === keepFooter) continue;
-        if (ch === styleEl) continue;
-        if (ch.tagName === 'SCRIPT' || ch.tagName === 'STYLE' || ch.tagName === 'LINK') continue;
-        targets.push(ch);
-      }
-    } else if (state.mode === 'page') {
-      for (var j = 0; j < state.pages.length; j++) targets.push(state.pages[j]);
+      return;
     }
-    return targets;
+    warnedInvalidRegion = false;
+    if (active) updateActive(region);
+    else activate(region);
   }
 
-  function applyNativeHide(state) {
-    var targets = collectHideTargets(state);
-    var i;
-    for (i = 0; i < hiddenNodes.length; i++) {
-      if (targets.indexOf(hiddenNodes[i]) < 0) {
-        try { hiddenNodes[i].removeAttribute(HIDE_ATTR); } catch (e) {}
-      }
+  function handlePageChange(next) {
+    page = normalizePage(next);
+    if (!isPlayerOpened()) {
+      if (active) deactivate('player-' + page.player.state);
+      else hideRoot();
+      return;
     }
-    var nextHidden = [];
-    for (i = 0; i < targets.length; i++) {
-      try {
-        if (targets[i].getAttribute(HIDE_ATTR) !== '1') targets[i].setAttribute(HIDE_ATTR, '1');
-      } catch (e) {}
-      nextHidden.push(targets[i]);
-    }
-    hiddenNodes = nextHidden;
-
-    var host = (state && state.mode === 'vinyl' && (state.header || state.footer)) ? state.vinyl : null;
-    if (hostNode && hostNode !== host) {
-      try { hostNode.removeAttribute(HOST_ATTR); } catch (e) {}
-    }
-    hostNode = host;
-    if (hostNode) {
-      try { hostNode.setAttribute(HOST_ATTR, '1'); } catch (e) {}
-    }
+    var fresh = readRegion();
+    if (fresh) region = fresh;
+    syncActive();
   }
 
-  function restoreNative() {
-    var i;
-    for (i = 0; i < hiddenNodes.length; i++) {
-      try { hiddenNodes[i].removeAttribute(HIDE_ATTR); } catch (e) {}
-    }
-    hiddenNodes = [];
-    if (hostNode) {
-      try { hostNode.removeAttribute(HOST_ATTR); } catch (e) {}
-      hostNode = null;
-    }
-    // 双保险：节点被 React 替换后，仍清理本插件专属标记
+  function handleRegionChange(next) {
+    var normalized = normalizeRegion(next);
+    if (normalized) region = normalized;
+    syncActive();
+  }
+
+  function bindPages() {
+    page = normalizePage(ctx.pages.current());
+    region = readRegion();
     try {
-      var stale = document.querySelectorAll('[' + HIDE_ATTR + '], [' + HOST_ATTR + ']');
-      for (i = 0; i < stale.length; i++) {
-        try { stale[i].removeAttribute(HIDE_ATTR); stale[i].removeAttribute(HOST_ATTR); } catch (e) {}
-      }
-    } catch (e) {}
+      pageOff = ctx.pages.onChange(handlePageChange);
+    } catch (e) {
+      ctx.logger.warn('playback takeover: 订阅 ctx.pages.onChange 失败', e);
+    }
+    try {
+      regionOff = ctx.pages.watchRegion('content', handleRegionChange);
+    } catch (e) {
+      ctx.logger.warn('playback takeover: 订阅 ctx.pages.watchRegion 失败', e);
+    }
+    syncActive();
   }
 
-  // ---------- 激活 / 更新 / 退出 ----------
+  // ---------- 显示 / 布局 / 退出 ----------
 
   function showRoot() {
     if (!root) return;
@@ -1190,30 +953,94 @@ plugin.onLoad(function (ctx) {
     root.classList.remove('is-active');
   }
 
-  function updateRootGeometry(rect) {
+  function applyRegion(rect) {
     if (!root || !rect) return;
-    var left = Math.round(rect.left);
-    var top = Math.round(rect.top);
-    var width = Math.max(0, Math.round(rect.right - rect.left));
-    var height = Math.max(0, Math.round(rect.bottom - rect.top));
-    root.style.left = left + 'px';
-    root.style.top = top + 'px';
-    root.style.width = width + 'px';
-    root.style.height = height + 'px';
-    root.classList.toggle('is-compact', width < 680 || height < 440);
-    root.classList.toggle('is-narrow', width < 560);
+    root.style.left = rect.left + 'px';
+    root.style.top = rect.top + 'px';
+    root.style.width = rect.width + 'px';
+    root.style.height = rect.height + 'px';
+    root.classList.toggle('is-compact', rect.width < 680 || rect.height < 440);
+    root.classList.toggle('is-narrow', rect.width < 560);
+  }
+
+  function updateUiForState() {
+    if (!root) return;
+    var player = page && page.player ? page.player : {};
+    root.setAttribute('data-takeover-mode', 'player');
+    root.setAttribute('data-player-state', player.state || 'closed');
+    root.setAttribute('data-player-fullscreen', player.fullscreen ? '1' : '0');
+    root.setAttribute('data-player-header-hidden', player.headerHidden ? '1' : '0');
+    root.setAttribute('data-player-display-type', player.displayType || '');
+    updateControlsAvailability();
+    updateHint();
+  }
+
+  function activate(rect) {
+    active = true;
+    hintIsError = false;
+    applyRegion(rect);
+    updateUiForState();
+    showRoot();
+    var p = page.player;
+    ctx.logger.info('playback takeover active: region=' + rect.left + ',' + rect.top + ' ' + rect.width + 'x' + rect.height
+      + ' fullscreen=' + p.fullscreen + ' headerHidden=' + p.headerHidden + ' displayType=' + (p.displayType || 'null'));
+    refreshAllData();
+  }
+
+  function updateActive(rect) {
+    applyRegion(rect);
+    updateUiForState();
+    showRoot();
+  }
+
+  function deactivate(reason) {
+    if (!active) { hideRoot(); return; }
+    active = false;
+    hideRoot();
+    ctx.logger.info('playback takeover released: ' + (reason || 'inactive'));
+  }
+
+  async function exitPlaybackPage() {
+    if (disposed || exiting) return;
+    if (typeof ctx.pages.back !== 'function') {
+      setHint('退出播放页失败：ctx.pages.back 不可用。', true);
+      ctx.logger.warn('playback takeover: ctx.pages.back 不可用');
+      return;
+    }
+    exiting = true;
+    if (exitBtn) exitBtn.disabled = true;
+    setHint('正在退出播放页…', false);
+    try {
+      var result = await ctx.pages.back();
+      if (disposed) return;
+      if (result && result.ok) {
+        setHint('已退出播放页' + (result.method ? '（' + result.method + '）' : '') + '。', false);
+        ctx.logger.info('playback takeover: ctx.pages.back ok, method=' + (result.method || 'unknown'));
+        return;
+      }
+      var msg = result && result.error ? String(result.error) : '未知错误';
+      setHint('退出播放页失败：' + msg + '。可尝试原生顶部栏返回。', true);
+      ctx.logger.warn('playback takeover: ctx.pages.back 失败', msg);
+    } catch (err) {
+      if (disposed) return;
+      var errMsg = String((err && err.message) || err || '未知错误');
+      setHint('退出播放页失败：' + errMsg + '。', true);
+      ctx.logger.warn('playback takeover: ctx.pages.back 调用异常', err);
+    } finally {
+      if (!disposed) {
+        exiting = false;
+        if (exitBtn) exitBtn.disabled = false;
+      }
+    }
   }
 
   function defaultHintText() {
     if (!hasAnyControl()) return 'ctx.ncm 播放控制 API 不可用，控件已禁用。';
     var seekTip = hasNcmMethod('seek') ? '点击进度条或按 ←/→ 可跳转' : '进度为只读展示（当前无 seek API）';
-    if (currentState && currentState.mode === 'vinyl' && currentState.footer) {
-      return seekTip + '；切歌/拖动也可使用底部原生播放栏。退出播放页后恢复原生页面。';
+    if (page && page.player && page.player.headerHidden) {
+      return seekTip + '；原生顶部栏已自动隐藏，可点击“退出播放页”恢复原生页面。';
     }
-    if (currentState && currentState.mode === 'vinyl' && currentState.header) {
-      return seekTip + '；原生顶部栏保留，可继续使用原生返回。';
-    }
-    return seekTip + '；退出播放页后恢复原生页面。';
+    return seekTip + '；可用原生顶部栏返回，或点击“退出播放页”恢复原生页面。';
   }
 
   function updateHint() {
@@ -1229,307 +1056,9 @@ plugin.onLoad(function (ctx) {
     hintEl.classList.toggle('is-error', hintIsError);
   }
 
-  function updateUiForState(state) {
-    if (!root) return;
-    root.setAttribute('data-takeover-mode', state && state.mode ? state.mode : 'none');
-    var nativeHeader = !!(state && state.mode === 'vinyl' && state.header);
-    var nativeFooter = !!(state && state.mode === 'vinyl' && state.footer);
-    root.setAttribute('data-native-header', nativeHeader ? '1' : '0');
-    root.setAttribute('data-native-footer', nativeFooter ? '1' : '0');
-    updateControlsAvailability();
-    updateHint();
-    if (exitBtn) {
-      exitBtn.title = nativeHeader ? '退出播放页（触发原生返回/关闭控件）' : '退出播放页（尝试触发原生关闭并恢复页面）';
-    }
-  }
-
-  function activate(state, rect) {
-    var entered = !active;
-    active = true;
-    currentState = state;
-    applyNativeHide(state);
-    updateRootGeometry(rect);
-    updateUiForState(state);
-    showRoot();
-    if (entered) {
-      var w = Math.round(rect.right - rect.left);
-      var h = Math.round(rect.bottom - rect.top);
-      ctx.logger.info('playback takeover active: mode=' + state.mode + ' rect=' + Math.round(rect.left) + ',' + Math.round(rect.top) + ' ' + w + 'x' + h);
-      refreshAllData();
-    }
-  }
-
-  function updateActive(state, rect) {
-    currentState = state;
-    applyNativeHide(state);
-    updateRootGeometry(rect);
-    updateUiForState(state);
-    showRoot();
-  }
-
-  function deactivate(reason) {
-    if (!active) { hideRoot(); return; }
-    active = false;
-    currentState = null;
-    restoreNative();
-    hideRoot();
-    ctx.logger.info('playback takeover released: ' + (reason || 'inactive'));
-  }
-
-  function visibleForClick(el) {
-    if (!el || !el.isConnected) return false;
-    if (ownUiContains(el)) return false;
-    try {
-      var cs = window.getComputedStyle(el);
-      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return false;
-      var r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
-    } catch (e) { return false; }
-  }
-
-  function findNativeCloseControl() {
-    var selectors = [
-      '.page-header [data-testid="tid_vinyl_unfold_btn"]',
-      '#' + VINYL_ID + ' [data-testid="tid_vinyl_unfold_btn"]',
-      '[data-testid="tid_vinyl_unfold_btn"]',
-      '.page-header .close-btn',
-      '.page-header .close button',
-      '.close-btn',
-      'button[title="收起播放页"]',
-      'button[title="关闭正在播放页"]',
-      '[title="收起播放页"]',
-      '[title="关闭正在播放页"]'
-    ];
-    var scopes = [];
-    if (currentState && currentState.vinyl) scopes.push(currentState.vinyl);
-    scopes.push(document);
-    for (var s = 0; s < scopes.length; s++) {
-      for (var i = 0; i < selectors.length; i++) {
-        var list = [];
-        try { list = scopes[s].querySelectorAll(selectors[i]); } catch (e) { list = []; }
-        for (var j = 0; j < list.length; j++) {
-          if (visibleForClick(list[j])) return list[j];
-        }
-      }
-    }
-    // 原生页头被鼠标空闲隐藏时，仍可尝试程序化点击（若节点还在）
-    if (currentState && currentState.vinyl) {
-      var fallback = currentState.vinyl.querySelector('[data-testid="tid_vinyl_unfold_btn"], .page-header .close button, .page-header .close-btn');
-      if (fallback && fallback.isConnected && !ownUiContains(fallback)) return fallback;
-    }
-    return null;
-  }
-
-  function triggerEscape() {
-    try {
-      var ev = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
-      document.dispatchEvent(ev);
-      window.dispatchEvent(ev);
-    } catch (e) {}
-  }
-
-  function exitPlaybackPage() {
-    if (disposed) return;
-    var control = findNativeCloseControl();
-    if (control) {
-      try {
-        control.click();
-        setHint('已触发原生退出播放页，等待页面收起…', false);
-        ctx.logger.info('playback takeover: clicked native close control');
-        return;
-      } catch (e) {
-        ctx.logger.warn('playback takeover: 原生关闭控件点击失败', e);
-      }
-    }
-    // 鼠标空闲时原生会隐藏 .page-header：先模拟一次 mousemove 唤出页头，稍后重试点击
-    try {
-      var move = new MouseEvent('mousemove', {
-        bubbles: true,
-        cancelable: true,
-        view: window,
-        clientX: Math.round((window.innerWidth || 0) / 2),
-        clientY: Math.round((window.innerHeight || 0) / 2)
-      });
-      document.dispatchEvent(move);
-      window.dispatchEvent(move);
-    } catch (e) {}
-    if (deferTimer) { clearTimeout(deferTimer); deferTimer = null; }
-    deferTimer = setTimeout(function () {
-      deferTimer = null;
-      if (disposed) return;
-      var retry = findNativeCloseControl();
-      if (retry) {
-        try {
-          retry.click();
-          ctx.logger.info('playback takeover: clicked native close control after mousemove');
-          return;
-        } catch (e) {}
-      }
-      triggerEscape();
-      setHint('未找到原生退出控件，已尝试 Esc；请使用原生返回按钮，或禁用插件恢复页面。', true);
-      ctx.logger.warn('playback takeover: native close control unavailable; tried Escape');
-    }, 180);
-  }
-
-  // ---------- 检查与观察器 ----------
-
-  function scheduleCheck(delay) {
-    if (disposed) return;
-    if (checkTimer) clearTimeout(checkTimer);
-    checkTimer = setTimeout(function () {
-      checkTimer = null;
-      runCheck();
-    }, typeof delay === 'number' ? delay : CHECK_DELAY_MS);
-  }
-
-  function runCheck() {
-    if (disposed) return;
-    try {
-      var state = detectPlaybackPage();
-      if (!state.open) {
-        if (active) deactivate('left-playback-page');
-        else hideRoot();
-        syncObservers(null);
-        return;
-      }
-      syncObservers(state);
-      if (!config.enabled) {
-        if (active) deactivate('config-disabled');
-        else hideRoot();
-        return;
-      }
-      var rect = computeContentRect(state);
-      if (!rect) {
-        if (active) deactivate('invalid-geometry');
-        else hideRoot();
-        if (!warnedInvalidGeometry) {
-          warnedInvalidGeometry = true;
-          ctx.logger.warn('playback takeover: 未找到可用内容区（几何过小或被原生栏完全占用），暂不接管');
-        }
-        return;
-      }
-      warnedInvalidGeometry = false;
-      if (!active) activate(state, rect);
-      else updateActive(state, rect);
-    } catch (e) {
-      ctx.logger.error('playback takeover: check failed', e);
-    }
-  }
-
-  function syncObservers(state) {
-    if (disposed || !attrObserver) return;
-    var candidates = [];
-    function addCandidate(el) {
-      if (!el || !el.isConnected || candidates.indexOf(el) >= 0) return;
-      candidates.push(el);
-    }
-    var exactVinyl = document.getElementById(VINYL_ID);
-    if (exactVinyl) addCandidate(exactVinyl);
-    var vinylByClass = null;
-    try { vinylByClass = document.querySelector(VINYL_CLASS_SELECTOR); } catch (e) {}
-    if (vinylByClass) addCandidate(vinylByClass);
-    for (var i = 0; i < PAGE_SELECTORS.length; i++) {
-      var list = [];
-      try { list = document.querySelectorAll(PAGE_SELECTORS[i]); } catch (e) { list = []; }
-      for (var j = 0; j < list.length; j++) addCandidate(list[j]);
-    }
-    if (state && state.open) {
-      if (state.vinyl) addCandidate(state.vinyl);
-      for (var k = 0; k < (state.pages || []).length; k++) addCandidate(state.pages[k]);
-    }
-    for (var a = 0; a < candidates.length; a++) {
-      if (attrObserved.has(candidates[a])) continue;
-      try {
-        attrObserver.observe(candidates[a], { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'] });
-        attrObserved.add(candidates[a]);
-      } catch (e) {}
-    }
-    attrObserved.forEach(function (el) {
-      if (!el.isConnected) {
-        try { attrObserver.unobserve(el); } catch (e) {}
-        attrObserved.delete(el);
-      }
-    });
-
-    if (resizeObserver) {
-      var resizeTargets = [document.body];
-      var selList = ['#page_pc_main_tab', '#page_pc_main_nav', 'footer', '#page_pc_mini_bar', '#root'];
-      for (var s = 0; s < selList.length; s++) {
-        var found = null;
-        try { found = document.querySelector(selList[s]); } catch (e) {}
-        if (found) resizeTargets.push(found);
-      }
-      if (state && state.open) {
-        if (state.vinyl) resizeTargets.push(state.vinyl);
-        if (state.header) resizeTargets.push(state.header);
-        if (state.footer) resizeTargets.push(state.footer);
-        for (var p = 0; p < (state.pages || []).length; p++) resizeTargets.push(state.pages[p]);
-      }
-      for (var r = 0; r < resizeTargets.length; r++) {
-        var target = resizeTargets[r];
-        if (!target || resizeObserved.has(target)) continue;
-        try { resizeObserver.observe(target); resizeObserved.add(target); } catch (e) {}
-      }
-      resizeObserved.forEach(function (el) {
-        if (!el.isConnected) {
-          try { resizeObserver.unobserve(el); } catch (e) {}
-          resizeObserved.delete(el);
-        }
-      });
-    }
-  }
-
-  function handleStructureMutations(records) {
-    if (disposed) return;
-    for (var i = 0; i < records.length; i++) {
-      if (ownUiContains(records[i].target)) continue;
-      scheduleCheck(CHECK_DELAY_MS);
-      return;
-    }
-  }
-
-  function handleAttrMutations(records) {
-    if (disposed) return;
-    for (var i = 0; i < records.length; i++) {
-      if (ownUiContains(records[i].target)) continue;
-      scheduleCheck(CHECK_DELAY_MS);
-      return;
-    }
-  }
-
-  function initObservers() {
-    try {
-      structureObserver = new MutationObserver(handleStructureMutations);
-      var body = document.body || document.documentElement;
-      if (body) structureObserver.observe(body, { childList: true, subtree: true });
-    } catch (e) {
-      ctx.logger.warn('playback takeover: structure observer 初始化失败', e);
-    }
-    try {
-      shellAttrObserver = new MutationObserver(function () { scheduleCheck(CHECK_DELAY_MS); });
-      shellAttrObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
-      if (document.body) shellAttrObserver.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
-    } catch (e) {
-      ctx.logger.warn('playback takeover: shell attr observer 初始化失败', e);
-    }
-    try {
-      attrObserver = new MutationObserver(handleAttrMutations);
-    } catch (e) {
-      ctx.logger.warn('playback takeover: candidate attr observer 初始化失败', e);
-    }
-    try {
-      if (typeof ResizeObserver === 'function') {
-        resizeObserver = new ResizeObserver(function () { scheduleCheck(40); });
-      }
-    } catch (e) {
-      resizeObserver = null;
-    }
-  }
+  // ---------- 事件 / 配置 / 清理 ----------
 
   function bindEvents() {
-    on(window, 'resize', function () { scheduleCheck(40); });
-    on(window, 'hashchange', function () { scheduleCheck(CHECK_DELAY_MS); });
-    on(window, 'popstate', function () { scheduleCheck(CHECK_DELAY_MS); });
     if (ctx.events && typeof ctx.events.on === 'function') {
       try {
         eventOffs.push(ctx.events.on('song-changed', handleSongEvent));
@@ -1551,27 +1080,17 @@ plugin.onLoad(function (ctx) {
       if (progressBlockEl) progressBlockEl.classList.toggle('is-hidden', !config.showProgress);
       renderSong(currentSong);
     }
-    if (!config.enabled) {
-      if (active) deactivate('config-disabled');
-      else hideRoot();
-      return;
-    }
-    scheduleCheck(0);
+    syncActive();
   }
 
   function cleanup() {
     if (disposed) return;
     disposed = true;
     active = false;
-    if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; }
+    exiting = false;
     if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
-    if (deferTimer) { clearTimeout(deferTimer); deferTimer = null; }
-    if (structureObserver) { try { structureObserver.disconnect(); } catch (e) {} structureObserver = null; }
-    if (shellAttrObserver) { try { shellAttrObserver.disconnect(); } catch (e) {} shellAttrObserver = null; }
-    if (attrObserver) { try { attrObserver.disconnect(); } catch (e) {} attrObserver = null; }
-    if (resizeObserver) { try { resizeObserver.disconnect(); } catch (e) {} resizeObserver = null; }
-    attrObserved.clear();
-    resizeObserved.clear();
+    if (pageOff) { try { pageOff(); } catch (e) {} pageOff = null; }
+    if (regionOff) { try { regionOff(); } catch (e) {} regionOff = null; }
     for (var i = 0; i < listeners.length; i++) {
       var item = listeners[i];
       try { item[0].removeEventListener(item[1], item[2], item[3]); } catch (e) {}
@@ -1581,13 +1100,14 @@ plugin.onLoad(function (ctx) {
       try { if (typeof eventOffs[j] === 'function') eventOffs[j](); } catch (e) {}
     }
     eventOffs.length = 0;
-    restoreNative();
-    currentState = null;
     hideRoot();
     if (unmountLayer) { try { unmountLayer(); } catch (e) {} unmountLayer = null; }
     if (root && root.parentNode) { try { root.parentNode.removeChild(root); } catch (e) {} }
+    root = null;
     if (styleEl && styleEl.parentNode) { try { styleEl.parentNode.removeChild(styleEl); } catch (e) {} }
     styleEl = null;
+    page = null;
+    region = null;
     ctx.logger.info('playback takeover disposed');
   }
 
@@ -1598,15 +1118,23 @@ plugin.onLoad(function (ctx) {
     ctx.onConfigChange(function (_ctx, next) { applyConfig(next || {}); });
   }
 
-  buildUi();
+  if (!ctx.pages || typeof ctx.pages.current !== 'function' || typeof ctx.pages.onChange !== 'function'
+    || typeof ctx.pages.region !== 'function' || typeof ctx.pages.watchRegion !== 'function') {
+    ctx.logger.warn('playback takeover: ctx.pages 不可用（需要 ExtraNCM 0.13+），插件未启用');
+    return;
+  }
+
+  if (!buildUi()) {
+    cleanup();
+    return;
+  }
+
+  bindEvents();
   renderSong(null);
   renderProgress(null);
   renderPlaybackState();
-  updateControlsAvailability();
   updateHint();
-  initObservers();
-  bindEvents();
   applyConfig(ctx.config || {});
-  refreshAllData();
-  runCheck();
+  bindPages();
+  if (!active) refreshAllData();
 });

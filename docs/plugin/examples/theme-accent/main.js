@@ -1,14 +1,14 @@
-// Accent 主题示例 - ExtraNCM v2 主题插件
+// Accent 主题示例 - ExtraNCM v2 主题插件（0.13 主题样式 API）
 // 把 config.schema 中的 accentColor / backgroundColor / buttonRadius / playerStyle 推导为一整套配色，
-// 通过 <html> 上的作用域类与一个 <style> 重着色客户端 3.x 的全局界面。
+// 通过 html.extrancm-theme-accent 作用域与 ctx.theme.registerStyle 托管样式，重着色客户端 3.x 的全局界面。
 // 设计约束：
 //   1. 只改颜色、圆角、边框、阴影与少量过渡；不改尺寸/位置/display，不设置 pointer-events 或 z-index。
 //   2. 不创建覆盖层、不挂载 DOM 节点、不使用 ctx.layers；界面仍由客户端自己渲染，主题只提供样式表。
-//   3. 所有规则都限定在 html.extrancm-theme-accent 下；禁用/卸载时移除 <style> 与作用域类即可完整恢复。
+//   3. 全部主题样式经 ctx.theme.registerStyle(css, { id: 'main' }) 注册/更新/移除，不自行创建或操作样式节点；
+//      所有规则都限定在 html.extrancm-theme-accent 下，禁用/卸载时移除样式与作用域类即可完整恢复。
 //   4. 所有文字色都按 WCAG 对比度计算（正文/占位符/选中态/播放栏/输入框均 >= 4.5:1）。
 
 var THEME_CLASS = 'extrancm-theme-accent';
-var STYLE_ID = 'extrancm-theme-accent-style';
 var DEFAULTS = {
   enabled: true,
   accentColor: '#7c9cff',
@@ -30,20 +30,14 @@ function parseHexColor(input) {
   if (!text) return null;
   if (text.charAt(0) !== '#') text = '#' + text;
   if (/^#[0-9a-fA-F]{3}$/.test(text)) {
-    return {
-      r: parseInt(text.charAt(1) + text.charAt(1), 16),
-      g: parseInt(text.charAt(2) + text.charAt(2), 16),
-      b: parseInt(text.charAt(3) + text.charAt(3), 16)
-    };
+    text = '#' + text.charAt(1) + text.charAt(1) + text.charAt(2) + text.charAt(2) + text.charAt(3) + text.charAt(3);
   }
-  if (/^#[0-9a-fA-F]{6}$/.test(text)) {
-    return {
-      r: parseInt(text.slice(1, 3), 16),
-      g: parseInt(text.slice(3, 5), 16),
-      b: parseInt(text.slice(5, 7), 16)
-    };
-  }
-  return null;
+  if (!/^#[0-9a-fA-F]{6}$/.test(text)) return null;
+  return {
+    r: parseInt(text.slice(1, 3), 16),
+    g: parseInt(text.slice(3, 5), 16),
+    b: parseInt(text.slice(5, 7), 16)
+  };
 }
 
 function toHex(color) {
@@ -190,7 +184,6 @@ function buildPalette(cfg) {
   var surface = light ? mix(bg, white, 0.82) : mix(bg, white, 0.075);
   var surface2 = light ? surface : mix(surface, white, 0.06);
   var fgSurface = pickInk(surface);
-  var fgSurfaceMuted = mutedOn(surface, fgSurface, 0.34);
   var fgSurface2 = pickInk(surface2);
   var fgSurface2Muted = mutedOn(surface2, fgSurface2, 0.34);
   var navBg = mix(surface, accent, light ? 0.05 : 0.075);
@@ -245,7 +238,7 @@ function buildPalette(cfg) {
     accentText: accentText, accentTextSoft: accentTextSoft, accentTextPlayer: accentTextPlayer,
     bg: bg, fg: fg, fgMuted: fgMuted,
     surface: surface, surface2: surface2,
-    fgSurface: fgSurface, fgSurfaceMuted: fgSurfaceMuted,
+    fgSurface: fgSurface,
     fgSurface2: fgSurface2, fgSurface2Muted: fgSurface2Muted,
     navBg: navBg, fgNav: fgNav, fgNavMuted: fgNavMuted,
     playerBg: playerBg, fgPlayer: fgPlayer, fgPlayerMuted: fgPlayerMuted,
@@ -265,7 +258,7 @@ function buildPalette(cfg) {
 
 // 根作用域：主题令牌 + 客户端运行时变量桥接。
 // 客户端在 <html> 上内联写入 --color* 变量（随封面变化）；作用域内的 !important 才能压过内联样式。
-// 我们不改客户端内联 style，因此移除 <style>/作用域类后，客户端原始变量会原样恢复。
+// 我们不改客户端内联 style，因此移除托管样式与作用域类后，客户端原始变量会原样恢复。
 function buildRootBlock(s, cfg, p) {
   var lines = [];
   lines.push('/* 1. 根作用域：主题令牌 + 客户端动态颜色变量桥接 */');
@@ -285,7 +278,6 @@ function buildRootBlock(s, cfg, p) {
     ['--et-surface', toHex(p.surface)],
     ['--et-surface-2', toHex(p.surface2)],
     ['--et-surface-fg', toHex(p.fgSurface)],
-    ['--et-surface-fg-muted', toHex(p.fgSurfaceMuted)],
     ['--et-surface-2-fg', toHex(p.fgSurface2)],
     ['--et-surface-2-fg-muted', toHex(p.fgSurface2Muted)],
     ['--et-nav-bg', toHex(p.navBg)],
@@ -895,66 +887,52 @@ function buildCss(cfg, palette) {
 }
 
 plugin.onLoad(function (ctx) {
-  var doc = typeof document !== 'undefined' ? document : null;
-  var root = doc && doc.documentElement ? doc.documentElement : null;
-  if (!doc || !root) {
+  var root = typeof document !== 'undefined' && document.documentElement ? document.documentElement : null;
+  if (!root) {
     ctx.logger.error('theme-accent: document 不可用，无法应用主题');
     return;
   }
-  var head = doc.head || root;
-  var disposed = false;
-  var styleEl = null;
-
-  // 固定 id 的 <style>：正常卸载由 dispose 移除，重复加载时先清掉遗留节点。
-  var stale = doc.getElementById ? doc.getElementById(STYLE_ID) : null;
-  if (stale && stale.parentNode) {
-    try { stale.parentNode.removeChild(stale); } catch (e) {}
-  }
-  styleEl = doc.createElement('style');
-  styleEl.id = STYLE_ID;
-  styleEl.setAttribute('data-extrancm-plugin-style', ctx.slug);
-  styleEl.setAttribute('data-extrancm-theme', 'accent');
-  try {
-    head.appendChild(styleEl);
-  } catch (e) {
-    ctx.logger.error('theme-accent: 无法挂载样式节点', e);
+  if (!ctx.theme || typeof ctx.theme.registerStyle !== 'function') {
+    ctx.logger.error('theme-accent: 当前运行时未提供 ctx.theme.registerStyle（需要 0.13+）');
     return;
   }
+  var disposed = false;
+  var styleHandle = null;
 
-  function removeTheme() {
-    try { root.classList.remove(THEME_CLASS); } catch (e) {}
-    try { if (styleEl) styleEl.textContent = ''; } catch (e) {}
+  // 主题样式交给 ctx.theme 托管：首次启用注册 id=main，之后热更新统一 update；禁用时 remove。
+  function applyStyle(css) {
+    if (styleHandle) styleHandle.update(css);
+    else styleHandle = ctx.theme.registerStyle(css, { id: 'main' });
   }
 
   function applyConfig(raw, source) {
-    if (disposed || !styleEl) return;
+    if (disposed) return;
     var normalized = normalizeConfig(raw);
     normalized.warnings.forEach(function (message) { ctx.logger.warn('theme-accent: ' + message); });
     var cfg = normalized.config;
     if (!cfg.enabled) {
-      removeTheme();
+      root.classList.remove(THEME_CLASS);
+      if (styleHandle) styleHandle.remove();
       ctx.logger.info('theme-accent: 已停用（enabled=false），客户端原始配色已恢复');
       return;
     }
     var palette = buildPalette(cfg);
-    styleEl.textContent = buildCss(cfg, palette);
-    if (!root.classList.contains(THEME_CLASS)) root.classList.add(THEME_CLASS);
+    applyStyle(buildCss(cfg, palette));
+    root.classList.add(THEME_CLASS);
     ctx.logger.info('theme-accent: 已应用（' + (source || 'apply') + '） accent=' + cfg.accentColor + ' bg=' + cfg.backgroundColor + ' radius=' + cfg.buttonRadius + 'px player=' + cfg.playerStyle + (palette.light ? ' [light]' : ' [dark]'));
   }
 
-  // 管理器保存配置后（runtime action: config-changed）实时重建样式；无需重载页面。
+  // 管理器保存配置后（runtime action: config-changed）实时更新托管样式；无需重载页面。
   plugin.onConfigChange(function (_ctx, next) {
     applyConfig(next || {}, 'config-change');
   });
 
-  // 禁用/更新/卸载时运行时调用：移除作用域类 + 样式节点，客户端原始颜色立即恢复。
+  // 禁用/更新/卸载时运行时调用：移除根作用域类；样式节点由 ctx.theme 的卸载清理自动撤销。
   ctx.dispose(function () {
     if (disposed) return;
     disposed = true;
-    try { root.classList.remove(THEME_CLASS); } catch (e) {}
-    try { if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl); } catch (e) {}
-    styleEl = null;
-    ctx.logger.info('theme-accent: 已清理（样式节点与根作用域类已移除）');
+    root.classList.remove(THEME_CLASS);
+    ctx.logger.info('theme-accent: 已清理（根作用域类已移除，样式由 ctx.theme 自动撤销）');
   });
 
   try {

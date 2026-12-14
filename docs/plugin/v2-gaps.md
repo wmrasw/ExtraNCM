@@ -25,14 +25,14 @@
 - 剩余：主题若需要整页不透明背景，仍需让客户端容器透明（覆盖容器背景或在主题样式中处理）；underlay 不是“自动替换所有客户端背景”。
 - 涉及：src/page/runtime/layers.js；文档已更新。
 
-### 4. 缺少主题样式 API 与槽位归属信号（部分修复）
+### 4. 缺少主题样式 API 与槽位归属信号（部分修复，示例已迁移）
 
 - 原现象：无主题样式 API；主题只能自行写 head/根类并清理；热切换存在短暂双主题窗口。
 - 已修复：0.13 新增 `ctx.theme.registerStyle(css, {id})`（仅 theme 槽位），框架托管 style 节点、同 id 替换、卸载自动清理、开发热重载清理遗留节点；配合 underlay 可作为真背景。
 - 剩余：没有 `isActive`/owner 事件信号；host 禁用旧主题到页面 watcher 卸载之间有短暂并存的窗口（主要由 host 重载收敛）；主题仍需自行约定作用域类/选择器。
 - 涉及：src/page/runtime/theme.js、plugins.js。
 
-### 5. 播放页路由/进入离开事件（已修复）
+### 5. 播放页路由/进入离开事件（已修复，示例已迁移）
 
 - 原现象：没有页面状态/变化事件；只能 MutationObserver + 几何判定。
 - 已修复：0.13 新增 `ctx.pages.current()` / `onChange()`；播放页状态直接读 store 的 `page:vinylPage.pageState`（opening/opened/closing/closed），主页面取可见 `#page_pc_*`；无需依赖滞后约 1 秒的 `body.vinyl-mode`。
@@ -52,14 +52,14 @@
 - 建议：提供 ctx.pages.region(content) 与 ctx.pages.mount(node, { area })，支持动态 ResizeObserver。
 - 涉及：src/page/runtime/layers.js。
 
-### 8. 退出/返回播放页 API（已修复）
+### 8. 退出/返回播放页 API（已修复，示例已迁移）
 
 - 原现象：没有公开关闭命令，只能插件自己点原生控件。
 - 已修复：0.13 新增 `ctx.pages.back()`：框架查找原生关闭控件，页头被隐藏时模拟 mousemove 后重试，最后 Esc 兜底，并等待 `pageState` 变为 `closed` 后返回。
 - 剩余：客户端更新导致关闭控件变化时需维护框架选择器；dispatch 路线已实测不可用。
 - 涉及：src/page/runtime/pages.js。
 
-### 9. content 层与原生黑胶页 z-index 相同（已修复）
+### 9. content 层与原生黑胶页 z-index 相同（已修复，示例已迁移 takeover）
 
 - 原现象：content = 1000，#vinyl-page-container = 1000，靠 DOM 顺序。
 - 已修复：0.13 新增 `takeover` 层（1500），专用于播放页/主内容整页接管；不再依赖顺序。
@@ -84,6 +84,30 @@
 - 建议：补 ctx.ncm 的正式接口类型，统一单位/字段命名，并说明可同步或 Promise 的兼容方式。
 - 涉及：src/page/runtime/betterncm.js、docs/plugin/api-reference-v2.md。
 
+### 13. ctx.pages 播放页模型只覆盖黑胶页，且无 footer/chrome 快照
+
+- 现象：player 模型只读 page:vinylPage；旧式 #page_pc_songplay / #page_pc_voiceplay / #page_pc_userfm_songplay 不进入 player；旧 player-takeover 的 DOM 兜底已随迁移删除。
+- 影响：当前示例只接管黑胶页；FM/语音/旧 songplay 布局不再接管。
+- 建议：扩展 ctx.pages 的页面检测模型，或增加可选的 DOM fallback 字段；同时可补 footerHidden/chrome 快照，避免插件猜底栏。
+- 涉及：src/page/runtime/pages.js、pages-pure.js；文档已注明当前仅黑胶页。
+
+### 14. takeover 层只做视觉覆盖，不处理焦点/辅助技术
+
+- 现象：ctx.layers.mount('takeover', node) 只设置 z-index 1500；底层原生播放页仍在 DOM/焦点顺序/辅助技术树中，Tab 可能落到被覆盖的原生控件。
+- 建议：框架为 takeover 提供 inert/aria-hidden 管理，或提供声明式“整页接管”API 自动处理底层可访问性/焦点。
+- 涉及：src/page/runtime/layers.js。
+
+### 15. back() 成功时页面可能已先隐藏
+
+- 现象：ctx.pages.back() 等待 pageState 变 closed 才返回；插件在 await 后显示“已退出”提示时，自绘页通常已随 closing 隐藏，提示可能不可见。
+- 处理：文档已注明结合 onChange 的 closing/closed 做反馈；返回结果仍可用于日志/状态。
+- 涉及：src/page/runtime/pages.js、docs/plugin/api-reference-v2.md。
+
+### 16. ctx.theme remove 后 update 语义（已文档化）
+
+- 现象：handle.remove() 后再 update(css) 会重建并挂载样式节点，原未写入文档。
+- 处理：api-reference/spec 已补充说明；theme-accent 重新启用依赖该语义并已真机验证。
+
 ## 验证记录
 
 ```text
@@ -99,4 +123,7 @@ player-takeover：
   截图确认布局、封面、标题、进度与控制正常
   2026-12-14 ctx.pages 真机：首页 main/page_pc_home，region 204,72 854x587；打开黑胶页 player，region 0,72 1058x587；onChange opening/opened；back() -> native-button，closing/closed 后 region 恢复
   2026-12-14 层/主题真机：underlay z-index -1 渐变背景在透明主内容后可见；takeover z-index 1500 覆盖在黑胶页之上；ctx.theme.registerStyle/update/remove 生效，禁用插件后样式清空
+  2026-12-14 迁移后真机（0.13 临时版本，3.1.44）：
+    theme-accent：style 归属 theme-accent/main；热更新浅色/橙色；enabled=false 去除样式与根类；重新启用用同一 handle 重建；禁用插件后无残留
+    player-takeover：打开黑胶页后 root 在 extrancm-layer-takeover(z=1500)，rect (0,72) 1058x587，原生 header/footer 保留，native content 不再隐藏、无 hidden 属性；自绘“退出播放页”与原生返回均关闭页面
 ```

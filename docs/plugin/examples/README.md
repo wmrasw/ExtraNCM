@@ -11,8 +11,8 @@
 | [wooden-fish-page](./wooden-fish-page) | 同一个电子木鱼，改用 config.page 自定义全区域设置页 |
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
 | [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
-| [theme-accent](./theme-accent) | 真实主题：全局背景/按钮/选中态/播放栏配色，schema 配置热更新 |
-| [player-takeover](./player-takeover) | 真实播放页接管：隐藏原生内容、自绘播放页、保留原生顶/底栏、恢复与清理 |
+| [theme-accent](./theme-accent) | 真实主题：`ctx.theme.registerStyle` 托管样式，全局背景/按钮/选中态/播放栏配色，schema 热更新 |
+| [player-takeover](./player-takeover) | 真实播放页接管：`ctx.pages` + `takeover` 层 + `region`/`back`，自绘播放页与进度跳转 |
 | [v2-capabilities.md](./v2-capabilities.md) | v2 能力片段索引（非可运行插件） |
 | [v2-gaps.md](../v2-gaps.md) | 真实示例暴露的 v2 能力缺口与修复建议 |
 
@@ -61,9 +61,10 @@ build/examples/player-takeover-1.0.0.plugin
 
 2026-12-14 在真实客户端 3.1.44（临时 LOCALAPPDATA，仅装 theme-accent + player-takeover）验证：
 
-- theme-accent：根类与样式注入成功；body 背景与 .cmd-button 强调色生效；通过 /api/plugin-config 热更新为浅色/橙色成功；enabled=false 后根类移除、style 清空。
-- player-takeover：点击底栏封面进入黑胶页后，自绘页挂载到 content 层；原生 #page_pc_songplay 隐藏，.page-header 与 .page-footer 保留；原生返回按钮与自绘“退出播放页”都能恢复原生页面。
+- theme-accent（迁移后）：`ctx.theme.registerStyle` 托管 style；body 背景与 .cmd-button 强调色生效；热更新浅色/橙色成功；`enabled=false` 后用同一 handle 重新启用可重建；禁用插件后无残留。
+- player-takeover（迁移后）：点击底栏封面进入黑胶页后，自绘页挂载到 `takeover` 层（z-index 1500），region (0,72) 1058x587；原生 header/footer 保留；不再隐藏原生内容；自绘“退出播放页”与原生返回按钮都能关闭并恢复。
 - 截图确认封面、标题、进度、控制按钮与主题配色正常；详见 [v2-gaps.md](../v2-gaps.md)。
-- 2026-12-14 框架能力复测：`ctx.pages` 首页/播放页状态、region 与 back 通过；`underlay` 渐变在透明主内容后可见；`takeover` 层 z-index 1500 覆盖黑胶页；`ctx.theme.registerStyle` 新增/更新/移除与禁用清理通过。示例本身仍待迁移到新 API。
+- 2026-12-14 框架能力复测：`ctx.pages` 首页/播放页状态、region 与 back 通过；`underlay` 渐变在透明主内容后可见；`takeover` 层 z-index 1500 覆盖黑胶页；`ctx.theme.registerStyle` 新增/更新/移除与禁用清理通过。
+- 2026-12-14 示例已迁移到新 API：theme-accent 改用 `ctx.theme.registerStyle`；player-takeover 改用 `ctx.pages` + `takeover` + `region`/`back` + `seek`；迁移后重新真机复测（见下方）。 
 
 > theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。

@@ -1,172 +1,98 @@
 # 播放页接管示例（player-takeover）
 
-真实可用的 v2 播放页接管示例：检测进入网易云音乐播放页，隐藏原生播放页内容，在内容区显示自绘播放页（封面 / 歌名 / 歌手 / 播放状态 / 进度（可点击跳转，若 seek 可用）/ 上一首 / 播放暂停 / 下一首），离开播放页、禁用或卸载时恢复原生页面。
+真实可用的 v2 播放页接管示例：通过 `ctx.pages` 检测播放页，在 `takeover` 层显示自绘播放页（封面 / 歌名 / 歌手 / 专辑 / 播放状态 / 进度（可点击或 ←/→ 跳转）/ 上一首 / 播放暂停 / 下一首 / 退出），原生顶部栏与底部栏不被覆盖；离开播放页、禁用或卸载时自绘页立即隐藏，原生页面保持原样。
 
-> 槽位：`slots: ["player"]`（语义是播放页接管，不是常驻小卡片）。本示例只使用 v2 正式能力，**不声明任何权限**、不使用 hijack、不读取客户端内部 store、不使用全局 localStorage、不写任意路径。
+> 槽位：`slots: ["player"]`（语义是播放页接管，不是常驻小卡片）。本示例只使用 v2 正式能力，**不声明任何权限**、不使用 hijack、不读取内部 store、不使用全局 localStorage、不写任意路径、不查询原生 DOM 选择器。
+> 需要 ExtraNCM 0.13+（`ctx.pages` 与 `takeover` 层）；manifest 的 `engines.extrancm` 已同步为 `>=0.13.0`。
 
 ## 文件
 
 | 文件 | 说明 |
 |---|---|
-| `manifest.json` | manifest_version 2；`slots: ["player"]`；`config.schema`（启用 / 显示进度 / 显示专辑名 / 强调色）；无额外权限 |
-| `main.js` | 检测播放页、隐藏/恢复原生内容、内容区几何、自绘播放页、事件与控制、清理逻辑 |
-| `README.md` | 本说明（含真实 DOM 依据与 v2 能力缺口） |
+| `manifest.json` | manifest_version 2；`slots: ["player"]`；`config.schema`（启用 / 显示进度与跳转 / 显示专辑名 / 强调色）；无额外权限 |
+| `main.js` | `ctx.pages` 状态与内容区、`takeover` 挂载、自绘播放页、事件与控制、`ctx.pages.back()` 退出、清理 |
+| `README.md` | 本说明（行为、验证状态、仍存在的风险与框架缺口） |
 
 ## 行为
 
-### 1. 播放页检测（真实容器）
+### 1. 播放页检测与显示时机
 
-针对目标客户端 3.1.44 / 3.1.41+ 的真实 DOM：
+- 只通过 `ctx.pages.current()` 与 `ctx.pages.onChange(fn)` 判断页面，读取 `player.open` / `state` / `fullscreen` / `headerHidden` / `displayType`。
+- **仅在 `player.state === 'opened'` 时显示自绘页**：`opening` 阶段等待原生进场动画结束，避免闪切；`closing` / `closed` 立即隐藏。
+- 不监听 DOM 变化、不读 `body` class、不做几何扫描；原生顶部栏或其它方式退出播放页时，由 `onChange` 驱动隐藏。
 
-- **主检测**：`#vinyl-page-container`（3.x 黑胶播放页，`position: fixed; inset: 0; z-index: 1000`）。
-  - 关闭时原生把它 `display: none` 或 `transform: translateY(100%)` 移到视口下方，因此用 `display/visibility + getBoundingClientRect()` 判断：只有容器可见、尺寸足够且没有停在视口下方/收起位时才视为打开；原生滑动进场结束前（`top > 96`）不接管，开始退场（`top` 上升）立即恢复原生内容。
-  - 兼容 CSS-module 类名回退 `[class*="VinylPageContainer_"]`。
-- **回退检测**：`#page_pc_songplay`、`#page_pc_voiceplay`、`#page_pc_userfm_songplay`（非黑胶/旧布局下的歌曲、语音、私人 FM 播放页）。
-- 额外读取 `body.vinyl-mode` / `body.vinyl-mainpage-hidden` 作为观察信号，但判定不依赖它们（客户端在打开约 1 秒后才加 `vinyl-mode`）。
+### 2. takeover 挂载与内容区布局
 
-### 2. 隐藏原生内容，保留原生顶栏/底栏与退出能力
+- 自绘页挂载到 `ctx.layers.mount('takeover', root)`（`z-index: 1500`，高于原生黑胶页的 1000）；不再使用 `content` 层，也不再回退到直接挂载 `body`。
+- 不再隐藏原生内容子节点、不计算原生栏矩形：自绘 root 是不透明整块内容页，`takeover` 层保证它盖在原生内容之上；原生顶部栏 / 底部栏仍露在内容区之外，可继续操作。
+- 布局完全来自 `ctx.pages.region('content')` 与 `ctx.pages.watchRegion('content', fn)`：首次回调与后续变化直接更新 root 的 `left/top/width/height`；不再读取原生导航 / 顶栏 / 底栏几何。
+- 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`。
+- 框架的 `region('content')` 已负责避让原生顶栏/底栏；页头自动隐藏时区域会自动上移，无需插件处理。
+- 若内容区不可用或小于 200×120，暂不显示（记录一次 warning），待区域恢复后自动重新显示。
 
-在 3.1.44 中，`#vinyl-page-container` 覆盖整个窗口，其直接子节点包含：
+### 3. 自绘播放页与退出
 
-- `.page-header`（高 72px，含原生返回/关闭按钮 `[data-testid="tid_vinyl_unfold_btn"]`、全屏、模式切换等）
-- 内容节点（`#page_pc_songplay` / `#page_pc_voiceplay` 等，由 TrackPage/VoicePage/TrackMvPage 渲染）
-- `.page-footer`（底部原生播放栏，`position: fixed; bottom: 0`，含 `VinylPageBarWrapper`，仍可拖动进度）
+- 展示与控件：封面（失败/无封面降级为渐变 + ♪）、歌名、歌手、专辑、状态徽标、进度条与时间、上一首 / 播放暂停 / 下一首、提示行、右上角“退出播放页”；保留 `aria-label` / `role="slider"` / `data-testid`。
+- 进度可点击或按 ←/→（±5 秒）跳转，调用 `ctx.ncm.seek(seconds)`；无 `seek` 时降级为只读（`aria-disabled="true"`、隐藏可点击样式、提示只读）。
+- 退出按钮直接 `await ctx.pages.back()`：请求期间禁用按钮并提示“正在退出播放页…”，完成后显示成功方式或错误原因并记录 logger；不再查找/点击原生关闭控件，也不再模拟鼠标唤回或 Esc。
+- 原生顶部栏仍可退出播放页；`onChange` 收到 `closing` / `closed` 后立即隐藏自绘页，无需插件恢复 DOM。
+- 配置（`onConfigChange` 热更新）：`enabled` 关闭立即隐藏、开启后按当前页面状态恢复；`showProgress` / `showAlbum` 控制显示；`accent` 自动计算深/浅前景色。
 
-接管时：
-
-- 只给**内容子节点**加 `data-extrancm-pt-hidden="1"`（`visibility: hidden !important; pointer-events: none !important`），**保留 `.page-header` 与 `.page-footer` 可见可点**；因此原生返回/关闭、原生播放控制与拖动进度继续可用。
-- 给播放页容器加 `data-extrancm-pt-host="1"` 铺底（内容隐藏后原生背景在内容子树里，需要补底色，避免露出底层主页面）。
-- 若容器里找不到 `.page-header`/`.page-footer`（其他布局），则整体隐藏该容器，由自绘页提供“退出播放页”。
-- 回退布局下隐藏 `#page_pc_songplay` 等页面节点本身；原生主界面（左侧导航 / 顶栏 / 底栏）不在页面节点内，不会被隐藏。
-
-### 3. 内容区几何：不遮挡左侧导航、顶部栏、底部播放栏
-
-自绘页挂载在 `ctx.layers.mount('content', root)`（`z-index: 1000` 的独立 stacking context；0.13 起框架提供 `takeover` 层 1500，示例待迁移），用固定定位对齐计算出的内容矩形：
-
-- 黑胶模式：以 `#vinyl-page-container` 的 rect 为基准，**先扣除原生 `.page-header` 底边与 `.page-footer` 顶边**（保留原生顶栏/底栏，不覆盖它们）。
-- 回退模式：以播放页节点 rect 为基准。
-- 主界面 chrome 保护：读取 `#page_pc_main_tab`（左侧导航，真实客户端 ID）、`#page_pc_main_nav` / `#root header, header`（顶部栏）、`footer`、`#page_pc_mini_bar`、`[class*="DefaultBarWrapper"]`；只对**没有被播放页容器本身覆盖**（即实际露在外面）的栏做避让，按几何分类为左/上/下/侧边条后收缩内容矩形。
-  - 全屏黑胶页本身覆盖整个窗口时，主界面导航/顶栏/底栏在它下面，不需要也不应该再收缩内容区；被保留的原生 `.page-header`/`.page-footer` 已单独避让。
-  - 回退布局或播放页未覆盖全窗口时，露出的导航/顶栏/底栏会被避让。
-- 窗口 `resize`、`ResizeObserver`（body、播放页容器、页面节点、原生栏、播放页顶/底栏）与 DOM 变化都会重新计算；窗口过窄/过矮时切换 `is-compact` / `is-narrow` 布局。
-
-### 4. 自绘播放页
-
-- 展示：封面（失败/无封面时降级为渐变 + ♪ 占位）、歌名、歌手、专辑名、播放状态徽标、进度条与当前/总时长。
-- 控件：上一首、播放/暂停、下一首（`<button>`，带 `aria-label`/`title`/`data-testid`）；右上角“退出播放页”。
-- 进度：`role="slider"` + `aria-valuemin/max/now/valuetext`；检测到 `ctx.ncm.seek` 时点击进度条或按 ←/→ 跳转（0.13 新增 API），否则降级为只读并显示“只读进度”；底部原生播放栏仍保留。
-- 配置（`config.schema`，管理器保存后经 `ctx.onConfigChange` 热更新）：
-  - `enabled`：关闭后立即恢复原生页面并隐藏自绘页；
-  - `showProgress`：显示/隐藏进度区；
-  - `showAlbum`：显示/隐藏专辑名；
-  - `accent`：强调色（自动计算深/浅前景色）。
-- 快捷键/行为：不拦截 Esc、不拦截原生返回；退出按钮优先点击原生关闭控件。
-
-### 5. 数据与事件（不轮询）
+### 4. 数据、事件与播放控制
 
 - 订阅 `ctx.events`：`song-changed`、`playback-state`、`progress`。
-- 初始化/进入播放页/控制操作后单次读取 `ctx.ncm.getPlayingSong()` 与 `ctx.ncm.getPlayingProgress()`（兼容同步返回与 Promise）。
-- 事件字段归一化：
-  - `song-changed` payload 与 `getPlayingSong()` 同形（`data.name / data.artists / data.album / data.duration / playId / state`）；
-  - `progress` 事件给出 `{ position, duration, ratio, playId }`，`getPlayingProgress()` 给出 `{ current, duration, ratio, playId }`，统一归一到 `current`；
-  - `playback-state` 给出 `{ state, playingState }`（2=playing, 1=paused, 0=stopped, -1=ended）；初始状态优先从 `getPlayingSong().state` 推断。
-  - `playId` 不一致时丢弃旧进度，避免切歌瞬间回跳。
-- 不设 `setInterval`、不做 500ms 轮询；进度依赖框架共享轮询器派发的 `progress` 事件（约 1Hz）。仅使用可清理的防抖/单次 `setTimeout`。
+- 初始化、进入播放页、控制/seek 后单次读取 `ctx.ncm.getPlayingSong()` / `getPlayingProgress()` / `getPlaybackState()`；兼容同步返回与 Promise。
+- 事件/快照归一化：`song-changed` 与 `getPlayingSong()` 同形；进度统一到 `current`（兼容 `position`）；`playback-state` 使用 `{ state, playingState }`（2/1/0/-1）；`playId` 不一致时丢弃旧进度。
+- 不设 `setInterval`、不轮询；进度依赖框架共享轮询器约 1Hz 的 `progress` 事件。仅在控制/seek 后保留一次 180ms 的 `setTimeout` 快照刷新，并在 `ctx.dispose` 清理。
+- 控制：`togglePlay()`，缺少时按状态回退 `play()` / `pause()`；`prev()` / `next()`；统一 `try/catch` + thenable 检测，失败或 `false` 时在页面提示并记录 logger。
+- 不调用 `ctx.ncm.dispatch`、不直接操作客户端 store。
 
-### 6. 控制 API（兼容 Promise / 同步）
+### 5. 清理
 
-- 播放/暂停：`ctx.ncm.togglePlay()`；若不可用则按当前状态回退 `ctx.ncm.play()` / `ctx.ncm.pause()`。
-- 上一首/下一首：`ctx.ncm.prev()` / `ctx.ncm.next()`。
-- 全部用 `try/catch + thenable 检测` 包住，兼容同步 boolean（当前运行时实现）与未来 Promise 形式；同步返回 `false` 或 Promise reject 时在页面提示并记录 logger。
-- 不调用 `ctx.ncm.dispatch`、不直接 `store.dispatch`。
+`ctx.dispose(cleanup)` 统一清理：
 
-### 7. 清理与恢复
+- 调用 `ctx.pages.onChange` / `watchRegion` 返回的 unsubscribe（框架也会自动清理，插件仍显式调用）；
+- 退订 `ctx.events`，移除按钮 / 进度 / 封面监听器，清理 180ms 刷新定时器；
+- 调用 `takeover` 层卸载函数，移除自绘 root 与注入的 `<style>`；
+- 不再需要清理任何原生隐藏标记或恢复原生子节点——接管过程没有修改原生 DOM。
 
-`ctx.dispose` 注册统一清理：
-
-- 断开 `MutationObserver`（body 子树 childList、html/body class/style、播放页候选节点 class/style/hidden/aria-hidden）与 `ResizeObserver`；
-- 清除所有定时器（检测防抖、操作后刷新、退出重试）；
-- 移除窗口 `resize/hashchange/popstate`、按钮、封面 `load/error` 监听；退订 `ctx.events`；
-- 移除 `data-extrancm-pt-hidden` / `data-extrancm-pt-host` 标记（含节点被替换后的兜底清理），恢复原生播放页内容；
-- 调用 `ctx.layers.mount` 返回的卸载函数、移除自绘 root 与注入的 `<style>`。
-
-禁用（从插件列表禁用或配置 `enabled=false`）、卸载、更新重载都会触发清理并恢复原生页面。
+禁用（含 `enabled=false`）、卸载、更新重载都会触发清理；页面关闭由隐藏自绘页完成。
 
 ## 使用
 
-在仓库根目录打包（会同时打包其他示例）：
+在仓库根目录打包：
 
-~~~bash
+```bash
 npm run build:examples
-~~~
+```
 
-或把本目录复制到 `%LOCALAPPDATA%\ExtraNCM\plugins_dev\player-takeover\` 开发调试；也可以：
+或复制本目录到 `%LOCALAPPDATA%\ExtraNCM\plugins_dev\player-takeover\` 开发调试，也可以：
 
-~~~bash
+```bash
 npm run pack:plugin -- docs/plugin/examples/player-takeover
-~~~
+```
 
-安装/启用后，打开网易云音乐播放页（黑胶播放页）即可看到自绘页；点击原生顶栏返回/关闭或自绘页“退出播放页”恢复。注意 `slots: ["player"]` 是独占槽位，与其他播放页插件互斥。
+安装/启用后打开网易云音乐播放页（黑胶播放页）即可看到自绘页；点击原生顶部栏返回/关闭或自绘页“退出播放页”恢复。`slots: ["player"]` 是独占槽位，与其他播放页插件互斥。
 
 ## 验证状态与已知风险
 
-- **已验证（本次）**：`node --check` 语法检查、v2 manifest 校验（`validateV2Manifest`）、对 3.1.44 客户端 `web.pack` 前端源码的只读静态核对（`#vinyl-page-container`、`.page-header`、`.page-footer`、`#page_pc_songplay`、`#page_pc_main_tab`、`#page_pc_main_nav`、`footer`、`[data-testid="tid_vinyl_unfold_btn"]` 等选择器与结构），以及在自建模拟 DOM 中运行 `main.js` 的冒烟验证（进入播放页 → 隐藏内容并保留原生顶/底栏 → 内容区几何避让 → 歌曲/进度/状态渲染 → 事件更新 → 同步/Promise 控制、错误提示 → 离开恢复 → 配置热更新/禁用/重新启用 → 原生关闭控件点击 → 回退布局避让 → dispose 清理）。未运行 `npm run build:examples`，未启动客户端；真机补充验证见下方“真机补充”与 [examples/README.md](../README.md)。
-- **真机补充（2026-12-14，3.1.44 临时数据）**：进入黑胶页、内容避让、原生返回与自绘退出、进入时 `getPlaybackState()` 读取均通过；`seek` 在 paused/无 playId 状态下未观察到位置变化，需在正在播放时复测；大尺寸/小尺寸与页头自动隐藏时序仍未逐项验证。
-- **未验证/风险**：
-  1. 真实客户端中 `.page-header` 在鼠标空闲时会整体卸载（`externalBarHidden`）。此时内容区会向上扩展；自绘页“退出播放页”会先模拟 `mousemove` 唤回页头再点击原生关闭控件，若仍失败则尝试 Esc 并提示用户。真机需验证该时序与成功退出率。
-  2. 客户端不同版本/不同布局（迷你条、全屏纯享、一起听、评论 tab、FM/语音页、macOS）下 DOM 与原生栏位置可能变化；选择器以 3.1.44 静态源码为准，未逐布局真机核对。
-  3. `ctx.layers` 的 `content` 层 `z-index: 1000` 与原生 `#vinyl-page-container` 的 `z-index: 1000` 相同，当前依靠 DOM 顺序（层容器挂在 body 末尾）压在原生播放页之上；若后续客户端把播放页移到 body 末尾或提高层级，需同步调整（见缺陷 5）。
-  4. `ctx.layers.mount` 不可用时回退为直接挂到 body（仍会清理）；正常 v2 运行时应走 layers。
-  5. 封面地址直接使用歌曲数据中的 `album.picUrl` 等字段，未走 `ctx.http.fetch`（无需 `net.fetch` 权限）；若客户端返回 `orpheus://` 或防盗链导致 `<img>` 加载失败，会降级为占位图，真机需确认封面加载情况。
-  6. 控制按钮点击后的状态刷新依赖框架事件（≤约 1 秒）或单次 180ms 后读取快照；不保证点击后立即反映。
-  7. 自绘页未实现歌词、音量、播放模式、队列等；进度已可通过 `ctx.ncm.seek` 点击/←→ 跳转，但真机未在“正在播放且有 playId”状态下完成跳转验证（见 v2-gaps）。
-  8. 未测试与 RNP / 主题 / advanced-playbar 等其他插件同时启用时的视觉叠加；槽位互斥只保证 player 槽位，不保证与其他非槽位插件兼容。
+- **本轮迁移已验证（静态/模拟）**：`node --check` 通过；v2 manifest 校验通过；在临时模拟 DOM 中运行 `main.js` 冒烟通过（启动只挂载 `takeover` 层且关闭态隐藏 → `opening` 保持隐藏 → `opened` 显示并读取 `region` 矩形 → 页头隐藏/全屏/displayType 更新 → 内容区变化驱动 `is-compact`/`is-narrow` → 异常区域隐藏与恢复 → 歌曲/进度/状态事件 → 点击与键盘 seek、只读降级 → 控制/错误提示 → 配置热更新/禁用/启用 → `ctx.pages.back()` 成功/失败/拒绝/重复点击 → 原生关闭由 `onChange` 隐藏 → dispose 取消订阅、卸载层、移除样式）。未启动客户端，未运行 `npm run build:examples`。
+- **迁移后真机验证（2026-12-14，3.1.44，临时数据目录，与 theme-accent 同装）**：进入黑胶页后自绘页显示在 `extrancm-layer-takeover`（z-index 1500），rect (0,72) 1058x587；原生 `.page-header`/`.page-footer` 保留，原生内容不再隐藏且无 hidden 属性；自绘“退出播放页”与原生返回按钮均关闭页面；截图确认主题配色、封面、标题、进度与控制正常。
+- **未验证 / 仍存在的风险**：
+  1. **active seek**：paused 且无 playId 时 `seek` 未观察到位置变化；正在播放时的跳转生效、`progress` 事件更新及不同客户端版本 action 适配仍需真机复测。
+  2. **封面临时失败**：封面直接使用歌曲数据中的 URL；同一 URL 加载失败后仅降级为占位图、不会自动重试，需切换歌曲或重新进入；`orpheus://` / 防盗链场景需真机确认。
+  3. **不同布局**：全屏纯享、迷你条、一起听、评论 tab、FM/语音页、macOS 等未逐项真机核对；`ctx.pages` 的播放页模型来自客户端 store，`region` 依赖框架对原生栏的识别，客户端改版时由框架集中适配。旧实现用 DOM 兜底的非黑胶/FM/语音页面已随检测逻辑删除；若这些页面不写入 `page:vinylPage` 状态，就不会触发接管。
+  4. **takeover 与原生弹层层级**：`takeover`（1500）高于原生黑胶页（1000），但原生弹窗/菜单/Toast 或未来更高层级、Portal 的叠放关系未验证；框架的 `floating`/`overlay`/`modal`/`toast` 层级可覆盖 `takeover`。
+  5. **原生内容未隐藏的可访问性残留**：迁移后不再给原生子节点加 `visibility:hidden`，仅靠不透明 `takeover` 层覆盖；鼠标命中被遮挡，但 Tab 焦点、辅助技术或部分原生快捷键仍可能到达底层播放页。需要完整隔离时应由框架为整页接管提供 `inert` / `aria-hidden` 支持。
+  6. **返回结果时序**：`ctx.pages.back()` 依赖框架的关闭控件适配与状态轮询；成功时可能先隐藏自绘页再 resolve，成功提示不一定可见（会写 logger）；失败时显示错误并可用原生顶部栏返回。
+  7. **状态刷新延迟**：控制/seek 后状态仍依赖约 1Hz 的播放事件或单次 180ms 快照刷新，不保证立即反映；`ctx.ncm` 同步/Promise 语义与进度 `current`/`position` 两套命名仍不统一，示例保留兼容归一化。
+  8. **配置生效延迟**：`onConfigChange` 仍经由约 1.5s 的动作轮询队列，保存后不会瞬时生效。
+  9. 自绘页未实现歌词、音量、播放模式、队列等；只覆盖内容区，原生顶栏/底栏保持原生行为。
 
-## 发现的 v2 能力缺口 / 文档与实现不一致
+## 仍存在的框架缺口 / 文档不一致（未改核心）
 
-> 未修改核心代码；以下为写示例时的实测/静态发现，供框架维护者参考。
-
-1. **没有播放页路由/进入离开事件**（0.13 已新增 `ctx.pages.current/onChange`，示例待迁移）
-   - 现象：`ctx.events` 只有 `song-changed` / `playback-state` / `progress`；`ctx` 无页面/路由事件；原生播放页开关只在 DOM（`#vinyl-page-container` 的 `display/transform`、`body.vinyl-mode`）与内部 rxjs state 中体现。
-   - 涉及：`src/page/runtime/store.js:29-39`（只允许 3 个播放事件）、`src/page/runtime/plugins.js:193-220`（ctx.events 仅转发播放事件）、`docs/plugin/api-reference-v2.md:366-396`。
-   - 影响：插件只能用 `MutationObserver` + 几何计算自行判断播放页开关，易受客户端 DOM/动画改动影响，也增加主线程观察成本。
-   - 临时绕过：监听 body/html class/style、播放页候选节点属性、body 子树 childList，加 60ms 防抖与几何判定。
-   - 建议：在 `ctx.events` 增加 `page-changed`（如 `{ page: 'songplay'|'home'|..., open: boolean }`），或提供 `ctx.pages.current()` / `ctx.pages.onChange()`。
-
-2. **seek / 播放状态查询（0.13 已补 API，真机 active 播放验证仍待完成）**
-   - 原现象：`betterncm.ncm` 没有 seek 与同步 `getPlaybackState()`。
-   - 现状：`ctx.ncm.seek(seconds)` 与 `ctx.ncm.getPlaybackState()` 已实现；示例进度条已可点击/←→ 跳转，进入播放页时优先读取状态快照。
-   - 待验证：在 paused 且无 playId 的环境中 dispatch 不会改变进度；需要在正在播放的歌上验证跳转生效与 `progress` 事件更新。
-   - 仍建议：`api-reference-v2` 持续维护完整签名与单位；`seek` 属于跨版本 action 适配，客户端更新后需回归。
-
-3. **没有页面容器挂载 / 安全内容区 API**（0.13 已新增 `ctx.pages.region('content')/watchRegion`，示例待迁移）
-   - 现象：v2 只有 `ctx.layers.mount(layer, node)`，层根固定为 `position: fixed; inset: 0`，没有“挂到页面内容区/指定容器”“获取安全内容矩形（避开原生导航/顶栏/底栏）”的能力。插件需要自己读原生 DOM、算 rect、避开 chrome，甚至为保留原生顶栏/底栏而只隐藏内容子节点。
-   - 涉及：`src/page/runtime/layers.js:23-55`；`docs/plugin/spec-v2.md:455-485`、`docs/plugin/api-reference-v2.md:319-341`。
-   - 影响：播放页/主内容接管类插件重复实现脆弱的布局适配；不同客户端版本或窗口尺寸下容易遮挡原生栏或露底。
-   - 临时绕过：按真实选择器（`#page_pc_main_tab`、`#page_pc_main_nav`、`footer`、`.page-header`、`.page-footer`）计算安全矩形并手动避让。
-   - 建议：提供页面区域 API（如 `ctx.pages.region('content')` 返回动态矩形/ResizeObserver，或 `ctx.pages.mount(node, { area: 'content' })`），并允许在播放页容器内挂载（继承其 stacking context）。
-
-4. **没有退出/返回播放页 API**（0.13 已新增 `ctx.pages.back()`，示例待迁移）
-   - 现象：播放页关闭由原生内部 rxjs state 控制（3.1.44 的 `page:vinylPage` 状态流，关闭动作是内部 `closing` subject，而非可调用的公开命令）。v2 未提供 `closePlayerPage/back` 之类 API。
-   - 涉及：`src/page/runtime/betterncm.js:150-183`（无相关方法）；`docs/plugin/api-reference-v2.md` 全篇无播放页导航 API；真实客户端关闭控件为 `#vinyl-page-container .page-header [data-testid="tid_vinyl_unfold_btn"]`。
-   - 影响：插件保留原生顶栏时用户仍可点原生返回；但需要自绘“退出”按钮时只能猜选择器并 `.click()`，原生页头在鼠标空闲时会隐藏/卸载，必须模拟 `mousemove` 再重试，跨版本易碎。
-   - 临时绕过：保留原生 `.page-header`；自绘退出按钮按 `[data-testid="tid_vinyl_unfold_btn"]`、`.page-header .close button`、`.close-btn`、标题 `收起播放页/关闭正在播放页` 依次尝试，再模拟 mousemove + Esc 兜底。
-   - 建议：提供 `ctx.pages.back()` 或 `ctx.player.closePage()`，由框架适配不同客户端版本。
-
-5. **层级叠放与原生播放页相同 z-index，缺少播放页接管专用层级/保证**（0.13 已新增 `takeover` 层 1500，示例待迁移）
-   - 现象：`ctx.layers` 的 `content` 层 `z-index: 1000`（`src/page/runtime/layers.js:3-10,34`）；客户端 3.1.44 的 `#vinyl-page-container` 也是 `z-index: 1000`（`web.pack` 的 `.VinylPageContainer_v1ep2mqc` 规则）。当前依赖层根在 body 末尾（DOM 顺序靠后）压住原生页。另：`ctx.layers.mount` 只往层根追加节点，层根始终 `inset:0`，无法选择挂到原生容器内。
-   - 影响：若客户端将播放页挂载到 body 末尾、或提高播放页/相关弹层层级，插件内容可能被原生页覆盖；属于隐式依赖，没有文档承诺。
-   - 临时绕过：使用 `content` 层并验证 DOM 顺序；不使用超大 z-index。
-   - 建议：为播放页接管设置明确层级（例如 `player` 层高于原生播放页）或在规范中承诺 content 层与原生页的叠放关系；增加可直接挂载到播放页内容区的 API。
-
-6. **`ctx.ncm` 返回 Promise/同步语义与 v2 文档不统一；进度字段两套命名**
-   - 现象：`api-reference-v2.md:8` 写“除同步属性外，ctx API 均返回 Promise”，但 `ctx.ncm` 的 `getPlayingSong/getPlayingProgress/play/pause/togglePlay/next/prev` 实际同步返回（`src/page/runtime/betterncm.js:150-183`），`types/extrancm-plugin.d.ts:178` 只写 `ncm: Record<string, unknown> | null`。另外 `getPlayingProgress()` 返回 `current`（`betterncm.js:159-171`），而 `progress` 事件返回 `position`（`store.js:154`），文档 `api-reference-v2.md:370-392` 两者均未完整统一说明。
-   - 影响：插件必须对两套字段和同步/Promise 都做兼容（本示例已做）；TypeScript 用户无类型可用，易写出只兼容同步或只认 `position` 的代码。
-   - 临时绕过：所有读取/控制统一走 thenable 检测与字段归一化（`normalizeProgress`）。
-   - 建议：在 v2 API 参考/类型声明中补齐 `ctx.ncm` 的完整方法签名、返回值语义与单位；明确 `startup_script`/`ctx.ncm` 是否可能为 Promise（如可能，统一归一化）。
-
-7. **`ctx.onConfigChange` 触发依赖轮询队列，不是即时推送**
-   - 现象：管理器保存配置后，客户端通过每 1.5s 轮询 `/api/runtime/actions` 的 `config-changed` 动作才触发 `configChanged` 回调（`src/page/runtime/ui.js:138-163,149-157`）；文档表述为“管理器保存配置后热更新”，未说明延迟链路。
-   - 影响：配置保存后最多约 1.5 秒才在客户端生效，用户可能误以为未保存；对 `enabled` 切换尤其明显。
-   - 临时绕过：`onConfigChange` 中立即应用（本例已做）；文档注明“约 1.5 秒内生效”。
-   - 建议：文档注明延迟，或 host 保存配置后通过事件推送/降低轮询间隔；本示例在管理器保存后等待动作队列到达即可。
+1. **`ctx.pages` 播放页模型只覆盖 `page:vinylPage`**：旧页面/FM/语音等非黑胶布局不会进入 `player` 状态；本示例按要求删除了 DOM 兜底后不再接管这些页面。建议扩展页面模型（或明确文档仅支持黑胶播放页），并由框架提供统一的布局/页头页脚可见性信息。
+2. **`ctx.pages` 快照缺少底栏可见性**：只提供 `headerHidden` / `fullscreen` / `displayType`，没有原生底栏是否可见的字段；提示文本只能区分页头是否自动隐藏，无法像旧实现那样逐布局判断底栏。建议补充 `footerHidden` 或 chrome 可见性快照。
+3. **`closing` 期间 `region('content')` 的行为（已澄清）**：`player.open` 只在 `opening`/`opened` 为 true，`closing` 时 region 立即切换为主页面避让模式；本示例在 `closing` 立即隐藏，不受影响；API 文档已说明。
+4. **`ctx.ncm` 同步/Promise 与进度字段命名**：`getPlayingSong/Progress/PlaybackState` 及控制方法仍以同步返回为主但文档要求调用方兼容 Promise；`getPlayingProgress()` 提供 `current`/`position`，`progress` 事件仍用 `position`。示例继续做 thenable 检测与字段归一化；建议固化类型与字段约定。
+5. **`ctx.pages.back()` 的结果语义**：只返回 `{ ok, method?, error? }`，成功时页面可能已隐藏，插件无法在关闭前展示返回方式；若需要“关闭前提示”需另设计事件，当前仅记录日志并在仍可见时显示提示。

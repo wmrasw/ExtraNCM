@@ -69,7 +69,7 @@
   "permissions": [],
   "engines": {
     "ncm": ">=3.1.41",
-    "extrancm": ">=0.3.0",
+    "extrancm": ">=0.13.0",
     "api": ">=2.0"
   }
 }

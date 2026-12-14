@@ -4,6 +4,7 @@
 
 ### Added
 
+- 示例迁移：`theme-accent` 改用 `ctx.theme.registerStyle`；`player-takeover` 改用 `ctx.pages` + `takeover` 层 + `region`/`back` + `seek`，删除 MutationObserver/几何计算/原生关闭控件选择器，并在真实客户端 3.1.44 复测通过。
 - 新增 `ctx.theme.registerStyle(css, {id})`：theme 槽位样式托管（替换、热更新、卸载/禁用自动清理）；`ctx.layers.underlay` 改为真背景（z-index -1），新增 `takeover` 层（1500）。
 - 新增 `ctx.pages`：`current()` / `onChange()` / `region('content')` / `watchRegion('content')` / `back()`；播放页状态读取 `page:vinylPage`，内容区自动避让原生栏位，`back()` 由框架适配原生关闭控件。
 - `ctx.ncm` 新增 `getPlaybackState()` 与 `seek(seconds)`；`getPlayingProgress()` 增加 `position` 别名；补充 types 与 API 文档；player-takeover 支持点击进度条/←→ 跳转与初始状态快照。

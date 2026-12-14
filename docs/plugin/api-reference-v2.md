@@ -332,12 +332,13 @@ const result = await ctx.pages.back();
 // { ok:true, method:'native-button'|'native-button-after-wake'|'escape' } 或 { ok:false, error }
 ~~~
 
-- **播放页状态**来自客户端 store 的 `page:vinylPage`：`opening/opened/closing/closed`；`open` 仅在 `opening/opened` 为 true，进入 `closing` 时插件应恢复原生内容。
+- **播放页状态**来自客户端 store 的 `page:vinylPage`：`opening/opened/closing/closed`；`open` 仅在 `opening/opened` 为 true，进入 `closing` 时插件应恢复原生内容。当前 `player` 只覆盖黑胶页（`page:vinylPage`）；FM/语音/旧 songplay 页面不进入 player 模型。
 - **主页面**取当前可见的 `#page_pc_*` 容器；`page:*` store 是缓存，`router` 在 SPA 下不变化，不要依赖它们判断页面。
-- **region('content')**：播放页打开时返回原生 `.page-header` 下沿到 `.page-footer` 上沿；普通页面避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏。页头隐藏时自动上移。
+- **region('content')**：`player.open`（opening/opened）时返回原生 `.page-header` 下沿到 `.page-footer` 上沿；`closing/closed` 及普通页面切换为主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。页头隐藏时自动上移。
 - **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening/closing` 动画期间矩形会随原生栏位变化，需要稳定布局时请等 `current().player.state === 'opened'`。
 - **back()**：仅在播放页打开时有效；框架适配原生关闭控件（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）。返回 `ok:true` 表示已观察到页面关闭；客户端更新后由框架统一适配。
 - `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。
+- `back()` 返回时原生页面可能已先开始关闭/隐藏；成功提示可能不可见，需要反馈时请结合 `onChange` 的 `closing/closed` 处理。
 
 ## `ctx.theme`
 
@@ -351,7 +352,7 @@ style.remove();          // 手动移除
 
 - 仅当 manifest 声明了 `slots: ["theme"]`（含 combo）时提供；其它插件 `ctx.theme` 为 `undefined`；
 - `registerStyle(css, { id })` 自动创建 `<style data-extrancm-theme-style="<slug>" data-extrancm-theme-style-id="<id>">` 并挂到 `head`；
-- 返回 `{ id, update(css), remove() }`；重复注册同 `id` 会替换旧节点；
+- 返回 `{ id, update(css), remove() }`；重复注册同 `id` 会替换旧节点；`remove()` 后再次调用同一 handle 的 `update(css)` 会按原 id 重新挂载（也可重新 `registerStyle`）；
 - 插件卸载/禁用时框架自动移除全部样式，开发热重载会清理同 slug 的遗留节点；
 - 主题槽位互斥与启用状态由 host/管理器维护；主题插件加载期间即视为生效，卸载时样式自动撤销；
 - 主题背景可配合 `ctx.layers.mount('underlay', node)` 使用（见上）。
