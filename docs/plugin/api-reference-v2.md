@@ -164,6 +164,27 @@ img.src = logo;
 
 路径使用相对路径；`..` 越界会被拒绝。
 
+### 计划：`ctx.fs.pickFile`（0.11，尚未实现）
+
+框架弹出系统文件选择框，由用户选择单个文件，宿主复制到 `plugin-data/<slug>/imports/`，插件只拿到相对路径。
+
+~~~js
+const picked = await ctx.fs.pickFile({
+  accept: 'image/*',
+  maxBytes: 20 * 1024 * 1024
+});
+// { path: 'imports/20261214-xxxx-bg.jpg', name: 'bg.jpg', size: 1834201 }
+const blob = await ctx.fs.readFile(picked.path);
+~~~
+
+安全约束：
+
+- 插件不能传源路径，只能由用户选择；
+- 复制后固定落在当前 slug 的 `imports/`，文件名清洗并生成随机前缀，不覆盖已有文件；
+- 有大小上限；同一时间只允许一个选择框；
+- 不提供目录选择、目录遍历或通用 `mountFile/mountDir`；
+- 未实现前调用应抛错，不能静默降级为任意路径访问。
+
 ## `ctx.http`
 
 需要权限：`net.fetch`。

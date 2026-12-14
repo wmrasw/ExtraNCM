@@ -61,6 +61,7 @@ docs/
 | [framework/manager-ui.md](framework/manager-ui.md) | 管理器 UI |
 | [framework/portable.md](framework/portable.md) | 便携版发行包 / 启动器 / 手动升级 |
 | [framework/installer.md](framework/installer.md) | per-user 安装器 / 独立快捷方式 / WebView2 / 卸载 |
+| [framework/roadmap.md](framework/roadmap.md) | 0.10.1/0.11/0.12/1.0 路线与验收 |
 | [framework/release.md](framework/release.md) | 版本、构建产物、发版检查、升级策略 |
 | [framework/folder-open.md](framework/folder-open.md) | 打开目录调用链 |
 | [framework/native-plugins.md](framework/native-plugins.md) | native DLL 插件限制 |
