@@ -26,7 +26,9 @@ CI 的 Windows build 会上传：
 - `extrancm-portable`
 - `extrancm-installer`
 
-## Actions 自动构建发布（计划）
+## Actions 自动构建发布（dry-run 已实现）
+
+已实现 `.github/workflows/release-dry-run.yml`：手动输入版本，构建、计算哈希并上传 dry-run 产物；不创建 tag/Release、不提交 update.json。真实发布 workflow 仍待实现。
 
 目标：不再手工构建/上传，发布只由一次手动触发的 GitHub Actions workflow 完成。
 

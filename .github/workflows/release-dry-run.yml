@@ -1,0 +1,85 @@
+name: Release dry run
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version x.y.z (must match package.json)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate source version
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/check-release.mjs --source --expect-version "$env:RELEASE_VERSION"
+
+      - name: Validate
+        run: |
+          npm run check
+          npm run check:links
+          npm test
+
+      - name: Cache WebView2 NuGet
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: webview2-${{ runner.os }}-${{ hashFiles('scripts/build-manager-host.mjs') }}
+
+      - name: Build manager host
+        run: npm run build:manager-host
+
+      - name: Build helper
+        run: npm run build:helper
+
+      - name: Build portable
+        run: npm run build:portable
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        run: npm run build:installer
+
+      - name: Generate release manifest
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/prepare-release.mjs --expect-version "$env:RELEASE_VERSION" --out dist/update.json
+
+      - name: Show summary
+        shell: pwsh
+        run: |
+          Get-Content dist/update.json
+          Get-Content dist/SHA256SUMS.txt | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload dry-run artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: extrancm-release-dry-run
+          path: |
+            dist/ExtraNCM-*-win-x64.zip
+            dist/installer/ExtraNCM-Setup-*.exe
+            dist/update.json
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7

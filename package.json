@@ -35,7 +35,9 @@
     "check:links": "node scripts/check-links.mjs",
     "build:portable": "node scripts/build-portable.mjs",
     "build:installer": "node scripts/build-installer.mjs",
-    "check:release": "node scripts/check-release.mjs"
+    "check:release": "node scripts/check-release.mjs",
+    "check:release:source": "node scripts/check-release.mjs --source",
+    "prepare:release": "node scripts/prepare-release.mjs"
   },
   "engines": {
     "node": ">=20"

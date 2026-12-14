@@ -10,21 +10,27 @@ function readJSON(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-export function checkRelease(rootDir = DEFAULT_ROOT) {
+export function checkRelease(rootDir = DEFAULT_ROOT, options = {}) {
   const errors = [];
+  const mode = options.mode === 'source' ? 'source' : 'full';
+  const updatePath = options.updatePath || join(rootDir, 'update.json');
   let pkg, lock, iss, update;
   try { pkg = readJSON(join(rootDir, 'package.json')); } catch (e) { errors.push('package.json 读取失败: ' + e.message); }
   try { lock = readJSON(join(rootDir, 'package-lock.json')); } catch (e) { errors.push('package-lock.json 读取失败: ' + e.message); }
   try { iss = readFileSync(join(rootDir, 'packaging', 'ExtraNCM.iss'), 'utf8'); } catch (e) { errors.push('ExtraNCM.iss 读取失败: ' + e.message); }
-  try { update = readJSON(join(rootDir, 'update.json')); } catch (e) { errors.push('update.json 读取失败: ' + e.message); }
-  if (!pkg || !lock || !iss || !update) return { ok: false, errors };
+  if (mode === 'full') {
+    try { update = readJSON(updatePath); } catch (e) { errors.push('update.json 读取失败: ' + e.message); }
+  }
+  if (!pkg || !lock || !iss || (mode === 'full' && !update)) return { ok: false, errors };
 
   const version = String(pkg.version || '');
   if (!/^\d+\.\d+\.\d+$/.test(version)) errors.push('package.json version 不是 x.y.z: ' + version);
+  if (options.expectVersion && String(options.expectVersion) !== version) errors.push('期望版本不一致: ' + options.expectVersion + ' != ' + version);
   const lockVersion = String((lock.packages && lock.packages[''] && lock.packages[''].version) || lock.version || '');
   if (lockVersion !== version) errors.push('package-lock version 不一致: ' + lockVersion + ' != ' + version);
   const issMatch = iss.match(/#define\s+AppVersion\s+"([^"]+)"/);
   if (!issMatch || issMatch[1] !== version) errors.push('Inno AppVersion 不一致: ' + (issMatch ? issMatch[1] : 'missing'));
+  if (mode === 'source') return { ok: errors.length === 0, version, mode, errors };
   if (String(update.version || '') !== version) errors.push('update.json version 不一致: ' + (update.version || 'missing'));
 
   for (const [kind, expected] of [['installer', 'ExtraNCM-Setup-' + version + '.exe'], ['portable', 'ExtraNCM-' + version + '-win-x64.zip']]) {
@@ -36,11 +42,20 @@ export function checkRelease(rootDir = DEFAULT_ROOT) {
     if (!/^[a-f0-9]{64}$/.test(String(p.sha256 || '').toLowerCase())) errors.push(kind + ' sha256 格式无效');
     if (!Number.isInteger(p.size) || p.size <= 0) errors.push(kind + ' size 无效');
   }
-  return { ok: errors.length === 0, version, errors };
+  return { ok: errors.length === 0, version, mode, errors };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const r = checkRelease();
+  const args = process.argv.slice(2);
+  let mode = 'full';
+  let expectVersion = '';
+  let updatePath = '';
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--source') mode = 'source';
+    else if (args[i] === '--expect-version') { expectVersion = String(args[++i] || ''); }
+    else if (args[i] === '--manifest') { updatePath = String(args[++i] || ''); }
+  }
+  const r = checkRelease(DEFAULT_ROOT, { mode, expectVersion, updatePath: updatePath || undefined });
   if (!r.ok) {
     console.error('发布清单检查失败:');
     for (const e of r.errors) console.error(' - ' + e);

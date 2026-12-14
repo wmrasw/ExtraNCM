@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `check:release` 支持 `--source` / `--expect-version` / `--manifest`，用于发版前和生成清单后的分阶段校验。
+- `prepare:release` 从构建产物生成 `update.json` 和 `SHA256SUMS.txt`。
+- GitHub Actions `release-dry-run.yml`：手动触发，构建并校验发布资产，不创建 tag/Release、不提交清单。
+
 ## [0.10.1] - 2026-12-14
 
 ### Security
