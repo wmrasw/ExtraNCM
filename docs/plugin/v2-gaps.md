@@ -39,11 +39,13 @@
 - 已修复：0.13 新增 `ctx.pages.current()` / `onChange()`；播放页状态直接读 store 的 `page:vinylPage.pageState`（opening/opened/closing/closed），主页面取可见 `#page_pc_*`；无需依赖滞后约 1 秒的 `body.vinyl-mode`。
 - 涉及：src/page/runtime/pages.js、api-reference-v2.md。
 
-### 6. seek 与正式播放状态快照（已部分修复）
+### 6. seek 与正式播放状态快照（已修复）
 
 - 原现象：ctx.ncm 缺少 seek 与 getPlaybackState()。
 - 已实现：0.13 增加 `ctx.ncm.getPlaybackState()` 与 `ctx.ncm.seek(seconds)`；`getPlayingProgress()` 补 `position` 别名；API 文档与 types 已同步；player-takeover 改为可点击进度条/←→ 跳转。
-- 真机状态：进入播放页时状态快照读取成功；paused 且无 playId 时 seek 无效属预期。2026-12-14 在 **AI/试听模式曲目**与 **“我喜欢的音乐”本地可播放曲目**（playing、有 playId）上实测：`seek(60)` 返回 true、原生 Seek 回调 code=0、position=60，但播放位置均未跳转；直接调用原生 `audioplayer.seek`（60 与 60000 两种值）同样无效，paused 下也无效。结论：`seek` 保持 **experimental**；原因待查（可能受客户端播放/音频环境限制）；player-takeover 已改回只读进度，待修好后再启用；普通流媒体曲目/其他客户端版本仍待复测。客户端 action 变化时也需矩阵回归；同步/Promise 语义见第 12 项。
+- 真机状态：进入播放页时状态快照读取成功；paused 且无 playId 时 seek 无效属预期。2026-12-14 复测确认：**原生 seek 实际生效**（播放页 footer 时间/进度条跳到目标）；此前“未跳转”的根因是 `audioplayer.getPlayedTime` 在 seek 后仍返回旧时间轴，导致 `getPlayingProgress()`/`progress` 事件滞后。
+- 修复：`store.js` 在 `ctx.ncm.seek` 后累计记录 `progressOffset` 并校正回读/事件；`player-takeover` 恢复点击/←→跳转。实测普通在线搜索曲目连续 `seek(60)→seek(120)→seek(30)` 回读 60→121.9→31.6，footer 同步。
+- 剩余：用户直接拖动原生 footer/进度条不经过 offset 校正，进度回读可能滞后；其他客户端版本仍需矩阵回归；paused 无 playId 时不生效。
 - 涉及：src/page/runtime/betterncm.js、docs/plugin/api-reference-v2.md。
 
 ### 7. 缺少内容区安全区域 / 容器挂载 API
@@ -83,7 +85,7 @@
 
 - 原现象：API 文档总体称除同步属性外返回 Promise，但 ctx.ncm 多数方法实际同步；类型只写 Record<string, unknown>；getPlayingProgress().current 与 progress 事件的 position 名称不同。
 - 已修复：0.13 补 `ExtraNCMNcm` 正式类型（控制返回 boolean | Promise<boolean>）；API 文档明确读取同步、控制同步返回 dispatch 结果、seek 非法规格返回 Promise(false)；`getPlayingProgress()` 同时给 `current` 与 `position`；`getPlaybackState()` 已补。
-- 剩余：`seek` 受客户端曲目限制，见第 6 项。
+- 剩余：原生 UI seek 不在 offset 校正范围，见第 6 项。
 - 涉及：src/page/runtime/betterncm.js、types、docs/plugin/api-reference-v2.md。
 
 ### 13. ctx.pages 播放页模型只覆盖黑胶页，且无 footer/chrome 快照（已修复）

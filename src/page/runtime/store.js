@@ -10,6 +10,7 @@ let progressBusy = false;
 let lastSongKey = null;
 let lastState = null;
 let lastProgressKey = null;
+let progressOffset = 0; // seek 后 getPlayedTime 仍返回旧时间轴，用 offset 校正到真实位置
 const eventListeners = new Map();
 
 function eventStateName(value) {
@@ -102,6 +103,7 @@ function refresh() {
     var songKey = snapshot.song && snapshot.song.data && snapshot.song.data.id ? String(snapshot.song.data.id) : null;
     if (songKey !== lastSongKey) {
       lastSongKey = songKey;
+      progressOffset = 0;
       emitEvent('song-changed', snapshot.song);
     }
     var state = snapshot.playing ? Number(snapshot.playing.playingState) : null;
@@ -143,12 +145,15 @@ function refreshProgress() {
     done = true;
     progressBusy = false;
     if (v && typeof v.playedTime === 'number') {
+      if (progress.playId && String(progress.playId) !== String(playId)) progressOffset = 0;
       progress.playId = playId;
-      progress.current = v.playedTime;
+      var rawTime = Math.max(0, Number(v.playedTime) || 0);
+      var actual = Math.max(0, rawTime + progressOffset);
+      progress.current = actual;
       progress.updatedAt = Date.now();
       var durationMs = (s.song.data && s.song.data.duration) || 0;
-      progress.ratio = durationMs > 0 ? Math.min(1, (v.playedTime * 1000) / durationMs) : 0;
-      var progressKey = playId + ':' + String(v.playedTime);
+      progress.ratio = durationMs > 0 ? Math.min(1, (actual * 1000) / durationMs) : 0;
+      var progressKey = playId + ':' + String(actual);
       if (progressKey !== lastProgressKey) {
         lastProgressKey = progressKey;
         emitEvent('progress', { position: progress.current, duration: durationMs / 1000, ratio: progress.ratio, playId: playId });
@@ -158,6 +163,25 @@ function refreshProgress() {
   try { c.call('audioplayer.getPlayedTime', { playId: playId }, finish); }
   catch (e) { progressBusy = false; }
   setTimeout(function () { if (!done) { done = true; progressBusy = false; } }, 1500);
+}
+
+export function noteSeek(seconds) {
+  try {
+    var target = Number(seconds);
+    if (!isFinite(target)) return;
+    var s = snapshot;
+    var durationMs = (s.song && s.song.data && s.song.data.duration) || 0;
+    var duration = durationMs > 0 ? durationMs / 1000 : 0;
+    target = Math.max(0, duration > 0 ? Math.min(duration, target) : target);
+    progressOffset = progressOffset + (target - (Number(progress.current) || 0));
+    progress.current = target;
+    progress.updatedAt = Date.now();
+    progress.ratio = duration > 0 ? Math.min(1, target / duration) : 0;
+    lastProgressKey = String(progress.playId || '') + ':' + String(target);
+    if (progress.playId || (s.playing && s.playing.playId)) {
+      emitEvent('progress', { position: target, duration: duration, ratio: progress.ratio, playId: progress.playId || (s.playing && s.playing.playId) || null });
+    }
+  } catch (e) {}
 }
 
 export function getStore() {

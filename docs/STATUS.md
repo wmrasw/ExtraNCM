@@ -27,7 +27,7 @@
 ## 已实现能力
 
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
-- v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级（underlay 真背景 / takeover 整页接管与底层隔离）、`ctx.pages` 页面状态/安全内容区/自动挂载/返回、`ctx.theme` 托管样式与 owner 信号、SSE 配置推送、`ctx.ncm.getPlaybackState`（`seek` experimental）、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）、`ctx.fs.pickFile` 受限文件导入、config.schema min/max/pattern/format:color；
+- v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级（underlay 真背景 / takeover 整页接管与底层隔离）、`ctx.pages` 页面状态/安全内容区/自动挂载/返回、`ctx.theme` 托管样式与 owner 信号、SSE 配置推送、`ctx.ncm.getPlaybackState`/`seek`（0.13.2 修复 seek 后回读偏移）、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）、`ctx.fs.pickFile` 受限文件导入、config.schema min/max/pattern/format:color；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；宿主每 4 秒拉取 `/api/snapshot` 并通过 WebView2 消息静默更新；插件详情支持主页/源码与包内更新日志；本地安装改为二进制流式上传；市场安装流式下载；关于页含检查更新、下载进度/取消、SHA256 校验和安装更新；
 - 工具：插件脚手架、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；host 常驻日志（5MB 轮转、脱敏、诊断页读取）；
@@ -45,7 +45,7 @@
 - 圆角 API 仅为 v1 兼容占位；
 - P0 10 个插件在 3.1.44 的功能/配置手工复测已完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录限制）；非 P0/30 插件完整功能矩阵仍需继续；
 - 0.13 新增 `ctx.pages` 的回退页目前覆盖黑胶页与旧式/FM/语音可见容器；这些页面的 `back()` 只能尝试 Esc，可能不支持；全屏/一起听/3.1.41 等布局矩阵仍待补；
-- `ctx.ncm.seek` 为 experimental：AI/试听与本地可播放曲目实测均不跳转；player-takeover 当前为只读进度，普通流媒体曲目待复测；
+- `ctx.ncm.seek`：0.13.2 修复 seek 后进度回读偏移；直接拖动原生 footer 不在 offset 校正范围；
 - 安装版更新（M2.2）：安装器静默/进度升级，更新失败提示；不提供自动回滚。
 - 安装器/便携包未签名；自动更新不做独立清单签名，信任 GitHub 发布源（详见 SECURITY.md）。
 - v2 `ctx.fs` 已补齐 `rename` 和流式 `writeFile`；未提供 `mountFile`/`mountDir`，按真实插件需求再评估。

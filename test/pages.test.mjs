@@ -71,6 +71,10 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   const pagesSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'pages.js'), 'utf8');
   assert.match(pagesSrc, /export function mountContent/);
   assert.match(pagesSrc, /attachRegion\('content', applyRect, true\)/);
+  const storeSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'store.js'), 'utf8');
+  assert.match(storeSrc, /function noteSeek/);
+  assert.match(storeSrc, /progressOffset = progressOffset \+/);
+  assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'betterncm.js'), 'utf8'), /noteSeek\(sec\)/);
   const ui = readFileSync(join(root, 'src', 'page', 'runtime', 'ui.js'), 'utf8');
   assert.match(ui, /startPagesMonitor\(\)/);
   assert.match(ui, /api\/runtime\/actions\/stream/);

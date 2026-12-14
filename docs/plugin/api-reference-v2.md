@@ -462,10 +462,10 @@ ctx.events.on('progress', (p) => {
 | `getPlaybackState()` | `{ state, playingState, volume, playId }`，用于初次进入页面时读取状态 |
 | `play()` / `pause()` / `togglePlay()` | 播放控制 |
 | `next()` / `prev()` | 切歌 |
-| `seek(seconds)` | 0.13 新增；按秒跳转，自动钳制到 `[0, duration]`；同步返回 dispatch 结果（非法参数返回 Promise(false)）；**experimental：AI/试听/受保护曲目实测不跳转，需在普通可完整播放曲目复测；UI 应提示可能不支持** |
+| `seek(seconds)` | 0.13 新增；按秒跳转，自动钳制到 `[0, duration]`；同步返回 dispatch 结果（非法参数返回 Promise(false)）。0.13.2 修复 seek 后进度回读偏移（`noteSeek`），实测连续 seek 正常 |
 | `dispatch(type, payload)` | 底层逃生口，不保证跨版本语义 |
 
-`seek` 通过客户端 action `playing/setPlayingPosition` 实现；客户端更新导致 action 变化时可能失效，调用后应以 `progress` 事件或 `getPlayingProgress()` 为准。
+`seek` 通过客户端 action `playing/setPlayingPosition` 实现。原生 `audioplayer.seek` 生效后，`getPlayedTime` 仍返回旧时间轴；0.13.2 在 `ctx.ncm.seek` 后记录累计 offset 并校正 `getPlayingProgress()`/`progress` 事件。注意：**用户直接拖动客户端原生进度条**不会经过该 offset 校正，进度回读可能短暂滞后；调用后应以 `progress` 事件或页面实际显示为准。
 
 ## `ctx.hasPermission(name)`
 

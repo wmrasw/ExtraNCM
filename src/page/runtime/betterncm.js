@@ -2,7 +2,7 @@
 import { state, RUNTIME_VERSION, log, hostGet, hostPost, hostPostBinary, syncNative, clientVersion, loadedPlugins } from './core.js';
 import { findApiFunctionImpl } from './webpack.js';
 import { createServices } from './services.js';
-import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './store.js';
+import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying, noteSeek } from './store.js';
 
   function makeDom() {
     return function dom(tag, settings) {
@@ -183,7 +183,10 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './stor
         var sec = Number(seconds);
         if (!isFinite(sec)) return Promise.resolve(false);
         sec = Math.max(0, duration > 0 ? Math.min(duration, sec) : sec);
-        return dispatchPlaying('playing/setPlayingPosition', { duration: sec });
+        var ret = dispatchPlaying('playing/setPlayingPosition', { duration: sec });
+        if (ret && typeof ret.then === 'function') ret.then(function (ok) { if (ok !== false) noteSeek(sec); });
+        else if (ret !== false) noteSeek(sec);
+        return ret;
       },
       play: function () { return dispatchPlaying('playing/resume'); },
       pause: function () { return dispatchPlaying('playing/pause'); },

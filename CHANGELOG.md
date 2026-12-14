@@ -11,10 +11,13 @@
 
 - 新增 `docs/compatibility/player-takeover-0.13.2.md`：3.1.44 黑胶页/FM（经黑胶页）/回退页合成验证与未覆盖布局清单。
 
+### Fixed
+
+- 修复 seek 后 `getPlayingProgress()`/`progress` 事件回读滞后：原生 seek 已生效，但 `audioplayer.getPlayedTime` 返回旧时间轴；现在 `ctx.ncm.seek` 累计记录 offset 并按目标位置校正回读。player-takeover 恢复进度点击/←→跳转。
+
 ### Changed
 
 - player-takeover 改用 `ctx.pages.mount(root, { area:'content', layer:'takeover' })`，删除手动 takeover 挂载与几何设置；修复 mount 过程中触发 onChange 导致重复挂载/隔离不恢复的问题。
-- player-takeover 进度改回只读：`ctx.ncm.seek` 在 AI/试听与本地可播放曲目上实测均不跳转，保持 experimental，待修好后恢复跳转 UI。
 
 ## [0.13.0] - 2026-12-14
 
