@@ -286,6 +286,10 @@ export default function App() {
   const [hijackStatus, setHijackStatus] = useState({ applied: [], errors: [] });
   const [messageApi, messageContextHolder] = Message.useMessage({ maxCount: 4 });
   const [notificationApi, notificationContextHolder] = Notification.useNotification({ maxCount: 3 });
+  const messageApiRef = useRef(messageApi);
+  const notificationApiRef = useRef(notificationApi);
+  messageApiRef.current = messageApi;
+  notificationApiRef.current = notificationApi;
   const notifyQueueRef = useRef([]);
   const notifyTimerRef = useRef(null);
 
@@ -307,10 +311,10 @@ export default function App() {
         try {
           if (next.kind === 'notification') {
             const options = { title: next.title, content: next.content, duration: next.duration, closable: true };
-            if (next.level === 'error') notificationApi.error(options);
-            else notificationApi.info(options);
+            if (next.level === 'error') notificationApiRef.current.error(options);
+            else notificationApiRef.current.info(options);
           } else {
-            messageApi[next.level](next.content);
+            messageApiRef.current[next.level](next.content);
           }
         } catch (e) {}
         if (notifyQueueRef.current.length) notifyTimerRef.current = setTimeout(flush, 120);
