@@ -157,6 +157,7 @@ function DiagnosticsView({ notify }) {
   const hijacks = data.hijacks || {};
   const plugins = data.plugins || {};
   const helper = data.helper || {};
+  const clientMatrix = data.clientMatrix || {};
   const manager = data.manager || {};
   const hotkey = data.hotkey || {};
   const tags = (list) => (list && list.length ? list.map((x) => <Tag key={typeof x === 'string' ? x : JSON.stringify(x)} color="orange">{typeof x === 'string' ? x : (x.slug || JSON.stringify(x))}</Tag>) : <span className="ncm-muted">无</span>);
@@ -181,6 +182,7 @@ function DiagnosticsView({ notify }) {
       <Card title="客户端 / 注入器">
         <Info label="客户端运行" value={client.running ? '是' : '否'} />
         <Info label="客户端版本" value={client.version || '-'} />
+        <Info label="兼容状态" value={clientMatrix.status === 'verified' ? '已验证' : (clientMatrix.status === 'partial' ? '部分验证（完整功能矩阵可能未覆盖）' : (client.version ? '未验证（客户端不在兼容矩阵）' : '-'))} />
         <Info label="客户端路径" value={client.path} />
         <Info label="CDP 端口" value={client.cdpPort} />
         <Info label="注入状态" value={client.attached ? '已注入' : '未注入'} />
@@ -1055,8 +1057,6 @@ export default function App() {
 
   const pluginsView = (
     <>
-      {ctx && ctx.clientMatrix && ctx.clientMatrix.status === 'unknown' ? <Alert type="warning" style={{ marginBottom: 12 }} content={'当前客户端 ' + (ctx.clientVersion || '未知') + ' 未在兼容矩阵验证；插件兼容结论可能不适用。'} /> : null}
-      {ctx && ctx.clientMatrix && ctx.clientMatrix.status === 'partial' ? <Alert type="info" style={{ marginBottom: 12 }} content={'当前客户端 ' + (ctx.clientVersion || '未知') + ' 为部分验证版本；完整功能矩阵可能未覆盖。'} /> : null}
       {enabledThemes.length > 1 ? <Alert type="warning" style={{ marginBottom: 12 }} content={'检测到多个主题同时启用：' + enabledThemes.map((p) => p.name || p.slug).join('、') + '。一次只能启用一个主题，请禁用多余主题。'} /> : null}
       <Row gutter={16}>
         <Col span={6}><Card><Text className="ncm-muted">客户端版本</Text><div className="ncm-stat">{ctx ? ctx.clientVersion || '未知' : '-'}</div></Card></Col>

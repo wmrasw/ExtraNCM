@@ -725,6 +725,7 @@ function diagnosticsReport() {
       native: pr.plugins.filter(function (p) { return p.nativePlugin; }).map(function (p) { return p.slug; }),
       disabled: pr.plugins.filter(function (p) { return p.disabled; }).map(function (p) { return p.slug; })
     },
+    clientMatrix: c.clientMatrix || null,
     helper: helper.status(),
     manager: { hostExe: MANAGER_HOST_EXE, hostBuilt: existsSync(MANAGER_HOST_EXE) },
     hotkey: { accelerator: String(fsApi.configRead('app.managerHotkey', 'Ctrl+Alt+Shift+M') || ''), mode: 'helper-global+dom-fallback' }
