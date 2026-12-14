@@ -177,6 +177,9 @@ const picked = await ctx.fs.pickFile({
 const blob = await ctx.fs.readFile(picked.path);
 ~~~
 
+`accept` 必填，不传直接报错；不提供隐式“所有文件”默认值。
+需要任意文件的插件必须显式传 `accept: ['*/*']`，由管理器/宿主显示明确提示。
+
 安全约束：
 
 - 插件不能传源路径，只能由用户选择；
