@@ -11,7 +11,7 @@
 - 同步 `package.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本；
 - Git tag 使用 `vX.Y.Z`。
 
-0.10.0 为当前发布版本。
+0.10.1 为当前发布版本。
 
 ## 产物
 
@@ -108,11 +108,11 @@ M2.2 已实现：
 
 1. 完成 `CHANGELOG.md`；
 2. 更新版本号；
-3. 执行自动/手动检查；
+3. 执行 `npm run check`、`npm test`、`npm run check:release`；
 4. 构建便携版和安装器；
 5. 提交并以 DCO 签署；
 6. 打 tag `vX.Y.Z` 并推送；
 7. 创建 GitHub Release，上传 ZIP 和 Setup；
-8. 在发布说明写明未签名、兼容客户端版本和已知限制；
+8. 先核对 GitHub 资产 sha256/size 与 update.json 一致，再更新 update.json；发布说明写明未签名、兼容客户端版本和已知限制；
 9. 更新 `docs/STATUS.md` 的版本与 CI 状态；
 10. 发布后删除临时 RC/测试预发布。

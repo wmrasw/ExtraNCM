@@ -1,6 +1,6 @@
 {
   "name": "extrancm",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "type": "module",
   "description": "ExtraNCM — NetEase Cloud Music plugin framework, injector and manager",
@@ -34,7 +34,8 @@
     "pack:plugin": "node scripts/pack-plugin.mjs",
     "check:links": "node scripts/check-links.mjs",
     "build:portable": "node scripts/build-portable.mjs",
-    "build:installer": "node scripts/build-installer.mjs"
+    "build:installer": "node scripts/build-installer.mjs",
+    "check:release": "node scripts/check-release.mjs"
   },
   "engines": {
     "node": ">=20"

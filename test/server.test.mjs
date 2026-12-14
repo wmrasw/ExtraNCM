@@ -8,7 +8,7 @@ import { startHost } from '../src/host/server.mjs';
 test('host server: v2 capability 票据和 v1 兼容通道', async () => {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-server-'));
   const token = 'test-token';
-  const permissions = { 'cap-v2': ['files', 'market.sources', 'audio.fft'] };
+  const permissions = { 'cap-v2': ['files', 'market.sources', 'audio.fft', 'net.fetch'] };
   const calls = [];
   const host = await startHost({
     token,
@@ -63,8 +63,12 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     assert.match(r.error, /slug 不匹配/);
 
     r = await post('/api/net/fetch', { slug: 'cap-v2', url: 'https://example.com/' });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(calls.pop(), ['net', 'https://example.com/']);
+
+    r = await post('/api/net/fetch', { slug: 'cap-v2', url: 'https://example.com/', savePath: '/tmp/x' });
     assert.equal(r.ok, false);
-    assert.match(r.error, /未声明权限/);
+    assert.match(r.error, /savePath 不允许/);
 
     r = await post('/api/app/exec', { slug: 'cap-v2', command: 'whoami' });
     assert.equal(r.ok, false);
