@@ -28,7 +28,7 @@ CI 的 Windows build 会上传：
 
 ## Actions 自动构建发布（dry-run 已实现）
 
-已实现 `.github/workflows/release-dry-run.yml`：手动输入版本，构建、计算哈希并上传 dry-run 产物；不创建 tag/Release、不提交 update.json。真实发布 workflow 仍待实现。
+已实现 `.github/workflows/release.yml`：`workflow_dispatch` 输入版本，`dry_run` 默认 true（只构建/校验/上传候选产物）；关闭 dry_run 且通过 `release` environment 审批后，才创建 tag、发布 Release，并在核对资产 digest 后最后提交 update.json。另有独立的 `release-dry-run.yml` 用于快速演练。
 
 目标：不再手工构建/上传，发布只由一次手动触发的 GitHub Actions workflow 完成。
 

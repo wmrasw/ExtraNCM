@@ -1,0 +1,181 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version x.y.z (must match package.json)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build and validate only (no tag, release or update.json)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.21.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate source version
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/check-release.mjs --source --expect-version "$env:RELEASE_VERSION"
+
+      - name: Validate
+        run: |
+          npm run check
+          npm run check:links
+          npm test
+
+      - name: Cache WebView2 NuGet
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: webview2-${{ runner.os }}-${{ hashFiles('scripts/build-manager-host.mjs') }}
+
+      - name: Build manager host
+        run: npm run build:manager-host
+
+      - name: Build helper
+        run: npm run build:helper
+
+      - name: Build portable
+        run: npm run build:portable
+
+      - name: Install Inno Setup
+        run: choco install innosetup --version=6.7.1 --no-progress -y
+
+      - name: Build installer
+        run: npm run build:installer
+
+      - name: Generate release manifest
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/prepare-release.mjs --expect-version "$env:RELEASE_VERSION" --out dist/update.json
+
+      - name: Show summary
+        shell: pwsh
+        run: |
+          Get-Content dist/update.json
+          Get-Content dist/SHA256SUMS.txt | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: extrancm-release-candidate
+          path: |
+            dist/ExtraNCM-*-win-x64.zip
+            dist/installer/ExtraNCM-Setup-*.exe
+            dist/update.json
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: ${{ !inputs.dry_run }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment: release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Download release candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: extrancm-release-candidate
+          path: dist/release-candidate
+
+      - name: Validate tag is new
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_VERSION"
+          case "$RELEASE_VERSION" in *[!0-9.]*|.*|*.) echo "bad version"; exit 1;; esac
+          if git rev-parse "v$RELEASE_VERSION" >/dev/null 2>&1; then
+            echo "tag v$RELEASE_VERSION already exists"; exit 1
+          fi
+          test -f "dist/release-candidate/update.json"
+          test -f "dist/release-candidate/SHA256SUMS.txt"
+
+      - name: Create tag and draft release
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "ExtraNCM Release"
+          git config user.email "extrancm-release@users.noreply.github.com"
+          git tag -a "v$RELEASE_VERSION" -m "ExtraNCM $RELEASE_VERSION"
+          git push origin "v$RELEASE_VERSION"
+          gh release create "v$RELEASE_VERSION"             "dist/release-candidate/ExtraNCM-Setup-$RELEASE_VERSION.exe"             "dist/release-candidate/ExtraNCM-$RELEASE_VERSION-win-x64.zip"             --draft             --title "ExtraNCM $RELEASE_VERSION"             --generate-notes
+
+      - name: Verify asset digests
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const fs = require("node:fs");
+            const version = process.env.RELEASE_VERSION;
+            const sums = fs.readFileSync("dist/release-candidate/SHA256SUMS.txt", "utf8").trim().split(/\r?\n/);
+            const raw = execFileSync("gh", ["release", "view", "v" + version, "--json", "assets"], { encoding: "utf8" });
+            const assets = JSON.parse(raw).assets || [];
+            for (const line of sums) {
+              const [hash, name] = line.trim().split(/\s+/);
+              const a = assets.find((x) => x.name === name);
+              if (!a) throw new Error("missing asset: " + name);
+              if (String(a.digest || "") !== "sha256:" + hash) throw new Error("digest mismatch: " + name + " " + a.digest + " != sha256:" + hash);
+            }
+            console.log("asset digests verified");
+          '
+
+      - name: Publish release
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "v$RELEASE_VERSION" --draft=false
+
+      - name: Commit update.json
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          cp dist/release-candidate/update.json update.json
+          git config user.name "ExtraNCM Release"
+          git config user.email "extrancm-release@users.noreply.github.com"
+          git add update.json
+          git commit -s -m "release: update manifest for v$RELEASE_VERSION"
+          git push origin HEAD:master

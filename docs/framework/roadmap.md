@@ -27,7 +27,7 @@
 目标：让发版不再靠手改，并把“信任 GitHub 发布源”的风险控制写清楚。
 
 - **更新信任模型：不签独立清单**。自动更新信任 GitHub 仓库 master 的 `update.json` 与 Release 资产；通过账号 2FA、分支保护、tag 保护、Release environment 降低账号被接管风险。
-- GitHub Actions 自动构建发布：手动触发、固定 Node/Inno 版本；构建 → 计算哈希 → 发布资产 → 校验 digest → 最后更新 `update.json`，避免 404 窗口。
+- GitHub Actions 自动构建发布：手动触发、固定 Node/Inno 版本；构建 → 计算哈希 → 发布资产 → 校验 digest → 最后更新 `update.json`，避免 404 窗口。dry-run workflow 已实现并通过；真实发布默认 dry_run。
 - 新增发布检查脚本与 CI：版本号一致、URL/文件名/哈希/大小合法、tag == 版本、资产上传后再更新清单；
 - 旧版本目录保留策略：保留最近 1–2 版一段时间；**不提供应用内回退按钮**；
 - v2 `ctx.fs.pickFile`（受限文件导入）：
