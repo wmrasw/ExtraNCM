@@ -4,6 +4,7 @@ import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } f
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkRelease } from './check-release.mjs';
+import { buildReleaseNotes } from './release-notes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = resolve(HERE, '..');
@@ -44,6 +45,8 @@ export async function prepareRelease(options = {}) {
     }
   };
   writeFileSync(updatePath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  const notesPath = join(dirname(updatePath), 'release-notes.md');
+  writeFileSync(notesPath, buildReleaseNotes({ version, changelog: readFileSync(join(rootDir, 'CHANGELOG.md'), 'utf8') }), 'utf8');
   const sums = [
     manifest.installer.sha256 + '  ' + 'ExtraNCM-Setup-' + version + '.exe',
     manifest.portable.sha256 + '  ' + 'ExtraNCM-' + version + '-win-x64.zip',
@@ -52,7 +55,7 @@ export async function prepareRelease(options = {}) {
   writeFileSync(join(dirname(updatePath), 'SHA256SUMS.txt'), sums, 'utf8');
   const check = checkRelease(rootDir, { mode: 'full', updatePath, expectVersion: version });
   if (!check.ok) throw new Error('生成的 update.json 校验失败: ' + check.errors.join('; '));
-  return { manifest, updatePath, check };
+  return { manifest, updatePath, notesPath, check };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -64,6 +67,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   prepareRelease({ expectVersion, outPath: outPath || undefined }).then((r) => {
     console.log('update.json: ' + r.updatePath);
+    console.log('release notes: ' + r.notesPath);
     console.log('installer: ' + r.manifest.installer.sha256 + ' ' + r.manifest.installer.size);
     console.log('portable: ' + r.manifest.portable.sha256 + ' ' + r.manifest.portable.size);
   }).catch((e) => { console.error(e.message); process.exit(1); });

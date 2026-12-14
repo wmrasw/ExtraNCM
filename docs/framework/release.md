@@ -35,7 +35,7 @@ CI 的 Windows build 会上传：
 1. 维护者先在 master 完成版本号、CHANGELOG、文档版本同步并推送；
 2. 手动触发 `release.yml`，输入版本号；workflow 校验输入、`package.json`、Inno AppVersion、CHANGELOG 一致；
 3. 固定 Node/Inno Setup 版本，`npm ci`、`npm run check`、`npm test`、`npm run check:links`；
-4. 构建 manager-host/helper/portable/installer，计算每个资产的 SHA256 和 size；
+4. 构建 manager-host/helper/portable/installer，计算每个资产的 SHA256 和 size，并从 `CHANGELOG.md` 生成 `release-notes.md`；
 5. 在验证过的 commit 上创建 tag `vX.Y.Z`，创建 Release 并上传 ZIP/Setup；
 6. 校验 GitHub 资产 digest 与本地哈希一致后发布 Release；
 7. 用资产哈希生成 `update.json`，作为最后一次提交推回 master；客户端在此之前仍看到旧版本，不会遇到“清单已更新但资产未上传”的 404；

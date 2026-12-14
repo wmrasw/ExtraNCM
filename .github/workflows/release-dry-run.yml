@@ -80,6 +80,7 @@ jobs:
             dist/ExtraNCM-*-win-x64.zip
             dist/installer/ExtraNCM-Setup-*.exe
             dist/update.json
+            dist/release-notes.md
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7

@@ -85,6 +85,7 @@ jobs:
             dist/ExtraNCM-*-win-x64.zip
             dist/installer/ExtraNCM-Setup-*.exe
             dist/update.json
+            dist/release-notes.md
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
@@ -127,6 +128,7 @@ jobs:
           fi
           test -f "dist/release-candidate/update.json"
           test -f "dist/release-candidate/SHA256SUMS.txt"
+          test -f "dist/release-candidate/release-notes.md"
           SETUP="$(find dist/release-candidate -type f -name "ExtraNCM-Setup-$RELEASE_VERSION.exe" | head -n1)"
           ZIP="$(find dist/release-candidate -type f -name "ExtraNCM-$RELEASE_VERSION-win-x64.zip" | head -n1)"
           test -n "$SETUP"
@@ -149,7 +151,7 @@ jobs:
           fi
           test -n "$SETUP"
           test -n "$ZIP"
-          gh release create "v$RELEASE_VERSION" "$SETUP" "$ZIP" --draft --title "ExtraNCM $RELEASE_VERSION" --generate-notes
+          gh release create "v$RELEASE_VERSION" "$SETUP" "$ZIP" --draft --title "ExtraNCM $RELEASE_VERSION" --notes-file "dist/release-candidate/release-notes.md"
 
       - name: Verify asset digests
         shell: bash

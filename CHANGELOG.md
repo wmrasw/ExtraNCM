@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- GitHub Release 说明改为从 `CHANGELOG.md` 对应版本段生成，不再只显示自动生成的 Full Changelog 链接。
+
 ## [0.11.0] - 2026-12-14
 
 ### Added
