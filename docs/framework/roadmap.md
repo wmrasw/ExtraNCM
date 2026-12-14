@@ -1,6 +1,6 @@
 # ExtraNCM 路线图
 
-> 快照：2026-12-14，基线 0.12.0。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
+> 快照：2026-12-14，基线 0.13.0。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
 
 ## 原则
 
@@ -40,7 +40,7 @@
 
 验收：Actions 从同一 tag/commit 构建出可下载资产；update.json 最后更新且哈希/大小与 Release 资产一致；0.10.1 → 0.11 更新成功；pickFile 只能写入当前 slug。
 
-## 0.12：兼容结论与生态（进行中）
+## 0.12：兼容结论与生态（已发布基础能力）
 
 目标：让兼容矩阵可复现、可查询，并启动 v2 生态。
 
@@ -53,6 +53,18 @@
 - 按真实需求再评估 `ctx.process.spawn` 之外的受限能力，不恢复通用 `exec`。
 
 验收：矩阵页由报告生成；新客户端 build 首日可出报告；新 v2 插件 30 分钟内跑通创建/调试/打包。
+
+## 0.13：v2 框架补齐与真实示例（本次发布）
+
+目标：把真实主题/播放页所需能力做成正式 API，并让示例成为标准用法。
+
+- `ctx.pages`：黑胶页状态（source `vinyl`）、旧式/FM/语音回退页（source `page`）、安全内容区 region/watchRegion、back；
+- `ctx.theme.registerStyle` 与运行时 theme 槽守卫；`ctx.layers`：underlay 真背景（-1）、takeover（1500，底层隔离）；
+- `ctx.ncm.getPlaybackState`、`seek`（experimental）；config.schema min/max/pattern/format:color；
+- 真实示例：theme-accent、player-takeover、background-picker；脚手架 README/types 与独立打包器校验；
+- 文档：v2-gaps 记录能力缺口与修复状态。
+
+验收：0.13.0 发布；示例在 3.1.44 真机通过；0.12.0 → 0.13.0 更新成功。
 
 ## 1.0：稳定契约
 
