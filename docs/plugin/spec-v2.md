@@ -169,6 +169,7 @@ v2 插件必须声明 `config.schema` 或 `config.page`；否则管理器会提�
 | `net.fetch` | HTTPS 外网请求 | `/api/net/fetch` + `ctx.http.fetch` |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
 | `helper.overlay` | 伴生助手悬浮窗 | `/api/helper/rpc` |
+| `client.hijack` | 改写客户端内部脚本（高风险逃生舱） | manifest `hijacks` + loader |
 
 `storage` 是基线能力，不需要声明。v2 插件调用未声明的能力会被 host 拒绝；没有“待授权”加载阻塞。安装和更新的权限确认见 [permissions.md](./permissions.md)。v1 旧插件只显示权限提示，不做调用限制。
 
@@ -367,6 +368,27 @@ v1 存量插件仍允许携带外部程序以维持兼容，但管理器会显�
 - DLL 注入 / 修改客户端本体；
 - 杀客户端替换二进制；
 - 后台 daemon 无生命周期管理。
+
+### 5.5.1 hijack 逃生舱（v2，需 client.hijack）
+
+v2 默认不推荐使用 hijack。确有底层需求时，必须显式申请：
+
+~~~json
+{
+  "permissions": ["client.hijack"],
+  "hijacks": {
+    ">=3.1.41": {
+      "module:redux-dispatch-hook": { "type": "replace", "rule": "builtin:redux-dispatch-hook" }
+    }
+  }
+}
+~~~
+
+- 未声明 `client.hijack` 的 v2 插件声明 `hijacks` 会被校验拒绝/规则忽略；
+- 仅 v1 兼容插件可继续在无该权限时使用历史 hijacks；
+- 安装/更新时显示高风险警告；安全模式禁用；失败记录到 `/api/hijacks`；
+- 规则依赖客户端内部结构，客户端更新后可能失效，优先使用 ctx 正式 API。
+
 
 ## 5.6 库导出契约
 

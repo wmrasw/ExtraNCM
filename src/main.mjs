@@ -480,6 +480,10 @@ function collectHijackRules() {
   const rules = [];
   for (const p of scan.plugins) {
     if (!p.ok || st.disabled[p.slug] || p.nativePlugin || !p.hijacks) continue;
+    if (Number(p.apiVersion) === 2 && (p.permissions || []).indexOf('client.hijack') < 0) {
+      log('忽略 v2 插件的 hijacks（未声明 client.hijack）:', p.slug);
+      continue;
+    }
     Object.keys(p.hijacks).forEach(function (range) {
       const urls = p.hijacks[range] || {};
       Object.keys(urls).forEach(function (url) {
@@ -618,11 +622,25 @@ function engineErrorFor(p) {
   return null;
 }
 
+function countHijackRules(hijacks) {
+  if (!hijacks || typeof hijacks !== 'object' || Array.isArray(hijacks)) return 0;
+  let count = 0;
+  Object.keys(hijacks).forEach(function (range) {
+    const urls = hijacks[range];
+    if (!urls || typeof urls !== 'object') return;
+    Object.keys(urls).forEach(function (url) {
+      const list = Array.isArray(urls[url]) ? urls[url] : [urls[url]];
+      count += list.filter(function (a) { return a && typeof a === 'object'; }).length;
+    });
+  });
+  return count;
+}
+
 function pluginsReport() {
   const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
   const st = pluginState.list();
   const provenance = market.installedProvenance();
-  const plugins = scan.plugins.map((p) => Object.assign({}, p, { disabled: !!st.disabled[p.slug], config: fsApi.configRead('plugin.' + p.slug, {}) || {}, marketSource: provenance[p.slug] || null, engineError: engineErrorFor(p), capability: capabilityForPlugin(p), hasConfigPage: !!(pluginCapabilities.get(p.slug) && pluginCapabilities.get(p.slug).hasConfigPage) }));
+  const plugins = scan.plugins.map((p) => Object.assign({}, p, { disabled: !!st.disabled[p.slug], config: fsApi.configRead('plugin.' + p.slug, {}) || {}, marketSource: provenance[p.slug] || null, engineError: engineErrorFor(p), capability: capabilityForPlugin(p), hasConfigPage: !!(pluginCapabilities.get(p.slug) && pluginCapabilities.get(p.slug).hasConfigPage), hijackCount: countHijackRules(p.hijacks), hijackRanges: p.hijacks ? Object.keys(p.hijacks) : [] }));
   return {
     dir: PLUGINS_DIR,
     devDir: PLUGINS_DEV_DIR,
@@ -1311,7 +1329,7 @@ host = await startHost({
     const check = inspectPackage(buffer, '');
     if (!check.ok) throw new Error('插件包无效: ' + check.error);
     const manifest = check.manifest || {};
-    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', author: manifest.author ? String(manifest.author) : '', description: manifest.description ? String(manifest.description) : '', type: manifest.type ? String(manifest.type) : 'extension', manifestVersion: Number(manifest.manifest_version) || 0, fileSize: buffer ? buffer.length : 0, permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], requirements: Array.isArray(manifest.requirements) ? manifest.requirements.filter(function (x) { return typeof x === 'string'; }).slice(0, 32) : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, fileName: String(fileName || '') };
+    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', author: manifest.author ? String(manifest.author) : '', description: manifest.description ? String(manifest.description) : '', type: manifest.type ? String(manifest.type) : 'extension', manifestVersion: Number(manifest.manifest_version) || 0, fileSize: buffer ? buffer.length : 0, permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], requirements: Array.isArray(manifest.requirements) ? manifest.requirements.filter(function (x) { return typeof x === 'string'; }).slice(0, 32) : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, hijackCount: countHijackRules(manifest.hijacks), apiVersion: Number(manifest.manifest_version) === 2 ? 2 : 1, fileName: String(fileName || '') };
   },
   requirePermission: (slug, perm) => {
     const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);

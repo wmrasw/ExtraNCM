@@ -93,6 +93,9 @@ if (await ctx.hasPermission('files')) {
 | `audio.fft` | 通过可选 helper 获取音频 FFT bins（已实现） | `/api/audio/fft` + helper WASAPI 采集 |
 | `process.spawn` | 运行包内声明的二进制（已实现基础版） | `ctx.process.spawn` |
 | `exec` | 执行任意系统命令（高风险，manifest/校验预留，运行时待实现） | 未来 `ctx.process.exec` |
+| `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属；需与 `hijacks` 同时声明） | loader hijack 规则 |
+
+> v1 插件继续使用历史 `hijacks` 字段，权限仅提示；v2 插件必须同时声明 `permissions: ["client.hijack"]` 与 `hijacks`，否则校验失败/规则被忽略。
 
 `storage` 是基线能力，配置/键值存储始终可用。
 

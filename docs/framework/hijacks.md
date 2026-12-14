@@ -145,3 +145,10 @@ RefinedNowPlayingNext 3.0.2 的 manifest 使用 v3 语法：
 - 满足后再等双 rAF + 260ms，才开始 220ms 淡出；淡出完成才移除遮罩和深色背景；
 - 12s 兜底自动隐藏；页面 reload 时重新创建；
 - 验证日志：mask shown → reload → mask shown → mounted → mask hidden（无异常）。
+
+## v2 策略（2026-12-14）
+
+- v1 插件继续使用历史 `hijacks`，权限仅提示，不强制拦截；
+- v2 插件必须同时在 manifest 声明 `permissions: ["client.hijack"]` 与 `hijacks`；未声明时校验失败/loader 忽略；
+- 安装/更新和插件详情显示高风险警告；v1 声明可在扫描阶段静态发现；
+- 客户端更新后规则可能失效；优先使用 ctx 正式 API。

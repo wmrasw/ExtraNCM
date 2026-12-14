@@ -19,6 +19,7 @@ const PERM_INFO = {
   'audio.fft': { title: '获取音频频谱', scope: '通过可选伴生助手捕获音频并返回 FFT bins；不读取客户端内部实现' },
   'process.spawn': { title: '运行插件声明的外部程序', scope: '仅限 manifest.binaries 声明的包内文件；运行时 API 待实现' },
   'exec': { title: '执行任意系统命令', scope: '极高风险；运行时 API 待实现，安装时必须明确确认' },
+  'client.hijack': { title: '修改客户端内部代码（Hijack）', scope: '极高风险：按客户端版本改写内部脚本；客户端更新后可能失效，安装前请确认来源可信' },
 };
 const declaredPermissions = (p) => ((p && p.permissions) || []).filter((x) => x !== 'storage');
 
@@ -1006,7 +1007,7 @@ export default function App() {
       title: '插件', dataIndex: 'name',
       render: (v, r) => (
         <div>
-          <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v || r.slug} {compatTag(r, runtimeStatus)} {r.hasExecutables ? <Tag color="orange">含外部程序</Tag> : null}</div>
+          <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v || r.slug} {compatTag(r, runtimeStatus)} {r.hasExecutables ? <Tag color="orange">含外部程序</Tag> : null} {r.hijackCount ? <Tag color="orange">Hijack {r.hijackCount}</Tag> : null}</div>
           <div className="ncm-muted">{r.slug} · {TYPE_LABEL[r.type] || r.type || '扩展'} · {r.source === 'dev' ? '开发目录' : '插件包'}</div>
         </div>
       )
@@ -1661,6 +1662,7 @@ export default function App() {
         {detail ? (
           <div>
             <div style={{ marginBottom: 16 }}><Text>{detail.description || '（无简介）'}</Text></div>
+            {detail.hijackCount ? <Alert type="warning" style={{ marginBottom: 12 }} content={detail.apiVersion === 2 ? ('该 v2 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码；客户端更新后可能失效。') : ('该 v1 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码。v1 权限仅作提示，不限制调用，请确认来源可信。')} /> : null}
             <div className="ncm-detail-grid" style={{ marginBottom: 16 }}>
               {(() => {
                 const loaded = (runtimeStatus.loaded || []).includes(detail.slug);
@@ -1672,6 +1674,7 @@ export default function App() {
                     <div className="ncm-detail-row"><span className="ncm-detail-label">运行状态</span><span className="ncm-detail-value">{runText}</span></div>
                     {st && st.error ? <div className="ncm-detail-row"><span className="ncm-detail-label">加载错误</span><span className="ncm-detail-value" style={{ color: '#f59e0b' }}>{st.error}</span></div> : null}
                     <div className="ncm-detail-row"><span className="ncm-detail-label">Hijack</span><span className="ncm-detail-value">{applied.length ? applied.join(', ') : '未应用'}</span></div>
+                    {detail.hijackCount ? <div className="ncm-detail-row"><span className="ncm-detail-label">声明 Hijack</span><span className="ncm-detail-value">{detail.hijackCount} 条规则{Array.isArray(detail.hijackRanges) && detail.hijackRanges.length ? '（' + detail.hijackRanges.join(', ') + '）' : ''} · {detail.apiVersion === 2 ? '已申请 client.hijack' : 'v1 无强制权限限制'}</span></div> : null}
                     {Array.isArray(detail.launchArgs) && detail.launchArgs.length ? (
                       <div className="ncm-detail-row">
                         <span className="ncm-detail-label">启动参数</span>
@@ -1912,6 +1915,7 @@ export default function App() {
               <div style={{ marginBottom: 6 }}>声明权限：</div>
               {perms.length ? <PermissionList permissions={perms} /> : <div className="ncm-muted">无声明权限</div>}
               {m.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (m.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
+              {m.hijackCount ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包声明 ' + m.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码；' + (m.apiVersion === 2 ? '已申请 client.hijack 权限。' : 'v1 插件无强制权限限制，请确认来源可信。')} /> : null}
               {missingDeps.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'依赖未安装：' + missingDeps.join('、') + '；插件可能无法正常工作，请先安装对应依赖。'} /> : null}
               {(() => {
                 const forward = conflictNamesFor(m.incompatibleWith);

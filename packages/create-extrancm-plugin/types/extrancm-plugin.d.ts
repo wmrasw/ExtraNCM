@@ -129,6 +129,7 @@ export interface ExtraNCMManifest {
   requirements?: string[];
   config?: Record<string, unknown>;
   injects?: Record<string, Array<{ file: string }>>;
+  hijacks?: Record<string, Record<string, unknown>>;
   [key: string]: unknown;
 }
 

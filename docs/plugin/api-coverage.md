@@ -99,7 +99,7 @@
 | `injects.Main`（或 `/pub/app.html` 键） | ✅ | v2 也接受 `entry.main` |
 | 非 Main 页面 `injects` | ✅ | 支持任意 `orpheus://.../pub/*.html` 目标与 `subApp` 别名；loader 每 3s 发现新 page target 并注入（排除 crashrestore / devtools 页面） |
 | 同一页面多个注入文件 | ✅ | 按声明顺序执行 |
-| `hijacks` | ✅ | 版本区间 + URL 前缀 + replace/regex/append/prepend，支持 `builtin:` 规则 |
+| `hijacks` | ✅ | v1 兼容完整支持；v2 需 `client.hijack` 权限（高风险逃生舱）；版本区间 + URL 前缀 + replace/regex/append/prepend，支持 `builtin:` 规则 |
 | `startup_script` / v2 `entry.startup` | ✅ | document-start 注入；只注入启用插件，安全模式跳过 |
 | `config.schema` | ✅ | 管理器自动渲染表单（v1/v2 共用） |
 | `config.page` | ✅ | v2 专用；管理器内 sandbox iframe + postMessage（见下节） |

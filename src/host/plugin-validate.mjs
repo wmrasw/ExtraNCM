@@ -8,7 +8,7 @@ const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
 const BINARY_ID_RE = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 const SHA256_RE = /^[a-f0-9]{64}$/i;
 
-const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch', 'market.sources', 'audio.fft', 'process.spawn', 'exec']);
+const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch', 'market.sources', 'audio.fft', 'process.spawn', 'exec', 'client.hijack']);
 
 function safeRel(value, errors, label) {
   const rel = String(value == null ? '' : value).replace(/\\/g, '/');
@@ -66,6 +66,10 @@ export function validateV2Manifest(manifest, fileExists) {
   else if (clientCfg && clientCfg.launchArgs != null) validateLaunchArgs(clientCfg.launchArgs, permissions).forEach(function (e) { errors.push(e); });
   if (!Array.isArray(permissions)) errors.push('permissions 必须是数组');
   else permissions.forEach(function (p) { if (!KNOWN_PERMISSIONS.has(String(p))) errors.push('未知权限: ' + p); });
+  if (m.hijacks != null) {
+    if (typeof m.hijacks !== 'object' || Array.isArray(m.hijacks)) errors.push('hijacks 必须是对象');
+    else if (!Array.isArray(m.permissions) || m.permissions.indexOf('client.hijack') < 0) errors.push('v2 声明 hijacks 必须申请 client.hijack 权限');
+  }
   const type = String(m.type || 'extension');
   if (m.library != null) {
     if (type !== 'library') errors.push('只有 type: library 可以使用 library 字段');

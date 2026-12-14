@@ -38,3 +38,12 @@ test('examples: background-picker 使用 layers/onUninstall/取消处理', () =>
   assert.match(src, /已取消/);
   assert.match(src, /decodeImage/);
 });
+
+test('v2 hijacks 必须声明 client.hijack 权限', () => {
+  const baseManifest = { manifest_version: 2, api_version: '2.0', slug: 'hijack-demo', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] }, hijacks: { '>=3.1.41': { 'module:x': { type: 'replace', rule: 'builtin:x' } } } };
+  const files = () => true;
+  const denied = validateV2Manifest(baseManifest, files);
+  assert.ok(denied.some((e) => e.includes('client.hijack')), denied.join('; '));
+  const allowed = validateV2Manifest(Object.assign({}, baseManifest, { permissions: ['client.hijack'] }), files);
+  assert.deepEqual(allowed, []);
+});

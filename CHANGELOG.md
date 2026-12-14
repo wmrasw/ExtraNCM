@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- v2 支持通过 `permissions: ["client.hijack"]` 声明使用 hijacks；未声明的 v2 hijacks 校验拒绝且 loader 忽略；安装/详情显示高风险警告。
+- v1 插件 hijack 规则可静态扫描并在插件列表/详情/本地安装确认中提示；不改变 v1 不拦截语义。
+
 ### Fixed
 
 - 脚手架 extension 模板修正 `onConfigChange(ctx, next)` 签名与 `enabled=false` 早退问题；独立打包器接入完整 manifest 校验并对齐 slug 规则。
