@@ -4,6 +4,9 @@
 
 ### Added
 
+- 新增两个真实示例：`theme-accent`（全局背景/按钮/选中态/播放栏配色主题）与 `player-takeover`（播放页接管，保留原生顶/底栏，支持退出与恢复）；已在真实客户端 3.1.44 验证。
+- 新增 `docs/plugin/v2-gaps.md`，记录真实示例暴露的 12 项 v2 能力缺口与修复建议。
+- `ctx.manifest` 补齐 slots、userVisible、incompatibleWith、engines、manifest_version、api_version；onUnload/onDisable 类型补 ctx 参数。
 - v2 支持通过 `permissions: ["client.hijack"]` 声明使用 hijacks；未声明的 v2 hijacks 校验拒绝且 loader 忽略；安装/详情显示高风险警告。
 - v1 插件 hijack 规则可静态扫描并在插件列表/详情/本地安装确认中提示；不改变 v1 不拦截语义。
 

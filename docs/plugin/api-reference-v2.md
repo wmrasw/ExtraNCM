@@ -331,14 +331,14 @@ const off = ctx.layers.mount('overlay', el);
 
 | 名称 | z-index | 用途 |
 |---|---:|---|
-| `underlay` | 100 | 主题背景 |
+| `underlay` | 100 | 插件层最低层（仍在客户端内容之上，非真背景；适合半透明氛围层） |
 | `content` | 1000 | 主内容 |
 | `floating` | 10000 | 浮动控件 |
 | `overlay` | 20000 | 悬浮面板 |
 | `modal` | 30000 | 对话框 |
 | `toast` | 40000 | 通知 |
 
-`ctx.layers.z(name)` 返回对应数值。每个层级是独立 stacking context，内部 z-index 不会越过本层。
+`ctx.layers.z(name)` 返回对应数值。每个层级是独立 stacking context，内部 z-index 不会越过本层。层根固定为 `position: fixed; inset: 0` 并挂在 `body` 末尾：`underlay` 不是客户端真背景；`content` 与原生黑胶页同为 1000，播放页接管依赖 DOM 顺序，详见 [v2-gaps.md](./v2-gaps.md)。
 
 ## `ctx.library` / `ctx.libraries`
 

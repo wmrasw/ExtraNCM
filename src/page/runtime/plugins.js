@@ -103,7 +103,9 @@ function libraryTarget(libSlug) {
     ctx.manifest = {
       name: rec.name, version: rec.version, author: rec.author, description: rec.description, slug: rec.slug,
       type: rec.type, native_plugin: rec.nativePlugin, 'ncm3-compatible': rec.ncm3Compatible, permissions: rec.permissions || [],
-      betterncm_version: rec.betterncmVersion, requirements: rec.requirements || [], library: rec.library || null, injects: rec.injects || undefined
+      betterncm_version: rec.betterncmVersion, requirements: rec.requirements || [], library: rec.library || null, injects: rec.injects || undefined,
+      slots: rec.slots || [], userVisible: rec.userVisible !== false, incompatibleWith: rec.incompatibleWith || [],
+      engines: rec.engines || null, manifest_version: rec.manifestVersion, api_version: rec.apiVersion === 2 ? '2.0' : '1.0'
     };
     var filesRoot = (window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.pluginFilesDir) || '';
     ctx.pluginPath = (rec.source === 'packed' && filesRoot) ? (filesRoot + '\\' + rec.slug) : (rec.file || rec.slug);

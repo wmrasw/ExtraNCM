@@ -26,6 +26,15 @@ export interface ExtraNCMFs {
   mkdir(path: string): Promise<unknown>;
   remove(path: string): Promise<unknown>;
   unzip(zip: string, dest: string): Promise<unknown>;
+  rename(path: string, dest: string): Promise<unknown>;
+  pickFile(options: { accept: string[]; maxBytes?: number }): Promise<ExtraNCMPickedFile>;
+}
+
+export interface ExtraNCMPickedFile {
+  path: string;
+  name: string;
+  storedName?: string;
+  size: number;
 }
 
 export interface ExtraNCMHttp {
@@ -104,6 +113,10 @@ export interface ExtraNCMManifest {
   library?: { apiVersion: string };
   slots?: Array<'theme' | 'player'>;
   userVisible?: boolean;
+  engines?: Record<string, string>;
+  config?: Record<string, unknown>;
+  injects?: Record<string, Array<{ file: string }>>;
+  hijacks?: Record<string, Record<string, unknown>>;
   [key: string]: unknown;
 }
 
@@ -183,8 +196,8 @@ export interface ExtraNCMPluginContext {
   onConfig(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   onConfigChange(fn: (ctx: ExtraNCMPluginContext, next: Record<string, unknown>) => void | Promise<void>): void;
   onUninstall(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
-  onUnload(fn: () => void | Promise<void>): void;
-  onDisable(fn: () => void | Promise<void>): void;
+  onUnload(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onDisable(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   getConfig<T = unknown>(key: string, defaultValue?: T): T;
   setConfig(key: string, value: unknown): boolean;
   saveConfig(config: Record<string, unknown>): boolean;

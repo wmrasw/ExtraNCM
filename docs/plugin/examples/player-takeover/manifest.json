@@ -1,0 +1,53 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "player-takeover",
+  "name": "播放页接管示例",
+  "version": "1.0.0",
+  "author": "ExtraNCM",
+  "description": "真实接管播放页：检测原生播放页容器、隐藏原生内容、在内容区显示自绘播放页，并保留原生顶部/底部栏与退出能力（v2 player 槽位示例）",
+  "type": "extension",
+  "ncm3-compatible": true,
+  "slots": [
+    "player"
+  ],
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "config": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "启用播放页接管",
+          "default": true
+        },
+        "showProgress": {
+          "type": "boolean",
+          "title": "显示只读进度",
+          "default": true
+        },
+        "showAlbum": {
+          "type": "boolean",
+          "title": "显示专辑名",
+          "default": true
+        },
+        "accent": {
+          "type": "string",
+          "title": "强调色",
+          "default": "#6ea8fe"
+        }
+      }
+    }
+  },
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=0.11.0",
+    "api": ">=2.0"
+  }
+}

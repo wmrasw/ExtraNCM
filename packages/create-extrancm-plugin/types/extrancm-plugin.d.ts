@@ -37,20 +37,6 @@ export interface ExtraNCMPickedFile {
   size: number;
 }
 
-export interface ExtraNCMLayers {
-  mount(name: 'underlay' | 'content' | 'floating' | 'overlay' | 'modal' | 'toast', node: HTMLElement): () => void;
-  z(name: string): number;
-}
-
-export interface ExtraNCMEvents {
-  on(type: 'song-changed' | 'playback-state' | 'progress', fn: (payload: Record<string, unknown>) => void): () => void;
-}
-
-export interface ExtraNCMLibraries {
-  require(slug: string, options?: { apiVersion?: string }): Promise<unknown>;
-  get(slug: string): unknown;
-}
-
 export interface ExtraNCMHttp {
   fetch(url: string, options?: {
     method?: string;
@@ -122,15 +108,62 @@ export interface ExtraNCMManifest {
   description?: string;
   type?: 'extension' | 'theme' | 'dependency' | 'library';
   permissions?: string[];
+  requirements?: string[];
+  incompatibleWith?: string[];
+  library?: { apiVersion: string };
   slots?: Array<'theme' | 'player'>;
   userVisible?: boolean;
   engines?: Record<string, string>;
-  incompatibleWith?: string[];
-  requirements?: string[];
   config?: Record<string, unknown>;
   injects?: Record<string, Array<{ file: string }>>;
   hijacks?: Record<string, Record<string, unknown>>;
   [key: string]: unknown;
+}
+
+export interface ExtraNCMSongEvent {
+  data?: { id?: string | number; name?: string; duration?: number; [key: string]: unknown };
+  from?: { fm?: boolean };
+  artists?: unknown[];
+  playId?: string | null;
+  state?: number;
+  volume?: number;
+}
+
+export interface ExtraNCMPlaybackStateEvent {
+  state: 'playing' | 'paused' | 'stopped' | 'ended' | 'unknown';
+  playingState: number | null;
+}
+
+export interface ExtraNCMProgressEvent {
+  position: number;
+  duration: number;
+  ratio: number;
+  playId: string | null;
+}
+
+export interface ExtraNCMEvents {
+  on(type: 'song-changed', fn: (song: ExtraNCMSongEvent | null) => void): () => void;
+  on(type: 'playback-state', fn: (state: ExtraNCMPlaybackStateEvent) => void): () => void;
+  on(type: 'progress', fn: (progress: ExtraNCMProgressEvent) => void): () => void;
+  once(type: 'song-changed', fn: (song: ExtraNCMSongEvent | null) => void): () => void;
+  once(type: 'playback-state', fn: (state: ExtraNCMPlaybackStateEvent) => void): () => void;
+  once(type: 'progress', fn: (progress: ExtraNCMProgressEvent) => void): () => void;
+}
+
+export type ExtraNCMLayerName = 'underlay' | 'content' | 'floating' | 'overlay' | 'modal' | 'toast';
+
+export interface ExtraNCMLayers {
+  mount(layer: ExtraNCMLayerName, node: Element): () => void;
+  z(layer: ExtraNCMLayerName): number;
+}
+
+export interface ExtraNCMLibrary {
+  export(api: unknown): boolean;
+}
+
+export interface ExtraNCMLibraries {
+  get(slug: string): unknown;
+  require(slug: string, options?: { apiVersion?: string }): Promise<unknown>;
 }
 
 export interface ExtraNCMPluginContext {
@@ -143,17 +176,15 @@ export interface ExtraNCMPluginContext {
   path: string;
   logger: ExtraNCMLogger;
   storage: ExtraNCMStorage;
+  events: ExtraNCMEvents;
+  layers: ExtraNCMLayers;
+  library?: ExtraNCMLibrary;
+  libraries: ExtraNCMLibraries;
   config: Record<string, unknown>;
   fs: ExtraNCMFs;
   http: ExtraNCMHttp;
   secrets: ExtraNCMSecrets;
   host: ExtraNCMHost;
-  layers: ExtraNCMLayers;
-  events: ExtraNCMEvents;
-  libraries: ExtraNCMLibraries;
-  library?: { export(api: unknown, options?: { apiVersion?: string }): Promise<unknown> };
-  process?: { spawn(options: Record<string, unknown>): Promise<unknown> };
-  hasPermission(name: string): boolean;
   assets: { url(file: string): string };
   audio: ExtraNCMAudio;
   market: ExtraNCMMarket;
@@ -165,8 +196,8 @@ export interface ExtraNCMPluginContext {
   onConfig(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   onConfigChange(fn: (ctx: ExtraNCMPluginContext, next: Record<string, unknown>) => void | Promise<void>): void;
   onUninstall(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
-  onUnload(fn: () => void | Promise<void>): void;
-  onDisable(fn: () => void | Promise<void>): void;
+  onUnload(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onDisable(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   getConfig<T = unknown>(key: string, defaultValue?: T): T;
   setConfig(key: string, value: unknown): boolean;
   saveConfig(config: Record<string, unknown>): boolean;

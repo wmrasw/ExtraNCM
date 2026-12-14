@@ -1,0 +1,67 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "theme-accent",
+  "name": "Accent 主题",
+  "version": "1.0.0",
+  "author": "ExtraNCM Examples",
+  "description": "用强调色与背景色驱动的 v2 主题示例：重着色全局背景、主内容、侧栏/导航、按钮、选中态、播放栏与输入框，支持热更新和完整清理。",
+  "type": "theme",
+  "slots": ["theme"],
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "config": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "启用主题",
+          "description": "关闭后立即移除主题作用域与样式，客户端恢复自己的颜色。",
+          "default": true,
+          "group": "基础"
+        },
+        "accentColor": {
+          "type": "string",
+          "title": "强调色",
+          "description": "十六进制颜色（#RGB 或 #RRGGBB），用于主按钮、选中态、进度条与焦点环。",
+          "default": "#7c9cff",
+          "group": "配色"
+        },
+        "backgroundColor": {
+          "type": "string",
+          "title": "背景色",
+          "description": "页面主背景色；按亮度自动选深浅文字，并推导侧栏、播放栏、输入框与边框颜色。",
+          "default": "#14161b",
+          "group": "配色"
+        },
+        "buttonRadius": {
+          "type": "integer",
+          "title": "按钮圆角 (px)",
+          "description": "0–24，越界会被钳制并取整；同时派生输入框与卡片圆角。",
+          "default": 10,
+          "group": "形状与细节"
+        },
+        "playerStyle": {
+          "type": "string",
+          "title": "播放栏风格",
+          "enum": ["accent", "surface"],
+          "default": "accent",
+          "description": "accent：播放栏叠加强调色；surface：播放栏使用与面板一致的中性表面。",
+          "group": "形状与细节"
+        }
+      }
+    }
+  },
+  "permissions": [],
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=0.3.0",
+    "api": ">=2.0"
+  }
+}

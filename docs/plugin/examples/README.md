@@ -11,7 +11,10 @@
 | [wooden-fish-page](./wooden-fish-page) | 同一个电子木鱼，改用 config.page 自定义全区域设置页 |
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
 | [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
+| [theme-accent](./theme-accent) | 真实主题：全局背景/按钮/选中态/播放栏配色，schema 配置热更新 |
+| [player-takeover](./player-takeover) | 真实播放页接管：隐藏原生内容、自绘播放页、保留原生顶/底栏、恢复与清理 |
 | [v2-capabilities.md](./v2-capabilities.md) | v2 能力片段索引（非可运行插件） |
+| [v2-gaps.md](../v2-gaps.md) | 真实示例暴露的 v2 能力缺口与修复建议 |
 
 > **两个木鱼功能相同，manifest 已互相声明 `incompatibleWith`；二选一安装，不要同时装两个。**
 
@@ -31,6 +34,8 @@ build/examples/wooden-fish-1.0.0.plugin
 build/examples/wooden-fish-page-1.0.0.plugin
 build/examples/permission-demo-1.0.0.plugin
 build/examples/background-picker-1.0.0.plugin
+build/examples/theme-accent-1.0.0.plugin
+build/examples/player-takeover-1.0.0.plugin
 ```
 
 然后在管理器「插件」页点「安装本地插件」选择对应 `.plugin`。
@@ -51,3 +56,13 @@ build/examples/background-picker-1.0.0.plugin
 - 示例只演示规范，不是官方功能；
 - v2 示例使用 `ctx.storage` / `ctx.config` / `ctx.fs`，不要使用客户端 `localStorage` 做持久化；
 - 自定义配置页示例使用 sandbox iframe + postMessage，页面自己控制 padding 和滚动。
+
+## 真实客户端验证（0.13.0 开发期）
+
+2026-12-14 在真实客户端 3.1.44（临时 LOCALAPPDATA，仅装 theme-accent + player-takeover）验证：
+
+- theme-accent：根类与样式注入成功；body 背景与 .cmd-button 强调色生效；通过 /api/plugin-config 热更新为浅色/橙色成功；enabled=false 后根类移除、style 清空。
+- player-takeover：点击底栏封面进入黑胶页后，自绘页挂载到 content 层；原生 #page_pc_songplay 隐藏，.page-header 与 .page-footer 保留；原生返回按钮与自绘“退出播放页”都能恢复原生页面。
+- 截图确认封面、标题、进度、控制按钮与主题配色正常；详见 [v2-gaps.md](../v2-gaps.md)。
+
+> theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。

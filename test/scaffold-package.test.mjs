@@ -19,6 +19,10 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
       const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
       assert.deepEqual(validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel))), []);
       const main = readFileSync(join(dir, 'main.js'), 'utf8');
+      const readme = readFileSync(join(dir, 'README.md'), 'utf8');
+      assert.match(readme, /最小骨架/);
+      assert.match(readFileSync(join(dir, 'types', 'extrancm-plugin.d.ts'), 'utf8'), /pickFile/);
+      if (template === 'library') assert.match(readme, /ctx\.library\.export/);
       if (template === 'theme') { assert.deepEqual(manifest.slots, ['theme']); assert.match(main, /extrancm-template-theme-tint/); assert.ok(manifest.config.schema.properties.accent); assert.ok(manifest.config.schema.properties.intensity); }
       if (template === 'player') { assert.deepEqual(manifest.slots, ['player']); assert.match(main, /extrancm-template-player-page/); assert.match(main, /dismissed/); assert.match(main, /ctx\.events\.on/); assert.ok(manifest.config.schema.properties.showAlbum); assert.ok(manifest.config.schema.properties.accent); }
       if (template === 'combo') { assert.deepEqual(manifest.slots, ['theme', 'player']); assert.match(main, /extrancm-template-theme-tint/); assert.match(main, /extrancm-template-player-page/); }

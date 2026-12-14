@@ -251,7 +251,7 @@ export function createPlugin(options) {
   const opts = options || {};
   const slug = String(opts.slug || '').trim();
   const template = String(opts.template || 'extension');
-  if (!slug || !SLUG_RE.test(slug)) throw new Error('slug 必须小写字母开头，只包含 a-z0-9._-');
+  if (!slug || !SLUG_RE.test(slug)) throw new Error('slug 必须小写字母或数字开头，至少 2 个字符，只包含 a-z0-9._-');
   if (!TEMPLATES.includes(template)) throw new Error('template 必须是: ' + TEMPLATES.join(', '));
   const name = String(opts.name || slug).trim();
   const author = String(opts.author || 'you').trim();
@@ -279,7 +279,13 @@ export function createPlugin(options) {
     '',
     '## 配置',
     '',
-    '编辑 manifest.json 的 config.schema；main.js 用 ctx.getConfig() 读取。',
+    template === 'library'
+      ? '纯库插件通过 ctx.library.export() 导出；依赖方在 requirements 中声明后使用 ctx.libraries.require()。'
+      : (template === 'theme' || template === 'player' || template === 'combo')
+        ? '编辑 manifest.json 的 config.schema；main.js 用 ctx.config 初始化，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。'
+        : '编辑 manifest.json 的 config.schema；main.js 可在 onLoad 读取 ctx.config，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。',
+    '',
+    '当前模板是最小骨架，不是完整主题/播放页实现；真实示例见 ExtraNCM 仓库 docs/plugin/examples/。',
     '',
     '## 权限',
     '',

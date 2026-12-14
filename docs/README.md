@@ -41,6 +41,7 @@ docs/
 | [plugin/config.md](plugin/config.md) | schema / config.page 配置 |
 | [plugin/permissions.md](plugin/permissions.md) | 权限模型 |
 | [plugin/lifecycle.md](plugin/lifecycle.md) | 生命周期与清理 |
+| [plugin/v2-gaps.md](plugin/v2-gaps.md) | 真实示例暴露的 v2 能力缺口与修复建议 |
 | [plugin/categories.md](plugin/categories.md) | 主题/播放页槽位、library |
 | [plugin/migration-v1-v2.md](plugin/migration-v1-v2.md) | v1 → v2 迁移 |
 | [plugin/publishing.md](plugin/publishing.md) | 打包与市场/示例上架 |

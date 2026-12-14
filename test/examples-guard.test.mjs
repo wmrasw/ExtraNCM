@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const examples = join(root, 'docs', 'plugin', 'examples');
 
 test('examples: 示例 manifest 均通过校验并声明互斥', () => {
-  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker']) {
+  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover']) {
     const dir = join(examples, name);
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     const errors = validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel)));
@@ -46,4 +46,22 @@ test('v2 hijacks 必须声明 client.hijack 权限', () => {
   assert.ok(denied.some((e) => e.includes('client.hijack')), denied.join('; '));
   const allowed = validateV2Manifest(Object.assign({}, baseManifest, { permissions: ['client.hijack'] }), files);
   assert.deepEqual(allowed, []);
+});
+
+test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束', () => {
+  const themeManifest = JSON.parse(readFileSync(join(examples, 'theme-accent', 'manifest.json'), 'utf8'));
+  assert.deepEqual(themeManifest.slots, ['theme']);
+  assert.deepEqual(themeManifest.permissions, []);
+  const theme = readFileSync(join(examples, 'theme-accent', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  assert.match(theme, /onConfigChange/);
+  assert.match(theme, /ctx\.dispose/);
+  assert.doesNotMatch(theme, /localStorage|hijack|\.hijacks/);
+  const playerManifest = JSON.parse(readFileSync(join(examples, 'player-takeover', 'manifest.json'), 'utf8'));
+  assert.deepEqual(playerManifest.slots, ['player']);
+  assert.equal(playerManifest.permissions, undefined);
+  const player = readFileSync(join(examples, 'player-takeover', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  assert.match(player, /ctx\.layers\.mount\('content'/);
+  assert.match(player, /ctx\.events\.on/);
+  assert.match(player, /ctx\.dispose/);
+  assert.doesNotMatch(player, /localStorage|hijack/);
 });
