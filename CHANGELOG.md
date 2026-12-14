@@ -4,11 +4,12 @@
 
 ### Added
 
+- 主题运行时槽位守卫：加载新 theme 槽插件前先卸载旧 theme，消除热切换短暂双主题；`config.schema` 补 `pattern` 与 `format: color`（取色器 + 保存前校验）；`ctx.ncm` 类型/返回语义收口。
 - `ctx.pages` 补旧式/FM/语音回退页检测（`source:'page'`、`pageId`、`footerHidden`）；`takeover` 挂载时框架隔离底层原生内容（visibility/inert/aria-hidden），卸载恢复，保留原生顶/底栏。
 - 示例迁移：`theme-accent` 改用 `ctx.theme.registerStyle`；`player-takeover` 改用 `ctx.pages` + `takeover` 层 + `region`/`back` + `seek`，删除 MutationObserver/几何计算/原生关闭控件选择器，并在真实客户端 3.1.44 复测通过。
 - 新增 `ctx.theme.registerStyle(css, {id})`：theme 槽位样式托管（替换、热更新、卸载/禁用自动清理）；`ctx.layers.underlay` 改为真背景（z-index -1），新增 `takeover` 层（1500）。
 - 新增 `ctx.pages`：`current()` / `onChange()` / `region('content')` / `watchRegion('content')` / `back()`；播放页状态读取 `page:vinylPage`，内容区自动避让原生栏位，`back()` 由框架适配原生关闭控件。
-- `ctx.ncm` 新增 `getPlaybackState()` 与 `seek(seconds)`；`getPlayingProgress()` 增加 `position` 别名；补充 types 与 API 文档；player-takeover 支持点击进度条/←→ 跳转与初始状态快照。
+- `ctx.ncm` 新增 `getPlaybackState()` 与 `seek(seconds)`；`getPlayingProgress()` 增加 `position` 别名；补充 types 与 API 文档；player-takeover 支持点击进度条/←→ 跳转与初始状态快照。`seek` 标记 experimental：AI/试听曲目实测不跳转，待普通曲目复测。
 - `config.schema` 的 number/integer 支持 `minimum` / `maximum` / `multipleOf` 并传入管理器 InputNumber；theme-accent 使用 0–24 范围。
 - 新增两个真实示例：`theme-accent`（全局背景/按钮/选中态/播放栏配色主题）与 `player-takeover`（播放页接管，保留原生顶/底栏，支持退出与恢复）；已在真实客户端 3.1.44 验证。
 - 新增 `docs/plugin/v2-gaps.md`，记录真实示例暴露的 12 项 v2 能力缺口与修复建议。

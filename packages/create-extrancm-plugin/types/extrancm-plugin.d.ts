@@ -188,13 +188,13 @@ export interface ExtraNCMNcm {
   getPlaying(): { id?: unknown; title?: string; type?: string } | null;
   getPlayingProgress(): ExtraNCMNcmProgress | null;
   getPlaybackState(): ExtraNCMNcmPlaybackState;
-  play(): unknown;
-  pause(): unknown;
-  togglePlay(): unknown;
-  next(): unknown;
-  prev(): unknown;
-  seek(seconds: number): unknown;
-  dispatch(type: string, payload?: unknown): unknown;
+  play(): boolean | Promise<boolean>;
+  pause(): boolean | Promise<boolean>;
+  togglePlay(): boolean | Promise<boolean>;
+  next(): boolean | Promise<boolean>;
+  prev(): boolean | Promise<boolean>;
+  seek(seconds: number): boolean | Promise<boolean>;
+  dispatch(type: string, payload?: unknown): boolean;
   openUrl(url: string): boolean;
   call(...args: unknown[]): unknown;
 }

@@ -130,7 +130,7 @@ manifest 声明 `type: "theme"` 与 `slots: ["theme"]`（不含 `player`）。
 - **真机验证状态**：2026-12-14 在真实客户端 3.1.44 + 0.13 运行时验证迁移后实现：样式节点归属 `data-extrancm-theme-style="theme-accent"` / `data-extrancm-theme-style-id="main"`；body/按钮配色生效；热更新浅色/橙色成功；`enabled=false` 去除样式与根类；禁用后重新启用（同一 handle `update()` 重建）恢复；禁用插件后无残留。仍需在 3.1.41、minibar/完整播放栏、弹窗与输入框场景复测。
 - **重新启用的实现依赖**：禁用后重新启用依赖 `handle.update()` 在 `remove()` 后重建节点（已写入文档并真机验证）；若未来收紧语义，需改为重新 `registerStyle`。
 - 选择器来自 recon 中 3.1.41 的 DOM/CSS 实测；客户端升级后 CSS-module 前缀（hashed 类名）若变化需同步调整。`#page_pc_songplay` 未在 recon 文档中实测，按任务给定选择器与 3.x 结构使用，若实际不存在/层级不同，对应规则自然不生效，不影响其它规则。
-- 颜色范围/格式：`accentColor`/`backgroundColor` 仅接受 `#RGB`/`#RRGGBB`（可省略 `#`），不支持命名色、`rgb()`/`hsl()`、alpha 或 3/6 位以外 hex；非法值回退默认并 warn。`buttonRadius` 仅 0–24，越界钳制并取整；`playerStyle` 仅 `accent`/`surface`。schema 范围只辅助管理器输入，手工修改配置仍由插件归一化兜底。
+- 颜色范围/格式：schema 已声明 `format: color`，管理器保存前校验十六进制；本示例插件侧仍接受 `#RGB`/`#RRGGBB` 并自行归一化，不支持命名色、`rgb()`/`hsl()` 或 alpha；非法值回退默认并 warn。`buttonRadius` 仅 0–24，越界钳制并取整；`playerStyle` 仅 `accent`/`surface`。schema 范围只辅助管理器输入，手工修改配置仍由插件归一化兜底。
 - `--colorFunction*` 等运行时变量语义来自 recon 中已运行主题的映射（非官方文档），个别冷门组件可能出现与预期不同的颜色；关键区域已用显式组件规则与独立可读性变量兜底。
 - `!important` 会压过客户端局部特例，也可能让客户端自身的某些悬停/禁用状态不再显现；所有规则均已处理主要状态，但仍需实机确认。
 - 浅色背景仅通过对比度计算与规则覆盖验证；`--colorSecondary*` 与部分渐变/图片层保留客户端值，可能与主题不完全一致。

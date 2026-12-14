@@ -89,6 +89,7 @@ test('layers/theme: underlay 真背景、takeover 层级与 ctx.theme 接入', (
   assert.match(theme, /cleanupAll/);
   const plugins = readFileSync(join(root, 'src', 'page', 'runtime', 'plugins.js'), 'utf8');
   assert.match(plugins, /installThemeApi\(ctx/);
+  assert.match(plugins, /theme slot guard/);
   const types = readFileSync(join(root, 'types', 'extrancm-plugin.d.ts'), 'utf8');
   assert.match(types, /theme\?: ExtraNCMTheme/);
   assert.match(types, /'takeover'/);

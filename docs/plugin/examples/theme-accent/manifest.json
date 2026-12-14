@@ -33,14 +33,16 @@
           "title": "强调色",
           "description": "十六进制颜色（#RGB 或 #RRGGBB），用于主按钮、选中态、进度条与焦点环。",
           "default": "#7c9cff",
-          "group": "配色"
+          "group": "配色",
+          "format": "color"
         },
         "backgroundColor": {
           "type": "string",
           "title": "背景色",
           "description": "页面主背景色；按亮度自动选深浅文字，并推导侧栏、播放栏、输入框与边框颜色。",
           "default": "#14161b",
-          "group": "配色"
+          "group": "配色",
+          "format": "color"
         },
         "buttonRadius": {
           "type": "integer",

@@ -447,16 +447,16 @@ ctx.events.on('progress', (p) => {
 
 ## `ctx.ncm` 播放控制
 
-`ctx.ncm` 是 v1 兼容桥的一部分，但以下方法已稳定供 v2 使用（多数为同步返回，调用方仍应兼容 Promise）：
+`ctx.ncm` 是 v1 兼容桥的一部分，但以下方法已稳定供 v2 使用。**返回语义：读取方法全部同步；控制方法返回 boolean（客户端 dispatch 是否被接受），`seek` 非法参数才返回 `Promise.resolve(false)`；调用方仍建议兼容 thenable，避免未来改为异步时破坏。**
 
 | 方法 | 说明 |
 |---|---|
 | `getPlayingSong()` | 当前歌曲，形状同 `song-changed`；无歌曲为 `null` |
-| `getPlayingProgress()` | `{ playId, current, position, duration, ratio, updatedAt }`；`current` 秒，`position` 为同义字段 |
+| `getPlayingProgress()` | `{ playId, current, position, duration, ratio, updatedAt }`；`current`/`position` 同为秒；`duration` 秒；无歌曲为 `null` |
 | `getPlaybackState()` | `{ state, playingState, volume, playId }`，用于初次进入页面时读取状态 |
 | `play()` / `pause()` / `togglePlay()` | 播放控制 |
 | `next()` / `prev()` | 切歌 |
-| `seek(seconds)` | 0.13 新增；按秒跳转，自动钳制到 `[0, duration]`；需要 `ctx.ncm` 可用 |
+| `seek(seconds)` | 0.13 新增；按秒跳转，自动钳制到 `[0, duration]`；同步返回 dispatch 结果（非法参数返回 Promise(false)）；**experimental：AI/试听/受保护曲目实测不跳转，需在普通可完整播放曲目复测；UI 应提示可能不支持** |
 | `dispatch(type, payload)` | 底层逃生口，不保证跨版本语义 |
 
 `seek` 通过客户端 action `playing/setPlayingPosition` 实现；客户端更新导致 action 变化时可能失效，调用后应以 `progress` 事件或 `getPlayingProgress()` 为准。

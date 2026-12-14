@@ -79,7 +79,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 - **本轮迁移已验证（静态/模拟）**：`node --check` 通过；v2 manifest 校验通过；在临时模拟 DOM 中运行 `main.js` 冒烟通过（启动只挂载 `takeover` 层且关闭态隐藏 → `opening` 保持隐藏 → `opened` 显示并读取 `region` 矩形 → 页头隐藏/全屏/displayType 更新 → 内容区变化驱动 `is-compact`/`is-narrow` → 异常区域隐藏与恢复 → 歌曲/进度/状态事件 → 点击与键盘 seek、只读降级 → 控制/错误提示 → 配置热更新/禁用/启用 → `ctx.pages.back()` 成功/失败/拒绝/重复点击 → 原生关闭由 `onChange` 隐藏 → dispose 取消订阅、卸载层、移除样式）。未启动客户端，未运行 `npm run build:examples`。
 - **迁移后真机验证（2026-12-14，3.1.44，临时数据目录，与 theme-accent 同装）**：进入黑胶页后自绘页显示在 `extrancm-layer-takeover`（z-index 1500），rect (0,72) 1058x587；原生 `.page-header`/`.page-footer` 保留，原生内容不再隐藏且无 hidden 属性；自绘“退出播放页”与原生返回按钮均关闭页面；截图确认主题配色、封面、标题、进度与控制正常。
 - **未验证 / 仍存在的风险**：
-  1. **active seek**：paused 且无 playId 时 `seek` 未观察到位置变化；正在播放时的跳转生效、`progress` 事件更新及不同客户端版本 action 适配仍需真机复测。
+  1. **seek（experimental）**：paused/无 playId 时无效属预期；2026-12-14 在 AI/试听模式曲目（playing、有 playId）上实测 `seek(60)` 返回 true、原生 Seek 回调 code=0，但播放位置未跳转；需在普通可完整播放曲目复测。点击进度条在不受支持曲目上可能无效果。
   2. **封面临时失败**：封面直接使用歌曲数据中的 URL；同一 URL 加载失败后仅降级为占位图、不会自动重试，需切换歌曲或重新进入；`orpheus://` / 防盗链场景需真机确认。
   3. **不同布局**：全屏纯享、迷你条、一起听、评论 tab、FM/语音页、macOS 等未逐项真机核对；`ctx.pages` 黑胶页来自 store `page:vinylPage`，旧式/FM/语音页由框架检测可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay`（`source:'page'`），`region` 由框架统一计算。FM/语音页面的 `back()` 只能尝试 Esc，可能返回 unsupported，需使用原生返回/导航。
   4. **takeover 与原生弹层层级**：`takeover`（1500）高于原生黑胶页（1000），但原生弹窗/菜单/Toast 或未来更高层级、Portal 的叠放关系未验证；框架的 `floating`/`overlay`/`modal`/`toast` 层级可覆盖 `takeover`。

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
+import { validateConfigValue, toColorPickerValue } from './config-validate.js';
 
 const { Row, Col } = Grid;
 const { Text } = Typography;
@@ -916,6 +917,11 @@ export default function App() {
       const normal = Object.assign({}, schemaDefaults(plugin), cfgValues);
       const pendingSecrets = [];
       for (const name of Object.keys(props)) {
+        if (isSecretField(props[name])) continue;
+        const validationError = validateConfigValue(props[name], normal[name]);
+        if (validationError) throw new Error('字段「' + (props[name].title || name) + '」' + validationError);
+      }
+      for (const name of Object.keys(props)) {
         if (!isSecretField(props[name])) continue;
         const v = cfgValues[name];
         delete normal[name];
@@ -939,6 +945,14 @@ export default function App() {
     const val = cfgValues[name] !== undefined ? cfgValues[name] : schema.default;
     const onChange = (v) => setCfgValues((prev) => Object.assign({}, prev, { [name]: v }));
     if (schema.type === 'boolean') return <Switch checked={!!val} onChange={onChange} />;
+    if (schema.format === 'color' && !Array.isArray(schema.enum)) {
+      return (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="color" value={toColorPickerValue(val)} onChange={(e) => onChange(e.target.value)} style={{ width: 42, height: 32, padding: 0, border: '1px solid #3a3c44', borderRadius: 6, background: 'transparent', cursor: 'pointer' }} />
+          <Input value={val || ''} placeholder="#RRGGBB" onChange={onChange} />
+        </div>
+      );
+    }
     if (schema.type === 'number' || schema.type === 'integer') {
       const numProps = {};
       if (typeof schema.minimum === 'number') numProps.min = schema.minimum;

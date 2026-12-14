@@ -25,11 +25,12 @@
 - 剩余：主题若需要整页不透明背景，仍需让客户端容器透明（覆盖容器背景或在主题样式中处理）；underlay 不是“自动替换所有客户端背景”。
 - 涉及：src/page/runtime/layers.js；文档已更新。
 
-### 4. 缺少主题样式 API 与槽位归属信号（部分修复，示例已迁移）
+### 4. 缺少主题样式 API 与槽位归属信号（大部分修复，示例已迁移）
 
 - 原现象：无主题样式 API；主题只能自行写 head/根类并清理；热切换存在短暂双主题窗口。
 - 已修复：0.13 新增 `ctx.theme.registerStyle(css, {id})`（仅 theme 槽位），框架托管 style 节点、同 id 替换、卸载自动清理、开发热重载清理遗留节点；配合 underlay 可作为真背景。
-- 剩余：没有 `isActive`/owner 事件信号；host 禁用旧主题到页面 watcher 卸载之间有短暂并存的窗口（主要由 host 重载收敛）；主题仍需自行约定作用域类/选择器。
+- 已补：页面运行时 theme 槽守卫——加载新的 theme 槽插件时先卸载已加载的旧 theme，避免热切换短暂双主题（host 仍负责启用/禁用与重载）。
+- 剩余：没有 `isActive`/owner 事件信号；主题如需感知“当前是否属于自己”仍需自行约定作用域类；删除型热切换由 host 重载主导。
 - 涉及：src/page/runtime/theme.js、plugins.js。
 
 ### 5. 播放页路由/进入离开事件（已修复，示例已迁移）
@@ -42,7 +43,7 @@
 
 - 原现象：ctx.ncm 缺少 seek 与 getPlaybackState()。
 - 已实现：0.13 增加 `ctx.ncm.getPlaybackState()` 与 `ctx.ncm.seek(seconds)`；`getPlayingProgress()` 补 `position` 别名；API 文档与 types 已同步；player-takeover 改为可点击进度条/←→ 跳转。
-- 真机状态：进入播放页时状态快照读取成功；paused 且无 playId 状态下 seek 未改变进度，active 播放状态下的跳转与事件更新仍需复测；客户端 action 变化时也需矩阵回归；同步/Promise 语义见第 12 项。
+- 真机状态：进入播放页时状态快照读取成功；paused 且无 playId 时 seek 无效属预期。2026-12-14 在 **AI/试听模式曲目**（playing、有 playId）上实测：`seek(60)` 返回 true，但进度继续按原位置前进；原生 `audioplayer.seek` 回调 code=0、position=60，实际播放位置仍未跳转。结论：`seek` 标为 **experimental**；AI/试听/受保护曲目可能被客户端限制，需在普通可完整播放曲目上复测，并在 UI 提示可能不支持。客户端 action 变化时也需矩阵回归；同步/Promise 语义见第 12 项。
 - 涉及：src/page/runtime/betterncm.js、docs/plugin/api-reference-v2.md。
 
 ### 7. 缺少内容区安全区域 / 容器挂载 API
@@ -65,12 +66,12 @@
 - 已修复：0.13 新增 `takeover` 层（1500），专用于播放页/主内容整页接管；不再依赖顺序。
 - 涉及：src/page/runtime/layers.js；player-takeover 待迁移到 takeover 层。
 
-### 10. config.schema 缺少数值范围/格式校验（部分修复）
+### 10. config.schema 缺少数值范围/格式校验（已修复）
 
 - 原现象：schema 子集没有 minimum/maximum/pattern/format: color；管理器数字/颜色输入无法约束。
-- 已修复：0.13 起 number/integer 支持 minimum/maximum/multipleOf 并传入 InputNumber；docs 已更新；theme-accent 使用 0–24 范围。
-- 剩余：pattern、format: color 未实现；手工改配置仍可越界，插件需自行归一化。
-- 涉及：ui/src/App.jsx、docs/plugin/config.md。
+- 已修复：0.13 起 number/integer 支持 minimum/maximum/multipleOf；string 支持 pattern 与 format:color（管理器取色器 + 文本输入，保存前校验）；theme-accent 使用 0–24 和 format:color；单测覆盖。
+- 剩余：直接改配置文件仍可绕过前端校验，插件需自行归一化；复杂 JSON Schema 仍不支持。
+- 涉及：ui/src/App.jsx、ui/src/config-validate.js、docs/plugin/config.md。
 
 ### 11. onConfigChange 依赖 1.5s 动作轮询
 
@@ -78,11 +79,12 @@
 - 建议：文档注明延迟，或改为推送；示例不应假设配置同步立即生效。
 - 涉及：src/page/runtime/ui.js。
 
-### 12. ctx.ncm 同步/Promise 语义与进度字段不统一
+### 12. ctx.ncm 同步/Promise 语义与进度字段不统一（已修复）
 
-- 现象：API 文档总体称除同步属性外返回 Promise，但 ctx.ncm 多数方法实际同步；类型只写 Record<string, unknown>；getPlayingProgress().current 与 progress 事件的 position 名称不同。
-- 建议：补 ctx.ncm 的正式接口类型，统一单位/字段命名，并说明可同步或 Promise 的兼容方式。
-- 涉及：src/page/runtime/betterncm.js、docs/plugin/api-reference-v2.md。
+- 原现象：API 文档总体称除同步属性外返回 Promise，但 ctx.ncm 多数方法实际同步；类型只写 Record<string, unknown>；getPlayingProgress().current 与 progress 事件的 position 名称不同。
+- 已修复：0.13 补 `ExtraNCMNcm` 正式类型（控制返回 boolean | Promise<boolean>）；API 文档明确读取同步、控制同步返回 dispatch 结果、seek 非法规格返回 Promise(false)；`getPlayingProgress()` 同时给 `current` 与 `position`；`getPlaybackState()` 已补。
+- 剩余：`seek` 受客户端曲目限制，见第 6 项。
+- 涉及：src/page/runtime/betterncm.js、types、docs/plugin/api-reference-v2.md。
 
 ### 13. ctx.pages 播放页模型只覆盖黑胶页，且无 footer/chrome 快照（已修复）
 

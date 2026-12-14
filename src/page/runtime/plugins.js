@@ -438,6 +438,18 @@ function libraryTarget(libSlug) {
     });
     Promise.all(requests).then(function (sources) {
       for (var i = 0; i < sources.length; i++) { if (!sources[i] || !sources[i].ok) throw new Error((sources[i] && sources[i].error) || 'no source: ' + files[i]); }
+      // 运行时 theme 槽守卫：即使 host 因竞态同时启用两个主题，也只允许最新加载的一个生效。
+      if (Array.isArray(rec.slots) && rec.slots.indexOf('theme') >= 0) {
+        Object.keys(window.loadedPlugins || {}).forEach(function (otherSlug) {
+          if (otherSlug === rec.slug) return;
+          var otherCtx = window.loadedPlugins[otherSlug];
+          var otherSlots = otherCtx && otherCtx.manifest && Array.isArray(otherCtx.manifest.slots) ? otherCtx.manifest.slots : [];
+          if (otherSlots.indexOf('theme') >= 0) {
+            log('theme slot guard: unload', otherSlug, 'before loading', rec.slug);
+            unloadPlugin(otherSlug);
+          }
+        });
+      }
       var ctx = makePluginContext(rec);
       var tracker = createCleanupTracker(rec.slug);
       ctx.__cleanup = tracker;

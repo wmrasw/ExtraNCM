@@ -49,7 +49,7 @@
 | `ncm.findApiFunction` / `searchApiFunction` | ✅ | window + webpack 模块缓存扫描，40ms 预算 |
 | `ncm.searchForData` | ⏸ | 占位返回 null（未实现深层搜索；常用场景用 `findApiFunction`） |
 | `ncm.getPlayingSong / getPlaying / getPlayingProgress` | ✅ | 同步读 dva store 缓存；进度秒级轮询；`getPlayingProgress` 同时提供 `current` / `position` |
-| `ncm.getPlaybackState` / `ncm.seek` | ✅ | 0.13 新增；状态快照与按秒 seek（`playing/setPlayingPosition`） |
+| `ncm.getPlaybackState` / `ncm.seek` | ✅ | 0.13 新增；状态快照与按秒 seek（`playing/setPlayingPosition`，experimental；paused 无 playId 时不生效，active 播放需真机矩阵验证） |
 | `pages.current / onChange / region / watchRegion / back` | ✅ | 0.13 新增；播放页状态、主页面、安全内容区、原生关闭适配 |
 | `theme.registerStyle` | ✅ | 0.13 新增；theme 槽位样式托管、热更新、卸载清理 |
 | `layers.underlay / takeover` | ✅ | 0.13：underlay 真背景（z-index -1）；takeover 1500 用于整页接管 |
