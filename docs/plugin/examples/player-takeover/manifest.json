@@ -5,7 +5,7 @@
   "name": "播放页接管示例",
   "version": "1.0.0",
   "author": "ExtraNCM",
-  "description": "真实接管播放页：基于 ctx.pages 检测状态与安全内容区，在 takeover 层显示自绘播放页，支持进度跳转与框架返回（v2 player 槽位示例）",
+  "description": "真实接管播放页：基于 ctx.pages 检测状态与安全内容区，在 takeover 层显示自绘播放页，支持只读进度与框架返回（v2 player 槽位示例）",
   "type": "extension",
   "ncm3-compatible": true,
   "slots": [
@@ -29,7 +29,7 @@
         },
         "showProgress": {
           "type": "boolean",
-          "title": "显示进度与跳转",
+          "title": "显示进度",
           "default": true
         },
         "showAlbum": {

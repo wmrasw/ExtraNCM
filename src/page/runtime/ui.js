@@ -135,34 +135,57 @@ import { setupManagerEntry } from './manager-entry.js';
     });
   }
 
-  var actionTimer = null;
-  function pollActions() {
-    if (actionTimer) return;
-    actionTimer = setInterval(function () {
+  var actionStream = null;
+  var actionFallbackTimer = null;
+
+  function handleActions(actions) {
+    (actions || []).forEach(function (a) {
+      try {
+        if (a.type === 'config-page' && a.slug) openPluginConfigPage(a.slug);
+        if (a.type === 'plugin-uninstalled' && a.slug) {
+          if (!a.keepData) { try { localStorage.removeItem('config.betterncm.' + a.slug); localStorage.removeItem('storage.betterncm.' + a.slug); } catch (e) {} }
+        }
+        if (a.type === 'config-changed' && a.slug) {
+          try { localStorage.setItem('config.betterncm.' + a.slug, JSON.stringify(a.config || {})); } catch (e) {}
+          var changedCtx = window.loadedPlugins[a.slug];
+          if (changedCtx) {
+            changedCtx.config = a.config || {};
+            (changedCtx.__hooks && changedCtx.__hooks.configChanged ? changedCtx.__hooks.configChanged : []).forEach(function (cb) {
+              try { cb.call(changedCtx, changedCtx, a.config || {}); } catch (e) { log('onConfigChange 失败', a.slug, e); }
+            });
+          }
+        }
+      } catch (e) { log('runtime action failed', a, e); }
+    });
+  }
+
+  function startActionFallbackPoll() {
+    if (actionFallbackTimer) return;
+    actionFallbackTimer = setInterval(function () {
       hostGet('/api/runtime/actions').then(function (res) {
-        var actions = (res && res.actions) || [];
-        actions.forEach(function (a) {
-          try {
-            if (a.type === 'config-page' && a.slug) openPluginConfigPage(a.slug);
-            if (a.type === 'plugin-uninstalled' && a.slug) {
-              if (!a.keepData) { try { localStorage.removeItem('config.betterncm.' + a.slug); localStorage.removeItem('storage.betterncm.' + a.slug); } catch (e) {} }
-            }
-            if (a.type === 'config-changed' && a.slug) {
-              try { localStorage.setItem('config.betterncm.' + a.slug, JSON.stringify(a.config || {})); } catch (e) {}
-              var changedCtx = window.loadedPlugins[a.slug];
-              if (changedCtx) {
-                changedCtx.config = a.config || {};
-                (changedCtx.__hooks && changedCtx.__hooks.configChanged ? changedCtx.__hooks.configChanged : []).forEach(function (cb) {
-                  try { cb.call(changedCtx, changedCtx, a.config || {}); } catch (e) { log('onConfigChange 失败', a.slug, e); }
-                });
-              }
-            }
-          } catch (e) { log('runtime action failed', a, e); }
-        });
+        handleActions((res && res.actions) || []);
       }).catch(function () {});
     }, 1500);
   }
-export function startActionPolling() { pollActions(); }
+
+  function startActionStream() {
+    // 优先使用 SSE 推送（约 150ms 内送达）；不可用时退回 1.5s 轮询。
+    try {
+      if (typeof EventSource === 'function' && state && state.hostUrl && state.token) {
+        actionStream = new EventSource(state.hostUrl + '/api/runtime/actions/stream?token=' + encodeURIComponent(state.token));
+        actionStream.onmessage = function (ev) {
+          try {
+            var payload = JSON.parse(ev.data);
+            handleActions((payload && payload.actions) || []);
+          } catch (e) {}
+        };
+        actionStream.onerror = function () {};
+        return;
+      }
+    } catch (e) {}
+    startActionFallbackPoll();
+  }
+export function startActionPolling() { startActionStream(); }
 
   function mountUI() {
     if (state.mounted || !document.body) return;

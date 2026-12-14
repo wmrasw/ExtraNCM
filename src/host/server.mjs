@@ -168,7 +168,7 @@ export function startHost(opts) {
       }
       return;
     }
-    const queryTokenOk = route === '/api/audio/fft/stream' && req.method === 'GET' && url.searchParams.get('token') === token;
+    const queryTokenOk = (route === '/api/audio/fft/stream' || route === '/api/runtime/actions/stream') && req.method === 'GET' && url.searchParams.get('token') === token;
     if (route.indexOf('/api/') === 0 && !queryTokenOk && req.headers['x-extrancm-token'] !== token && req.headers['betterncm_api_key'] !== token) {
       sendJSON(res, 401, { ok: false, error: 'bad token' }); return;
     }
@@ -541,6 +541,30 @@ export function startHost(opts) {
       return;
     }
     if (route === '/api/runtime/actions') { sendJSON(res, 200, { ok: true, actions: opts.takeRuntimeActions() }); return; }
+    if (route === '/api/runtime/actions/stream' && req.method === 'GET') {
+      try {
+        if (url.searchParams.get('token') !== token) { sendJSON(res, 403, { ok: false, error: 'forbidden' }); return; }
+        res.writeHead(200, Object.assign({}, CORS, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache, no-transform',
+          'connection': 'keep-alive',
+          'x-accel-buffering': 'no'
+        }));
+        res.write(': connected\n\n');
+        let closed = false;
+        const timer = setInterval(function () {
+          if (closed) return;
+          try {
+            const actions = opts.takeRuntimeActions();
+            if (actions && actions.length) res.write('data: ' + JSON.stringify({ actions: actions }) + '\n\n');
+          } catch (e) {}
+        }, 150);
+        const cleanup = function () { if (closed) return; closed = true; clearInterval(timer); };
+        req.on('close', cleanup);
+        req.on('aborted', cleanup);
+      } catch (e) { try { res.end(); } catch (e2) {} }
+      return;
+    }
     if (route === '/api/runtime/config-page' && req.method === 'POST') {
       const body = await readBody(req);
       if (!body.slug) { sendJSON(res, 200, { ok: false, error: 'missing slug' }); return; }

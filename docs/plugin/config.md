@@ -137,7 +137,7 @@ window.parent.postMessage({
 extrancm:save
 → host 保存 plugin.<slug>
 → runtime action config-changed
-→ 页面 runtime 每 1.5s 轮询 /api/runtime/actions
+→ host 通过 SSE /api/runtime/actions/stream 推送（约 150ms）
 → 更新 ctx.config
 → 调用插件的 plugin.onConfigChange(ctx, next)
 ```
@@ -195,7 +195,7 @@ host 的 `/api/runtime/actions` 用于把管理器操作送到页面运行时：
 
 - `config-changed`：配置变更；
 - `config-page`：打开 v1 旧版配置浮层；
-- 页面运行时当前每 1.5 秒轮询一次。
+- 0.13.1 起页面运行时优先通过 SSE `/api/runtime/actions/stream` 接收（约 150ms 送达）；EventSource 不可用时退回 1.5 秒轮询 `/api/runtime/actions`。
 
 ## 6. 当前状态
 

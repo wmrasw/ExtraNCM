@@ -43,7 +43,7 @@
 
 - 原现象：ctx.ncm 缺少 seek 与 getPlaybackState()。
 - 已实现：0.13 增加 `ctx.ncm.getPlaybackState()` 与 `ctx.ncm.seek(seconds)`；`getPlayingProgress()` 补 `position` 别名；API 文档与 types 已同步；player-takeover 改为可点击进度条/←→ 跳转。
-- 真机状态：进入播放页时状态快照读取成功；paused 且无 playId 时 seek 无效属预期。2026-12-14 在 **AI/试听模式曲目**（playing、有 playId）上实测：`seek(60)` 返回 true，但进度继续按原位置前进；原生 `audioplayer.seek` 回调 code=0、position=60，实际播放位置仍未跳转。结论：`seek` 标为 **experimental**；AI/试听/受保护曲目可能被客户端限制，需在普通可完整播放曲目上复测，并在 UI 提示可能不支持。客户端 action 变化时也需矩阵回归；同步/Promise 语义见第 12 项。
+- 真机状态：进入播放页时状态快照读取成功；paused 且无 playId 时 seek 无效属预期。2026-12-14 在 **AI/试听模式曲目**与 **“我喜欢的音乐”本地可播放曲目**（playing、有 playId）上实测：`seek(60)` 返回 true、原生 Seek 回调 code=0、position=60，但播放位置均未跳转；直接调用原生 `audioplayer.seek`（60 与 60000 两种值）同样无效，paused 下也无效。结论：`seek` 保持 **experimental**；原因待查（可能受客户端播放/音频环境限制）；player-takeover 已改回只读进度，待修好后再启用；普通流媒体曲目/其他客户端版本仍待复测。客户端 action 变化时也需矩阵回归；同步/Promise 语义见第 12 项。
 - 涉及：src/page/runtime/betterncm.js、docs/plugin/api-reference-v2.md。
 
 ### 7. 缺少内容区安全区域 / 容器挂载 API
@@ -73,11 +73,11 @@
 - 剩余：直接改配置文件仍可绕过前端校验，插件需自行归一化；复杂 JSON Schema 仍不支持。
 - 涉及：ui/src/App.jsx、ui/src/config-validate.js、docs/plugin/config.md。
 
-### 11. onConfigChange 依赖 1.5s 动作轮询
+### 11. onConfigChange 依赖 1.5s 动作轮询（已修复）
 
-- 现象：管理器保存配置后写入 runtime action，页面 ui.js 每 1.5s 拉取；非即时推送。
-- 建议：文档注明延迟，或改为推送；示例不应假设配置同步立即生效。
-- 涉及：src/page/runtime/ui.js。
+- 原现象：管理器保存配置后写入 runtime action，页面 ui.js 每 1.5s 拉取；非即时推送。
+- 已修复：host 新增 SSE `/api/runtime/actions/stream`（150ms 扫描队列，token 校验），页面优先 EventSource 订阅，并保留 1.5s 轮询回退；实测配置保存到 onConfigChange 生效 138–171ms。
+- 涉及：src/host/server.mjs、src/page/runtime/ui.js、docs/plugin/config.md。
 
 ### 12. ctx.ncm 同步/Promise 语义与进度字段不统一（已修复）
 

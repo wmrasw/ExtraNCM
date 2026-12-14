@@ -12,7 +12,7 @@
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
 | [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
 | [theme-accent](./theme-accent) | 真实主题：`ctx.theme.registerStyle` 托管样式，全局背景/按钮/选中态/播放栏配色，schema 热更新 |
-| [player-takeover](./player-takeover) | 真实播放页接管：`ctx.pages` + `takeover` 层 + `region`/`back`，自绘播放页与进度跳转 |
+| [player-takeover](./player-takeover) | 真实播放页接管：`ctx.pages` + `takeover` 层 + `region`/`back`，自绘播放页与只读进度 |
 | [v2-capabilities.md](./v2-capabilities.md) | v2 能力片段索引（非可运行插件） |
 | [v2-gaps.md](../v2-gaps.md) | 真实示例暴露的 v2 能力缺口与修复建议 |
 
@@ -66,6 +66,6 @@ build/examples/player-takeover-1.0.0.plugin
 - 截图确认封面、标题、进度、控制按钮与主题配色正常；详见 [v2-gaps.md](../v2-gaps.md)。
 - 2026-12-14 框架能力复测：`ctx.pages` 首页/播放页状态、region 与 back 通过；`underlay` 渐变在透明主内容后可见；`takeover` 层 z-index 1500 覆盖黑胶页；`ctx.theme.registerStyle` 新增/更新/移除与禁用清理通过。
 - 2026-12-14 回退页/隔离验证：注入 #page_pc_voiceplay 后 ctx.pages 返回 source=page、region 主模式；takeover 挂载时原生内容被隐藏/inert，header/footer 保留；移除回退页后自动恢复。
-- 2026-12-14 示例已迁移到新 API：theme-accent 改用 `ctx.theme.registerStyle`；player-takeover 改用 `ctx.pages` + `takeover` + `region`/`back` + `seek`；迁移后重新真机复测（见下方）。 
+- 2026-12-14 示例已迁移到新 API：theme-accent 改用 `ctx.theme.registerStyle`；player-takeover 改用 `ctx.pages` + `takeover` + `region`/`back`（进度只读，seek experimental 未启用）；迁移后重新真机复测（见下方）。
 
 > theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。

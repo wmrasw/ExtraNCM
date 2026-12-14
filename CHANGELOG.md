@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 配置变更改为 SSE 推送：`/api/runtime/actions/stream` + 页面 EventSource，约 150ms 生效；保留 1.5s 轮询回退。
+
+### Changed
+
+- player-takeover 进度改回只读：`ctx.ncm.seek` 在 AI/试听与本地可播放曲目上实测均不跳转，保持 experimental，待修好后恢复跳转 UI。
+
 ## [0.13.0] - 2026-12-14
 
 ### Added

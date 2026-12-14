@@ -69,6 +69,9 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(plugins, /pagesBack/);
   const ui = readFileSync(join(root, 'src', 'page', 'runtime', 'ui.js'), 'utf8');
   assert.match(ui, /startPagesMonitor\(\)/);
+  assert.match(ui, /api\/runtime\/actions\/stream/);
+  const server = readFileSync(join(root, 'src', 'host', 'server.mjs'), 'utf8');
+  assert.match(server, /api\/runtime\/actions\/stream/);
   const pages = readFileSync(join(root, 'src', 'page', 'runtime', 'pages.js'), 'utf8');
   assert.match(pages, /page:vinylPage/);
   assert.match(pages, /PLAYER_OPEN_STATES/);
