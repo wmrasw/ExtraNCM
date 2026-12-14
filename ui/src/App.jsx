@@ -1006,7 +1006,7 @@ export default function App() {
 
   const installLocalPlugin = async (file) => {
     if (!file) return;
-    if (!beginBusy('正在检查本地插件', '正在读取并校验插件包…')) { notify.info('已有操作正在进行'); return; }
+    if (!beginBusy('正在检查本地插件', '正在读取并校验插件包…')) { notify.info('已有操作正在进行'); if (localPluginInput.current) localPluginInput.current.value = ''; return; }
     setLocalInstalling(true);
     let pending = null;
     try {
@@ -1015,7 +1015,7 @@ export default function App() {
       const info = insp.result || {};
       pending = { filename: file.name, file: file, manifest: info };
     } catch (e) { notify.error('本地安装失败：' + e.message + timeoutSuffix(e)); }
-    finally { setLocalInstalling(false); endBusy(); }
+    finally { setLocalInstalling(false); endBusy(); if (localPluginInput.current) localPluginInput.current.value = ''; }
     if (pending) setLocalInstallPending(pending);
   };
 
@@ -1371,7 +1371,7 @@ export default function App() {
 
   const configCandidates = plugins.filter((p) => p.ok && !p.nativePlugin && (p.configSchema || p.configPage || (p.apiVersion !== 2 && p.hasConfigPage)));
   const selectedConfig = configCandidates.find((p) => p.slug === configSlug) || null;
-  const fullConfigPage = !!(selectedConfig && selectedConfig.configPage && !(selectedConfig.configSchema && selectedConfig.configSchema.properties));
+  const fullConfigPage = view === 'config' && !!(selectedConfig && selectedConfig.configPage && !(selectedConfig.configSchema && selectedConfig.configSchema.properties));
   useEffect(() => {
     function onMessage(e) {
       const frame = configFrameRef.current;

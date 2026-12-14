@@ -8,6 +8,9 @@
 
 ### Fixed
 
+- 管理器全屏 `config.page` 只由 `view === 'config'` 触发，切到插件/市场/诊断/设置会退出全屏配置页。
+- v2 `ctx.storage` 使用独立 `storage.betterncm.<slug>` key，并迁移旧 key 中不在 `config.schema` 内的值，避免保存配置覆盖插件存储。
+- 本地安装检查失败或提前返回时清空 file input，允许重新选择同一文件。
 - 启动器 health 探测改用 `/api/health` 并放宽到 2 秒；`current.txt` 缺失时按 semver 选择有效版本目录，避免 0.9.0 排在 0.10.0 前面。
 
 ## [0.10.0] - 2026-12-13

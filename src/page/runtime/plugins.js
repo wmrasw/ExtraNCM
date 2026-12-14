@@ -62,6 +62,27 @@ function libraryTarget(libSlug) {
     try { localStorage.setItem('config.betterncm.' + slug, JSON.stringify(obj)); return true; } catch (e) { return false; }
   }
 
+  function readStorageStore(slug) {
+    try { return JSON.parse(localStorage.getItem('storage.betterncm.' + slug) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function writeStorageStore(slug, obj) {
+    try { localStorage.setItem('storage.betterncm.' + slug, JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+  // 旧 runtime 把 storage 和 config 存在同一个 key；拆分后把不在 config.schema 里的旧值迁移到独立 key。
+  function ensureStorage(rec) {
+    try {
+      var key = 'storage.betterncm.' + rec.slug;
+      if (localStorage.getItem(key) !== null) return;
+      var legacy = readStore(rec.slug);
+      var props = (rec.configSchema && rec.configSchema.properties) || null;
+      var migrated = {};
+      Object.keys(legacy || {}).forEach(function (k) {
+        if (!props || !Object.prototype.hasOwnProperty.call(props, k)) migrated[k] = legacy[k];
+      });
+      writeStorageStore(rec.slug, migrated);
+    } catch (e) {}
+  }
+
   function makePluginContext(rec) {
     var hooks = { load: [], allLoaded: [], unload: [], uninstall: [], config: null, configChanged: [] };
     var capability = rec.capability || '';
@@ -104,9 +125,9 @@ function libraryTarget(libSlug) {
       return ok;
     };
     ctx.storage = {
-      get: function (key, def) { var s = readStore(rec.slug); return Object.prototype.hasOwnProperty.call(s, key) ? s[key] : def; },
-      set: function (key, val) { var s = readStore(rec.slug); s[key] = val; return writeStore(rec.slug, s); },
-      remove: function (key) { var s = readStore(rec.slug); delete s[key]; return writeStore(rec.slug, s); }
+      get: function (key, def) { ensureStorage(rec); var s = readStorageStore(rec.slug); return Object.prototype.hasOwnProperty.call(s, key) ? s[key] : def; },
+      set: function (key, val) { ensureStorage(rec); var s = readStorageStore(rec.slug); s[key] = val; return writeStorageStore(rec.slug, s); },
+      remove: function (key) { ensureStorage(rec); var s = readStorageStore(rec.slug); delete s[key]; return writeStorageStore(rec.slug, s); }
     };
     ctx.saveConfig = function (next) {
       try { writeStore(rec.slug, next || {}); ctxPost('/api/plugin-config', { slug: rec.slug, config: next || {}, notify: false }).catch(function () {}); return true; } catch (e) { return false; }
