@@ -20,5 +20,5 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run check:links
-      - run: npm run check:release
+      - run: npm run check:release:source
       - run: npm test
