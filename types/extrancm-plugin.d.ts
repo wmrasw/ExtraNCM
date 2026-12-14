@@ -166,6 +166,39 @@ export interface ExtraNCMLibraries {
   require(slug: string, options?: { apiVersion?: string }): Promise<unknown>;
 }
 
+
+export interface ExtraNCMNcmPlaybackState {
+  state: 'playing' | 'paused' | 'stopped' | 'ended' | 'unknown';
+  playingState: number | null;
+  volume: number | null;
+  playId: string | null;
+}
+
+export interface ExtraNCMNcmProgress {
+  playId: string | null;
+  current: number;
+  position?: number;
+  duration: number;
+  ratio: number;
+  updatedAt?: number;
+}
+
+export interface ExtraNCMNcm {
+  getPlayingSong(): ExtraNCMSongEvent | null;
+  getPlaying(): { id?: unknown; title?: string; type?: string } | null;
+  getPlayingProgress(): ExtraNCMNcmProgress | null;
+  getPlaybackState(): ExtraNCMNcmPlaybackState;
+  play(): unknown;
+  pause(): unknown;
+  togglePlay(): unknown;
+  next(): unknown;
+  prev(): unknown;
+  seek(seconds: number): unknown;
+  dispatch(type: string, payload?: unknown): unknown;
+  openUrl(url: string): boolean;
+  call(...args: unknown[]): unknown;
+}
+
 export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
@@ -188,7 +221,7 @@ export interface ExtraNCMPluginContext {
   assets: { url(file: string): string };
   audio: ExtraNCMAudio;
   market: ExtraNCMMarket;
-  ncm: Record<string, unknown> | null;
+  ncm: ExtraNCMNcm | null;
   services: Record<string, unknown> | null;
   dispose(fn: () => void): void;
   onLoad(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;

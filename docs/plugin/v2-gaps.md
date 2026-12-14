@@ -39,11 +39,11 @@
 - 建议：增加 page-changed 事件或 ctx.pages.current()/onChange()。
 - 涉及：src/page/runtime/store.js、plugins.js、docs/plugin/api-reference-v2.md。
 
-### 6. 缺少 seek 与正式播放状态快照
+### 6. seek 与正式播放状态快照（已部分修复）
 
-- 现象：ctx.ncm 只有 getPlayingSong/getPlayingProgress/play/pause/togglePlay/next/prev；无 seek、无 getPlaybackState()；初始状态只能从 song.state 间接取。
-- 临时绕过：进度只读；保留原生底栏供用户拖动；状态依赖 playback-state 事件或 song.state。
-- 建议：提供 ctx.ncm.seek(seconds) 与 getPlaybackState()，并在 API 文档给出完整签名、单位与同步/Promise 语义。
+- 原现象：ctx.ncm 缺少 seek 与 getPlaybackState()。
+- 已实现：0.13 增加 `ctx.ncm.getPlaybackState()` 与 `ctx.ncm.seek(seconds)`；`getPlayingProgress()` 补 `position` 别名；API 文档与 types 已同步；player-takeover 改为可点击进度条/←→ 跳转。
+- 真机状态：进入播放页时状态快照读取成功；paused 且无 playId 状态下 seek 未改变进度，active 播放状态下的跳转与事件更新仍需复测；客户端 action 变化时也需矩阵回归；同步/Promise 语义见第 12 项。
 - 涉及：src/page/runtime/betterncm.js、docs/plugin/api-reference-v2.md。
 
 ### 7. 缺少内容区安全区域 / 容器挂载 API
@@ -66,11 +66,11 @@
 - 建议：增加播放页接管专用层级或明确顺序保证；客户端调整挂载顺序时现实现会失效。
 - 涉及：src/page/runtime/layers.js。
 
-### 10. config.schema 缺少数值范围/格式校验
+### 10. config.schema 缺少数值范围/格式校验（部分修复）
 
-- 现象：schema 子集没有 minimum/maximum/pattern/format: color；管理器数字/颜色输入无法约束。
-- 临时绕过：插件内 normalizeConfig 自行校验、钳制、回退并 warn。
-- 建议：扩展 schema 子集与管理器表单校验（至少 number 的 min/max）。
+- 原现象：schema 子集没有 minimum/maximum/pattern/format: color；管理器数字/颜色输入无法约束。
+- 已修复：0.13 起 number/integer 支持 minimum/maximum/multipleOf 并传入 InputNumber；docs 已更新；theme-accent 使用 0–24 范围。
+- 剩余：pattern、format: color 未实现；手工改配置仍可越界，插件需自行归一化。
 - 涉及：ui/src/App.jsx、docs/plugin/config.md。
 
 ### 11. onConfigChange 依赖 1.5s 动作轮询

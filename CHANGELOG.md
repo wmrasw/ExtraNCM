@@ -4,6 +4,8 @@
 
 ### Added
 
+- `ctx.ncm` 新增 `getPlaybackState()` 与 `seek(seconds)`；`getPlayingProgress()` 增加 `position` 别名；补充 types 与 API 文档；player-takeover 支持点击进度条/←→ 跳转与初始状态快照。
+- `config.schema` 的 number/integer 支持 `minimum` / `maximum` / `multipleOf` 并传入管理器 InputNumber；theme-accent 使用 0–24 范围。
 - 新增两个真实示例：`theme-accent`（全局背景/按钮/选中态/播放栏配色主题）与 `player-takeover`（播放页接管，保留原生顶/底栏，支持退出与恢复）；已在真实客户端 3.1.44 验证。
 - 新增 `docs/plugin/v2-gaps.md`，记录真实示例暴露的 12 项 v2 能力缺口与修复建议。
 - `ctx.manifest` 补齐 slots、userVisible、incompatibleWith、engines、manifest_version、api_version；onUnload/onDisable 类型补 ctx 参数。

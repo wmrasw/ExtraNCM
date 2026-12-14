@@ -59,6 +59,7 @@ plugin.onLoad(function (ctx) {
   var progressBlockEl = null;
   var progressEl = null;
   var progressFillEl = null;
+  var timesLabelEl = null;
   var timeCurrentEl = null;
   var timeDurationEl = null;
   var controlsEl = null;
@@ -246,6 +247,8 @@ plugin.onLoad(function (ctx) {
     '#' + ROOT_ID + ' .pt-progress-block{margin-top:clamp(4px,1.2vh,12px);min-width:0;}',
     '#' + ROOT_ID + ' .pt-progress-block.is-hidden{display:none;}',
     '#' + ROOT_ID + ' .pt-progress{height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;}',
+    '#' + ROOT_ID + ' .pt-progress.is-seekable{cursor:pointer;}',
+    '#' + ROOT_ID + ' .pt-progress.is-seekable:focus-visible{outline:2px solid var(--pt-accent,#6ea8fe);outline-offset:4px;}',
     '#' + ROOT_ID + ' .pt-progress-fill{height:100%;width:0%;border-radius:inherit;background:var(--pt-accent,#6ea8fe);transition:width .25s linear;}',
     '#' + ROOT_ID + ' .pt-times{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;',
     '  font-size:12px;line-height:1.2;color:rgba(244,246,251,.54);font-variant-numeric:tabular-nums;}',
@@ -380,8 +383,10 @@ plugin.onLoad(function (ctx) {
     progressEl = document.createElement('div');
     progressEl.className = 'pt-progress';
     progressEl.setAttribute('data-testid', 'pt-progress');
-    progressEl.setAttribute('role', 'progressbar');
-    progressEl.setAttribute('aria-label', '播放进度（只读）');
+    progressEl.setAttribute('role', 'slider');
+    progressEl.setAttribute('tabindex', '0');
+    progressEl.setAttribute('aria-label', '播放进度');
+    progressEl.setAttribute('aria-disabled', 'true');
     progressEl.setAttribute('aria-valuemin', '0');
     progressEl.setAttribute('aria-valuemax', '0');
     progressEl.setAttribute('aria-valuenow', '0');
@@ -395,7 +400,7 @@ plugin.onLoad(function (ctx) {
     timeCurrentEl.className = 'pt-time-current';
     timeCurrentEl.setAttribute('data-testid', 'pt-time-current');
     timeCurrentEl.textContent = '0:00';
-    var timesLabelEl = document.createElement('span');
+    timesLabelEl = document.createElement('span');
     timesLabelEl.className = 'pt-times-label';
     timesLabelEl.textContent = '只读进度';
     timeDurationEl = document.createElement('span');
@@ -472,6 +477,15 @@ plugin.onLoad(function (ctx) {
     on(prevBtn, 'click', function () { runControl('prev'); });
     on(playBtn, 'click', function () { runControl('toggle'); });
     on(nextBtn, 'click', function () { runControl('next'); });
+    on(progressEl, 'click', seekFromPointer);
+    on(progressEl, 'keydown', function (ev) {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      var base = currentProgress && typeof currentProgress.current === 'number' ? currentProgress.current : 0;
+      var dur = currentDuration();
+      if (!(dur > 0)) return;
+      seekToRatio((base + (ev.key === 'ArrowRight' ? 5 : -5)) / dur);
+    });
     on(exitBtn, 'click', exitPlaybackPage);
     on(coverEl, 'load', handleCoverLoad);
     on(coverEl, 'error', handleCoverError);
@@ -607,6 +621,37 @@ plugin.onLoad(function (ctx) {
     return String(p.playId) !== String(currentSong.playId);
   }
 
+  function currentDuration() {
+    if (currentProgress && typeof currentProgress.duration === 'number' && isFinite(currentProgress.duration) && currentProgress.duration > 0) return currentProgress.duration;
+    if (currentSong && currentSong.data && Number(currentSong.data.duration) > 0) return Number(currentSong.data.duration) / 1000;
+    return 0;
+  }
+
+  function canSeekProgress() {
+    return hasNcmMethod('seek') && currentDuration() > 0;
+  }
+
+  function seekToRatio(ratio) {
+    if (!canSeekProgress()) return;
+    var dur = currentDuration();
+    var r = Math.max(0, Math.min(1, Number(ratio) || 0));
+    var seconds = Math.max(0, Math.min(dur, r * dur));
+    try {
+      var ret = ctx.ncm.seek(seconds);
+      if (ret && typeof ret.then === 'function') ret.then(function () { scheduleDataRefresh(); }, function (err) { failControl('seek', err); });
+      else scheduleDataRefresh();
+      setHint('已跳转到 ' + formatTime(seconds), false);
+      ctx.logger.info('playback takeover: seek ' + Math.round(seconds) + 's');
+    } catch (e) { failControl('seek', e); }
+  }
+
+  function seekFromPointer(ev) {
+    if (!canSeekProgress() || !progressEl) return;
+    var rect = progressEl.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    seekToRatio((ev.clientX - rect.left) / rect.width);
+  }
+
   function renderProgress(p) {
     if (!progressEl) return;
     var durationFromSong = 0;
@@ -633,6 +678,10 @@ plugin.onLoad(function (ctx) {
     progressEl.setAttribute('aria-valuemax', String(Math.max(0, Math.round(dur))));
     progressEl.setAttribute('aria-valuenow', String(Math.max(0, Math.round(cur))));
     progressEl.setAttribute('aria-valuetext', formatTime(cur) + ' / ' + formatTime(dur));
+    var seekable = hasNcmMethod('seek') && dur > 0;
+    progressEl.classList.toggle('is-seekable', !!seekable);
+    progressEl.setAttribute('aria-disabled', seekable ? 'false' : 'true');
+    if (timesLabelEl) timesLabelEl.textContent = seekable ? '点击跳转' : '只读进度';
   }
 
   function handleProgressSnapshot(p) {
@@ -734,13 +783,21 @@ plugin.onLoad(function (ctx) {
     readNcm('getPlayingProgress', handleProgressSnapshot);
   }
 
+  function readPlaybackState() {
+    readNcm('getPlaybackState', function (st) {
+      if (!st || typeof st !== 'object') return;
+      if (typeof st.state === 'string') setPlaybackState(st.state, typeof st.playingState === 'number' ? st.playingState : null);
+    });
+  }
+
   function refreshAllData() {
     if (disposed) return;
     var readSong = readNcm('getPlayingSong', function (song) {
       applySong(song);
       readProgress();
+      readPlaybackState();
     });
-    if (!readSong) readProgress();
+    if (!readSong) { readProgress(); readPlaybackState(); }
   }
 
   function scheduleDataRefresh() {
@@ -1149,13 +1206,14 @@ plugin.onLoad(function (ctx) {
 
   function defaultHintText() {
     if (!hasAnyControl()) return 'ctx.ncm 播放控制 API 不可用，控件已禁用。';
+    var seekTip = hasNcmMethod('seek') ? '点击进度条或按 ←/→ 可跳转' : '进度为只读展示（当前无 seek API）';
     if (currentState && currentState.mode === 'vinyl' && currentState.footer) {
-      return '进度为只读展示；拖动进度/切歌请使用底部原生播放栏。退出播放页后恢复原生页面。';
+      return seekTip + '；切歌/拖动也可使用底部原生播放栏。退出播放页后恢复原生页面。';
     }
     if (currentState && currentState.mode === 'vinyl' && currentState.header) {
-      return '进度为只读展示（v2 暂无 seek API）；原生顶部栏保留，可继续使用原生返回。';
+      return seekTip + '；原生顶部栏保留，可继续使用原生返回。';
     }
-    return '进度为只读展示（v2 暂无 seek API）；退出播放页后恢复原生页面。';
+    return seekTip + '；退出播放页后恢复原生页面。';
   }
 
   function updateHint() {

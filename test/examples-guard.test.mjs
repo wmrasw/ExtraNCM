@@ -63,5 +63,11 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(player, /ctx\.layers\.mount\('content'/);
   assert.match(player, /ctx\.events\.on/);
   assert.match(player, /ctx\.dispose/);
+  assert.match(player, /seekToRatio/);
+  assert.match(player, /getPlaybackState/);
   assert.doesNotMatch(player, /localStorage|hijack/);
+  const ncm = readFileSync(join(root, 'src', 'page', 'runtime', 'betterncm.js'), 'utf8');
+  assert.match(ncm, /getPlaybackState: function/);
+  assert.match(ncm, /seek: function/);
+  assert.match(ncm, /position: p\.current/);
 });

@@ -939,7 +939,14 @@ export default function App() {
     const val = cfgValues[name] !== undefined ? cfgValues[name] : schema.default;
     const onChange = (v) => setCfgValues((prev) => Object.assign({}, prev, { [name]: v }));
     if (schema.type === 'boolean') return <Switch checked={!!val} onChange={onChange} />;
-    if (schema.type === 'number' || schema.type === 'integer') return <InputNumber style={{ width: '100%' }} value={val} onChange={onChange} />;
+    if (schema.type === 'number' || schema.type === 'integer') {
+      const numProps = {};
+      if (typeof schema.minimum === 'number') numProps.min = schema.minimum;
+      if (typeof schema.maximum === 'number') numProps.max = schema.maximum;
+      if (typeof schema.multipleOf === 'number') numProps.step = schema.multipleOf;
+      if (schema.type === 'integer') numProps.precision = 0;
+      return <InputNumber style={{ width: '100%' }} value={val} onChange={onChange} {...numProps} />;
+    }
     if (Array.isArray(schema.enum)) return <Select style={{ width: '100%' }} value={val} options={schema.enum.map((x) => ({ label: String(x), value: x }))} onChange={onChange} />;
     if (isSecretField(schema)) {
       const isSet = secretKeys.some((k) => k === 'plugin.' + plugin.slug + '.' + name);

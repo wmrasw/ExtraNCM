@@ -48,7 +48,8 @@
 | `ncm.findNativeFunction(obj, identifiers)` | ✅ | 在对象函数源码中查找标识符 |
 | `ncm.findApiFunction` / `searchApiFunction` | ✅ | window + webpack 模块缓存扫描，40ms 预算 |
 | `ncm.searchForData` | ⏸ | 占位返回 null（未实现深层搜索；常用场景用 `findApiFunction`） |
-| `ncm.getPlayingSong / getPlaying / getPlayingProgress` | ✅ | 同步读 dva store 缓存；进度秒级轮询 |
+| `ncm.getPlayingSong / getPlaying / getPlayingProgress` | ✅ | 同步读 dva store 缓存；进度秒级轮询；`getPlayingProgress` 同时提供 `current` / `position` |
+| `ncm.getPlaybackState` / `ncm.seek` | ✅ | 0.13 新增；状态快照与按秒 seek（`playing/setPlayingPosition`） |
 | `ncm.play / pause / togglePlay / next / prev / dispatch` | ✅ | 通过 dva dispatch 控制播放 |
 | `ncm.openUrl(url)` | ✅ | `os.navigateExternal` |
 | `ncm.call(name, ...args)` | ✅ | 透传 `legacyNativeCmder.call`，超时 resolve undefined |

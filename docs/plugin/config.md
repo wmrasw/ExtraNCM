@@ -38,6 +38,7 @@ manifest：
 - `default`
 - `group` / `section` → 分组
 - `secret: true` / `format: "password"` → 密钥字段
+- `minimum` / `maximum` / `multipleOf` → number/integer 输入范围与步进（0.13 起；插件仍应自行归一化，避免配置被手工改写）
 
 管理器渲染表单时会用 `schema.default` 补齐缺失配置；保存时也会合并默认值。插件端仍应自己做一次默认值归一化，避免配置为空或旧版本缺字段时出错。
 

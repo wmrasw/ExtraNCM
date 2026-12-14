@@ -1,6 +1,6 @@
 # 播放页接管示例（player-takeover）
 
-真实可用的 v2 播放页接管示例：检测进入网易云音乐播放页，隐藏原生播放页内容，在内容区显示自绘播放页（封面 / 歌名 / 歌手 / 播放状态 / 只读进度 / 上一首 / 播放暂停 / 下一首），离开播放页、禁用或卸载时恢复原生页面。
+真实可用的 v2 播放页接管示例：检测进入网易云音乐播放页，隐藏原生播放页内容，在内容区显示自绘播放页（封面 / 歌名 / 歌手 / 播放状态 / 进度（可点击跳转，若 seek 可用）/ 上一首 / 播放暂停 / 下一首），离开播放页、禁用或卸载时恢复原生页面。
 
 > 槽位：`slots: ["player"]`（语义是播放页接管，不是常驻小卡片）。本示例只使用 v2 正式能力，**不声明任何权限**、不使用 hijack、不读取客户端内部 store、不使用全局 localStorage、不写任意路径。
 
@@ -52,12 +52,12 @@
 
 ### 4. 自绘播放页
 
-- 展示：封面（失败/无封面时降级为渐变 + ♪ 占位）、歌名、歌手、专辑名、播放状态徽标、只读进度条与当前/总时长。
+- 展示：封面（失败/无封面时降级为渐变 + ♪ 占位）、歌名、歌手、专辑名、播放状态徽标、进度条与当前/总时长。
 - 控件：上一首、播放/暂停、下一首（`<button>`，带 `aria-label`/`title`/`data-testid`）；右上角“退出播放页”。
-- 只读进度：`role="progressbar"` + `aria-valuemin/max/now/valuetext`，不可拖动；底部原生播放栏保留，需要 seek 时用原生栏（v2 无 seek API，见下）。
+- 进度：`role="slider"` + `aria-valuemin/max/now/valuetext`；检测到 `ctx.ncm.seek` 时点击进度条或按 ←/→ 跳转（0.13 新增 API），否则降级为只读并显示“只读进度”；底部原生播放栏仍保留。
 - 配置（`config.schema`，管理器保存后经 `ctx.onConfigChange` 热更新）：
   - `enabled`：关闭后立即恢复原生页面并隐藏自绘页；
-  - `showProgress`：显示/隐藏只读进度区；
+  - `showProgress`：显示/隐藏进度区；
   - `showAlbum`：显示/隐藏专辑名；
   - `accent`：强调色（自动计算深/浅前景色）。
 - 快捷键/行为：不拦截 Esc、不拦截原生返回；退出按钮优先点击原生关闭控件。
@@ -111,6 +111,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 ## 验证状态与已知风险
 
 - **已验证（本次）**：`node --check` 语法检查、v2 manifest 校验（`validateV2Manifest`）、对 3.1.44 客户端 `web.pack` 前端源码的只读静态核对（`#vinyl-page-container`、`.page-header`、`.page-footer`、`#page_pc_songplay`、`#page_pc_main_tab`、`#page_pc_main_nav`、`footer`、`[data-testid="tid_vinyl_unfold_btn"]` 等选择器与结构），以及在自建模拟 DOM 中运行 `main.js` 的冒烟验证（进入播放页 → 隐藏内容并保留原生顶/底栏 → 内容区几何避让 → 歌曲/进度/状态渲染 → 事件更新 → 同步/Promise 控制、错误提示 → 离开恢复 → 配置热更新/禁用/重新启用 → 原生关闭控件点击 → 回退布局避让 → dispose 清理）。未运行 `npm run build:examples`，未启动客户端，未做真机动态验证。
+- **真机补充（2026-12-14，3.1.44 临时数据）**：进入黑胶页、内容避让、原生返回与自绘退出、进入时 `getPlaybackState()` 读取均通过；`seek` 在 paused/无 playId 状态下未观察到位置变化，需在正在播放时复测；大尺寸/小尺寸与页头自动隐藏时序仍未逐项验证。
 - **未验证/风险**：
   1. 真实客户端中 `.page-header` 在鼠标空闲时会整体卸载（`externalBarHidden`）。此时内容区会向上扩展；自绘页“退出播放页”会先模拟 `mousemove` 唤回页头再点击原生关闭控件，若仍失败则尝试 Esc 并提示用户。真机需验证该时序与成功退出率。
   2. 客户端不同版本/不同布局（迷你条、全屏纯享、一起听、评论 tab、FM/语音页、macOS）下 DOM 与原生栏位置可能变化；选择器以 3.1.44 静态源码为准，未逐布局真机核对。
@@ -118,7 +119,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
   4. `ctx.layers.mount` 不可用时回退为直接挂到 body（仍会清理）；正常 v2 运行时应走 layers。
   5. 封面地址直接使用歌曲数据中的 `album.picUrl` 等字段，未走 `ctx.http.fetch`（无需 `net.fetch` 权限）；若客户端返回 `orpheus://` 或防盗链导致 `<img>` 加载失败，会降级为占位图，真机需确认封面加载情况。
   6. 控制按钮点击后的状态刷新依赖框架事件（≤约 1 秒）或单次 180ms 后读取快照；不保证点击后立即反映。
-  7. 自绘页未实现歌词、音量、播放模式、seek、队列等；进度只读，seek 请用保留的底部原生播放栏。
+  7. 自绘页未实现歌词、音量、播放模式、队列等；进度已可通过 `ctx.ncm.seek` 点击/←→ 跳转，但真机未在“正在播放且有 playId”状态下完成跳转验证（见 v2-gaps）。
   8. 未测试与 RNP / 主题 / advanced-playbar 等其他插件同时启用时的视觉叠加；槽位互斥只保证 player 槽位，不保证与其他非槽位插件兼容。
 
 ## 发现的 v2 能力缺口 / 文档与实现不一致
@@ -132,12 +133,11 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
    - 临时绕过：监听 body/html class/style、播放页候选节点属性、body 子树 childList，加 60ms 防抖与几何判定。
    - 建议：在 `ctx.events` 增加 `page-changed`（如 `{ page: 'songplay'|'home'|..., open: boolean }`），或提供 `ctx.pages.current()` / `ctx.pages.onChange()`。
 
-2. **没有 seek（跳转进度）API，也没有正式的播放状态查询**
-   - 现象：`betterncm.ncm` 只暴露 `getPlayingSong/getPlaying/getPlayingProgress/play/pause/togglePlay/next/prev/dispatch`；无 `seek`、无同步 `getPlaybackState()`。状态只能靠 `playback-state` 事件（仅在变化时派发），插件加载/进入播放页时若事件已过去，只能从 `getPlayingSong().state` 间接拿。
-   - 涉及：`src/page/runtime/betterncm.js:150-183`；`docs/plugin/api-reference-v2.md:402-408` 只写“播放状态/控制以 api-coverage 为准”，未列出 v2 方法签名；`docs/plugin/api-coverage.md:51` 仅一行概述。
-   - 影响：要求“展示只读进度”只能做到只读；若产品需要 seek 需绕回 `ctx.ncm.dispatch('playing/setPlayingPosition', ...)`（v1 兼容逃生口，未在 v2 文档承诺，payload 单位/语义不稳定），或依赖保留原生播放栏。初始播放状态可能显示“状态未知”，直到下一次 `playback-state` 事件或 `getPlayingSong().state` 有效。
-   - 临时绕过：进度只读；保留原生 `.page-footer` 供用户 seek；状态优先取 `song.state` 并等待事件。
-   - 建议：v2 正式提供 `ctx.ncm.seek(seconds)`（或 `ctx.player.seek`）与 `ctx.ncm.getPlaybackState()`，并在 api-reference-v2 中给出 `ctx.ncm` 的完整签名、返回类型（同步/Promise）与单位。
+2. **seek / 播放状态查询（0.13 已补 API，真机 active 播放验证仍待完成）**
+   - 原现象：`betterncm.ncm` 没有 seek 与同步 `getPlaybackState()`。
+   - 现状：`ctx.ncm.seek(seconds)` 与 `ctx.ncm.getPlaybackState()` 已实现；示例进度条已可点击/←→ 跳转，进入播放页时优先读取状态快照。
+   - 待验证：在 paused 且无 playId 的环境中 dispatch 不会改变进度；需要在正在播放的歌上验证跳转生效与 `progress` 事件更新。
+   - 仍建议：`api-reference-v2` 持续维护完整签名与单位；`seek` 属于跨版本 action 适配，客户端更新后需回归。
 
 3. **没有页面容器挂载 / 安全内容区 API**
    - 现象：v2 只有 `ctx.layers.mount(layer, node)`，层根固定为 `position: fixed; inset: 0`，没有“挂到页面内容区/指定容器”“获取安全内容矩形（避开原生导航/顶栏/底栏）”的能力。插件需要自己读原生 DOM、算 rect、避开 chrome，甚至为保留原生顶栏/底栏而只隐藏内容子节点。

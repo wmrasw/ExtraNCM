@@ -7,7 +7,9 @@
   "author": "ExtraNCM Examples",
   "description": "用强调色与背景色驱动的 v2 主题示例：重着色全局背景、主内容、侧栏/导航、按钮、选中态、播放栏与输入框，支持热更新和完整清理。",
   "type": "theme",
-  "slots": ["theme"],
+  "slots": [
+    "theme"
+  ],
   "injects": {
     "Main": [
       {
@@ -45,12 +47,18 @@
           "title": "按钮圆角 (px)",
           "description": "0–24，越界会被钳制并取整；同时派生输入框与卡片圆角。",
           "default": 10,
-          "group": "形状与细节"
+          "group": "形状与细节",
+          "minimum": 0,
+          "maximum": 24,
+          "multipleOf": 1
         },
         "playerStyle": {
           "type": "string",
           "title": "播放栏风格",
-          "enum": ["accent", "surface"],
+          "enum": [
+            "accent",
+            "surface"
+          ],
           "default": "accent",
           "description": "accent：播放栏叠加强调色；surface：播放栏使用与面板一致的中性表面。",
           "group": "形状与细节"

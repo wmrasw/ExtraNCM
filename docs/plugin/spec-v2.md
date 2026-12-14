@@ -156,6 +156,7 @@ v2 插件必须声明 `config.schema` 或 `config.page`；否则管理器会提�
 - `default`
 - `group` / `section`
 - `secret: true` / `format: "password"`
+- `minimum` / `maximum` / `multipleOf` → number/integer 输入范围与步进（0.13 起）
 
 ## 5. 权限与信任
 

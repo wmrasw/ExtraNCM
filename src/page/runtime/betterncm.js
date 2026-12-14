@@ -164,10 +164,26 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying } from './stor
         return {
           playId: p.playId || s.song.playId || null,
           current: p.current,
+          position: p.current,
           duration: durationMs / 1000,
           ratio: p.ratio,
           updatedAt: p.updatedAt
         };
+      },
+      getPlaybackState: function () {
+        var s = getPlayingSnapshot();
+        var p = s.playing || {};
+        var n = s.song ? Number(p.playingState) : null;
+        var name = n === 2 ? 'playing' : n === 1 ? 'paused' : n === 0 ? 'stopped' : n === -1 ? 'ended' : 'unknown';
+        return { state: name, playingState: isFinite(n) ? n : null, volume: p.playingVolume != null ? p.playingVolume : null, playId: p.playId || (s.song && s.song.playId) || null };
+      },
+      seek: function (seconds) {
+        var s = getPlayingSnapshot();
+        var duration = s.song && s.song.data && Number(s.song.data.duration) ? Number(s.song.data.duration) / 1000 : 0;
+        var sec = Number(seconds);
+        if (!isFinite(sec)) return Promise.resolve(false);
+        sec = Math.max(0, duration > 0 ? Math.min(duration, sec) : sec);
+        return dispatchPlaying('playing/setPlayingPosition', { duration: sec });
       },
       play: function () { return dispatchPlaying('playing/resume'); },
       pause: function () { return dispatchPlaying('playing/pause'); },
