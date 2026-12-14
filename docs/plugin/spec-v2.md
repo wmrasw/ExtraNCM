@@ -123,11 +123,11 @@ plugin.onUnload(function (ctx) {
 | `ctx.onConfigChange(fn)` | ✅ | 管理器保存配置后热更新，回调 `(ctx, next)` |
 | `ctx.onUninstall(fn)` | ✅ | 卸载前调用，用于清理插件自定义数据 |
 
-### 计划：`ctx.fs.pickFile`（0.11，未实现）
+### 受限文件导入：`ctx.fs.pickFile`（0.11 已实现）
 
 用于自定义背景图、头像、本地音频、字体等“用户主动选择单个文件”的场景。框架调用系统文件选择框，把文件复制到 `plugin-data/<slug>/imports/`，插件通过 `ctx.fs.readFile()` 读取副本；插件不能获得源文件绝对路径，也不能遍历用户目录。
 
-这取代了通用 `mountFile/mountDir` 的需求；通用 mount 和任意 `exec` 不在计划内。完整签名与约束见 [api-reference-v2.md](api-reference-v2.md)。
+这取代了通用 `mountFile/mountDir` 的需求；通用 mount 和任意 `exec` 不在计划内。`accept` 必填，显式 `*/*` 需要提示；宿主复制文件并限制大小。完整签名与约束见 [api-reference-v2.md](api-reference-v2.md)。
 
 
 ## 4. 配置

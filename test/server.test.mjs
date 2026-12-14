@@ -21,6 +21,7 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     pluginMarketSource: (slug, body) => { calls.push(['market-source', slug, body.action]); return { source: { ownerSlug: slug } }; },
     audioFft: (action, params) => { calls.push(['audio-fft', action, params.bins]); return { available: true, bins: [0, 0.5, 1] }; },
     netFetch: async (body) => { calls.push(['net', body.url]); return { ok: true }; },
+    pickPluginFile: async (slug, body) => { calls.push(['pick', slug, body.accept]); return { path: 'imports/x.png', name: 'x.png', size: 3 }; },
     helperCall: async () => ({ ok: true }),
     pluginFs: { readFileText: () => 'v1-file' },
     execAppCommand: async () => { calls.push(['exec']); return true; },
@@ -75,6 +76,15 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     assert.match(r.error, /v1 兼容 API/);
 
     r = await post('/api/plugin-data', { slug: 'other', op: 'readFileText', path: 'x' });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /slug 不匹配/);
+
+    r = await post('/api/plugin-data/pick-file', { slug: 'cap-v2', accept: ['image/*'], maxBytes: 1024 });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(calls.pop(), ['pick', 'cap-v2', ['image/*']]);
+    assert.equal(r.result.path, 'imports/x.png');
+
+    r = await post('/api/plugin-data/pick-file', { slug: 'other', accept: ['image/*'] });
     assert.equal(r.ok, false);
     assert.match(r.error, /slug 不匹配/);
 

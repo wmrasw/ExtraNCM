@@ -4,6 +4,7 @@
 
 ### Added
 
+- v2 `ctx.fs.pickFile({ accept, maxBytes })`：系统文件选择框，用户主动选择单个文件后复制到 `plugin-data/<slug>/imports/`，返回相对路径；`accept` 必填，限制大小，不暴露源路径。
 - `check:release` 支持 `--source` / `--expect-version` / `--manifest`，用于发版前和生成清单后的分阶段校验。
 - `prepare:release` 从构建产物生成 `update.json` 和 `SHA256SUMS.txt`。
 - GitHub Actions `release-dry-run.yml`：手动触发，构建并校验发布资产，不创建 tag/Release、不提交清单。

@@ -1,4 +1,5 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync, unlinkSync, rmSync, readdirSync, watch, cpSync, statSync } from 'node:fs';
+import { promises as fsp } from 'node:fs';
 import { join, dirname, basename, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash } from 'node:crypto';
@@ -26,6 +27,7 @@ import { createUpdateChecker, DEFAULT_UPDATE_URL } from './host/update.mjs';
 import { createUpdateDownloadManager } from './host/update-download-manager.mjs';
 import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.mjs';
 import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
+import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep } from './shared/util.mjs';
@@ -228,6 +230,44 @@ function stopPluginProcesses(slug) {
   set.clear();
   pluginProcesses.delete(String(slug || ''));
 }
+let pluginPickerBusy = false;
+async function pickPluginFile(slug, payload) {
+  if (pluginPickerBusy) throw new Error('已有文件选择框打开');
+  pluginPickerBusy = true;
+  try {
+    const accept = normalizeAccept(payload && payload.accept);
+    const maxBytes = normalizeMaxBytes(payload && payload.maxBytes);
+    const picked = await helper.request('app.openFileDialog', {
+      filter: buildDialogFilter(accept),
+      initialDir: '',
+      clientPids: listClientPids()
+    }, 120000);
+    const selected = String((picked && picked.path) || '');
+    if (!selected) throw new Error('未选择文件');
+    let st;
+    try { st = statSync(selected); } catch (e) { throw new Error('无法读取所选文件'); }
+    if (!st.isFile()) throw new Error('所选路径不是文件');
+    if (!extensionAllowed(selected, accept)) throw new Error('文件类型不在 accept 中');
+    if (st.size > maxBytes) throw new Error('文件超过大小上限');
+    const root = pluginDataStore.root(slug);
+    const imports = join(root, 'imports');
+    mkdirSync(imports, { recursive: true });
+    const name = safeImportName(selected);
+    const dest = join(imports, name);
+    const tmp = dest + '.tmp-' + randomBytes(4).toString('hex');
+    try {
+      await fsp.copyFile(selected, tmp);
+      await fsp.rename(tmp, dest);
+    } catch (e) {
+      try { await fsp.unlink(tmp); } catch (e2) {}
+      throw e;
+    }
+    return { path: 'imports/' + name, name: name, size: st.size };
+  } finally {
+    pluginPickerBusy = false;
+  }
+}
+
 async function spawnPluginProcess(slug, payload) {
   const safe = String(slug || '');
   const rec = pluginRecordForProcess(safe);
@@ -1353,6 +1393,7 @@ host = await startHost({
   },
   fs: fsApi,
   pluginFs: pluginFsApi,
+  pickPluginFile: (slug, payload) => pickPluginFile(slug, payload),
   pluginData: pluginDataStore
 });
 applyGlobalHotkey();

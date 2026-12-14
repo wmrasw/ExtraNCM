@@ -131,7 +131,7 @@
 | `ctx.*` 基础 | ✅ | slug / apiVersion / manifest / target / logger / storage / config / saveConfig / dispose |
 | `ctx.http.fetch` / `ctx.services` / `ctx.ncm` | ✅ | `ctx.http.fetch` 需 `net.fetch` 权限 |
 | `ctx.fs` / `ctx.assets.url` | ✅ | `ctx.fs` 限定插件数据目录，需 `files` 权限；含 read/write/rename/unzip，二进制写入流式上传 |
-| `ctx.fs.pickFile`（0.11 计划） | 🕒 | 系统选择单个文件后复制到 `plugin-data/<slug>/imports/`；未实现 |
+| `ctx.fs.pickFile` | ✅ | 0.11：系统选择单个文件后复制到 `plugin-data/<slug>/imports/`；`accept` 必填 |
 | `ctx.secrets` | ✅ | 插件级密钥存储，需 `secrets` 权限 |
 | `ctx.audio` | ✅ | 音频/FFT 能力，`audio.fft` 需 helper |
 | `ctx.market` | ✅ | 市场源管理，需 `market.sources` 权限 |

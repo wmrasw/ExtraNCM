@@ -182,7 +182,8 @@ function libraryTarget(libSlug) {
       mkdir: function (p) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'mkdir', path: p }); },
       remove: function (p) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'remove', path: p }); },
       unzip: function (zip, dest) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'unzip', zip: zip, dest: dest }); },
-      rename: function (p, dest) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'rename', path: p, dest: dest }); }
+      rename: function (p, dest) { return ctxPost('/api/plugin-data', { slug: rec.slug, op: 'rename', path: p, dest: dest }); },
+      pickFile: function (options) { var o = options || {}; return ctxPost('/api/plugin-data/pick-file', { slug: rec.slug, accept: o.accept, maxBytes: o.maxBytes }); }
     };
     ctx.secrets = {
       get: function (name) { return ctxPost('/api/secrets/get', { key: 'plugin.' + rec.slug + '.' + name, slug: rec.slug }).then(function (r) { return r && r.value; }).catch(function () { return null; }); },

@@ -318,6 +318,16 @@ export function startHost(opts) {
       } catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+    if (route === '/api/plugin-data/pick-file' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const slug = requireSlugPermission(req, opts, body, 'files');
+        if (!slug) throw new Error('缺少 slug');
+        const result = await opts.pickPluginFile(slug, { accept: body.accept, maxBytes: body.maxBytes });
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
     if (route === '/api/plugin-data' && req.method === 'POST') {
       try {
         const body = await readBody(req);
