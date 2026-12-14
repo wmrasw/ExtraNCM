@@ -675,6 +675,7 @@ function context(prArg) {
     clientPathFound: existsSync(NCM_PATH),
     clientVersion: st.clientVersion || clientFileVersion || null,
     clientVersionSource: st.clientVersion ? 'live' : (clientFileVersion ? 'disk' : null),
+    clientMatrix: clientMatrixStatus(st.clientVersion || clientFileVersion || null),
     target: st.target || null,
     pluginsDir: pr.dir,
     pluginsDevDir: pr.devDir,
@@ -903,6 +904,17 @@ async function initialCdpPort() {
   log('客户端未运行：自动以注入模式启动');
   try { const r = await launchClientInjected(); return r.port; }
   catch (e) { safety.noteLaunchError(String((e && e.message) || e)); log('自动启动客户端失败:', String((e && e.message) || e)); return 9223; }
+}
+
+function clientMatrixStatus(version) {
+  try {
+    const matrix = JSON.parse(readFileSync(join(ROOT, 'data', 'client-matrix.json'), 'utf8'));
+    const build = (matrix.builds || []).find(function (b) { return String(b.appver) === String(version || ''); });
+    if (!build) return { known: false, status: 'unknown', version: version || null, notes: '' };
+    return { known: true, status: build.status || 'partial', version: build.appver, date: build.date || null, notes: build.notes || '' };
+  } catch (e) {
+    return { known: false, status: 'unknown', version: version || null, notes: '' };
+  }
 }
 
 function clientStatus() {

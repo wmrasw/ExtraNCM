@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `compat:isolated` 报告增加框架版本、git commit、客户端版本；新增 `compat:matrix` 从报告生成 Markdown 兼容页。
+- 管理器对未记录/部分验证的客户端版本显示兼容性提示（读取 `data/client-matrix.json`）。
+
 ## [0.11.1] - 2026-12-14
 
 ### Fixed

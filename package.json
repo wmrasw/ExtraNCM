@@ -37,7 +37,8 @@
     "build:installer": "node scripts/build-installer.mjs",
     "check:release": "node scripts/check-release.mjs",
     "check:release:source": "node scripts/check-release.mjs --source",
-    "prepare:release": "node scripts/prepare-release.mjs"
+    "prepare:release": "node scripts/prepare-release.mjs",
+    "compat:matrix": "node scripts/build-matrix.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -40,9 +40,11 @@
 
 验收：Actions 从同一 tag/commit 构建出可下载资产；update.json 最后更新且哈希/大小与 Release 资产一致；0.10.1 → 0.11 更新成功；pickFile 只能写入当前 slug。
 
-## 0.12：兼容结论与生态
+## 0.12：兼容结论与生态（进行中）
 
 目标：让兼容矩阵可复现、可查询，并启动 v2 生态。
+
+已实现：`compat:isolated` 报告元数据、`compat:matrix` 生成 Markdown、管理器未验证客户端提示。
 
 - 兼容矩阵改为“全量自动健康 + 每版功能抽样 5 个”；报告含客户端 build/日期，过期结论自动标注；
 - 新增客户端 build 时固定跑 smoke + `compat:isolated`，未记录 build 在管理器显示“未验证客户端”；

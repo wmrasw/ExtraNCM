@@ -154,6 +154,7 @@ async function runOne(slug, source, timeoutMs, keep, reportDir) {
     if (!result.loaded) throw new Error('插件未加载');
     const ctx2 = await fetchJson(rt.hostPort, '/api/context', rt.token, {});
     if (!ctx2.json || !ctx2.json.attached) throw new Error('页面检查前客户端未注入');
+    result.clientVersion = ctx2.json.clientVersion || null;
     result.page = await pageState(ctx2.json.cdpPort);
     if (!result.page || !result.page.page) throw new Error('页面检查失败: ' + (result.page && result.page.error || '未知'));
     if (!(result.page.root > 0)) throw new Error('页面 root 为空');
@@ -190,8 +191,15 @@ async function main() {
     results.push(r);
     console.log((r.ok ? 'PASS' : 'FAIL') + (r.error ? ' (' + r.error + ')' : ''));
   }
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  let gitCommit = '';
+  try { const g = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }); gitCommit = String(g.stdout || '').trim(); } catch (e) {}
+  const clientVersion = results.map((r) => r.clientVersion).find(Boolean) || String(arg('client-version', '').trim()) || null;
   const summary = {
     generatedAt: new Date().toISOString(),
+    frameworkVersion: pkg.version,
+    gitCommit: gitCommit,
+    clientVersion: clientVersion,
     source,
     total: results.length,
     passed: results.filter((r) => r.ok).length,
@@ -199,7 +207,7 @@ async function main() {
     results
   };
   writeFileSync(join(reportDir, 'report.json'), JSON.stringify(summary, null, 2) + '\n', 'utf8');
-  const lines = ['# 隔离兼容性复测', '', '- 时间: ' + summary.generatedAt, '- 源: ' + source, '- 结果: ' + summary.passed + ' / ' + summary.total + ' 通过', '', '| 插件 | 结果 | 版本 | 备注 |', '|---|---|---|---|'];
+  const lines = ['# 隔离兼容性复测', '', '- 时间: ' + summary.generatedAt, '- 框架: ' + summary.frameworkVersion + '（' + (summary.gitCommit || '-') + '）', '- 客户端: ' + (summary.clientVersion || '-'), '- 源: ' + source, '- 结果: ' + summary.passed + ' / ' + summary.total + ' 通过', '', '| 插件 | 结果 | 版本 | 备注 |', '|---|---|---|---|'];
   for (const r of results) lines.push('| ' + r.slug + ' | ' + (r.ok ? '✅' : '❌') + ' | ' + (r.version || '-') + ' | ' + (r.error || (r.loaded ? 'loaded' : '-')) + ' |');
   writeFileSync(join(reportDir, 'report.md'), lines.join('\n') + '\n', 'utf8');
   console.log('\n报告: ' + join(reportDir, 'report.md'));
