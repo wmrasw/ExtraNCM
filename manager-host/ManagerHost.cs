@@ -148,6 +148,7 @@ namespace ExtraNCMManagerHost {
       private string snapshotUrl = null;
       private string snapshotToken = null;
       private int snapshotBusy = 0;
+      private string snapshotLastText = null;
       private System.Windows.Forms.Timer snapshotTimer = null;
       private int navRetries = 0;
       private System.Windows.Forms.Timer presenceTimer = null;
@@ -265,8 +266,11 @@ namespace ExtraNCMManagerHost {
               text = reader.ReadToEnd();
             if (!string.IsNullOrEmpty(text)) {
               BeginInvoke(new Action(delegate {
-                try { if (webView.CoreWebView2 != null) webView.CoreWebView2.PostWebMessageAsString("snapshot:" + text); }
-                catch (Exception) { }
+                try {
+                  if (text == snapshotLastText) return;
+                  snapshotLastText = text;
+                  if (webView.CoreWebView2 != null) webView.CoreWebView2.PostWebMessageAsString("snapshot:" + text);
+                } catch (Exception) { }
               }));
             }
           } catch (Exception) { }

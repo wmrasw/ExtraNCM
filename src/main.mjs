@@ -634,9 +634,25 @@ function pluginsReport() {
   };
 }
 
-function context() {
-  const st = loader ? loader.status : { attached: false };
+function hijackStatus() {
+  return loader && loader.status ? (loader.status.hijacks || { enabled: false, applied: [], errors: [], rules: 0 }) : { enabled: false, applied: [], errors: [], rules: 0 };
+}
+
+function snapshotPayload() {
   const pr = pluginsReport();
+  const ctx = context(pr);
+  delete ctx.plugins;
+  const stableCtx = Object.assign({}, ctx);
+  delete stableCtx.eventLoop;
+  const plugins = Object.assign(pr, { runtime: pluginRuntimeStatus });
+  const hijacks = hijackStatus();
+  const revision = createHash('sha256').update(JSON.stringify({ context: stableCtx, plugins: plugins, hijacks: hijacks })).digest('hex').slice(0, 16);
+  return { ok: true, revision: revision, context: ctx, plugins: plugins, hijacks: hijacks };
+}
+
+function context(prArg) {
+  const st = loader ? loader.status : { attached: false };
+  const pr = prArg || pluginsReport();
   return {
     ok: true,
     bootId: BOOT_ID,
@@ -1228,6 +1244,7 @@ host = await startHost({
   noteManagerPresence: () => { lastManagerSeen = Date.now(); noClientSince = 0; },
   onConfigWrite: (key) => { if (String(key) === 'app.managerHotkey') applyGlobalHotkey(); },
   getContext: context,
+  getSnapshot: snapshotPayload,
   getDiagnostics: diagnosticsReport,
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
   setPluginRuntimeStatus: (payload) => { pluginRuntimeStatus = { loaded: Array.isArray(payload && payload.loaded) ? payload.loaded : [], statuses: (payload && payload.statuses) || {}, at: Date.now() }; return true; },
@@ -1331,7 +1348,7 @@ host = await startHost({
     if (notify) runtimeActions.push({ at: Date.now(), type: 'config-changed', slug: slug, config: config || {} });
     return config || {};
   },
-  getHijackStatus: () => (loader && loader.status ? (loader.status.hijacks || { enabled: false, applied: [], errors: [], rules: 0 }) : { enabled: false, applied: [], errors: [], rules: 0 }),
+  getHijackStatus: hijackStatus,
   getClientStatus: clientStatus,
   focusClient: () => { focusClientWindow(); return true; },
   activateClient: async () => {

@@ -257,6 +257,8 @@ export default function App() {
   const [updateState, setUpdateState] = useState({ loading: false, checked: false, result: null, error: '' });
   const [downloadState, setDownloadState] = useState({ status: 'idle', kind: null, downloaded: 0, total: 0, percent: 0, error: '', verified: false });
   const [applyingUpdate, setApplyingUpdate] = useState(false);
+  const snapshotRevisionRef = useRef('');
+  const loadEpochRef = useRef(0);
   const [updateMeta, setRollbackState] = useState(null);
   const applyWatchdogRef = useRef(null);
   const downloadPollRef = useRef(null);
@@ -411,11 +413,13 @@ export default function App() {
   };
 
   const load = useCallback(async () => {
+    const epoch = loadEpochRef.current;
     setLoading(true); setError('');
     try {
       const [c, p, h] = await Promise.all([apiGet('/api/context'), apiGet('/api/plugins'), apiGet('/api/hijacks')]);
+      if (loadEpochRef.current !== epoch) return;
       setCtx(c); setPlugins(p.plugins || []); setRuntimeStatus(p.runtime || { loaded: [], statuses: {} }); setHijackStatus(h || { applied: [], errors: [] });
-    } catch (e) { setError(String((e && e.message) || e)); }
+    } catch (e) { if (loadEpochRef.current === epoch) setError(String((e && e.message) || e)); }
     finally { setLoading(false); }
   }, []);
 
@@ -428,6 +432,10 @@ export default function App() {
       if (raw.indexOf('snapshot:') !== 0) return;
       try {
         const payload = JSON.parse(raw.slice('snapshot:'.length));
+        const rev = payload && payload.revision ? String(payload.revision) : '';
+        if (rev && rev === snapshotRevisionRef.current) return;
+        if (rev) snapshotRevisionRef.current = rev;
+        loadEpochRef.current += 1;
         if (payload && payload.context) setCtx(payload.context);
         if (payload && payload.plugins) {
           setPlugins(payload.plugins.plugins || []);

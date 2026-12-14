@@ -564,7 +564,7 @@ export function startHost(opts) {
       if (route === '/api/diagnostics') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getDiagnostics())); return; }
     if (route === '/api/context') { sendJSON(res, 200, opts.getContext()); return; }
     if (route === '/api/snapshot') {
-      try { sendJSON(res, 200, { ok: true, context: opts.getContext(), plugins: opts.getPlugins(), hijacks: opts.getHijackStatus() }); }
+      try { sendJSON(res, 200, typeof opts.getSnapshot === 'function' ? opts.getSnapshot() : { ok: true, context: opts.getContext(), plugins: opts.getPlugins(), hijacks: opts.getHijackStatus() }); }
       catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }

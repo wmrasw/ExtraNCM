@@ -7,6 +7,7 @@
 - 配置、插件状态、密钥、current.txt 改为同目录临时文件 + rename 原子写。
 - 流式上传先写临时文件，失败保留旧文件，不再直接截断目标。
 - host 单例锁在存活实例健康检查超时时不再立即接管；只有明显过期的锁才清理，避免双 host。
+- `/api/snapshot` 增加 revision 并去除重复 plugin 扫描；管理器跳过未变化快照，UI 用 epoch 阻止旧 load 覆盖新快照。
 - 安装版不再打包便携版专用 `README-便携版.txt`，升级时删除旧安装残留。
 - GitHub Release 说明改为从 `CHANGELOG.md` 对应版本段生成，不再只显示自动生成的 Full Changelog 链接。
 

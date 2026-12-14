@@ -28,6 +28,7 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     setPluginConfig: (slug, config) => ({ slug, config }),
     getPlugins: () => ({ plugins: [], runtime: { loaded: [] } }),
     getContext: () => ({ ok: true }),
+    getSnapshot: () => ({ ok: true, revision: 'rev-test', context: { ok: true }, plugins: { plugins: [], runtime: { loaded: [], statuses: {} } }, hijacks: { applied: [], errors: [] } }),
     getSafety: () => ({ safeMode: false }),
     getClientStatus: () => ({ running: false }),
     getHelperStatus: () => ({ available: false }),
@@ -103,6 +104,10 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     r = await post('/api/plugin-config', { slug: 'other', config: {} });
     assert.equal(r.ok, false);
     assert.match(r.error, /slug 不匹配/);
+    r = await fetch(baseUrl + '/api/snapshot', { headers: { 'x-extrancm-token': token } }).then((x) => x.json());
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.revision, 'rev-test');
+
     r = await fetch(baseUrl + '/api/logs/tail?lines=2', { headers: { 'x-extrancm-token': token } }).then((x) => x.json());
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(r.result.lines, ['one', 'two']);
