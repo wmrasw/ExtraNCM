@@ -9,6 +9,7 @@
 - host 单例锁在存活实例健康检查超时时不再立即接管；只有明显过期的锁才清理，避免双 host。
 - `/api/snapshot` 增加 revision 并去除重复 plugin 扫描；管理器跳过未变化快照，UI 用 epoch 阻止旧 load 覆盖新快照。
 - 管理器通知 API 用 ref 保持稳定，避免每次 busyTick/snapshot 重订阅和闭包持有旧 Message/Notification 实例。
+- `config.page` init 增加 theme/colorScheme，加载后聚焦 iframe；通知区下移避免与 Message 重叠。
 - 安装版不再打包便携版专用 `README-便携版.txt`，升级时删除旧安装残留。
 - GitHub Release 说明改为从 `CHANGELOG.md` 对应版本段生成，不再只显示自动生成的 Full Changelog 链接。
 

@@ -77,7 +77,9 @@ iframe 加载完成后，管理器发送：
   payload: {
     plugin: { slug, name, version },
     config: { /* 当前配置 */ },
-    locale: 'zh-CN'
+    locale: 'zh-CN',
+    theme: 'dark',
+    colorScheme: 'dark'
   }
 }
 ```

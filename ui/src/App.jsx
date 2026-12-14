@@ -1473,7 +1473,8 @@ export default function App() {
     try {
       const frame = configFrameRef.current;
       if (!frame || !selectedConfig) return;
-      frame.contentWindow.postMessage({ type: 'extrancm:init', payload: { plugin: { slug: selectedConfig.slug, name: selectedConfig.name, version: selectedConfig.version }, config: selectedConfig.config || cfgValues || {}, locale: 'zh-CN' } }, '*');
+      frame.contentWindow.postMessage({ type: 'extrancm:init', payload: { plugin: { slug: selectedConfig.slug, name: selectedConfig.name, version: selectedConfig.version }, config: selectedConfig.config || cfgValues || {}, locale: 'zh-CN', theme: 'dark', colorScheme: 'dark' } }, '*');
+      try { frame.contentWindow.focus(); } catch (e) {}
     } catch (e) {}
   };
 
@@ -1487,7 +1488,7 @@ export default function App() {
       referrerPolicy="no-referrer"
       onLoad={handleConfigPageLoad}
       title={(selectedConfig.name || selectedConfig.slug) + ' 配置'}
-      style={style}
+      style={Object.assign({ colorScheme: 'dark' }, style || {})}
     />
   );
 

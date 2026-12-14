@@ -96,3 +96,12 @@ body { background: #17181b; }
   margin-bottom: 0 !important;
   max-width: min(620px, calc(100vw - 32px));
 }
+
+/* 通知从顶部下移，避免与 Message 堆叠区重叠。 */
+.arco-notification-wrapper {
+  padding-top: 64px !important;
+  z-index: 1004 !important;
+}
+.arco-message-wrapper {
+  z-index: 1005 !important;
+}
