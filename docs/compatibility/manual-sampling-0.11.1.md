@@ -46,8 +46,19 @@
 - 用户在实际客户端手动测试，设置面板正常打开，Material You 配色/方案选择可见；
 - 自动隔离截图中 `#md-settings-menu-container` 为空，判断为测试环境限制，不作为失败结论；以手动结论为准。
 
+## Material You 假阴性原因分析
+
+自动隔离环境观察到设置按钮为空后，做了补充核查：
+
+1. 插件源码先等待 `#page_pc_main_nav`，创建 `#md-settings-menu-container`，再轮询等待 `window.ReactDOM` 和 `window.React`，最后调用 `ReactDOM.render` 挂载按钮；
+2. 测试页里 `React/ReactDOM` 全局存在，`ReactDOM.render` 单独渲染测试元素也成功，说明框架没有移除这些全局能力；
+3. 同一插件在真实客户端正常启动后，`#md-settings-menu-container` 内已经出现 `#md-theme-setting-btn`，与用户手动测试一致；
+4. 自动隔离环境经历了多次安装/重载，且客户端窗口不一定处于前台，插件异步挂载可能被时序或后台节流影响。
+
+结论：这是自动隔离环境的假阴性，不能据此判定 Material You 或框架失败。后续自动截图若再遇到空容器，应同时在真实前台客户端复核，或在插件挂载处加日志。
+
 ## 结论
 
 - 5 个抽样全部通过；
 - 自动隔离健康通过不等于人工功能正常，本记录只覆盖上述抽测项；
-- material-u-theme 的设置入口需要单独跟进。
+- Material You 设置入口在真实客户端已确认正常；自动隔离空容器为假阴性，不作为结论。
