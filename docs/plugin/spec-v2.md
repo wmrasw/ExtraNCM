@@ -497,11 +497,14 @@ ctx.layers.mount('overlay', el);
 const style = ctx.theme.registerStyle(css, { id: 'main' });
 style.update(nextCss);
 style.remove();
+ctx.theme.isActive();
+ctx.theme.owner();
+ctx.theme.onOwnerChange(fn);
 ~~~
 
 - 框架托管 `<style data-extrancm-theme-style="<slug>" data-extrancm-theme-style-id="<id>">`，无需自己操作 `head`；
 - 同 id 重复注册替换旧节点；卸载/禁用自动清理全部样式；
-- 主题槽位互斥由 host/管理器维护；插件加载即生效；
+- 主题槽位互斥由 host/管理器维护，并有运行时槽位守卫；`isActive`/`owner`/`onOwnerChange` 提供 owner 信号；插件加载即生效；
 - 真实背景可用 `ctx.layers.mount('underlay', node)`。
 
 ### 5.7.2 ctx.pages（页面与内容区）
@@ -513,6 +516,7 @@ ctx.pages.current()                    // 页面快照
 ctx.pages.onChange(fn)                 // 返回 unsubscribe
 ctx.pages.region('content')            // 当前安全内容矩形
 ctx.pages.watchRegion('content', fn)   // 首次立即回调，之后随页面/尺寸变化
+ctx.pages.mount(node, { layer })       // 自动挂载并按 region 更新几何
 await ctx.pages.back()                 // 关闭播放页（播放页打开时）
 ~~~
 

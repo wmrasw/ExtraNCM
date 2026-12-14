@@ -25,12 +25,12 @@
 - 剩余：主题若需要整页不透明背景，仍需让客户端容器透明（覆盖容器背景或在主题样式中处理）；underlay 不是“自动替换所有客户端背景”。
 - 涉及：src/page/runtime/layers.js；文档已更新。
 
-### 4. 缺少主题样式 API 与槽位归属信号（大部分修复，示例已迁移）
+### 4. 缺少主题样式 API 与槽位归属信号（已修复，示例已迁移）
 
 - 原现象：无主题样式 API；主题只能自行写 head/根类并清理；热切换存在短暂双主题窗口。
 - 已修复：0.13 新增 `ctx.theme.registerStyle(css, {id})`（仅 theme 槽位），框架托管 style 节点、同 id 替换、卸载自动清理、开发热重载清理遗留节点；配合 underlay 可作为真背景。
 - 已补：页面运行时 theme 槽守卫——加载新的 theme 槽插件时先卸载已加载的旧 theme，避免热切换短暂双主题（host 仍负责启用/禁用与重载）。
-- 剩余：没有 `isActive`/owner 事件信号；主题如需感知“当前是否属于自己”仍需自行约定作用域类；删除型热切换由 host 重载主导。
+- 已补：0.13.1 新增 `ctx.theme.isActive()`、`ctx.theme.owner()`、`ctx.theme.onOwnerChange(fn)`；owner 随运行时槽位加载/卸载更新并触发事件；监听随插件卸载自动清理。
 - 涉及：src/page/runtime/theme.js、plugins.js。
 
 ### 5. 播放页路由/进入离开事件（已修复，示例已迁移）
@@ -126,6 +126,7 @@ player-takeover：
   截图确认布局、封面、标题、进度与控制正常
   2026-12-14 ctx.pages 真机：首页 main/page_pc_home，region 204,72 854x587；打开黑胶页 player，region 0,72 1058x587；onChange opening/opened；back() -> native-button，closing/closed 后 region 恢复
   2026-12-14 层/主题真机：underlay z-index -1 渐变背景在透明主内容后可见；takeover z-index 1500 覆盖在黑胶页之上；ctx.theme.registerStyle/update/remove 生效，禁用插件后样式清空
+  2026-12-14 mount/owner 真机：ctx.pages.mount(content) 首页 205,72 853x587，进入播放页自动更新 0,72 1058x587，卸载移除并恢复 inline style；mount(takeover) 挂载后 home hidden/inert，卸载恢复；ctx.theme.isActive()=true、owner()='theme-accent'。
   2026-12-14 回退页/takeover 隔离验证：注入可见 #page_pc_voiceplay 后 ctx.pages 稳定返回 kind=player/source=page/pageId=page_pc_voiceplay，region 主模式 205,72 853x587；takeover 挂载后 home 与回退页被隐藏并带 inert/aria-hidden，header/footer 保留；移除回退页后自动释放并恢复 home。
   2026-12-14 迁移后真机（0.13 临时版本，3.1.44）：
     theme-accent：style 归属 theme-accent/main；热更新浅色/橙色；enabled=false 去除样式与根类；重新启用用同一 handle 重建；禁用插件后无残留

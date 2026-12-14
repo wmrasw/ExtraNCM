@@ -5,7 +5,7 @@ import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
 import { onPlaybackEvent } from './store.js';
 import { mountLayer, layerZ } from './layers.js';
-import { current as pagesCurrent, onChange as pagesOnChange, region as pagesRegion, watchRegion as pagesWatchRegion, back as pagesBack } from './pages.js';
+import { current as pagesCurrent, onChange as pagesOnChange, region as pagesRegion, watchRegion as pagesWatchRegion, back as pagesBack, mountContent as pagesMount } from './pages.js';
 import { installThemeApi } from './theme.js';
 import { releaseBootMask, setBootMaskLabel } from './boot-mask.js';
 
@@ -256,6 +256,7 @@ function libraryTarget(libSlug) {
         onChange: function (fn) { return trackPageOff(pagesOnChange(fn)); },
         region: pagesRegion,
         watchRegion: function (kind, fn) { return trackPageOff(pagesWatchRegion(kind, fn)); },
+        mount: function (node, options) { return trackPageOff(pagesMount(node, options)); },
         back: pagesBack
       };
       hooks.unload.push(function () {

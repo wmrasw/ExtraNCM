@@ -6,6 +6,15 @@ const STYLE_ID_RE = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 const ATTR_SLUG = 'data-extrancm-theme-style';
 const ATTR_ID = 'data-extrancm-theme-style-id';
 
+let ownerSlug = null;
+const ownerListeners = new Set();
+
+function notifyOwner() {
+  Array.from(ownerListeners).forEach(function (entry) {
+    try { entry.fn({ owner: ownerSlug, active: ownerSlug === entry.__slug }); } catch (e) { log('theme: owner 事件处理失败', e); }
+  });
+}
+
 function hasThemeSlot(ctx) {
   var slots = ctx && ctx.manifest && Array.isArray(ctx.manifest.slots) ? ctx.manifest.slots : [];
   return slots.indexOf('theme') >= 0;
@@ -31,8 +40,12 @@ function findStyles(slug, id) {
 export function installThemeApi(ctx, addCleanup) {
   if (!hasThemeSlot(ctx)) return null;
   var styles = new Map();
+  var ownedListeners = new Set();
 
   function cleanupAll() {
+    ownedListeners.forEach(function (entry) { ownerListeners.delete(entry.fn); });
+    ownedListeners.clear();
+    if (ownerSlug === ctx.slug) { ownerSlug = null; notifyOwner(); }
     Array.from(styles.keys()).forEach(function (id) {
       var entry = styles.get(id);
       if (!entry) return;
@@ -95,8 +108,22 @@ export function installThemeApi(ctx, addCleanup) {
     return handle;
   }
 
-  ctx.theme = { registerStyle: registerStyle };
+  ctx.theme = {
+    registerStyle: registerStyle,
+    isActive: function () { return ownerSlug === ctx.slug && (typeof window === 'undefined' || !window.loadedPlugins || window.loadedPlugins[ctx.slug] === ctx); },
+    owner: function () { return ownerSlug; },
+    onOwnerChange: function (fn) {
+      if (typeof fn !== 'function') throw new Error('ctx.theme.onOwnerChange 需要函数');
+      var entry = { fn: fn, __slug: ctx.slug };
+      ownerListeners.add(entry);
+      ownedListeners.add(entry);
+      var off = function () { ownerListeners.delete(entry); ownedListeners.delete(entry); };
+      return off;
+    }
+  };
   if (typeof addCleanup === 'function') addCleanup(cleanupAll);
+  ownerSlug = ctx.slug;
+  notifyOwner();
   // 清理上一个页面周期/开发热重载遗留的同 slug 样式。
   try {
     // 旧版本没有 id 的节点可能只有 slug；统一按 slug 清理。

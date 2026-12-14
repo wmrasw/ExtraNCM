@@ -230,6 +230,7 @@ export interface ExtraNCMPages {
   onChange(fn: (page: ExtraNCMPageSnapshot) => void): () => void;
   region(kind?: 'content'): ExtraNCMRect;
   watchRegion(kind: 'content', fn: (rect: ExtraNCMRect) => void): () => void;
+  mount(node: Element, options?: { area?: 'content'; layer?: 'content' | 'takeover' }): () => void;
   back(): Promise<{ ok: boolean; method?: string; error?: string }>; // source:'vinyl' 原生关闭；source:'page' 尝试 Esc
 }
 
@@ -240,8 +241,16 @@ export interface ExtraNCMThemeStyleHandle {
   remove(): void;
 }
 
+export interface ExtraNCMThemeOwnerState {
+  owner: string | null;
+  active: boolean;
+}
+
 export interface ExtraNCMTheme {
   registerStyle(css: string, options?: { id?: string }): ExtraNCMThemeStyleHandle;
+  isActive(): boolean;
+  owner(): string | null;
+  onOwnerChange(fn: (state: ExtraNCMThemeOwnerState) => void): () => void;
 }
 
 export interface ExtraNCMPluginContext {

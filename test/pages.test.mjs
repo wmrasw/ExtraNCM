@@ -67,6 +67,8 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(plugins, /ctx\.pages = \{/);
   assert.match(plugins, /watchRegion: function/);
   assert.match(plugins, /pagesBack/);
+  assert.match(plugins, /mount: function \(node, options\)/);
+  assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'pages.js'), 'utf8'), /export function mountContent/);
   const ui = readFileSync(join(root, 'src', 'page', 'runtime', 'ui.js'), 'utf8');
   assert.match(ui, /startPagesMonitor\(\)/);
   assert.match(ui, /api\/runtime\/actions\/stream/);
@@ -90,6 +92,8 @@ test('layers/theme: underlay 真背景、takeover 层级与 ctx.theme 接入', (
   assert.match(theme, /data-extrancm-theme-style/);
   assert.match(theme, /registerStyle/);
   assert.match(theme, /cleanupAll/);
+  assert.match(theme, /isActive/);
+  assert.match(theme, /onOwnerChange/);
   const plugins = readFileSync(join(root, 'src', 'page', 'runtime', 'plugins.js'), 'utf8');
   assert.match(plugins, /installThemeApi\(ctx/);
   assert.match(plugins, /theme slot guard/);

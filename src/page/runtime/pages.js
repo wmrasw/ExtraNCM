@@ -6,6 +6,7 @@
 import { log } from './core.js';
 import { getStore } from './store.js';
 import { derivePageSnapshot, computeContentRegion } from './pages-pure.js';
+import { mountLayer } from './layers.js';
 
 const PLAYER_OPEN_STATES = { opening: true, opened: true };
 const FALLBACK_PLAYER_IDS = ['page_pc_songplay', 'page_pc_voiceplay', 'page_pc_userfm_songplay'];
@@ -338,6 +339,42 @@ export async function back() {
     }
   })().finally(function () { backRun = null; });
   return backRun;
+}
+
+export function mountContent(node, options) {
+  if (!node || node.nodeType !== 1) throw new Error('ctx.pages.mount 需要 DOM 元素');
+  const opts = options || {};
+  if (String(opts.area || 'content') !== 'content') throw new Error('ctx.pages.mount 目前只支持 area: content');
+  const layerName = String(opts.layer || 'content');
+  if (layerName !== 'content' && layerName !== 'takeover') throw new Error("ctx.pages.mount layer 只能是 'content' 或 'takeover'");
+  refreshSnapshot();
+  const prev = {};
+  ['position', 'left', 'top', 'width', 'height', 'boxSizing'].forEach(function (key) { prev[key] = node.style[key]; });
+  node.style.position = 'fixed';
+  node.style.boxSizing = 'border-box';
+  const offLayer = mountLayer(layerName, node);
+  let stopped = false;
+  function applyRect(rect) {
+    if (stopped || !rect) return;
+    node.style.left = rect.left + 'px';
+    node.style.top = rect.top + 'px';
+    node.style.width = rect.width + 'px';
+    node.style.height = rect.height + 'px';
+  }
+  let offRegion = null;
+  try {
+    offRegion = watchRegion('content', applyRect);
+  } catch (e) {
+    try { offLayer(); } catch (e2) {}
+    throw e;
+  }
+  return function unmount() {
+    if (stopped) return;
+    stopped = true;
+    try { if (offRegion) offRegion(); } catch (e) {}
+    try { offLayer(); } catch (e) {}
+    Object.keys(prev).forEach(function (key) { node.style[key] = prev[key]; });
+  };
 }
 
 export function current() {

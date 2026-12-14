@@ -4,6 +4,7 @@
 
 ### Added
 
+- `ctx.pages.mount(node, { area:'content', layer })`：自动按安全内容区挂载/更新元素；`ctx.theme.isActive()` / `owner()` / `onOwnerChange()` owner 信号。
 - 配置变更改为 SSE 推送：`/api/runtime/actions/stream` + 页面 EventSource，约 150ms 生效；保留 1.5s 轮询回退。
 
 ### Changed
