@@ -1,5 +1,6 @@
 // 敏感字段存储（token 等）：独立于普通配置，避免进 localStorage/日志
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { atomicWriteFileSync } from './atomic.mjs';
 import { join } from 'node:path';
 
 export function createSecretStore(dataDir) {
@@ -12,7 +13,7 @@ export function createSecretStore(dataDir) {
   }
   function write(state) {
     mkdirSync(dataDir, { recursive: true });
-    writeFileSync(file, JSON.stringify(state, null, 2) + '\n', 'utf8');
+    atomicWriteFileSync(file, JSON.stringify(state, null, 2) + '\n');
   }
   return {
     get(key) { const s = read(); return Object.prototype.hasOwnProperty.call(s, key) ? s[key] : null; },

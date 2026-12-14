@@ -2,6 +2,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
+import { atomicWriteFileSync } from './atomic.mjs';
 
 const MB = 1024 * 1024;
 
@@ -56,7 +57,7 @@ export function commitPortableUpdate(staged, baseDir) {
   }
   try {
     renameSync(staged.staging, staged.target);
-    writeFileSync(currentFile, staged.version + '\r\n', 'utf8');
+    atomicWriteFileSync(currentFile, staged.version + '\r\n');
   } catch (e) {
     try { if (backup && existsSync(backup) && !existsSync(staged.target)) renameSync(backup, staged.target); } catch (err) {}
     try { rmSync(staged.staging, { recursive: true, force: true }); } catch (err) {}

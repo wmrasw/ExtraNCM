@@ -29,6 +29,7 @@ import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.m
 import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { createFileLogger } from './host/log-file.mjs';
+import { atomicWriteFileSync } from './host/atomic.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
 import { log, sleep, setLogSink } from './shared/util.mjs';
@@ -1192,7 +1193,7 @@ async function applyDownloadedUpdate(kind) {
     try {
       launchDetached(launcher, ['--manager', '--restart-manager']);
     } catch (e) {
-      try { writeFileSync(join(PACKAGE_BASE_DIR, 'current.txt'), (committed.previousVersion || '') + '\r\n', 'utf8'); } catch (err) {}
+      try { atomicWriteFileSync(join(PACKAGE_BASE_DIR, 'current.txt'), (committed.previousVersion || '') + '\r\n'); } catch (err) {}
       throw new Error('启动新版本失败: ' + ((e && e.message) || e));
     }
     const started = await waitForFile(join(committed.path, 'runtime', 'runtime.json'), 15000);

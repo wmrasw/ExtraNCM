@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { atomicWriteFileSync } from './atomic.mjs';
 import { join } from 'node:path';
 
 export function createPluginState(dataDir) {
@@ -13,7 +14,7 @@ export function createPluginState(dataDir) {
   }
   function write(state) {
     mkdirSync(dataDir, { recursive: true });
-    writeFileSync(file, JSON.stringify({ disabled: state.disabled, updatedAt: new Date().toISOString() }, null, 2) + '\n', 'utf8');
+    atomicWriteFileSync(file, JSON.stringify({ disabled: state.disabled, updatedAt: new Date().toISOString() }, null, 2) + '\n');
   }
   return {
     list() { return read(); },

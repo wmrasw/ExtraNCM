@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync, statSync, createWriteStream } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync, statSync } from 'node:fs';
 import { join, resolve, sep, isAbsolute, dirname } from 'node:path';
 import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
+import { atomicWriteFileSync, writeStreamAtomic } from './atomic.mjs';
 
 function safeJSON(file, fallback) {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; }
@@ -31,7 +32,7 @@ export function createFsApi(opts) {
       }).filter(Boolean);
     },
     readFileText(p) { return readFileSync(checkPath(p), 'utf8'); },
-    writeFileText(p, content) { writeFileSync(checkPath(p), String(content), 'utf8'); return true; },
+    writeFileText(p, content) { atomicWriteFileSync(checkPath(p), String(content)); return true; },
     readFileBase64(p) { return readFileSync(checkPath(p)).toString('base64'); },
     unzip(zipPath, destPath) {
       const zip = checkPath(zipPath);
@@ -46,32 +47,9 @@ export function createFsApi(opts) {
       });
       return true;
     },
-    writeFileBase64(p, base64) { writeFileSync(checkPath(p), Buffer.from(String(base64 || ''), 'base64')); return true; },
+    writeFileBase64(p, base64) { atomicWriteFileSync(checkPath(p), Buffer.from(String(base64 || ''), 'base64')); return true; },
     writeFileBinary(p, readable, limitBytes) {
-      const file = checkPath(p);
-      mkdirSync(dirname(file), { recursive: true });
-      return new Promise(function (resolve, reject) {
-        let received = 0;
-        const limit = Number(limitBytes) || 768 * 1024 * 1024;
-        const out = createWriteStream(file);
-        let failed = false;
-        function fail(err) {
-          if (failed) return;
-          failed = true;
-          try { readable.destroy(); } catch (e) {}
-          try { out.destroy(); } catch (e) {}
-          try { rmSync(file, { force: true }); } catch (e) {}
-          reject(err);
-        }
-        readable.on('data', function (chunk) {
-          received += chunk.length;
-          if (received > limit) fail(new Error('file too large'));
-        });
-        readable.on('error', fail);
-        out.on('error', fail);
-        out.on('finish', function () { if (!failed) resolve({ ok: true, bytes: received }); });
-        readable.pipe(out);
-      });
+      return writeStreamAtomic(checkPath(p), readable, limitBytes);
     },
     rename(p, dest) {
       const src = checkPath(p);
@@ -97,12 +75,12 @@ export function createFsApi(opts) {
     configWrite(key, val) {
       const obj = safeJSON(configFile, {});
       obj[key] = val;
-      writeFileSync(configFile, JSON.stringify(obj, null, 2), 'utf8');
+      atomicWriteFileSync(configFile, JSON.stringify(obj, null, 2));
       return true;
     },
     configRemove(key) {
       const obj = safeJSON(configFile, {});
-      if (Object.prototype.hasOwnProperty.call(obj, key)) { delete obj[key]; writeFileSync(configFile, JSON.stringify(obj, null, 2), 'utf8'); }
+      if (Object.prototype.hasOwnProperty.call(obj, key)) { delete obj[key]; atomicWriteFileSync(configFile, JSON.stringify(obj, null, 2)); }
       return true;
     },
     dataDir
