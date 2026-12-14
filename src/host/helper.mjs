@@ -7,6 +7,7 @@ import { log } from '../shared/util.mjs';
 export function createHelperManager({ rootDir }) {
   const exe = join(rootDir, 'helper', 'bin', 'extrancm-helper.exe');
   const state = { available: existsSync(exe), running: false, child: null, pending: new Map(), seq: 0, buffer: '', lastError: null, capabilities: null };
+  const MAX_BUFFER = 1024 * 1024;
 
   function handleLine(line) {
     if (!line.trim()) return;
@@ -28,6 +29,12 @@ export function createHelperManager({ rootDir }) {
       state.lastError = null;
       state.child.stdout.on('data', (d) => {
         state.buffer += d.toString('utf8');
+        if (state.buffer.length > MAX_BUFFER) {
+          state.buffer = '';
+          state.lastError = 'helper output buffer overflow';
+          try { state.child.kill(); } catch (e) {}
+          return;
+        }
         let i;
         while ((i = state.buffer.indexOf('\n')) >= 0) {
           const line = state.buffer.slice(0, i);

@@ -258,7 +258,7 @@ namespace ExtraNCMLauncher
                     if (proc.Id == self) continue;
                     string file = proc.MainModule.FileName;
                     if (string.IsNullOrEmpty(file)) continue;
-                    if (file.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase))
+                    if (IsUnderDirectory(file, baseDir))
                     {
                         proc.Kill();
                         proc.WaitForExit(3000);
@@ -266,6 +266,17 @@ namespace ExtraNCMLauncher
                 }
                 catch { }
             }
+        }
+
+        private static bool IsUnderDirectory(string file, string dir)
+        {
+            try
+            {
+                if (String.IsNullOrEmpty(file) || String.IsNullOrEmpty(dir)) return false;
+                string root = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                return Path.GetFullPath(file).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
         }
 
         private static void WriteUpdateError(string message)
@@ -290,7 +301,12 @@ namespace ExtraNCMLauncher
                 int pid = int.Parse(p.Groups[1].Value);
                 using (var proc = Process.GetProcessById(pid))
                 {
-                    if (!proc.HasExited) proc.Kill();
+                    if (proc.HasExited) return;
+                    // runtime.json 的 pid 可能被系统复用；只结束 app/<version>/node.exe。
+                    string appRoot = Path.GetDirectoryName(Path.GetDirectoryName(runtimeFile));
+                    if (!String.Equals(proc.ProcessName, "node", StringComparison.OrdinalIgnoreCase)) return;
+                    if (!IsUnderDirectory(proc.MainModule.FileName, appRoot)) return;
+                    proc.Kill();
                 }
             }
             catch { }

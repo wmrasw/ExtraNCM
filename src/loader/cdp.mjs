@@ -28,9 +28,10 @@ export async function cdpVersion(port) {
   return httpJSON('http://127.0.0.1:' + port + '/json/version', 3000);
 }
 
-export function connectCdp(wsUrl) {
+export function connectCdp(wsUrl, timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(wsUrl);
+    const openTimer = setTimeout(function () { try { ws.close(); } catch (e) {} reject(new Error('cdp connect timeout')); }, timeoutMs);
     let seq = 0;
     const pending = new Map();
     const listeners = [];
@@ -49,14 +50,19 @@ export function connectCdp(wsUrl) {
     };
     ws.onerror = () => {};
     ws.onclose = () => {
+      clearTimeout(openTimer);
       closeHandlers.forEach((fn) => { try { fn(); } catch {} });
+      for (const [, p] of pending) { try { p.reject(new Error('cdp socket closed')); } catch (e) {} }
+      pending.clear();
       reject(new Error('cdp socket closed before open'));
     };
     ws.onopen = () => {
+      clearTimeout(openTimer);
       const send = (method, params) => new Promise((res, rej) => {
         const id = ++seq;
-        pending.set(id, { resolve: res, reject: rej });
-        ws.send(JSON.stringify({ id, method, params: params || {} }));
+        const timer = setTimeout(function () { pending.delete(id); rej(new Error('cdp timeout: ' + method)); }, timeoutMs);
+        pending.set(id, { resolve: function (v) { clearTimeout(timer); res(v); }, reject: function (e) { clearTimeout(timer); rej(e); } });
+        try { ws.send(JSON.stringify({ id, method, params: params || {} })); } catch (e) { clearTimeout(timer); pending.delete(id); rej(e); }
       });
       resolve({
         send,

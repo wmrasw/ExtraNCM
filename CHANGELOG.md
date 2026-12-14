@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- 请求体过大返回 413 并正确 destroy/报错，JSON body 改为按 Buffer 收集，避免无限字符串与挂起。
+- 启动器强杀 runtime PID 前校验进程名与 app/<version> 路径边界；路径前缀判断加目录分隔符。
+- loader CDP connect/send 统一 10 秒超时，socket 关闭时拒绝所有 pending。
+- helper stdout 缓冲区上限 1MB，异常膨胀时重启 helper。
 - 构建 manager-host 时只结束 ExtraNCM 自己的 WebView2 进程，不再全局 taskkill `msedgewebview2.exe`。
 - 更新包下载增加 30 秒读空闲超时，并监听写流错误，磁盘错误/卡住会清理临时文件而不是挂起或杀 host。
 

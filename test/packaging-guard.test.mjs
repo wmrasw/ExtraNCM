@@ -17,3 +17,17 @@ test('安装器排除便携版 README', () => {
   assert.match(iss, /Excludes: "README-便携版\.txt"/);
   assert.match(iss, /\[InstallDelete\]/);
 });
+
+test('launcher 强杀前校验进程名和目录边界', () => {
+  const src = readFileSync(join(root, 'launcher', 'ExtraNCMLauncher.cs'), 'utf8');
+  assert.match(src, /IsUnderDirectory/);
+  assert.match(src, /proc\.ProcessName, "node"/);
+  assert.doesNotMatch(src, /file\.StartsWith\(baseDir/);
+});
+
+test('host 大请求体有 413 与 sendRouteError', () => {
+  const src = readFileSync(join(root, 'src', 'host', 'server.mjs'), 'utf8');
+  assert.match(src, /function sendRouteError/);
+  assert.match(src, /statusCode = 413/);
+  assert.doesNotMatch(src, /raw \+= c/);
+});
