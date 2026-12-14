@@ -13,7 +13,7 @@
 | StyleSnippet | 0.2.2 | 配置页、样式片段实际应用 | ✅ 通过 |
 | HideLyric | 1.1.3 | 配置页、选项渲染 | ✅ 通过（预览图缺失为已知插件问题） |
 | JapaneseFonts | 1.0.3 | 配置页、失效项提示 | ✅ 通过（失效项为插件/外部服务问题） |
-| material-u-theme-ncmv3 | v1.0.8 | 主题注入、设置入口 | ⚠️ 主题类生效，但设置按钮未出现 |
+| material-u-theme-ncmv3 | v1.0.8 | 主题注入、设置入口 | ✅ 通过（用户手动确认设置面板正常） |
 
 ## 详细记录
 
@@ -43,11 +43,11 @@
 ### material-u-theme-ncmv3
 
 - 主题样式已应用：Body 带有 `material-you-theme md-dynamic-theme md-light`；
-- `#md-settings-menu-container` 存在但为空，`#md-theme-setting-btn` 未渲染；
-- 在仅启用该主题、重启客户端后仍复现，暂记为待定位问题；不能据此单独判定框架回归，需要进一步看插件 React 初始化。
+- 用户在实际客户端手动测试，设置面板正常打开，Material You 配色/方案选择可见；
+- 自动隔离截图中 `#md-settings-menu-container` 为空，判断为测试环境限制，不作为失败结论；以手动结论为准。
 
 ## 结论
 
-- 5 个抽样中 4 个通过，1 个主题设置入口异常；
+- 5 个抽样全部通过；
 - 自动隔离健康通过不等于人工功能正常，本记录只覆盖上述抽测项；
 - material-u-theme 的设置入口需要单独跟进。

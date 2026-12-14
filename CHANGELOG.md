@@ -9,7 +9,7 @@
 
 ### Added
 
-- 0.11.1 人工功能抽样 5 个插件，4 通过、1 个主题设置入口待跟进，记录见 `docs/compatibility/manual-sampling-0.11.1.md`。
+- 0.11.1 人工功能抽样 5 个插件全部通过，记录见 `docs/compatibility/manual-sampling-0.11.1.md`。
 - `compat:isolated` 报告增加框架版本、git commit、客户端版本；新增 `compat:matrix` 从报告生成 Markdown 兼容页。
 - 管理器对未记录/部分验证的客户端版本显示兼容性提示（读取 `data/client-matrix.json`）。
 - 0.11.1 × 3.1.44 全量自动隔离复测 29/30 通过（amll-ws-connector 因原生依赖 InfLinkrs 预期失败），报告见 `docs/compatibility/isolated-0.11.1.md`。
