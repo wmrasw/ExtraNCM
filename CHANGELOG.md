@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 构建 manager-host 时只结束 ExtraNCM 自己的 WebView2 进程，不再全局 taskkill `msedgewebview2.exe`。
+- 更新包下载增加 30 秒读空闲超时，并监听写流错误，磁盘错误/卡住会清理临时文件而不是挂起或杀 host。
+
 ### Added
 
 - `compat:isolated` 报告增加框架版本、git commit、客户端版本；新增 `compat:matrix` 从报告生成 Markdown 兼容页。

@@ -24,7 +24,9 @@ async function download(url, dest) {
 }
 
 spawnSync('taskkill', ['/IM', 'ExtraNCMManager.exe', '/T', '/F'], { stdio: 'ignore' });
-spawnSync('taskkill', ['/IM', 'msedgewebview2.exe', '/T', '/F'], { stdio: 'ignore' });
+// 只结束 ExtraNCM 管理器自己的 WebView2，不能误杀其他应用的 WebView2。
+const wv2 = "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -like '*--webview-exe-name=ExtraNCMManager.exe*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }";
+spawnSync('powershell.exe', ['-NoProfile', '-Command', wv2], { stdio: 'ignore' });
 mkdirSync(OUT, { recursive: true });
 await download('https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/' + VERSION + '/microsoft.web.webview2.' + VERSION + '.nupkg', NUPKG);
 const entries = unzipSync(new Uint8Array(readFileSync(NUPKG)));

@@ -26,6 +26,14 @@ export async function downloadUpdateFile(opts) {
   const expectedSize = Number(opts.expectedSize) || 0;
   const expectedSha256 = String(opts.expectedSha256 || '').toLowerCase();
   const controller = new AbortController();
+  const idleMs = Number(opts.idleTimeoutMs) || 30000;
+  let idleTimer = null;
+  let idleTimedOut = false;
+  function clearIdle() { if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; } }
+  function armIdle() {
+    clearIdle();
+    idleTimer = setTimeout(function () { idleTimedOut = true; try { controller.abort(); } catch (e) {} }, idleMs);
+  }
   const onAbort = function () { try { controller.abort(); } catch (e) {} };
   if (opts.signal) {
     if (opts.signal.aborted) controller.abort();
@@ -39,6 +47,7 @@ export async function downloadUpdateFile(opts) {
     const check = validateTargetUrl(current);
     if (!check.ok) throw new Error('更新包地址不安全: ' + check.error);
     await assertPublicHost(check.url.hostname);
+    armIdle();
     response = await fetch(current, { redirect: 'manual', signal: controller.signal });
     if ([301, 302, 303, 307, 308].indexOf(response.status) >= 0) {
       const loc = response.headers.get('location');
@@ -54,25 +63,35 @@ export async function downloadUpdateFile(opts) {
   const hash = createHash('sha256');
   let downloaded = 0;
   const out = createWriteStream(file);
+  const writeFailed = new Promise(function (_, reject) { out.once('error', reject); });
+  writeFailed.catch(function () {});
   const reader = response.body.getReader();
   try {
     while (true) {
       const step = await reader.read();
       if (step.done) break;
+      armIdle();
       const chunk = Buffer.from(step.value);
       downloaded += chunk.length;
       if (downloaded > MAX_UPDATE_BYTES) throw new Error('更新包超过大小限制');
       if (expectedSize && downloaded > expectedSize) throw new Error('更新包大小超过声明值');
       hash.update(chunk);
-      if (!out.write(chunk)) await new Promise(function (resolve) { out.once('drain', resolve); });
+      if (!out.write(chunk)) {
+        await Promise.race([new Promise(function (resolve) { out.once('drain', resolve); }), writeFailed]);
+      }
       if (typeof opts.onProgress === 'function') opts.onProgress({ downloaded: downloaded, total: total });
     }
-    await new Promise(function (resolve, reject) { out.end(function () { resolve(); }); out.once('error', reject); });
+    await Promise.race([
+      new Promise(function (resolve, reject) { out.end(function () { resolve(); }); out.once('error', reject); }),
+      writeFailed
+    ]);
   } catch (e) {
     try { out.destroy(); } catch (err) {}
     cleanup(file);
+    if (idleTimedOut) throw new Error('更新包下载超时');
     throw e;
   } finally {
+    clearIdle();
     if (opts.signal) { try { opts.signal.removeEventListener('abort', onAbort); } catch (e) {} }
   }
   const actualSize = statSync(file).size;
