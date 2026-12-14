@@ -64,7 +64,11 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 出错可诊断：一键导出兼容报告/日志；
 - 键盘可操作：搜索、切换启用、刷新（后续补快捷键）。
 
-## 3.9 后台保活
+## 3.9 状态快照推送
+
+管理器宿主每 4 秒请求 host `/api/snapshot`，通过 WebView2 `PostWebMessageAsString("snapshot:" + JSON)` 推送；页面监听消息后静默更新插件、客户端和 Hijack 状态，不再使用页面 `setInterval` 全量 load。首次打开仍手动/初始化加载一次。
+
+## 3.10 后台保活
 
 管理器宿主每 5 秒独立发送 `/api/manager/presence`，不依赖 WebView 页面计时器；WebView2 同时关闭后台计时器节流。窗口后台/最小化时 host 不会因管理器心跳超时退出。
 

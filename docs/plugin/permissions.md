@@ -44,7 +44,7 @@ net.fetch · 仅允许 HTTPS 公网请求
 选择 `.plugin` 后，管理器先调用：
 
 ```text
-POST /api/plugins/inspect-local
+POST /api/plugins/inspect-local-binary
 ```
 
 解析包内 manifest 的权限。若有额外权限，弹出权限确认；确认后才写入安装。

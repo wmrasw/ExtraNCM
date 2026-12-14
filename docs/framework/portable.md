@@ -1,6 +1,6 @@
 # 便携版发行包（M2.0）
 
-> 状态：M2.0 便携版与启动器已完成；安装器见 [installer.md](installer.md)。自动更新/版本回滚属于 M2.2，尚未实现。
+> 状态：M2.0 便携版与启动器已完成；安装器见 [installer.md](installer.md)。M2.2 管理器内更新已交付，不提供自动回滚。
 
 ## 生成
 
@@ -106,7 +106,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 - 安装版：安装器检测、下载（带进度/取消）并安装；
 - 便携版：通常依赖系统已有 Runtime；缺失时启动器会提示并打开微软官方下载页。
 
-## 升级与卸载（当前手动）
+## 升级与卸载
 
 升级：
 
@@ -122,7 +122,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 2. 删除程序目录；
 3. 如需清理配置，再删除 `%LOCALAPPDATA%\ExtraNCM`。
 
-自动更新、安装版升级策略见 [release.md](release.md)；不提供自动回滚。
+管理器内更新与安装版升级策略见 [release.md](release.md)；不提供自动回滚。
 
 ## 退出与常驻
 

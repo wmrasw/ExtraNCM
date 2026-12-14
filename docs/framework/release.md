@@ -97,7 +97,7 @@ M2.2 已实现：
 - `GET /api/update/check` 检查版本；`POST /api/update/download` 下载，`GET /api/update/download/status` 轮询，`POST /api/update/download/cancel` 取消；
 - 下载完成后校验文件大小和 SHA256；
 - 便携版：解压 `app/<version>`、切换 `current.txt`、启动新版本并重启管理器；
-- 安装版：启动器复制到临时目录运行新版 Setup，先停止 host/manager/helper，再用 `/SILENT /LOG` 运行 Inno，失败恢复旧 `current.txt`；
+- 安装版：启动器复制到临时目录运行新版 Setup，先停止 host/manager/helper，再用 `/SILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NOCANCEL /LOG` 运行 Inno，失败恢复旧 `current.txt`；
 - 客户端运行中更新：管理器显示内联提示，不强制关闭客户端；更新后 host 自动发现客户端 CDP 端口并尝试重新附加；
 - 更新成功后新 host 延迟 8 秒清理旧 `app/<version>`、暂存和旧备份目录；
 - 不提供自动回滚；

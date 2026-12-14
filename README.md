@@ -185,7 +185,7 @@
 - 仅 Windows；仅网易云音乐 3.1.x。3.1.44 已完成 P0/smoke，完整功能矩阵尚未逐项复测；2.x 不支持。
 - 不支持原生 DLL 插件（`native_plugin`），依赖原生 DLL 的插件无法使用。
 - `config.page` 仍为基础沙箱（sandbox iframe + postMessage 保存/通知），复杂自定义交互能力有限。
-- 安装版更新/回滚尚未实现；当前升级方式为重新运行新版安装器；便携版为手动替换 `app/<version>` 与 `current.txt`。
+- 0.8.0 起支持管理器内检查/下载/安装更新：安装版调用新版 Inno 安装器，便携版切换 `app/<version>` 与 `current.txt`；不提供自动回滚，手动重跑安装器/替换便携目录仍可作为兜底。
 - 权限模型是透明展示 + API 生效点检查，**不是安全沙箱**；插件是可执行本地代码，请只安装可信插件。
 - hijack 与 DOM 兼容依赖客户端内部实现，客户端更新后可能失效，需要更新 `data/` 适配数据与兼容矩阵。
 - helper 为可选组件，需 `npm run build:helper` 构建；未构建时相关 API 返回 `available:false`。
