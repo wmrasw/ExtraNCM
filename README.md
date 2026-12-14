@@ -1,76 +1,199 @@
+<div align="center">
+
 # ExtraNCM
 
-网易云音乐 3.1.x PC 客户端的**插件框架 / 注入器 / 管理器**（Windows，clean-room 实现）。定位类似 LSPosed：只提供「加载器 + 管理器 + 插件 API」，**框架本身不内置任何美化、优化、歌词、播放页功能**；主题、歌词、播放页、工具等全部由插件提供。未来官方功能也必须以标准 `.plugin` 插件形式安装、可禁用、可卸载，不使用框架私有权限。
+**为网易云音乐 3.1.x PC 客户端打造的插件框架、注入器与管理器**
 
-- 当前版本：**0.13.2**
-- 兼容目标：网易云音乐 **3.1.x** PC 客户端（完整验证基线 3.1.41.205564；当前目标 3.1.44.205670，P0 10/10 + smoke 17/17），仅 Windows，不支持 2.x
-- 实现方式：**CDP 注入 + 页面内 JS 运行时**；不修改客户端文件、不需要管理员权限
-- 许可：代码 **Apache-2.0**；文档与文档图片 **CC BY 4.0**；插件示例代码 Apache-2.0。见 [LICENSE](./LICENSE) / [LICENSE-DOCS](./LICENSE-DOCS)；不包含 BetterNCM / chromatic 源码，兼容 BetterNCM v1 插件生态
-- 分发形态：源码开发、**便携 ZIP**、**per-user Windows 安装器**；打包产物内置 Node，不需要系统安装 Node；未做代码签名
+Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面向用户与插件开发者
 
-插件规范（v2 主线 / v1 兼容）：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md) · [docs/plugin/spec-v1.md](docs/plugin/spec-v1.md) · **开发指南/脚手架**：[docs/plugin/development-guide.md](docs/plugin/development-guide.md) · **v2 API 参考**：[docs/plugin/api-reference-v2.md](docs/plugin/api-reference-v2.md) · **打包/上架**：[docs/plugin/publishing.md](docs/plugin/publishing.md) · 分类/独占槽位：[docs/plugin/categories.md](docs/plugin/categories.md) · v2 能力示例：[docs/plugin/examples/v2-capabilities.md](docs/plugin/examples/v2-capabilities.md)
-兼容性矩阵：[COMPATIBILITY.md](./COMPATIBILITY.md) · 兼容性策略：[docs/compatibility/policy.md](docs/compatibility/policy.md) · 当前状态：[docs/STATUS.md](docs/STATUS.md) · Agent 指南：[AGENTS.md](AGENTS.md)
+[![Release](https://img.shields.io/github/v/release/wmrasw/ExtraNCM?display_name=tag&label=release&color=2f81f7)](https://github.com/wmrasw/ExtraNCM/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/wmrasw/ExtraNCM/ci.yml?branch=master&label=CI)](https://github.com/wmrasw/ExtraNCM/actions/workflows/ci.yml)
+[![Windows build](https://img.shields.io/github/actions/workflow/status/wmrasw/ExtraNCM/windows.yml?branch=master&label=Windows%20build)](https://github.com/wmrasw/ExtraNCM/actions/workflows/windows.yml)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4?logo=windows&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white)
+![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20CC%20BY%204.0-blue)
 
-## 核心 vs 插件
+[下载最新版](https://github.com/wmrasw/ExtraNCM/releases/latest) · [用户入口](#给用户) · [插件开发](#给插件开发者) · [文档索引](docs/README.md) · [更新日志](CHANGELOG.md)
 
-- **核心（不可卸载）**：注入器、管理器宿主与 UI、页面运行时、插件 API / 兼容层、权限与诊断、市场客户端。核心不内置任何美化/优化功能。
-- **插件（标准 .plugin，可禁用/卸载）**：主题、美化、歌词、播放页、工具等一切功能；我们未来发布的官方功能也必须是标准插件。
-- **插件 UI**：推荐使用管理器 schema 配置页或 v2 `config.page` 沙箱；插件也可以自写页面，但需要隔离容器、无全局副作用、可清理、资源有界。详见 [docs/framework/boundary.md](./docs/framework/boundary.md)。
+</div>
 
-## 主要能力
+> [!IMPORTANT]
+> ExtraNCM 只支持 **Windows + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；框架核心不内置任何美化、歌词、播放页功能，所有功能都由标准 `.plugin` 提供。
+> 当前最新发布 **0.13.2**；`master` 正在开发 0.14。安装包尚未代码签名。
 
-### 注入与页面运行时
+## 界面预览
 
-- **CDP 注入**：附加/重连、document-start 注入、页面刷新与客户端重启后自动重挂。
-- **hijack**：通过 CDP Debugger 改写客户端脚本（版本区间 / URL 前缀 / replace / regex / append / prepend），内置规则在 `data/hijack-builtins.json`，`getSucceededHijacks` 可查询应用结果。
-- **多 target 注入**：主页面之外，自动注入 `orpheus://orpheus/pub/*.html` 的其它页面（subApp、桌面歌词、迷你窗等），每个 target 独立挂载运行时与 hijack；过滤启动页 / crashrestore 页面。
-- **稳定性**：启动遮罩等待插件首轮加载后再消失、页面健康检查、渲染进程崩溃检测、注入恢复；客户端退出且管理器关闭后 host 静默退出；hijack 失败时自动以注入模式重启客户端；管理器长操作有遮罩和超时。
-- **BetterNCM v1 兼容**：`betterncm.*`、`plugin.onLoad/onConfig/onAllPluginsLoaded`、`loadedPlugins`、`startup_script`、`hijacks`、`requirements/loadAfter/loadBefore` 稳定拓扑排序、插件热启用/禁用与资源清理。
-- **v2 插件规范**：严格 manifest 校验、`injects.Main`、`ctx`（logger / storage / config / http / ncm / services / assets / fs / dispose / market / audio）、`config.page` 沙箱、按插件隔离的 `ctx.fs`、`ctx.events` 语义播放事件、`ctx.library` 库导出契约、`ctx.layers` 受控 UI 层级、`ctx.process.spawn` 声明二进制、`incompatibleWith` 插件冲突提示、`engines` 强校验；支持主题/播放页槽位、library/userVisible、受控 `client.launch`、`market.sources`、可选 `audio.fft`。
-- **开发期能力**：`plugins_dev` 递归监听 + 防抖自动重载，`manifest.noDevReload` 可关闭；管理器支持安装本地 `.plugin`。
+| 插件管理 | 插件详情 |
+| :---: | :---: |
+| ![插件管理](docs/assets/screenshots/manager-plugins.png) | ![插件详情](docs/assets/screenshots/manager-plugin-detail.png) |
+| **插件市场** | **配置中心** |
+| ![市场](docs/assets/screenshots/manager-market.png) | ![配置](docs/assets/screenshots/manager-config.png) |
 
-### 便携版 / 安装器（M2.0 / M2.1）
+> 截图来自 0.13.2 验证环境，插件为 [docs/plugin/examples](docs/plugin/examples/README.md) 中的示例，不代表内置功能。
 
-- **便携版**：`npm run build:portable` 生成 `dist/ExtraNCM-<version>-win-x64.zip`，解压即用；内置 Node、runtime、UI、管理器与 helper，不要求系统安装 Node；
-- **启动器**：`ExtraNCM.exe` 读取 `current.txt`，默认启动 host 并启动/注入网易云；`--manager` 打开 WebView2 管理器；`--stop` 停止 host；用户数据保持在 `%LOCALAPPDATA%\ExtraNCM`；
-- **安装器**：`npm run build:installer` 生成 per-user Inno Setup 安装包，安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不需要管理员权限；
-- **网易云位置**：安装器自动/手动选择 `cloudmusic.exe`，写入 `client-path.txt`；便携版首次启动会打开配置向导；设置页可随时修改并保存；host 也会查注册表和常见路径；
-- **入口**：创建独立的“网易云音乐（ExtraNCM）”桌面/开始菜单入口，不修改公共桌面原快捷方式；可选使用网易云音乐图标；桌面“ExtraNCM 管理器”可选；
-- **WebView2**：安装器/GUI 缺失 Runtime 时显示下载进度并可取消，静默安装有内置 Bootstrapper fallback；
-- 详见 [便携版](docs/framework/portable.md) 与 [安装器](docs/framework/installer.md)。未做代码签名，首次运行可能有 SmartScreen 提示。
+## 这是什么
 
-### 管理器（WebView2 独立窗口）
+ExtraNCM 的定位类似 Windows 上的 LSPosed：核心只提供 **加载器、管理器与插件 API**，主题、播放页、歌词、工具等全部由插件实现。未来官方功能也必须是标准 `.plugin`，可禁用、可卸载，不享受私有权限。
 
-- 使用 **WebView2 WinForms 独立宿主**（`build/manager-host/ExtraNCMManager.exe`），不是 Edge/Chrome app 模式；单实例，重复打开会聚焦已有窗口。
-- 页面：**插件 / 配置 / 市场 / 诊断 / 设置**。
-- **插件页**：状态卡、搜索与分类（全部 / 主题 / 播放页 / 主题+播放页 / 扩展 / 依赖库 / 已禁用）、启用开关、槽位冲突处理、详情抽屉（运行状态、加载错误、Hijack、依赖、来源、权限、启动参数、主页/源码、包内更新日志）、卸载（确认 + 依赖保护）、本地安装身份确认。
-- **市场页**：多源、类型/兼容性/v2 筛选、v2 徽章、预览、安装/更新/卸载、依赖计划、槽位冲突、权限确认、原生依赖阻断、安全更新判定。内置 BetterNCM 源和 **ExtraNCM 官方源**。
-- **配置页**：`config.schema` 自动表单（string/number/boolean/enum/group/section/secret）、v2 `config.page` iframe 沙箱；v1 旧插件的 `onConfig` 仍可在客户端内兼容打开。
-- **诊断/设置**：诊断信息展示与 JSON 导出、打开客户端 DevTools、安全模式、全局热键配置、打开插件/数据/管理器目录、以注入模式重启客户端、重载页面、卸载保留备份。
-- **关于**：版本/版权/运行环境、项目链接、数据目录，以及开源许可证/第三方声明查看器。
-- **槽位约束**：主题、播放页各自独占；主题+播放页组合插件与任一占用者冲突；安装、启用和启动阶段都会处理。
-- **全局热键**（默认 `Ctrl+Alt+Shift+M`）：helper 全局注册 + 客户端页面 DOM 兜底，可在设置页修改，保存后 5 秒内生效。
+- **对用户**：像安装浏览器扩展一样管理插件；不改客户端文件，出问题可以一键关闭插件或开启安全模式。
+- **对插件开发者**：v2 契约、TypeScript 类型、7 个脚手架模板、真实主题 / 播放页 / 配置页 / 文件选择示例，以及完整的 API 与发布文档。
+- **对贡献者**：纯 ESM、`node:test`、CI、兼容矩阵与发布门禁；模块边界、权限模型与安全策略都写在文档里。
 
-### 插件 API 与服务
+不适合：想修改客户端本体、绕过会员 / DRM、加载 native DLL 插件，或仍在使用网易云 2.x 的用户。
 
-- 原生能力：`fs`（含二进制、unzip、mountFile/mountDir、watchDirectory）、`app`（路径/版本/配置/exec/重启/截图/窗口位置/文件对话框；圆角仅为 v1 兼容占位）、`ncm`（版本、findApiFunction、播放状态与控制、歌词 API）、`utils`、`dom`、h/f React 桥、`betterncm_native` 同步桥。
-- 播放状态与控制：`getPlayingSong` / `getPlaying` / `getPlayingProgress` / `play` / `pause` / `togglePlay` / `next` / `prev` 已实现（基于页面 store 快照）。
-- 受控能力：`host.net.fetch` HTTPS 代理（仅公网 + 大小/超时限制）、`host.secrets` / 插件命名空间密钥、`fs.mount*` 本地资源挂载、manifest 权限声明与安装/更新确认；运行时只允许声明过的能力。
-- **伴生助手（可选）**：`npm run build:helper` 编译 `helper/bin/extrancm-helper.exe`，提供悬浮窗/截图/窗口位置/文件对话框/全局热键/音频 FFT；圆角为兼容占位，不做实际操作。音频 FFT 依赖 NAudio（构建时从 NuGet 下载，MIT）；未构建或缺失时返回 `available:false`。
+### 为什么做成插件框架
 
-### 测试与回归
+| 直接改客户端 | ExtraNCM 的方式 |
+| --- | --- |
+| 客户端更新后补丁容易失效，卸载困难 | 不改客户端文件；更新 / 重装客户端不影响插件框架 |
+| 功能写死，无法按需取舍 | 主题、播放页、工具都是独立 `.plugin`，可安装、禁用、卸载 |
+| 出问题难以定位 | 内置安全模式、插件加载错误、Hijack 状态、诊断导出与兼容矩阵 |
 
-- 完整回归清单：[docs/quality/regression.md](./docs/quality/regression.md)
-- 性能/事件循环：[docs/quality/performance.md](./docs/quality/performance.md)
-- `npm run create:plugin`：生成 v2 插件脚手架（extension/theme/player/combo/page/pickfile/library）；独立包：`packages/create-extrancm-plugin`；
-- `npm run pack:plugin -- <dir>`：校验 manifest 并打包 `.plugin`；
-- `npm test`：node:test 单元测试（构建后运行）。
-- `npm run compat:isolated -- --plugins slug1,slug2`：每插件独立数据目录/host/client 的加载回归，输出 JSON/Markdown 报告。
-- `npm run smoke`：端到端冒烟回归，当前 **17 项**（host / context / attach / hijack / runtime / 管理器 UI / 页面 / 遮罩 / API 表面 / 插件 / 主题 / RNP / v2 / 诊断等；会临时创建并清理一个 v2 插件；需客户端已运行并注入）。
-- `npm run soak`：可选长时间稳定性巡检，输出 `runtime/soak.log` 与 `runtime/soak-last.json`。
-- CI：GitHub Actions（Node 22 / 24）执行 `npm run check` + `npm test`。
+## 给用户
 
-## 架构与目录
+### 安装
+
+| 方式 | 适合 | 步骤 |
+| --- | --- | --- |
+| **安装版（推荐）** | 大多数用户 | 从 [Releases](https://github.com/wmrasw/ExtraNCM/releases/latest) 下载 `ExtraNCM-Setup-x.y.z.exe` → 运行（无需管理员）→ 自动检测或手动选择 `cloudmusic.exe` → 安装后从“网易云音乐（ExtraNCM）”入口启动 |
+| **便携版** | 想免安装或随身携带 | 下载 `ExtraNCM-x.y.z-win-x64.zip` → 解压 → 运行 `ExtraNCM.exe` → 首次启动向导选择 `cloudmusic.exe` |
+
+- **系统要求**：Windows 10 / 11；网易云音乐 3.1.x（完整基线 3.1.41.205564，当前目标 3.1.44.205670）；便携版需要系统已有 WebView2 Runtime，安装版会自动处理。
+- **安装位置**：per-user 安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不写系统目录，不需要管理员权限；会创建独立的“网易云音乐（ExtraNCM）”快捷方式，不修改公共桌面原快捷方式。
+- **下载提示**：安装包尚未代码签名，SmartScreen 可能提示“未知发布者”；请只从本仓库 Releases 下载，并核对页面提供的 SHA256。
+- 更多细节：[便携版](docs/framework/portable.md) · [安装器](docs/framework/installer.md)。
+
+### 5 分钟上手
+
+1. **启动**：运行安装版快捷方式或便携版 `ExtraNCM.exe`。它会启动后台 host，并启动 / 注入网易云；客户端已经在运行时则直接附加。
+2. **打开管理器**：在客户端内按全局热键 `Ctrl+Alt+Shift+M`（可在设置页修改），或使用桌面“ExtraNCM 管理器”快捷方式。
+3. **安装插件**：在「插件」页点击“安装本地插件”选择 `.plugin`；或在「市场」页浏览、查看权限与兼容性后安装。
+4. **启用与配置**：插件可随时启用 / 禁用；有配置的插件会出现在「配置」页（标准表单或插件自定义页）。主题、播放页为独占槽位，冲突时管理器会提示。
+5. **更新与卸载**：在「关于」页检查更新；插件支持卸载（可保留备份），ExtraNCM 本体可按普通 Windows 应用卸载。
+
+> 客户端内默认**不显示**悬浮面板，也不修改客户端界面。需要旧版排查面板时，可在管理器「设置 → 开发者选项」开启“显示客户端内悬浮面板”。
+
+### 能做什么
+
+核心本身不提供美化或增强功能；下面这些能力都以插件形式存在：
+
+| 示例插件 | 展示的能力 |
+| --- | --- |
+| [theme-accent](docs/plugin/examples/theme-accent/) | 全局主题：背景、主内容、侧栏、按钮、播放栏与输入框配色；`ctx.theme.registerStyle` 热更新与卸载清理 |
+| [player-takeover](docs/plugin/examples/player-takeover/) | 播放页接管：`ctx.pages` 状态 / 安全内容区 / `pages.mount`、takeover 层隔离、进度跳转与原生返回 |
+| [background-picker](docs/plugin/examples/background-picker/) | 用 `ctx.fs.pickFile` 选择本地图片作为页面背景 |
+| [wooden-fish-page](docs/plugin/examples/wooden-fish-page/) | `config.page` 自定义配置页与 postMessage 协议 |
+| [permission-demo](docs/plugin/examples/permission-demo/) · [hello-v2](docs/plugin/examples/hello-v2/) | 最小 v2 插件与权限声明 |
+
+管理器提供：插件 / 配置 / 市场 / 诊断 / 设置五个页面，支持启用开关、槽位冲突处理、详情抽屉、本地安装、多市场源、依赖与权限确认、安全模式、诊断 JSON 导出、全局热键、更新与回滚兜底。
+
+### 数据在哪里
+
+| 位置 | 内容 |
+| --- | --- |
+| `%LOCALAPPDATA%\ExtraNCM\plugins\` | 正式安装的 `.plugin` |
+| `%LOCALAPPDATA%\ExtraNCM\plugins_dev\` | 开发目录插件（自动重载） |
+| `%LOCALAPPDATA%\ExtraNCM\plugin-data/<slug>/` | v2 插件数据与 `pickFile` 导入副本 |
+| `%LOCALAPPDATA%\ExtraNCM\config.json` / `plugin-state.json` | 框架与插件配置 / 启用状态 |
+| `%LOCALAPPDATA%\ExtraNCM\secrets.json` | 按插件 slug 隔离的本地密钥 |
+| `%LOCALAPPDATA%\ExtraNCM\logs\` | host 常驻日志（5MB 轮转、保留 3 份） |
+
+卸载时可选择保留插件备份；如需彻底清理，退出 ExtraNCM 后删除 `%LOCALAPPDATA%\ExtraNCM` 与安装目录即可。详见 [数据目录说明](docs/framework/portable.md)。
+
+### 遇到问题
+
+| 现象 | 先做什么 |
+| --- | --- |
+| 客户端没有注入、启动遮罩不出现 | 先 `npm run stop`（源码）或退出所有 ExtraNCM 进程，再重新启动；检查诊断页的注入 / Hijack 状态 |
+| 管理器窗口打不开 | 确认已安装 WebView2 Runtime；源码运行需先执行 `npm run build:manager-host` |
+| 插件不加载或页面白屏 | 重载客户端页面；查看诊断页的插件错误；必要时开启“安全模式”逐个排除；确认插件 `engines` 与客户端版本 |
+| 主题 / 播放页插件无法启用 | 槽位互斥：先卸载或禁用当前占用的主题 / 播放页插件 |
+| 更新失败或需要回退 | 重新运行新版本安装包；便携版手动替换目录；不提供自动回滚 |
+| 安装时被 SmartScreen 拦截 | 安装包未签名；确认来源为 GitHub Releases 后选择“仍要运行” |
+
+更多排查步骤见 [诊断与排障](docs/framework/manager-ui.md) 与 [兼容性策略](docs/compatibility/policy.md)。
+
+## 给插件开发者
+
+### 30 秒创建插件
+
+```bash
+npx create-extrancm-plugin my-plugin --template page
+cd my-plugin
+npx extrancm-pack .
+```
+
+也可以使用仓库脚本：`npm run create:plugin -- --slug my-plugin --template page`，或 `npm run pack:plugin -- <dir>`。独立包文档见 [packages/create-extrancm-plugin](packages/create-extrancm-plugin/README.md)（npm：`create-extrancm-plugin`）。
+
+| 模板 | 适合 | 关键特征 |
+| --- | --- | --- |
+| `extension` | 普通扩展 | `config.schema` + 热更新 |
+| `theme` | 主题 | `slots: ["theme"]`，`ctx.theme.registerStyle` |
+| `player` | 播放页接管 | `slots: ["player"]`，`ctx.pages` / takeover |
+| `combo` | 主题 + 播放页 | `slots: ["theme", "player"]` |
+| `page` | 自定义设置页 | `config.page: "settings.html"` + postMessage 协议 |
+| `pickfile` | 本地文件选择 | `files` 权限 + `ctx.fs.pickFile` + 清理 |
+| `library` | 共享库 | `type: "library"`，`ctx.library.export` |
+
+### v2 插件最小轮廓
+
+```json
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "my-plugin",
+  "name": "My Plugin",
+  "version": "0.1.0",
+  "author": "you",
+  "description": "An ExtraNCM plugin.",
+  "injects": { "Main": [{ "file": "main.js" }] },
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=0.13.0", "api": ">=2.0" }
+}
+```
+
+```js
+plugin.onLoad(function (ctx) {
+  ctx.logger.info("plugin loaded", ctx.config);
+  ctx.onConfigChange(function (_ctx, next) { /* 应用新配置 */ });
+  ctx.dispose(function () { /* 清理定时器、监听器、DOM */ });
+});
+```
+
+v2 的关键约束：严格 manifest 校验、`injects.Main`、权限最小声明、按插件隔离的 `ctx.fs`、`ctx.dispose` 清理；主题 / 播放页槽位互斥；不要在插件里使用全局 `localStorage` 持久化。完整规范见 [spec-v2](docs/plugin/spec-v2.md)。
+
+### 常用 API
+
+| 需求 | API |
+| --- | --- |
+| 页面状态 / 安全内容区 / 接管 | `ctx.pages`（`current` / `onChange` / `region` / `watchRegion` / `mount` / `back`）、`ctx.layers`（`underlay` / `takeover`） |
+| 主题样式托管 | `ctx.theme.registerStyle`、`isActive` / `owner` / `onOwnerChange` |
+| 播放控制与进度 | `ctx.ncm` 播放控制、`getPlaybackState`、`seek`、`ctx.events` |
+| 配置与存储 | `ctx.config`、`ctx.onConfigChange`、`ctx.storage`、`config.schema` / `config.page` |
+| 文件与本地能力 | `ctx.fs`（含 `pickFile`）、`ctx.assets`、`ctx.secrets` |
+| 网络与进阶 | `ctx.http`、`ctx.audio`（FFT）、`ctx.process.spawn`（声明二进制）、`ctx.market` |
+
+完整签名与示例：[v2 API 参考](docs/plugin/api-reference-v2.md) · [API 覆盖](docs/plugin/api-coverage.md) · [真实能力示例](docs/plugin/examples/v2-capabilities.md)。
+
+### 真实示例与迁移
+
+- [示例目录](docs/plugin/examples/README.md)：主题、播放页接管、本地背景、自定义配置页、权限演示、最小 v2 插件；`npm run build:examples` 可一键打包。
+- [v1 → v2 迁移指南](docs/plugin/migration-v1-v2.md)：从 BetterNCM v1 的 `plugin.onLoad` / `betterncm.*` 迁到 v2 `ctx` 与 manifest。
+- [开发指南](docs/plugin/development-guide.md)：从脚手架、调试、打包到上架。
+- [配置页协议](docs/plugin/config.md) 与 [权限模型](docs/plugin/permissions.md)。
+
+### 测试与发布
+
+```bash
+npm run check               # 全量语法检查
+npm test                    # 单元测试（会先构建）
+npm run build:examples      # 打包全部示例插件
+npm run smoke               # 端到端冒烟（需客户端已注入）
+npm run compat:isolated -- --plugins a,b
+```
+
+发布到官方源或自建源前，请阅读 [打包与上架](docs/plugin/publishing.md)，确认 manifest、权限、版本与兼容范围。
+
+## 架构与源码
 
 ```text
 网易云客户端 (3.1.x)
@@ -82,135 +205,103 @@
                                            └─ 可选伴生 helper (helper/)
 ```
 
-    src/main.mjs        入口：单例 host + loader + 插件扫描
-    src/host/           本地 HTTP API：插件扫描/校验、市场、配置、权限、密钥、文件、网络代理、安全模式
-    src/loader/         CDP 连接/注入/hijack/多 target/重连与恢复
-    src/page/runtime/   页面内运行时（ESM，构建成 build/runtime.js 注入）
-    src/client/         网易云客户端路径探测/启动
-    src/shared/         semver 与通用工具
-    ui/                 Vite + React + Arco 管理器 UI（构建到 ui/dist，由 host /ui/ 提供）
-    manager-host/       WebView2 WinForms 宿主源码（构建到 build/manager-host/ExtraNCMManager.exe）
-    helper/             可选伴生助手源码（构建到 helper/bin/extrancm-helper.exe）
-    scripts/            构建/检查/冒烟/soak/调试/打开管理器等脚本
-    test/               node:test 单元测试
-    data/               客户端矩阵、hijack 内置规则、选择器数据
-    docs/               设计、规范、兼容与排障文档（见 docs/README.md）
-    packages/           独立脚手架包（create-extrancm-plugin）
-    types/              v2 插件类型声明
-    poc/                探针与实验脚本
-    build/ runtime/     构建产物与运行期文件（不提交）
-    recon/              调研参考快照（不提交）
+- **核心（不可卸载）**：注入器、管理器宿主与 UI、页面运行时、插件 API / 兼容层、权限与诊断、市场客户端。
+- **插件（标准 `.plugin`）**：主题、美化、歌词、播放页、工具等一切功能；不享受框架私有权限。
+- **Host 单例**：管理插件、配置、市场、密钥与状态；管理器 UI 每 5 秒心跳保活；客户端退出只停止注入，管理器仍可用；客户端重启自动重连。
+- **页面运行时**：CDP 注入、document-start、页面刷新 / 客户端重启自动重挂；多 target 注入与 hijack 应用状态可查询。
 
-## 安装与运行
+### 从源码运行
 
-### 环境
+环境：Windows 10 / 11、Node.js **>= 20**（CI 使用 22 / 24）、网易云音乐 3.1.x、WebView2 Runtime；首次构建管理器宿主需要 .NET Framework 4.x 的 `csc.exe`（Windows 自带）并联网下载 WebView2 SDK 到 `.cache/`。
 
-- Windows 10 / 11
-- **源码开发**：Node.js **>= 20**（CI 22/24；开发机验证 24）
-- **便携版/安装版**：不需要系统 Node.js
-- 网易云音乐 3.1.x（完整基线 3.1.41.205564；当前目标 3.1.44.205670）
-- WebView2 Runtime（管理器宿主需要；安装器会自动安装，便携版需系统已有）
-- 首次构建管理器宿主需要 .NET Framework 4.x `csc`（Windows 自带）并联网下载 WebView2 SDK 到 `.cache/`
+```bash
+npm ci
+npm run build               # 页面运行时 build/runtime.js + 管理 UI ui/dist
+npm run build:manager-host  # 首次：下载 WebView2 SDK 并编译 ExtraNCMManager.exe
+npm start                   # 启动 host；客户端未运行则以注入模式启动，已运行则附加
+npm run manager             # 只启动 / 复用 host 并打开管理器窗口
+```
 
-### 构建与启动
+| 命令 | 用途 |
+| --- | --- |
+| `npm start` / `npm run manager` / `npm run stop` | 启动 host / 管理器 / 停止并清理单例锁 |
+| `npm run attach` | 手动附加到已带 9223 调试端口的客户端 |
+| `npm run dev:ui` | Vite 开发管理器 UI |
+| `npm run build:helper` | 可选伴生助手（悬浮窗 / 截图 / 热键 / 音频 FFT） |
+| `npm run build:portable` / `build:installer` | 构建便携 ZIP / per-user 安装包 |
+| `npm run soak` | 可选长时间稳定性巡检 |
 
-    npm ci
-    npm run build               # 页面运行时 build/runtime.js + 管理 UI ui/dist
-    npm run build:manager-host  # 首次需要：下载 WebView2 SDK 并编译 ExtraNCMManager.exe
-    npm start                   # 构建并启动 host；客户端未运行则自动以注入模式启动，已运行则附加 9223
+### 目录结构
 
-只想管理插件、不启动客户端：
+```text
+src/main.mjs          入口：单例 host + loader + 插件扫描
+src/host/             本地 HTTP API：插件 / 市场 / 配置 / 权限 / 密钥 / 文件 / 代理 / 安全模式
+src/loader/           CDP 连接、注入、hijack、多 target、重连与恢复
+src/page/runtime/     页面内运行时（ESM，构建成 build/runtime.js）
+src/client/           网易云客户端路径探测 / 启动
+ui/                   Vite + React + Arco 管理器 UI
+manager-host/         WebView2 WinForms 管理器宿主源码
+helper/               可选伴生助手（C#）
+scripts/              构建 / 检查 / 冒烟 / soak / 兼容 / 发布脚本
+test/                 node:test 单元测试
+data/                 客户端矩阵、hijack 规则、选择器数据
+docs/                 设计、规范、兼容、质量与插件文档
+packages/             create-extrancm-plugin 独立脚手架与打包器
+types/                v2 插件 TypeScript 类型声明
+```
 
-    npm run manager             # 启动/复用 host + 打开管理器窗口；首次会自动构建管理器宿主
+质量与回归：[回归清单](docs/quality/regression.md) · [性能与事件循环](docs/quality/performance.md) · [事件记录](docs/quality/incidents.md)；CI 执行 `npm run check` + `npm test`，发版由 Actions 构建并通过 release environment 人工审批。
 
-其它常用命令：
+## 项目状态与路线
 
-    npm run attach              # 手动附加到已带 9223 调试端口的客户端
-    npm run stop                # 停止 host 并清理单例锁
-    npm run build:helper        # 可选：构建伴生助手
-    npm run dev:ui              # 开发管理器 UI（Vite dev server）
-    npm run check               # 全量语法检查
-    npm test                    # 单元测试（会先构建）
-    npm run smoke               # 冒烟回归（需客户端已运行并注入）
-    npm run soak -- --minutes 2 --interval 5
+| 项 | 当前值 |
+| --- | --- |
+| 最新发布 | **0.13.2**（2026-12-14） |
+| 当前开发 | `master`：0.14 生态补齐 |
+| 验证 | `npm run check` 127 文件 0 失败；`npm test` 112 通过；3.1.44 smoke 17/17；0.13.1 → 0.13.2 更新成功 |
+| 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
-客户端内默认**不显示**悬浮面板，也不修改客户端界面。打开管理器请使用全局热键 `Ctrl+Alt+Shift+M`（可在管理器设置页修改）。如需旧版排查面板，可在管理器「设置 → 开发者选项」开启「显示客户端内悬浮面板」，开启后重载客户端页面生效。
+- **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
+- **0.14 进行中**：`page` / `pickfile` 脚手架模板（已完成）、官方 v2 示例与迁移材料、3.1.41 / 全屏 / 一起听 / 语音布局矩阵。
+- **1.0 目标**：冻结 v1 / v2 契约、权限与生命周期；版本 / 文档 / 兼容矩阵一致进入 CI。
+- 路线详情：[roadmap](docs/framework/roadmap.md) · 历史变更：[CHANGELOG](CHANGELOG.md) · 兼容矩阵：[COMPATIBILITY](COMPATIBILITY.md)。
 
-### 生命周期
+### 已知限制
 
-- Host 是单例后台服务（`runtime/host.lock` + PID 健康检查）；管理器、插件、市场、配置都在 host 里；第二个实例会复用/退出。
-- 客户端退出只停止注入，host 和管理器继续可用；客户端启动/重启后自动 attach 并注入。
-- 管理器 UI 每 5 秒发送一次心跳；管理器打开期间 host 保持运行。
-- 客户端退出且管理器心跳超过 15 秒未更新后，再等 30 秒宽限期，仍无客户端/管理器活动则静默退出；可用 `--manager-stale`、`--exit-grace` 调整，`--keep-alive` / `npm run start:keep` 禁用退出。
-- 旧空闲回收仍保留为兜底：无客户端且长时间无 API 活动时退出（`--idle-timeout=<秒>`）。
-- `runtime/runtime.json` 记录 host 端口、token、CDP 端口与插件目录；管理器 URL 为 `http://127.0.0.1:<hostPort>/ui/?token=<token>`。
-
-## 插件开发
-
-- 包格式：`.plugin` 仍是 ZIP，根目录必须有 `manifest.json`。
-- **v1**：BetterNCM 兼容，见 [docs/plugin/spec-v1.md](./docs/plugin/spec-v1.md)；**v2**：新插件规范，见 [docs/plugin/spec-v2.md](./docs/plugin/spec-v2.md)，建议新插件从 v2 开始；迁移见 [docs/plugin/migration-v1-v2.md](./docs/plugin/migration-v1-v2.md)。
-- **v2 要点**：`manifest_version: 2`、`injects.Main` 入口、严格 slug/semver/入口/路径/权限校验、`engines.ncm` / `engines.extrancm` 强制、`config.schema` 或 `config.page`、`ctx.*` 与 `ctx.dispose`、`ctx.fs` 按插件数据目录隔离。
-- **开发目录**：`%LOCALAPPDATA%/ExtraNCM/plugins_dev/<目录>/manifest.json`，递归监听 + 防抖自动重载；`manifest.noDevReload` 可关闭自动重载。
-- **已验证的 v1 基线插件**：RefinedNowPlayingNext 3.0.2；MaterialYouTheme 固定 v1.0.4 兼容构建（官方 v1.0.8 的设置菜单在 3.1.41 无法渲染）；LyricBar 已从基线移除，等待插件自身完成 3.x 适配。
-- **兼容范围**：只支持网易云 3.x；2.x 专用插件不做适配；原生 DLL 插件（`native_plugin`）不支持。详见 [docs/compatibility/policy.md](./docs/compatibility/policy.md) 与 [兼容矩阵](./COMPATIBILITY.md)。
-
-## 数据目录与运行期文件
-
-| 位置 | 内容 |
-|---|---|
-| `%LOCALAPPDATA%/ExtraNCM/plugins/` | 正式 `.plugin` 文件 |
-| `%LOCALAPPDATA%/ExtraNCM/plugins_dev/` | 开发目录插件 |
-| `%LOCALAPPDATA%/ExtraNCM/plugin-data/<slug>/` | v2 `ctx.fs` 插件数据 |
-| `%LOCALAPPDATA%/ExtraNCM/config.json` | host 配置（含插件配置） |
-| `%LOCALAPPDATA%/ExtraNCM/plugin-state.json` | 插件启用/禁用状态 |
-| `%LOCALAPPDATA%/ExtraNCM/secrets.json` | 密钥（按插件 slug 命名空间） |
-| `%LOCALAPPDATA%/ExtraNCM/market-sources.json` / `plugin-sources.json` | 市场源 / 安装来源记录 |
-| `%LOCALAPPDATA%/ExtraNCM/safety.json` | 安全模式与崩溃/启动失败记录 |
-| `%LOCALAPPDATA%/ExtraNCM/client-path.txt` | 安装器记录的网易云客户端路径 |
-| `%LOCALAPPDATA%/ExtraNCM/use-netease-icon.txt` | 快捷方式是否使用网易云图标的标记 |
-| `%LOCALAPPDATA%/ExtraNCM/exports/` | 导出的诊断 JSON |
-| `runtime/runtime.json` | host 端口、token、CDP 端口、插件目录（运行期） |
-| `build/`、`ui/dist/`、`build/manager-host/`、`helper/bin/` | 构建产物（不提交） |
-
-## 诊断与排障
-
-- 管理器「诊断」页展示运行时/客户端/Hijack/插件/助手/管理器/热键状态，可导出诊断 JSON，并可打开客户端 DevTools。
-- **安全模式**：开启后插件不会加载，用于排除插件导致的问题；崩溃与启动失败记录在 `safety.json`。
-- **客户端没有注入 / 遮罩不出现**：常见原因是遗留的多个框架进程在用旧运行时注入；先 `npm run stop`，再重新 `npm start`。
-- **管理器窗口打不开**：先 `npm run build:manager-host`（首次需联网下载 WebView2 SDK），并确认已安装 WebView2 Runtime。
-- **页面白屏 / 插件不加载**：先重载客户端页面；仍异常时查看诊断页的 Hijack 与插件错误，必要时开启安全模式。
-
-## 已知限制
-
-- 仅 Windows；仅网易云音乐 3.1.x。3.1.44 已完成 P0/smoke，完整功能矩阵尚未逐项复测；2.x 不支持。
-- 不支持原生 DLL 插件（`native_plugin`），依赖原生 DLL 的插件无法使用。
-- `config.page` 仍为基础沙箱（sandbox iframe + postMessage 保存/通知），复杂自定义交互能力有限。
-- 0.8.0 起支持管理器内检查/下载/安装更新：安装版调用新版 Inno 安装器，便携版切换 `app/<version>` 与 `current.txt`；不提供自动回滚，手动重跑安装器/替换便携目录仍可作为兜底。
-- 自动更新不做独立清单签名，信任 GitHub 发布源；GitHub 账号/仓库被接管等同于更新链被接管（详见 SECURITY.md）。
+- 仅 Windows；仅网易云音乐 3.1.x；不支持 2.x、native DLL 插件、客户端本体修改 / 降级 / 替换。
+- 安装包与便携包**未签名**；自动更新信任 GitHub 发布源，不做独立清单签名，也不提供自动回滚。
 - 权限模型是透明展示 + API 生效点检查，**不是安全沙箱**；插件是可执行本地代码，请只安装可信插件。
-- hijack 与 DOM 兼容依赖客户端内部实现，客户端更新后可能失效，需要更新 `data/` 适配数据与兼容矩阵。
-- helper 为可选组件，需 `npm run build:helper` 构建；未构建时相关 API 返回 `available:false`。
-- 管理器宿主首次构建需要联网下载 WebView2 SDK；安装器构建会下载 WebView2 Bootstrapper fallback；离线环境需自行预置 `.cache/`/`dist/webview2/`。
-- 不提供去广告、绕过会员/DRM、破解类能力，核心也不内置美化功能。
+- 官方插件源目前只收录 `spectrum-overlay`；其他插件来自 BetterNCM 源或本地安装，官方生态仍在补齐。
+- `config.page` 为基础 sandbox iframe + postMessage 能力，复杂交互有限；helper 与音频 FFT 为可选组件，缺失时返回 `available: false`。
+- 布局矩阵仍有未覆盖项：3.1.41 真机、窗口全屏、一起听、语音播放页等；详见 [布局验证记录](docs/compatibility/player-takeover-0.13.2.md)。
+- `ctx.ncm.seek` 已修复 seek 后进度回读；用户直接拖动客户端原生进度条不经过 offset 校正，进度回读可能短暂滞后。
+- 不提供去广告、绕过会员 / DRM、破解类能力；核心不内置任何美化功能。
 
 ## 文档
 
-- 文档总索引：[docs/README.md](./docs/README.md)
-- 当前状态：[docs/STATUS.md](./docs/STATUS.md)
-- 插件脚手架：`npx create-extrancm-plugin@latest <dir> --template theme`（[npm](https://www.npmjs.com/package/create-extrancm-plugin)）
-- Agent 操作手册：[AGENTS.md](./AGENTS.md)
-- 插件示例与打包：[docs/plugin/examples/](./docs/plugin/examples)（`npm run build:examples`）
-- 插件规范 v2：[docs/plugin/spec-v2.md](./docs/plugin/spec-v2.md)（v1 见 [docs/plugin/spec-v1.md](./docs/plugin/spec-v1.md)，迁移见 [docs/plugin/migration-v1-v2.md](./docs/plugin/migration-v1-v2.md)）
-- 兼容性：[docs/compatibility/policy.md](./docs/compatibility/policy.md) · [COMPATIBILITY.md](./COMPATIBILITY.md) · [docs/compatibility/baseline.md](./docs/compatibility/baseline.md)
-- 管理器 / 市场 / 配置 / API 覆盖：[docs/framework/manager-ui.md](./docs/framework/manager-ui.md) · [docs/framework/market.md](./docs/framework/market.md) · [docs/plugin/config.md](./docs/plugin/config.md) · [docs/plugin/api-coverage.md](./docs/plugin/api-coverage.md)
-- 边界 / 权限 / 稳定性：[docs/framework/boundary.md](./docs/framework/boundary.md) · [docs/plugin/permissions.md](./docs/plugin/permissions.md) · [docs/quality/soak.md](./docs/quality/soak.md)
-- 发行流程：[docs/framework/release.md](./docs/framework/release.md)
-- 版本变更记录：[CHANGELOG.md](./CHANGELOG.md)
+| 想了解 | 从这里开始 |
+| --- | --- |
+| 项目总览 / 安装 / 运行 | 本 README |
+| 当前版本与验证状态 | [docs/STATUS.md](docs/STATUS.md) · [COMPATIBILITY.md](COMPATIBILITY.md) |
+| 插件开发 | [开发指南](docs/plugin/development-guide.md) · [v2 规范](docs/plugin/spec-v2.md) · [API 参考](docs/plugin/api-reference-v2.md) · [API 覆盖](docs/plugin/api-coverage.md) |
+| 配置 / 权限 / 生命周期 | [config](docs/plugin/config.md) · [permissions](docs/plugin/permissions.md) · [lifecycle](docs/plugin/lifecycle.md) |
+| 示例 / 迁移 / 上架 | [examples](docs/plugin/examples/README.md) · [migration-v1-v2](docs/plugin/migration-v1-v2.md) · [publishing](docs/plugin/publishing.md) · [v2-gaps](docs/plugin/v2-gaps.md) |
+| 管理器 / 市场 / 架构边界 | [manager-ui](docs/framework/manager-ui.md) · [market](docs/framework/market.md) · [boundary](docs/framework/boundary.md) · [portable](docs/framework/portable.md) · [installer](docs/framework/installer.md) |
+| 回归 / 性能 / 发版 | [regression](docs/quality/regression.md) · [performance](docs/quality/performance.md) · [release](docs/framework/release.md) · [roadmap](docs/framework/roadmap.md) |
+| 贡献 / 安全 / Agent | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [AGENTS.md](AGENTS.md) · [docs/README.md](docs/README.md) |
 
 ## 贡献与安全
 
-- 贡献指南：[CONTRIBUTING.md](./CONTRIBUTING.md)（提交需要 DCO 签署）。
-- 许可：代码按 Apache-2.0，文档按 CC BY 4.0；重新分发文档时请保留署名与许可链接。
-- 安全问题请按 [SECURITY.md](./SECURITY.md) 私密报告，不要在公开 issue 披露。
-- 不接受的贡献：把功能写进核心、GPL/AGPL 代码、绕过客户端校验/DRM/会员、为特定插件开后门。
-- 本项目是 clean-room 重写，与网易、BetterNCM / chromatic 作者无关联。
+- 欢迎 issue 与 PR；提交需要 DCO 签署（`git commit -s`），提交前运行 `npm run check` 与 `npm test`。
+- 不接受：把功能写进核心、GPL / AGPL 代码、绕过客户端校验 / DRM / 会员、为特定插件开后门。
+- 安全问题请按 [SECURITY.md](SECURITY.md) 私密报告，不要在公开 issue 披露。
+- 本项目是 clean-room 实现，与网易、BetterNCM / chromatic 作者无关联；BetterNCM v1 兼容仅指插件接口兼容。
+- 许可：代码 [Apache-2.0](LICENSE)，文档与文档图片 [CC BY 4.0](LICENSE-DOCS)，示例代码 Apache-2.0。
+
+<div align="center">
+
+**ExtraNCM** · 让网易云音乐插件像浏览器扩展一样可安装、可禁用、可卸载。
+
+[下载](https://github.com/wmrasw/ExtraNCM/releases/latest) · [文档](docs/README.md) · [Issues](https://github.com/wmrasw/ExtraNCM/issues)
+
+</div>
