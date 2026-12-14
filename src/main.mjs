@@ -901,7 +901,7 @@ function clientStatus() {
 
 const lock = await acquireHostLock({
   file: LOCK_FILE,
-  waitMs: 8000,
+  waitMs: 15000,
   isHealthy: async function () {
     try {
       const rt = JSON.parse(readFileSync(RUNTIME_FILE, 'utf8'));
@@ -910,6 +910,10 @@ const lock = await acquireHostLock({
   }
 });
 if (!lock.acquired) {
+  if (lock.unhealthy) {
+    log('另一个 host 正在启动，稍后重试');
+    process.exit(0);
+  }
   let url = '';
   try { const rt = JSON.parse(readFileSync(RUNTIME_FILE, 'utf8')); url = 'http://127.0.0.1:' + rt.hostPort + '/ui/?token=' + rt.token; } catch (e) {}
   log('已有框架在运行，复用现有实例' + (url ? '：' + url : ''));

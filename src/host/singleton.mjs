@@ -12,8 +12,8 @@ export async function acquireHostLock(opts) {
   const file = opts.file;
   const isHealthy = (opts && opts.isHealthy) || async function () { return false; };
   const waitMs = Number(opts && opts.waitMs) || 6000;
-  const startedAt = Date.now();
-  let deadline = startedAt + waitMs;
+  const staleMs = Number(opts && opts.staleMs) || 120000;
+  const deadline = Date.now() + waitMs;
   for (;;) {
     try {
       const fd = openSync(file, 'wx');
@@ -29,10 +29,11 @@ export async function acquireHostLock(opts) {
           if (await isHealthy(lock)) return { acquired: false, existing: lock, unhealthy: false, file: file };
           await sleep(200);
         }
-        // PID 可能被系统复用（例如锁里的 pid 现在是 msedge.exe），
-        // 健康检查始终失败时按陈旧锁清理，继续尝试接管，不能直接退出。
+        // 优先不产生双 host：存活 PID 健康检查超时，只在锁明显过期后才接管。
+        const started = Date.parse(String(lock.startedAt || ''));
+        const age = Number.isFinite(started) ? Date.now() - started : Infinity;
+        if (age <= staleMs) return { acquired: false, existing: lock, unhealthy: true, file: file };
         try { unlinkSync(file); } catch (err) {}
-        deadline = Math.max(deadline, Date.now() + 2000);
         continue;
       }
       try { unlinkSync(file); } catch (err) {}
