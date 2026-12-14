@@ -4,11 +4,11 @@
 
 | 项 | 值 |
 |---|---|
-| 生成时间 | 2026-12-14T04:31:26.079Z |
+| 生成时间 | 2026-12-14T08:07:05.138Z |
 | 框架版本 | 0.11.1 |
-| Git commit | ab91a3f |
+| Git commit | b2c04b4 |
 | 客户端版本 | 3.1.44.205670 |
-| 结果 | 10 / 10 通过 |
+| 结果 | 29 / 30 通过 |
 | 源 | https://raw.githubusercontent.com/BetterNCM/BetterNCM-Packed-Plugins/master/ |
 
 ## 自动健康
@@ -25,3 +25,23 @@
 | daily-recommend-history-30 | ✅ | 2.2.1 | loaded |
 | jp-furigana | ✅ | 1.2.1 | loaded |
 | jp-furigana-plus | ✅ | 1.6.5 | loaded |
+| amll-ws-connector | ❌ | - | 依赖包含原生插件：InfLinkrs；ExtraNCM 不支持原生插件 |
+| ActionEnhancement | ✅ | 0.1.9 | loaded |
+| BGEnhanced | ✅ | 0.3.8 | loaded |
+| DSTrans | ✅ | 0.7.2 | loaded |
+| DowngradeOK | ✅ | 0.0.5 | loaded |
+| easy-audio-visualizer | ✅ | 0.3.2 | loaded |
+| FluentProgressBar-Optimized | ✅ | 1.0.5 | loaded |
+| JapaneseFonts | ✅ | 1.0.3 | loaded |
+| HideLyric | ✅ | 1.1.3 | loaded |
+| LyricBarNext | ✅ | 1.3.0 | loaded |
+| material-u-theme-ncmv3 | ✅ | v1.0.8 | loaded |
+| MiniLyrics | ✅ | 0.9.11 | loaded |
+| PluginMarket | ✅ | 0.8.4 | loaded |
+| rnp-video-background | ✅ | 0.2.2 | loaded |
+| remove-tracking-attribute | ✅ | 1.0.2 | loaded |
+| RevivedSource | ✅ | 0.1.1 | loaded |
+| StyleSnippet | ✅ | 0.2.2 | loaded |
+| ZoomNCM | ✅ | 0.2.0 | loaded |
+| ncm-comment-filter | ✅ | 0.2.5 | loaded |
+| ncm-yotiman | ✅ | 0.1.9 | loaded |

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCompatibilityMatrix } from '../scripts/build-matrix.mjs';
+import { buildCompatibilityMatrix, mergeReports } from '../scripts/build-matrix.mjs';
 
 test('compat-matrix: 生成带元数据的 Markdown', () => {
   const md = buildCompatibilityMatrix({
@@ -21,4 +21,14 @@ test('compat-matrix: 生成带元数据的 Markdown', () => {
   assert.match(md, /\| b \| ❌/);
   assert.match(md, /1 \/ 2 通过/);
   assert.match(md, /boom \\| bad/);
+});
+
+test('compat-matrix: 合并多个报告并去重', () => {
+  const a = { frameworkVersion: '0.11.1', clientVersion: '3.1.44.205670', total: 1, passed: 1, results: [{ slug: 'a', ok: true }] };
+  const b = { frameworkVersion: '0.11.1', clientVersion: '3.1.44.205670', total: 1, passed: 0, results: [{ slug: 'b', ok: false }] };
+  const m = mergeReports([a, b]);
+  assert.equal(m.total, 2);
+  assert.equal(m.passed, 1);
+  assert.equal(m.failed, 1);
+  assert.deepEqual(m.results.map((x) => x.slug), ['a', 'b']);
 });

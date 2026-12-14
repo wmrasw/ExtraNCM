@@ -73,7 +73,7 @@ docs/
 | 文档 | 内容 |
 |---|---|
 | [compatibility/matrix-0.8.0.md](compatibility/matrix-0.8.0.md) | 0.8.0 × 3.1.44 兼容复测清单 |
-| [compatibility/isolated-0.11.1.md](compatibility/isolated-0.11.1.md) | 0.11.1 × 3.1.44 P0 自动隔离报告 |
+| [compatibility/isolated-0.11.1.md](compatibility/isolated-0.11.1.md) | 0.11.1 × 3.1.44 全量自动隔离报告（29/30） |
 | [quality/regression.md](quality/regression.md) | 回归清单 |
 | [quality/performance.md](quality/performance.md) | 事件循环与性能规则 |
 | [quality/soak.md](quality/soak.md) | soak 长跑 |

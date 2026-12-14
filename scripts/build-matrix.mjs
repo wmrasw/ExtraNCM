@@ -12,6 +12,29 @@ export function latestReportFile(rootDir = ROOT) {
   return names.length ? join(dir, names[names.length - 1], 'report.json') : null;
 }
 
+export function mergeReports(reports) {
+  const list = (Array.isArray(reports) ? reports : []).filter(Boolean);
+  if (!list.length) return null;
+  const results = [];
+  const seen = new Set();
+  for (const r of list) {
+    for (const x of (r.results || [])) {
+      if (seen.has(x.slug)) continue;
+      seen.add(x.slug);
+      results.push(x);
+    }
+  }
+  const meta = list[list.length - 1];
+  return Object.assign({}, meta, {
+    generatedAt: new Date().toISOString(),
+    total: results.length,
+    passed: results.filter((x) => x.ok).length,
+    failed: results.filter((x) => !x.ok).length,
+    results,
+    mergedFrom: list.length
+  });
+}
+
 export function buildCompatibilityMatrix(report) {
   const r = report || {};
   const results = Array.isArray(r.results) ? r.results : [];
@@ -44,14 +67,15 @@ export function buildCompatibilityMatrix(report) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  let reportFile = '', out = '';
+  let reportFiles = [], out = '';
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--report') reportFile = String(args[++i] || '');
+    if (args[i] === '--report') { const p = String(args[++i] || ''); if (p) reportFiles.push(p); }
     else if (args[i] === '--out') out = String(args[++i] || '');
   }
-  reportFile = reportFile || latestReportFile();
-  if (!reportFile) { console.error('找不到 compat-isolated report.json'); process.exit(1); }
-  const report = JSON.parse(readFileSync(reportFile, 'utf8'));
+  if (!reportFiles.length) { const latest = latestReportFile(); if (latest) reportFiles.push(latest); }
+  if (!reportFiles.length) { console.error('找不到 compat-isolated report.json'); process.exit(1); }
+  const reports = reportFiles.map((p) => JSON.parse(readFileSync(p, 'utf8')));
+  const report = reports.length > 1 ? mergeReports(reports) : reports[0];
   const md = buildCompatibilityMatrix(report);
   if (out) { writeFileSync(out, md, 'utf8'); console.log('矩阵: ' + out); }
   else process.stdout.write(md);
