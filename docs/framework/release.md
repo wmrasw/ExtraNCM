@@ -26,6 +26,27 @@ CI 的 Windows build 会上传：
 - `extrancm-portable`
 - `extrancm-installer`
 
+## Actions 自动构建发布（计划）
+
+目标：不再手工构建/上传，发布只由一次手动触发的 GitHub Actions workflow 完成。
+
+1. 维护者先在 master 完成版本号、CHANGELOG、文档版本同步并推送；
+2. 手动触发 `release.yml`，输入版本号；workflow 校验输入、`package.json`、Inno AppVersion、CHANGELOG 一致；
+3. 固定 Node/Inno Setup 版本，`npm ci`、`npm run check`、`npm test`、`npm run check:links`；
+4. 构建 manager-host/helper/portable/installer，计算每个资产的 SHA256 和 size；
+5. 在验证过的 commit 上创建 tag `vX.Y.Z`，创建 Release 并上传 ZIP/Setup；
+6. 校验 GitHub 资产 digest 与本地哈希一致后发布 Release；
+7. 用资产哈希生成 `update.json`，作为最后一次提交推回 master；客户端在此之前仍看到旧版本，不会遇到“清单已更新但资产未上传”的 404；
+8. 如果第 7 步失败，Release 已存在但 update.json 未切换：客户端保持旧版，手动补 update.json 即可，不会推送半成品。
+
+注意：
+
+- 不签独立更新清单；workflow 的权限与环境审批是核心控制；
+- GitHub Actions token 只授予本次发布所需的最小 `contents: write`；
+- 发布 workflow 不使用来自 PR 的代码；只接受已合并到 master 的版本提交；
+- 需要 2FA、分支保护、tag 保护和 Release environment 审批。
+
+
 ## 发版检查
 
 ### 自动
@@ -58,7 +79,7 @@ npm run build:installer
 - 安装器和便携包都可能触发 SmartScreen；
 - 文档和 UI 不承诺“已签名”或“无警告”；
 - 发布说明需要写明未签名；
-- 更新器后续必须至少校验 HTTPS 下载和 SHA256。
+- 更新器校验 HTTPS 下载和 SHA256；不做独立清单签名，信任 GitHub 发布源（见 SECURITY.md）。
 
 ## 升级策略
 

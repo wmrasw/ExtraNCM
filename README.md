@@ -186,6 +186,7 @@
 - 不支持原生 DLL 插件（`native_plugin`），依赖原生 DLL 的插件无法使用。
 - `config.page` 仍为基础沙箱（sandbox iframe + postMessage 保存/通知），复杂自定义交互能力有限。
 - 0.8.0 起支持管理器内检查/下载/安装更新：安装版调用新版 Inno 安装器，便携版切换 `app/<version>` 与 `current.txt`；不提供自动回滚，手动重跑安装器/替换便携目录仍可作为兜底。
+- 自动更新不做独立清单签名，信任 GitHub 发布源；GitHub 账号/仓库被接管等同于更新链被接管（详见 SECURITY.md）。
 - 权限模型是透明展示 + API 生效点检查，**不是安全沙箱**；插件是可执行本地代码，请只安装可信插件。
 - hijack 与 DOM 兼容依赖客户端内部实现，客户端更新后可能失效，需要更新 `data/` 适配数据与兼容矩阵。
 - helper 为可选组件，需 `npm run build:helper` 构建；未构建时相关 API 返回 `available:false`。
