@@ -7,6 +7,10 @@
 - `ctx.pages.mount(node, { area:'content', layer })`：自动按安全内容区挂载/更新元素；`ctx.theme.isActive()` / `owner()` / `onOwnerChange()` owner 信号。
 - 配置变更改为 SSE 推送：`/api/runtime/actions/stream` + 页面 EventSource，约 150ms 生效；保留 1.5s 轮询回退。
 
+### Added
+
+- 新增 `docs/compatibility/player-takeover-0.13.2.md`：3.1.44 黑胶页/FM（经黑胶页）/回退页合成验证与未覆盖布局清单。
+
 ### Changed
 
 - player-takeover 改用 `ctx.pages.mount(root, { area:'content', layer:'takeover' })`，删除手动 takeover 挂载与几何设置；修复 mount 过程中触发 onChange 导致重复挂载/隔离不恢复的问题。

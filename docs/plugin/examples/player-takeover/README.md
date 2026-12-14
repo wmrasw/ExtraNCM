@@ -89,6 +89,8 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
   8. **配置生效延迟**：`onConfigChange` 仍经由约 1.5s 的动作轮询队列，保存后不会瞬时生效。
   9. 自绘页未实现歌词、音量、播放模式、队列等；只覆盖内容区，原生顶栏/底栏保持原生行为。
 
+更完整的 3.1.44 布局验证（漫游/FM、回退页合成验证、未覆盖项）见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
+
 ## 仍存在的框架缺口 / 文档不一致（未改核心）
 
 1. **`ctx.pages` 播放页模型（已补回退页）**：黑胶页来自 `page:vinylPage`；旧式/FM/语音页由框架检测可见容器并返回 `source:'page'`/`pageId`。`back()` 对回退页只能尝试 Esc，失败返回 unsupported，需原生返回/导航。
