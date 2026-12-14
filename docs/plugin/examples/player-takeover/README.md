@@ -24,7 +24,7 @@
 ### 2. takeover 挂载与内容区布局
 
 - 自绘页挂载到 `ctx.layers.mount('takeover', root)`（`z-index: 1500`，高于原生黑胶页的 1000）；不再使用 `content` 层，也不再回退到直接挂载 `body`。
-- 插件不隐藏原生内容、不计算原生栏矩形：自绘 root 是不透明整块内容页，挂载到 `takeover` 层（挂载即激活）；框架负责把被覆盖的原生页面内容设为 `visibility:hidden`/`inert`/`aria-hidden`，保留原生顶部栏/底部栏可操作；隐藏/卸载时框架恢复原状。
+- 插件不隐藏原生内容、不计算原生栏矩形：自绘 root 通过 `ctx.pages.mount(root, { area:'content', layer:'takeover' })` 自动挂到 takeover 层并应用安全内容区几何（挂载即激活）；框架负责把被覆盖的原生页面内容设为 `visibility:hidden`/`inert`/`aria-hidden`，保留原生顶部栏/底部栏可操作；隐藏/卸载时恢复原状。
 - 布局完全来自 `ctx.pages.region('content')` 与 `ctx.pages.watchRegion('content', fn)`：首次回调与后续变化直接更新 root 的 `left/top/width/height`；不再读取原生导航 / 顶栏 / 底栏几何。
 - 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`。
 - 框架的 `region('content')` 已负责避让原生顶栏/底栏；页头自动隐藏时区域会自动上移，无需插件处理。

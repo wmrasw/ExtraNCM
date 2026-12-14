@@ -68,7 +68,9 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(plugins, /watchRegion: function/);
   assert.match(plugins, /pagesBack/);
   assert.match(plugins, /mount: function \(node, options\)/);
-  assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'pages.js'), 'utf8'), /export function mountContent/);
+  const pagesSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'pages.js'), 'utf8');
+  assert.match(pagesSrc, /export function mountContent/);
+  assert.match(pagesSrc, /attachRegion\('content', applyRect, true\)/);
   const ui = readFileSync(join(root, 'src', 'page', 'runtime', 'ui.js'), 'utf8');
   assert.match(ui, /startPagesMonitor\(\)/);
   assert.match(ui, /api\/runtime\/actions\/stream/);

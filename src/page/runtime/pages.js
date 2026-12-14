@@ -200,7 +200,10 @@ function measureRegion() {
     width: (typeof window !== 'undefined' && window.innerWidth) || 0,
     height: (typeof window !== 'undefined' && window.innerHeight) || 0
   };
-  const snap = snapshot || (refreshSnapshot(), snapshot);
+  if (!snapshot) {
+    try { snapshot = readRawSnapshot(); snapshotSignature = signatureOf(snapshot); } catch (e) {}
+  }
+  const snap = snapshot;
   const playerMode = !!(snap && snap.player && snap.player.open && snap.player.source === 'vinyl');
   const vinyl = typeof document !== 'undefined' ? document.getElementById('vinyl-page-container') : null;
   if (playerMode) {
@@ -347,7 +350,6 @@ export function mountContent(node, options) {
   if (String(opts.area || 'content') !== 'content') throw new Error('ctx.pages.mount 目前只支持 area: content');
   const layerName = String(opts.layer || 'content');
   if (layerName !== 'content' && layerName !== 'takeover') throw new Error("ctx.pages.mount layer 只能是 'content' 或 'takeover'");
-  refreshSnapshot();
   const prev = {};
   ['position', 'left', 'top', 'width', 'height', 'boxSizing'].forEach(function (key) { prev[key] = node.style[key]; });
   node.style.position = 'fixed';
@@ -363,7 +365,7 @@ export function mountContent(node, options) {
   }
   let offRegion = null;
   try {
-    offRegion = watchRegion('content', applyRect);
+    offRegion = attachRegion('content', applyRect, true);
   } catch (e) {
     try { offLayer(); } catch (e2) {}
     throw e;
@@ -394,15 +396,19 @@ export function region(kind) {
   return measureRegion();
 }
 
-export function watchRegion(kind, fn) {
+function attachRegion(kind, fn, skipRefresh) {
   if (String(kind || 'content') !== 'content') throw new Error('ctx.pages.watchRegion 只支持 content');
   if (typeof fn !== 'function') throw new Error('ctx.pages.watchRegion 需要函数');
-  refreshSnapshot();
+  if (!skipRefresh) refreshSnapshot();
   const initial = measureRegion();
   lastRegionSignature = signatureOf(initial);
   regionListeners.add(fn);
   try { fn(Object.assign({}, initial)); } catch (e) { log('内容区回调失败:', e); }
   return function () { regionListeners.delete(fn); };
+}
+
+export function watchRegion(kind, fn) {
+  return attachRegion(kind, fn, false);
 }
 
 export function startPagesMonitor() {

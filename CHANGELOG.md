@@ -9,6 +9,7 @@
 
 ### Changed
 
+- player-takeover 改用 `ctx.pages.mount(root, { area:'content', layer:'takeover' })`，删除手动 takeover 挂载与几何设置；修复 mount 过程中触发 onChange 导致重复挂载/隔离不恢复的问题。
 - player-takeover 进度改回只读：`ctx.ncm.seek` 在 AI/试听与本地可播放曲目上实测均不跳转，保持 experimental，待修好后恢复跳转 UI。
 
 ## [0.13.0] - 2026-12-14

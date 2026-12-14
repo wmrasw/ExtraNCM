@@ -1,7 +1,7 @@
 // 播放页接管示例（player-takeover，v2 / slots: ["player"]）
 // 完全基于 v2 正式能力接管网易云音乐播放页：
 //   1. ctx.pages.current/onChange 检测播放页；仅 player.state === 'opened' 时显示；
-//   2. 激活时 ctx.layers.mount('takeover', root)（z-index 1500）；挂载即由框架隔离底层原生内容，隐藏/卸载时恢复；
+//   2. 激活时 ctx.pages.mount(root, { area:'content', layer:'takeover' })：自动 takeover 层/隔离/内容区几何，隐藏时卸载恢复；
 //   3. ctx.pages.region/watchRegion 提供安全内容区矩形，不读取/计算原生栏几何；
 //   4. ctx.pages.back() 退出播放页，原生顶部栏仍可退出并由 onChange 驱动隐藏；
 //   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress/getPlaybackState 与 ctx.events；
@@ -32,7 +32,8 @@ plugin.onLoad(function (ctx) {
 
   var root = null;
   var styleEl = null;
-  var unmountLayer = null;
+  var pageMount = null;
+  var mounting = false;
   var glowEl = null;
   var headEl = null;
   var kickerEl = null;
@@ -421,11 +422,6 @@ plugin.onLoad(function (ctx) {
     shellEl.appendChild(mainEl);
     root.appendChild(glowEl);
     root.appendChild(shellEl);
-
-    if (!ctx.layers || typeof ctx.layers.mount !== 'function') {
-      ctx.logger.warn('playback takeover: takeover 层不可用（需要 ExtraNCM 0.13+），自绘页未启用');
-      return false;
-    }
 
     styleEl = document.createElement('style');
     styleEl.id = STYLE_ID;
@@ -893,17 +889,18 @@ plugin.onLoad(function (ctx) {
   // ---------- 显示 / 布局 / 退出 ----------
 
   function showRoot() {
-    if (!root) return;
-    if (!unmountLayer) {
-      try {
-        // takeover 只有在真正接管时挂载，框架据此隔离底层原生内容；隐藏时必须卸载。
-        unmountLayer = ctx.layers.mount('takeover', root);
-      } catch (e) {
-        ctx.logger.warn('playback takeover: takeover 层挂载失败', e);
-        unmountLayer = null;
-        return;
-      }
+    if (!root || pageMount || mounting) return;
+    mounting = true;
+    try {
+      // takeover 只有在真正接管时挂载；ctx.pages.mount 负责层、隔离与内容区几何。
+      pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover' });
+    } catch (e) {
+      ctx.logger.warn('playback takeover: ctx.pages.mount(takeover) 失败', e);
+      pageMount = null;
+    } finally {
+      mounting = false;
     }
+    if (!pageMount) return;
     root.style.display = 'flex';
     root.classList.add('is-active');
   }
@@ -912,18 +909,15 @@ plugin.onLoad(function (ctx) {
     if (!root) return;
     root.style.display = 'none';
     root.classList.remove('is-active');
-    if (unmountLayer) {
-      try { unmountLayer(); } catch (e) {}
-      unmountLayer = null;
+    if (pageMount) {
+      try { pageMount(); } catch (e) {}
+      pageMount = null;
     }
   }
 
   function applyRegion(rect) {
     if (!root || !rect) return;
-    root.style.left = rect.left + 'px';
-    root.style.top = rect.top + 'px';
-    root.style.width = rect.width + 'px';
-    root.style.height = rect.height + 'px';
+    // 几何由 ctx.pages.mount 自动应用；这里只维护响应式布局类。
     root.classList.toggle('is-compact', rect.width < 680 || rect.height < 440);
     root.classList.toggle('is-narrow', rect.width < 560);
   }
@@ -1066,7 +1060,7 @@ plugin.onLoad(function (ctx) {
     }
     eventOffs.length = 0;
     hideRoot();
-    if (unmountLayer) { try { unmountLayer(); } catch (e) {} unmountLayer = null; }
+    if (pageMount) { try { pageMount(); } catch (e) {} pageMount = null; }
     if (root && root.parentNode) { try { root.parentNode.removeChild(root); } catch (e) {} }
     root = null;
     if (styleEl && styleEl.parentNode) { try { styleEl.parentNode.removeChild(styleEl); } catch (e) {} }
@@ -1084,7 +1078,7 @@ plugin.onLoad(function (ctx) {
   }
 
   if (!ctx.pages || typeof ctx.pages.current !== 'function' || typeof ctx.pages.onChange !== 'function'
-    || typeof ctx.pages.region !== 'function' || typeof ctx.pages.watchRegion !== 'function') {
+    || typeof ctx.pages.region !== 'function' || typeof ctx.pages.watchRegion !== 'function' || typeof ctx.pages.mount !== 'function') {
     ctx.logger.warn('playback takeover: ctx.pages 不可用（需要 ExtraNCM 0.13+），插件未启用');
     return;
   }

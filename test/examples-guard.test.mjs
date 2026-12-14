@@ -62,7 +62,8 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.deepEqual(playerManifest.slots, ['player']);
   assert.equal(playerManifest.permissions, undefined);
   const player = readFileSync(join(examples, 'player-takeover', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  assert.match(player, /ctx\.layers\.mount\('takeover'/);
+  assert.match(player, /ctx\.pages\.mount\(root, \{ area: 'content', layer: 'takeover' \}\)/);
+  assert.doesNotMatch(player, /ctx\.layers\.mount/);
   assert.match(player, /ctx\.pages\.current/);
   assert.match(player, /ctx\.pages\.watchRegion/);
   assert.match(player, /ctx\.pages\.back/);
