@@ -402,6 +402,21 @@ namespace ExtraNCMLauncher
             catch { }
         }
 
+        private static int CompareVersionDirs(string a, string b)
+        {
+            string[] pa = String.IsNullOrEmpty(a) ? new string[0] : a.TrimStart('v').Split('.');
+            string[] pb = String.IsNullOrEmpty(b) ? new string[0] : b.TrimStart('v').Split('.');
+            int n = Math.Max(pa.Length, pb.Length);
+            for (int i = 0; i < n; i++)
+            {
+                int x, y;
+                if (!int.TryParse(i < pa.Length ? pa[i] : "0", out x)) x = 0;
+                if (!int.TryParse(i < pb.Length ? pb[i] : "0", out y)) y = 0;
+                if (x != y) return x < y ? -1 : 1;
+            }
+            return StringComparer.OrdinalIgnoreCase.Compare(a, b);
+        }
+
         private static string ReadCurrentVersion(string baseDir)
         {
             string current = Path.Combine(baseDir, "current.txt");
@@ -412,19 +427,27 @@ namespace ExtraNCMLauncher
             }
             string appRoot = Path.Combine(baseDir, "app");
             if (!Directory.Exists(appRoot)) throw new DirectoryNotFoundException("找不到 app 目录：" + appRoot);
-            string[] dirs = Directory.GetDirectories(appRoot);
-            if (dirs.Length == 0) throw new DirectoryNotFoundException("app 目录为空：" + appRoot);
-            return Path.GetFileName(dirs.OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase).First());
+            var candidates = Directory.GetDirectories(appRoot)
+                .Select(Path.GetFileName)
+                .Where(name =>
+                    !string.IsNullOrEmpty(name) &&
+                    name[0] >= '0' && name[0] <= '9' &&
+                    File.Exists(Path.Combine(appRoot, name, "node.exe")) &&
+                    File.Exists(Path.Combine(appRoot, name, "src", "main.mjs")))
+                .ToList();
+            if (candidates.Count == 0) throw new DirectoryNotFoundException("app 目录为空：" + appRoot);
+            candidates.Sort((a, b) => CompareVersionDirs(b, a));
+            return candidates[0];
         }
 
         private static bool HostResponds(int port, string token)
         {
             try
             {
-                var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/context");
+                var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/health");
                 req.Method = "GET";
-                req.Timeout = 800;
-                req.ReadWriteTimeout = 800;
+                req.Timeout = 2000;
+                req.ReadWriteTimeout = 2000;
                 req.Headers["x-extrancm-token"] = token;
                 using (var res = (HttpWebResponse)req.GetResponse())
                 {

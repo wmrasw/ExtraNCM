@@ -86,7 +86,7 @@ export function createNetProxy(opts) {
         current = new URL(loc, v.url).toString();
         continue;
       }
-      const savePath = input && input.savePath;
+      const savePath = input && input.allowSavePath === true ? input.savePath : null;
       try {
         if (savePath) {
           if (!res.body || !res.body.getReader) throw new Error('empty response');

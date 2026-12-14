@@ -454,6 +454,7 @@ export function startHost(opts) {
       try {
         const body = await readBody(req);
         requireSlugPermission(req, opts, body, 'net.fetch');
+        if (body && (body.savePath || body.allowSavePath)) throw new Error('savePath 不允许由插件指定');
         const result = await opts.netFetch(body);
         sendJSON(res, 200, { ok: true, result: result });
       } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }

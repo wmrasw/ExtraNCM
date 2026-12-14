@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+
+- `net.fetch` 的 `savePath` 仅允许宿主内部调用；插件请求携带 `savePath`/`allowSavePath` 会被拒绝，避免 `net.fetch` 权限越界写任意文件。
+
+### Fixed
+
+- 启动器 health 探测改用 `/api/health` 并放宽到 2 秒；`current.txt` 缺失时按 semver 选择有效版本目录，避免 0.9.0 排在 0.10.0 前面。
+
 ## [0.10.0] - 2026-12-13
 
 ### Added

@@ -230,7 +230,7 @@ export function createMarket(opts) {
     mkdirSync(downloadDir, { recursive: true });
     const tempFile = join(downloadDir, 'market-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.plugin');
     try {
-      const res = await netFetch({ url: pkgUrl, responseType: 'file', savePath: tempFile, maxBytes: 512 * 1024 * 1024, timeoutMs: 300000 });
+      const res = await netFetch({ url: pkgUrl, responseType: 'file', savePath: tempFile, allowSavePath: true, maxBytes: 512 * 1024 * 1024, timeoutMs: 300000 });
       if (!res || !res.ok) throw new Error('插件包下载失败(' + entry.slug + '): ' + (res ? res.status : 'no response'));
       // 兼容自定义 netFetch / 旧测试桩：没有流式文件时接受 bodyBase64。
       if (!res.path && res.bodyBase64) writeFileSync(tempFile, Buffer.from(String(res.bodyBase64), 'base64'));
