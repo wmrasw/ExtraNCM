@@ -181,6 +181,13 @@ export function startHost(opts) {
       catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+    if (route === '/api/logs/tail' && req.method === 'GET') {
+      try {
+        const lines = Math.max(1, Math.min(1000, Number(url.searchParams.get('lines')) || 300));
+        sendJSON(res, 200, { ok: true, result: await opts.getLogsTail(lines) });
+      } catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }
+      return;
+    }
     if (route === '/api/diagnostics/export' && req.method === 'POST') {
       try { sendJSON(res, 200, { ok: true, result: opts.exportDiagnostics() }); }
       catch (e) { sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) }); }

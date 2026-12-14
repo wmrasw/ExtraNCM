@@ -5,6 +5,7 @@
 ### Added
 
 - v2 `ctx.fs.pickFile({ accept, maxBytes })`：系统文件选择框，用户主动选择单个文件后复制到 `plugin-data/<slug>/imports/`，返回相对路径；`accept` 必填，限制大小，不暴露源路径。
+- host 常驻日志：`%LOCALAPPDATA%\ExtraNCM\logs\extrancm.log`，5MB 轮转、保留最近文件、基础脱敏；诊断页支持打开日志目录/查看最近 300 行。
 - `check:release` 支持 `--source` / `--expect-version` / `--manifest`，用于发版前和生成清单后的分阶段校验。
 - `prepare:release` 从构建产物生成 `update.json` 和 `SHA256SUMS.txt`。
 - GitHub Actions `release-dry-run.yml`：手动触发，构建并校验发布资产，不创建 tag/Release、不提交清单。

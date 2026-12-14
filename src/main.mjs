@@ -28,9 +28,10 @@ import { createUpdateDownloadManager } from './host/update-download-manager.mjs'
 import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.mjs';
 import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
+import { createFileLogger } from './host/log-file.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
-import { log, sleep } from './shared/util.mjs';
+import { log, sleep, setLogSink } from './shared/util.mjs';
 import { findClientPath, isClientRunning, refreshClientProcess, killClient, listClientPids, pickPort, startClientInjected, cdpAlive, findClientDebugPort } from './client/launcher.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -78,6 +79,8 @@ const UPDATE_URL = typeof arg('update-url', process.env.EXTRANCM_UPDATE_URL || D
 const UPDATE_FILE = typeof arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '') === 'string' ? String(arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '')) : '';
 const LOCALAPPDATA = process.env.LOCALAPPDATA || join(ROOT, 'runtime');
 const DATA_DIR = join(LOCALAPPDATA, 'ExtraNCM');
+const fileLogger = createFileLogger({ dir: join(DATA_DIR, 'logs') });
+setLogSink(function (line) { fileLogger.write(line); });
 function readConfiguredClientPath() {
   try { return String(readFileSync(join(DATA_DIR, 'client-path.txt'), 'utf8') || '').trim(); } catch (e) { return ''; }
 }
@@ -583,7 +586,7 @@ function shutdown(reason) {
   try { if (existsSync(RUNTIME_FILE)) unlinkSync(RUNTIME_FILE); } catch (e) {}
   try { releaseHostLock(LOCK_FILE); } catch (e) {}
   try { eventLoopMonitor.stop(); } catch (e) {}
-  setTimeout(function () { process.exit(0); }, 400);
+  fileLogger.flush().catch(function () {}).then(function () { setTimeout(function () { process.exit(0); }, 50); });
 }
 
 function focusClientWindow() {
@@ -716,7 +719,8 @@ function folderPath(kind) {
     data: DATA_DIR,
     manager: join(ROOT, 'build', 'manager-host'),
     runtime: RUNTIME_DIR,
-    exports: join(DATA_DIR, 'exports')
+    exports: join(DATA_DIR, 'exports'),
+    logs: join(DATA_DIR, 'logs')
   };
   const dir = map[String(kind || 'data')];
   if (!dir) throw new Error('未知目录: ' + kind);
@@ -1394,6 +1398,7 @@ host = await startHost({
   fs: fsApi,
   pluginFs: pluginFsApi,
   pickPluginFile: (slug, payload) => pickPluginFile(slug, payload),
+  getLogsTail: (lines) => fileLogger.tail(lines),
   pluginData: pluginDataStore
 });
 applyGlobalHotkey();

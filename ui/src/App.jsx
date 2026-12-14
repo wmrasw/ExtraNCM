@@ -85,6 +85,7 @@ function DiagnosticsView({ notify }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
+  const [logsState, setLogsState] = useState({ loading: false, text: '', error: '' });
 
   const openClientDevTools = async () => {
     try {
@@ -100,6 +101,23 @@ function DiagnosticsView({ notify }) {
       notify && notify.success('诊断已导出：' + ((r.result && r.result.path) || ''));
     } catch (e) { notify && notify.error('导出失败：' + e.message); }
   };
+  const loadLogs = async () => {
+    setLogsState({ loading: true, text: '', error: '' });
+    try {
+      const r = await apiGet('/api/logs/tail?lines=300');
+      if (!r || !r.ok) throw new Error((r && r.error) || '读取失败');
+      const lines = (r.result && r.result.lines) || [];
+      setLogsState({ loading: false, text: lines.join('\n'), error: '' });
+    } catch (e) { setLogsState({ loading: false, text: '', error: String((e && e.message) || e) }); }
+  };
+  const openLogsFolder = async () => {
+    try {
+      const r = await apiPost('/api/app/open-folder', { kind: 'logs' });
+      if (!r || !r.ok) throw new Error((r && r.error) || '打开失败');
+      notify && notify.success('已打开日志目录');
+    } catch (e) { notify && notify.error('打开日志目录失败：' + e.message); }
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -155,6 +173,10 @@ function DiagnosticsView({ notify }) {
         <Info label="插件目录" value={runtime.pluginsDir} />
         <Info label="安全模式" value={runtime.safeMode ? '开启' : '关闭'} />
         <Info label="上次睡眠唤醒" value={runtime.lastResumeAt ? new Date(runtime.lastResumeAt).toLocaleString() : '-'} />
+      </Card>
+      <Card title="运行日志" extra={<Space><Button onClick={openLogsFolder}>打开日志目录</Button><Button onClick={loadLogs} loading={logsState.loading}>查看最近日志</Button></Space>}>
+        {logsState.error ? <Alert type="error" content={logsState.error} /> : null}
+        {logsState.text ? <Pre value={logsState.text} /> : <span className="ncm-muted">点击“查看最近日志”读取最后 300 行。</span>}
       </Card>
       <Card title="客户端 / 注入器">
         <Info label="客户端运行" value={client.running ? '是' : '否'} />

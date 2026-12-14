@@ -34,6 +34,7 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     getMarketSources: () => ({ sources: [] }),
     fs: { configRead: () => null, configWrite: () => true },
     getDiagnostics: () => ({}),
+    getLogsTail: async (lines) => ({ path: join(root, 'extrancm.log'), lines: ['one', 'two'].slice(-lines) }),
     getAppInfo: () => ({}),
     takeRuntimeActions: () => [],
     setPluginRuntimeStatus: () => true,
@@ -102,6 +103,9 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     r = await post('/api/plugin-config', { slug: 'other', config: {} });
     assert.equal(r.ok, false);
     assert.match(r.error, /slug 不匹配/);
+    r = await fetch(baseUrl + '/api/logs/tail?lines=2', { headers: { 'x-extrancm-token': token } }).then((x) => x.json());
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(r.result.lines, ['one', 'two']);
   } finally {
     host.close();
     rmSync(root, { recursive: true, force: true });

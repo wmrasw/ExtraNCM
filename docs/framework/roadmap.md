@@ -36,7 +36,7 @@
   - `accept` 必填，插件必须声明后缀/MIME；不接受隐式“所有文件”，显式 `*/*` 需提示；
   - 不接受插件传入的源路径，不提供目录选择/目录遍历/通用 mount；
   - 用于背景图、自定义头像、本地音频、字体等场景；
-- 常驻日志：`%LOCALAPPDATA%\\ExtraNCM\\logs\\extrancm.log`，大小轮转，记录 host/注入/插件/更新事件，管理器可导出。
+- 常驻日志（已实现）：`%LOCALAPPDATA%\ExtraNCM\logs\extrancm.log`，5MB 轮转、保留 3 个文件、基础脱敏，诊断页可打开目录/查看最近 300 行。
 
 验收：Actions 从同一 tag/commit 构建出可下载资产；update.json 最后更新且哈希/大小与 Release 资产一致；0.10.1 → 0.11 更新成功；pickFile 只能写入当前 slug。
 
