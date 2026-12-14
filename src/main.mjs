@@ -266,7 +266,7 @@ async function pickPluginFile(slug, payload) {
       try { await fsp.unlink(tmp); } catch (e2) {}
       throw e;
     }
-    return { path: 'imports/' + name, name: name, size: st.size };
+    return { path: 'imports/' + name, name: basename(selected), storedName: name, size: st.size };
   } finally {
     pluginPickerBusy = false;
   }
@@ -1122,7 +1122,7 @@ function openClientDevTools() {
 
 function uninstallPageExpression(slug) {
   const safe = JSON.stringify(String(slug));
-  return '(function(){var slug=' + safe + ';var ctx=window.loadedPlugins&&window.loadedPlugins[slug];if(ctx&&ctx.__hooks&&ctx.__hooks.uninstall){ctx.__hooks.uninstall.forEach(function(cb){try{cb.call(ctx,ctx)}catch(e){}});}try{localStorage.removeItem("config.betterncm."+slug)}catch(e){}return true;})()';
+  return '(function(){var slug=' + safe + ';var ctx=window.loadedPlugins&&window.loadedPlugins[slug];if(ctx&&ctx.__hooks&&ctx.__hooks.uninstall){ctx.__hooks.uninstall.forEach(function(cb){try{cb.call(ctx,ctx)}catch(e){}});}try{localStorage.removeItem("config.betterncm."+slug);localStorage.removeItem("storage.betterncm."+slug)}catch(e){}return true;})()';
 }
 
 async function cleanupPluginPage(slug) {

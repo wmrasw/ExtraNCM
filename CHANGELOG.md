@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 脚手架 extension 模板修正 `onConfigChange(ctx, next)` 签名与 `enabled=false` 早退问题；独立打包器接入完整 manifest 校验并对齐 slug 规则。
+- `ctx.fs.pickFile` 返回的 `name` 改为用户原始文件名（`storedName` 为随机存储名）。
+- v2 卸载默认清理 `storage.betterncm.<slug>`，并同步 storage/docs 说明。
+- `background-picker` 示例补 engines、onUninstall、取消/坏图处理、旧 imports 清理、透明度写入节流和 `ctx.layers` 控件挂载。
+
 ### Added
 
 - 新增 `background-picker` v2 示例：用 `ctx.fs.pickFile` 选择本地图片、`ctx.fs.readFile` 恢复背景，并在真机验证了选图/恢复/清除。

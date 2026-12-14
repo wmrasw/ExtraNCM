@@ -65,4 +65,4 @@ plugin.onUnload(function () {
 
 ## 卸载残留
 
-管理器在安装前记录 localStorage key 基线，卸载时提示“安装后新增且仍存在”的 key，用户确认后清理。该检测只覆盖 v1 自定义 localStorage；v2 插件应使用 `ctx.storage` / `ctx.fs` / `ctx.secrets`。它是实验性差异检测，不保证 key 归属；多插件场景可能误判，管理器会要求用户确认，不自动清理。
+管理器在安装前记录 localStorage key 基线，卸载时提示“安装后新增且仍存在”的 key，用户确认后清理。该检测只覆盖 v1 自定义 localStorage；v2 插件的 `ctx.storage`（`storage.betterncm.<slug>`）和 `ctx.config` 由框架默认清理，`ctx.fs` 由 plugin-data 清理；`ctx.secrets` 由 host 清理。差异检测只作为兜底，不保证 key 归属；多插件场景可能误判，管理器会要求用户确认，不自动清理。

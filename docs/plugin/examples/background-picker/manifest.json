@@ -15,5 +15,9 @@
         "file": "main.js"
       }
     ]
+  },
+  "engines": {
+    "extrancm": ">=0.11.0",
+    "api": ">=2.0"
   }
 }

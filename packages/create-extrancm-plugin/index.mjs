@@ -3,23 +3,23 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const SLUG_RE = /^[a-z][a-z0-9._-]{0,63}$/;
+const SLUG_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
 const TEMPLATES = ['extension', 'theme', 'player', 'combo', 'library'];
 
 function lines(...items) { return items.join('\n'); }
 
 const extensionMain = lines(
   "plugin.onLoad(async function (ctx) {",
-  "  if (!ctx.getConfig('enabled', true)) return;",
-  "  const message = ctx.getConfig('message', 'Hello ExtraNCM');",
-  "  const el = document.createElement('div');",
-  "  el.textContent = message;",
-  "  el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483646;padding:6px 10px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font:12px sans-serif;pointer-events:none;';",
+  "  var el = document.createElement('div');",
+  "  el.style.cssText = 'position:fixed;left:12px;bottom:12px;padding:6px 10px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font:12px sans-serif;pointer-events:none;';",
   "  (document.body || document.documentElement).appendChild(el);",
-  "  ctx.onConfigChange(function (next) {",
-  "    el.textContent = String(next.message || 'Hello ExtraNCM');",
-  "    el.style.display = next.enabled === false ? 'none' : 'block';",
-  "  });",
+  "  function apply(cfg) {",
+  "    cfg = cfg || {};",
+  "    el.style.display = cfg.enabled === false ? 'none' : 'block';",
+  "    el.textContent = String(cfg.message || 'Hello ExtraNCM');",
+  "  }",
+  "  apply(ctx.config || {});",
+  "  ctx.onConfigChange(function (_ctx, next) { apply(next || {}); });",
   "  ctx.dispose(function () { if (el.parentNode) el.parentNode.removeChild(el); });",
   "});",
   "",

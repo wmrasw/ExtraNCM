@@ -26,6 +26,29 @@ export interface ExtraNCMFs {
   mkdir(path: string): Promise<unknown>;
   remove(path: string): Promise<unknown>;
   unzip(zip: string, dest: string): Promise<unknown>;
+  rename(path: string, dest: string): Promise<unknown>;
+  pickFile(options: { accept: string[]; maxBytes?: number }): Promise<ExtraNCMPickedFile>;
+}
+
+export interface ExtraNCMPickedFile {
+  path: string;
+  name: string;
+  storedName?: string;
+  size: number;
+}
+
+export interface ExtraNCMLayers {
+  mount(name: 'underlay' | 'content' | 'floating' | 'overlay' | 'modal' | 'toast', node: HTMLElement): () => void;
+  z(name: string): number;
+}
+
+export interface ExtraNCMEvents {
+  on(type: 'song-changed' | 'playback-state' | 'progress', fn: (payload: Record<string, unknown>) => void): () => void;
+}
+
+export interface ExtraNCMLibraries {
+  require(slug: string, options?: { apiVersion?: string }): Promise<unknown>;
+  get(slug: string): unknown;
 }
 
 export interface ExtraNCMHttp {
@@ -101,6 +124,11 @@ export interface ExtraNCMManifest {
   permissions?: string[];
   slots?: Array<'theme' | 'player'>;
   userVisible?: boolean;
+  engines?: Record<string, string>;
+  incompatibleWith?: string[];
+  requirements?: string[];
+  config?: Record<string, unknown>;
+  injects?: Record<string, Array<{ file: string }>>;
   [key: string]: unknown;
 }
 
@@ -119,6 +147,12 @@ export interface ExtraNCMPluginContext {
   http: ExtraNCMHttp;
   secrets: ExtraNCMSecrets;
   host: ExtraNCMHost;
+  layers: ExtraNCMLayers;
+  events: ExtraNCMEvents;
+  libraries: ExtraNCMLibraries;
+  library?: { export(api: unknown, options?: { apiVersion?: string }): Promise<unknown> };
+  process?: { spawn(options: Record<string, unknown>): Promise<unknown> };
+  hasPermission(name: string): boolean;
   assets: { url(file: string): string };
   audio: ExtraNCMAudio;
   market: ExtraNCMMarket;

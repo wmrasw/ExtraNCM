@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -24,6 +24,7 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
       if (template === 'combo') { assert.deepEqual(manifest.slots, ['theme', 'player']); assert.match(main, /extrancm-template-theme-tint/); assert.match(main, /extrancm-template-player-page/); }
       if (template === 'library') assert.equal(manifest.type, 'library');
       if (template === 'theme' || template === 'player' || template === 'combo') assert.ok(manifest.config && manifest.config.schema);
+      if (template === 'extension') { assert.match(main, /onConfigChange\(function \(_ctx, next\)/); assert.doesNotMatch(main, /onConfigChange\(function \(next\)/); assert.match(main, /apply\(ctx\.config/); }
       const out = join(work, slug + '.plugin');
       const packed = packPlugin(dir, { out });
       assert.ok(packed.bytes > 0);
@@ -31,5 +32,16 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
       assert.ok(entries['manifest.json']);
       assert.equal(JSON.parse(strFromU8(entries['manifest.json'])).slug, slug);
     }
+  } finally { rmSync(work, { recursive: true, force: true }); }
+});
+
+test('create-extrancm-plugin: 独立打包器拒绝非法 manifest', () => {
+  const work = mkdtempSync(join(tmpdir(), 'extrancm-pack-invalid-'));
+  try {
+    const dir = join(work, 'bad');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ manifest_version: 2, slug: 'x', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] }, permissions: ['not-a-permission'] }));
+    writeFileSync(join(dir, 'main.js'), '');
+    assert.throws(() => packPlugin(dir, { out: join(work, 'bad.plugin') }), /manifest 校验失败/);
   } finally { rmSync(work, { recursive: true, force: true }); }
 });

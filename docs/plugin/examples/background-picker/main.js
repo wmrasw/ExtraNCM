@@ -8,7 +8,7 @@ plugin.onLoad(function (ctx) {
   host.id = 'ncm-local-background';
   host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity .25s ease;';
   var controls = document.createElement('div');
-  controls.style.cssText = 'position:fixed;right:22px;bottom:148px;z-index:2147483000;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#e8e8ea;display:flex;flex-direction:column;align-items:flex-end;gap:8px;';
+  controls.style.cssText = 'position:fixed;right:22px;bottom:148px;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#e8e8ea;display:flex;flex-direction:column;align-items:flex-end;gap:8px;';
   var panel = document.createElement('div');
   panel.style.cssText = 'display:none;width:230px;padding:12px;border-radius:12px;background:rgba(24,25,30,.92);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(10px);';
   var title = document.createElement('div');
@@ -38,12 +38,24 @@ plugin.onLoad(function (ctx) {
   toggle.type = 'button'; toggle.textContent = '背景'; toggle.title = '本地背景设置';
   toggle.style.cssText = 'padding:7px 12px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(24,25,30,.82);color:#e8e8ea;cursor:pointer;backdrop-filter:blur(8px);';
   controls.appendChild(panel); controls.appendChild(toggle);
+  var opacityTimer = null;
   function setStatus(text) { status.textContent = String(text || ''); }
+  function removeFile(path) { if (!path) return; try { ctx.fs.remove(path).catch(function () {}); } catch (e) {} }
+  function decodeImage(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('所选文件不是可解码的图片')); };
+      img.src = url;
+    });
+  }
   function applyOpacity(value) {
     var n = Math.max(5, Math.min(100, Number(value) || 35));
     opacity.value = String(n);
     host.style.opacity = String(n / 100);
-    ctx.storage.set(KEY_OPACITY, n);
+    if (opacityTimer) clearTimeout(opacityTimer);
+    opacityTimer = setTimeout(function () { opacityTimer = null; ctx.storage.set(KEY_OPACITY, n); }, 150);
   }
   function setBackground(blob) {
     if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
@@ -52,15 +64,23 @@ plugin.onLoad(function (ctx) {
   }
   async function chooseImage() {
     setStatus('正在打开文件选择框…');
+    var pickedPath = '';
+    var oldPath = ctx.storage.get(KEY_PATH, '');
     try {
       var picked = await ctx.fs.pickFile({ accept: ['image/*', '.png', '.jpg', '.jpeg', '.webp'], maxBytes: MAX_BYTES });
+      pickedPath = picked.path;
       var blob = await ctx.fs.readFile(picked.path);
+      await decodeImage(blob);
       setBackground(blob);
       ctx.storage.set(KEY_PATH, picked.path);
+      if (oldPath && oldPath !== picked.path) removeFile(oldPath);
       setStatus('已使用 ' + picked.name + '（' + (picked.size < 1024 ? picked.size + ' B' : Math.round(picked.size / 1024) + ' KB') + '）');
       ctx.logger.info('background picked', picked.path);
     } catch (e) {
-      setStatus('未设置：' + String((e && e.message) || e));
+      var msg = String((e && e.message) || e);
+      if (/未选择文件|取消/.test(msg)) { setStatus('已取消'); return; }
+      if (pickedPath) removeFile(pickedPath);
+      setStatus('未设置：' + msg);
     }
   }
   async function restore() {
@@ -78,18 +98,27 @@ plugin.onLoad(function (ctx) {
   }
   pick.addEventListener('click', chooseImage);
   clear.addEventListener('click', function () {
+    var oldPath = ctx.storage.get(KEY_PATH, '');
     setBackground(null);
     ctx.storage.remove(KEY_PATH);
+    removeFile(oldPath);
     setStatus('已清除背景');
   });
   opacity.addEventListener('input', function () { applyOpacity(opacity.value); });
   toggle.addEventListener('click', function () { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; });
   (document.body || document.documentElement).appendChild(host);
-  (document.body || document.documentElement).appendChild(controls);
+  var offControls = ctx.layers.mount('floating', controls);
   restore();
+  ctx.onUninstall(function () {
+    var path = ctx.storage.get(KEY_PATH, '');
+    ctx.storage.remove(KEY_PATH);
+    ctx.storage.remove(KEY_OPACITY);
+    removeFile(path);
+  });
   ctx.dispose(function () {
+    if (opacityTimer) { clearTimeout(opacityTimer); opacityTimer = null; }
     if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
+    try { offControls(); } catch (e) {}
     try { host.remove(); } catch (e) {}
-    try { controls.remove(); } catch (e) {}
   });
 });

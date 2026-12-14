@@ -144,7 +144,7 @@ import { setupManagerEntry } from './manager-entry.js';
           try {
             if (a.type === 'config-page' && a.slug) openPluginConfigPage(a.slug);
             if (a.type === 'plugin-uninstalled' && a.slug) {
-              if (!a.keepData) { try { localStorage.removeItem('config.betterncm.' + a.slug); } catch (e) {} }
+              if (!a.keepData) { try { localStorage.removeItem('config.betterncm.' + a.slug); localStorage.removeItem('storage.betterncm.' + a.slug); } catch (e) {} }
             }
             if (a.type === 'config-changed' && a.slug) {
               try { localStorage.setItem('config.betterncm.' + a.slug, JSON.stringify(a.config || {})); } catch (e) {}
