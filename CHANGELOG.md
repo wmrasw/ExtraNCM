@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.13.2] - 2026-12-14
+
+### Added
+
+- 新增 `docs/compatibility/player-takeover-0.13.2.md`：3.1.44 黑胶页/FM（经黑胶页）/回退页验证与未覆盖布局清单。
+
+### Fixed
+
+- 修复 seek 后 `getPlayingProgress()`/`progress` 事件回读滞后：原生 seek 已生效，但 `audioplayer.getPlayedTime` 返回旧时间轴；现在 `ctx.ncm.seek` 累计记录 offset 并按目标位置校正回读。player-takeover 恢复点击进度条/←→跳转。
+- 修复 `ctx.pages.mount` 挂载过程中触发同步 onChange 导致重复挂载、退出后 takeover 隔离不恢复的问题。
+
+### Changed
+
+- player-takeover 改用 `ctx.pages.mount(root, { area:'content', layer:'takeover' })`，删除手动 takeover 挂载与几何设置。
+
 ## [0.13.1] - 2026-12-14
 
 ### Added
@@ -7,17 +22,9 @@
 - `ctx.pages.mount(node, { area:'content', layer })`：自动按安全内容区挂载/更新元素；`ctx.theme.isActive()` / `owner()` / `onOwnerChange()` owner 信号。
 - 配置变更改为 SSE 推送：`/api/runtime/actions/stream` + 页面 EventSource，约 150ms 生效；保留 1.5s 轮询回退。
 
-### Added
-
-- 新增 `docs/compatibility/player-takeover-0.13.2.md`：3.1.44 黑胶页/FM（经黑胶页）/回退页合成验证与未覆盖布局清单。
-
-### Fixed
-
-- 修复 seek 后 `getPlayingProgress()`/`progress` 事件回读滞后：原生 seek 已生效，但 `audioplayer.getPlayedTime` 返回旧时间轴；现在 `ctx.ncm.seek` 累计记录 offset 并按目标位置校正回读。player-takeover 恢复进度点击/←→跳转。
-
 ### Changed
 
-- player-takeover 改用 `ctx.pages.mount(root, { area:'content', layer:'takeover' })`，删除手动 takeover 挂载与几何设置；修复 mount 过程中触发 onChange 导致重复挂载/隔离不恢复的问题。
+- player-takeover 进度暂时改回只读：当时误判 seek 不生效（实际为进度回读滞后）；0.13.2 已修复并恢复跳转。
 
 ## [0.13.0] - 2026-12-14
 
