@@ -84,18 +84,19 @@
 - 建议：补 ctx.ncm 的正式接口类型，统一单位/字段命名，并说明可同步或 Promise 的兼容方式。
 - 涉及：src/page/runtime/betterncm.js、docs/plugin/api-reference-v2.md。
 
-### 13. ctx.pages 播放页模型只覆盖黑胶页，且无 footer/chrome 快照
+### 13. ctx.pages 播放页模型只覆盖黑胶页，且无 footer/chrome 快照（已修复）
 
-- 现象：player 模型只读 page:vinylPage；旧式 #page_pc_songplay / #page_pc_voiceplay / #page_pc_userfm_songplay 不进入 player；旧 player-takeover 的 DOM 兜底已随迁移删除。
-- 影响：当前示例只接管黑胶页；FM/语音/旧 songplay 布局不再接管。
-- 建议：扩展 ctx.pages 的页面检测模型，或增加可选的 DOM fallback 字段；同时可补 footerHidden/chrome 快照，避免插件猜底栏。
-- 涉及：src/page/runtime/pages.js、pages-pure.js；文档已注明当前仅黑胶页。
+- 原现象：player 模型只读 page:vinylPage；旧式/FM/语音页面不进入 player；无 footer 可见性。
+- 已修复：0.13 在黑胶页 closed 时检测可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay`，返回 `source:'page'`、`pageId`、`state:'opened'`；区域使用主页面模式；`back()` 对 page 源尝试 Esc，失败明确返回 unsupported。新增 `footerHidden`。
+- 剩余：旧式/FM/语音页面没有统一关闭命令；`back()` 可能失败（返回 unsupported）；各布局仍需真机矩阵确认。
+- 涉及：src/page/runtime/pages.js、pages-pure.js；player-takeover 已无需 DOM 选择器。
 
-### 14. takeover 层只做视觉覆盖，不处理焦点/辅助技术
+### 14. takeover 层只做视觉覆盖，不处理焦点/辅助技术（已修复）
 
-- 现象：ctx.layers.mount('takeover', node) 只设置 z-index 1500；底层原生播放页仍在 DOM/焦点顺序/辅助技术树中，Tab 可能落到被覆盖的原生控件。
-- 建议：框架为 takeover 提供 inert/aria-hidden 管理，或提供声明式“整页接管”API 自动处理底层可访问性/焦点。
-- 涉及：src/page/runtime/layers.js。
+- 原现象：takeover 只设置 z-index 1500；底层原生播放页仍在焦点/辅助技术树。
+- 已修复：takeover 挂载即激活：框架给被覆盖的原生页面内容设置 `visibility:hidden!important` + `aria-hidden=true` + `inert`，保留原生 `.page-header`/`.page-footer`；MutationObserver 处理 React 重建；卸载时恢复原属性；示例改为仅在激活时挂载、隐藏时卸载。
+- 剩余：若插件在隐藏期间仍保持 takeover 挂载，会隐藏底层页面；文档已注明挂载即激活。
+- 涉及：src/page/runtime/layers.js；player-takeover 已改为激活时挂载。
 
 ### 15. back() 成功时页面可能已先隐藏
 
@@ -123,6 +124,7 @@ player-takeover：
   截图确认布局、封面、标题、进度与控制正常
   2026-12-14 ctx.pages 真机：首页 main/page_pc_home，region 204,72 854x587；打开黑胶页 player，region 0,72 1058x587；onChange opening/opened；back() -> native-button，closing/closed 后 region 恢复
   2026-12-14 层/主题真机：underlay z-index -1 渐变背景在透明主内容后可见；takeover z-index 1500 覆盖在黑胶页之上；ctx.theme.registerStyle/update/remove 生效，禁用插件后样式清空
+  2026-12-14 回退页/takeover 隔离验证：注入可见 #page_pc_voiceplay 后 ctx.pages 稳定返回 kind=player/source=page/pageId=page_pc_voiceplay，region 主模式 205,72 853x587；takeover 挂载后 home 与回退页被隐藏并带 inert/aria-hidden，header/footer 保留；移除回退页后自动释放并恢复 home。
   2026-12-14 迁移后真机（0.13 临时版本，3.1.44）：
     theme-accent：style 归属 theme-accent/main；热更新浅色/橙色；enabled=false 去除样式与根类；重新启用用同一 handle 重建；禁用插件后无残留
     player-takeover：打开黑胶页后 root 在 extrancm-layer-takeover(z=1500)，rect (0,72) 1058x587，原生 header/footer 保留，native content 不再隐藏、无 hidden 属性；自绘“退出播放页”与原生返回均关闭页面

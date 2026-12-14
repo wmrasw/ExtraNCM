@@ -515,7 +515,8 @@ ctx.pages.watchRegion('content', fn)   // 首次立即回调，之后随页面/�
 await ctx.pages.back()                 // 关闭播放页（播放页打开时）
 ~~~
 
-- 播放页状态取自客户端 store `page:vinylPage`；`open` 为 `opening||opened`；
+- 播放页状态优先取客户端 store `page:vinylPage`（`opening/opened`）；黑胶页 closed 时检测可见的旧式/FM/语音页面容器作为回退（`source:'page'`，`state:'opened'`）；
+- `source` 区分 `'vinyl'|'page'|null`；`footerHidden` 表示当前原生底栏不可见；
 - `region('content')` 自动区分播放页/主页面并避让原生栏；
 - `back()` 是框架维护的原生关闭适配，客户端更新时集中修复；
 - 无需声明权限；`onChange` / `watchRegion` 订阅随插件卸载自动清理。

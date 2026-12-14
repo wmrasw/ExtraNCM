@@ -205,8 +205,11 @@ export interface ExtraNCMPageSnapshot {
   player: {
     open: boolean;
     state: 'opening' | 'opened' | 'closing' | 'closed' | string;
+    source: 'vinyl' | 'page' | null;
+    pageId: string | null;
     fullscreen: boolean;
     headerHidden: boolean;
+    footerHidden: boolean;
     displayType: string | null;
   };
   main: { id: string | null };
@@ -227,7 +230,7 @@ export interface ExtraNCMPages {
   onChange(fn: (page: ExtraNCMPageSnapshot) => void): () => void;
   region(kind?: 'content'): ExtraNCMRect;
   watchRegion(kind: 'content', fn: (rect: ExtraNCMRect) => void): () => void;
-  back(): Promise<{ ok: boolean; method?: string; error?: string }>;
+  back(): Promise<{ ok: boolean; method?: string; error?: string }>; // source:'vinyl' 原生关闭；source:'page' 尝试 Esc
 }
 
 

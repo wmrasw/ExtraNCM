@@ -8,7 +8,11 @@ export function derivePageSnapshot(input) {
   const raw = input || {};
   const vinyl = raw.vinylPage && typeof raw.vinylPage === 'object' ? raw.vinylPage : {};
   const playerState = safeString(vinyl.pageState, 'closed');
-  const open = !!PLAYER_OPEN_STATES[playerState];
+  const vinylOpen = !!PLAYER_OPEN_STATES[playerState];
+  const fallbackId = !vinylOpen && raw.fallbackPageId ? String(raw.fallbackPageId) : null;
+  const open = vinylOpen || !!fallbackId;
+  const source = vinylOpen ? 'vinyl' : (fallbackId ? 'page' : null);
+  const state = source === 'page' ? 'opened' : playerState;
   const mainId = raw.mainId ? String(raw.mainId) : null;
   const route = raw.route && typeof raw.route === 'object' ? raw.route : {};
   const kind = open ? 'player' : (mainId ? 'main' : 'other');
@@ -16,10 +20,13 @@ export function derivePageSnapshot(input) {
     kind: kind,
     player: {
       open: open,
-      state: playerState,
-      fullscreen: !!vinyl.isVinylFullscreen,
-      headerHidden: !!vinyl.externalBarHidden,
-      displayType: vinyl.displayType == null ? null : String(vinyl.displayType)
+      state: state,
+      source: source,
+      pageId: fallbackId,
+      fullscreen: source === 'vinyl' ? !!vinyl.isVinylFullscreen : false,
+      headerHidden: source === 'vinyl' ? !!vinyl.externalBarHidden : false,
+      footerHidden: !!raw.footerHidden,
+      displayType: source === 'vinyl' && vinyl.displayType != null ? String(vinyl.displayType) : null
     },
     main: { id: mainId },
     route: {

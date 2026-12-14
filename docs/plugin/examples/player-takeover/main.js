@@ -1,7 +1,7 @@
 // 播放页接管示例（player-takeover，v2 / slots: ["player"]）
 // 完全基于 v2 正式能力接管网易云音乐播放页：
 //   1. ctx.pages.current/onChange 检测播放页；仅 player.state === 'opened' 时显示；
-//   2. ctx.layers.mount('takeover', root) 挂载自绘页（z-index 1500，高于原生黑胶页）；
+//   2. 激活时 ctx.layers.mount('takeover', root)（z-index 1500）；挂载即由框架隔离底层原生内容，隐藏/卸载时恢复；
 //   3. ctx.pages.region/watchRegion 提供安全内容区矩形，不读取/计算原生栏几何；
 //   4. ctx.pages.back() 退出播放页，原生顶部栏仍可退出并由 onChange 驱动隐藏；
 //   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress/getPlaybackState 与 ctx.events；
@@ -426,12 +426,8 @@ plugin.onLoad(function (ctx) {
     root.appendChild(glowEl);
     root.appendChild(shellEl);
 
-    try {
-      if (!ctx.layers || typeof ctx.layers.mount !== 'function') throw new Error('ctx.layers.mount 不可用');
-      unmountLayer = ctx.layers.mount('takeover', root);
-    } catch (e) {
-      ctx.logger.warn('playback takeover: takeover 层挂载失败，自绘页未启用', e);
-      unmountLayer = null;
+    if (!ctx.layers || typeof ctx.layers.mount !== 'function') {
+      ctx.logger.warn('playback takeover: takeover 层不可用（需要 ExtraNCM 0.13+），自绘页未启用');
       return false;
     }
 
@@ -943,6 +939,16 @@ plugin.onLoad(function (ctx) {
 
   function showRoot() {
     if (!root) return;
+    if (!unmountLayer) {
+      try {
+        // takeover 只有在真正接管时挂载，框架据此隔离底层原生内容；隐藏时必须卸载。
+        unmountLayer = ctx.layers.mount('takeover', root);
+      } catch (e) {
+        ctx.logger.warn('playback takeover: takeover 层挂载失败', e);
+        unmountLayer = null;
+        return;
+      }
+    }
     root.style.display = 'flex';
     root.classList.add('is-active');
   }
@@ -951,6 +957,10 @@ plugin.onLoad(function (ctx) {
     if (!root) return;
     root.style.display = 'none';
     root.classList.remove('is-active');
+    if (unmountLayer) {
+      try { unmountLayer(); } catch (e) {}
+      unmountLayer = null;
+    }
   }
 
   function applyRegion(rect) {

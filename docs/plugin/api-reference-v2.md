@@ -322,7 +322,8 @@ if (stream.available) {
 
 ~~~js
 const page = ctx.pages.current();
-// { kind:'player'|'main'|'other', player:{open,state,fullscreen,headerHidden,displayType},
+// { kind:'player'|'main'|'other',
+//   player:{open,state,source,pageId,fullscreen,headerHidden,footerHidden,displayType},
 //   main:{id}, route:{pathname,search,hash} }
 
 const off = ctx.pages.onChange((next) => { ... });
@@ -332,11 +333,13 @@ const result = await ctx.pages.back();
 // { ok:true, method:'native-button'|'native-button-after-wake'|'escape' } 或 { ok:false, error }
 ~~~
 
-- **播放页状态**来自客户端 store 的 `page:vinylPage`：`opening/opened/closing/closed`；`open` 仅在 `opening/opened` 为 true，进入 `closing` 时插件应恢复原生内容。当前 `player` 只覆盖黑胶页（`page:vinylPage`）；FM/语音/旧 songplay 页面不进入 player 模型。
+- **黑胶页**：状态来自 store `page:vinylPage`（`opening/opened/closing/closed`）；`open` 在 `opening/opened` 为 true，`source:'vinyl'`，`state` 为原始状态。
+- **旧式/FM/语音播放页**：当黑胶页 `closed` 且可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay` 存在时，`open:true`、`source:'page'`、`pageId` 为对应容器 id，`state` 归一化为 `'opened'`。这些页面没有 `.page-header/.page-footer`。
+- `footerHidden`：当前模式下原生底栏是否不可见（黑胶页看 `.page-footer`，回退页面看底部播放栏）；`headerHidden` 仍来自 `externalBarHidden`。
 - **主页面**取当前可见的 `#page_pc_*` 容器；`page:*` store 是缓存，`router` 在 SPA 下不变化，不要依赖它们判断页面。
-- **region('content')**：`player.open`（opening/opened）时返回原生 `.page-header` 下沿到 `.page-footer` 上沿；`closing/closed` 及普通页面切换为主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。页头隐藏时自动上移。
+- **region('content')**：`source:'vinyl'` 且 `open` 时返回原生 `.page-header` 下沿到 `.page-footer` 上沿；`source:'page'`、`closing/closed` 及普通页面使用主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。页头隐藏时自动上移。
 - **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening/closing` 动画期间矩形会随原生栏位变化，需要稳定布局时请等 `current().player.state === 'opened'`。
-- **back()**：仅在播放页打开时有效；框架适配原生关闭控件（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）。返回 `ok:true` 表示已观察到页面关闭；客户端更新后由框架统一适配。
+- **back()**：仅在播放页打开时有效。`source:'vinyl'` 走框架原生关闭适配（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）；`source:'page'` 没有统一关闭命令，只尝试 Esc 并观察页面是否消失，失败返回 `{ok:false, method:'unsupported'}`。返回 `ok:true` 表示已观察到页面关闭。
 - `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。
 - `back()` 返回时原生页面可能已先开始关闭/隐藏；成功提示可能不可见，需要反馈时请结合 `onChange` 的 `closing/closed` 处理。
 
@@ -384,6 +387,7 @@ const off = ctx.layers.mount('overlay', el);
 
 - `underlay` 使用负 z-index，是真正的页面背景层：可显示在透明主内容后面、body 背景之上；注意客户端卡片/底栏等自身不透明背景仍会盖住它。
 - `takeover` 专用于整页接管（播放页/主内容），z-index 1500 高于原生黑胶页 1000；不要再依赖 `content` 与原生页同为 1000 时的 DOM 顺序。
+- **takeover 挂载即激活**：首次挂载时框架会把被覆盖的原生页面内容设为 `visibility:hidden!important`、`aria-hidden=true`、`inert`，保留原生顶栏/底栏；卸载时恢复原状。不要在页面隐藏期间保持 takeover 挂载，否则会隐藏底层页面。
 - `content` 与原生黑胶页同为 1000，仅用于普通内容；播放页接管请用 `takeover`。
 
 ## `ctx.library` / `ctx.libraries`

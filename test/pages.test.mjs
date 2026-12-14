@@ -26,6 +26,16 @@ test('pages: 播放页 opening/opened/closing/closed 映射', () => {
   assert.equal(closing.player.state, 'closing');
   const closed = derivePageSnapshot({ vinylPage: { pageState: 'closed' }, mainId: null });
   assert.equal(closed.kind, 'other');
+  const fallback = derivePageSnapshot({ vinylPage: { pageState: 'closed' }, fallbackPageId: 'page_pc_voiceplay', mainId: 'page_pc_home', footerHidden: true });
+  assert.equal(fallback.kind, 'player');
+  assert.equal(fallback.player.open, true);
+  assert.equal(fallback.player.source, 'page');
+  assert.equal(fallback.player.pageId, 'page_pc_voiceplay');
+  assert.equal(fallback.player.state, 'opened');
+  assert.equal(fallback.player.footerHidden, true);
+  const vinylFooter = derivePageSnapshot({ vinylPage: { pageState: 'opened' }, footerHidden: true });
+  assert.equal(vinylFooter.player.source, 'vinyl');
+  assert.equal(vinylFooter.player.footerHidden, true);
 });
 
 test('pages: 播放页安全内容区避让原生页头/页脚', () => {
@@ -69,6 +79,10 @@ test('layers/theme: underlay 真背景、takeover 层级与 ctx.theme 接入', (
   assert.match(layers, /underlay: -1/);
   assert.match(layers, /takeover: 1500/);
   assert.match(layers, /key === 'underlay' \? 'none' : 'auto'/);
+  assert.match(layers, /takeoverCount/);
+  assert.match(layers, /el\.style\.setProperty\('visibility', 'hidden', 'important'\)/);
+  assert.match(layers, /aria-hidden/);
+  assert.match(layers, /setAttribute\('inert'/);
   const theme = readFileSync(join(root, 'src', 'page', 'runtime', 'theme.js'), 'utf8');
   assert.match(theme, /data-extrancm-theme-style/);
   assert.match(theme, /registerStyle/);

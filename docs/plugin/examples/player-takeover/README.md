@@ -24,7 +24,7 @@
 ### 2. takeover 挂载与内容区布局
 
 - 自绘页挂载到 `ctx.layers.mount('takeover', root)`（`z-index: 1500`，高于原生黑胶页的 1000）；不再使用 `content` 层，也不再回退到直接挂载 `body`。
-- 不再隐藏原生内容子节点、不计算原生栏矩形：自绘 root 是不透明整块内容页，`takeover` 层保证它盖在原生内容之上；原生顶部栏 / 底部栏仍露在内容区之外，可继续操作。
+- 插件不隐藏原生内容、不计算原生栏矩形：自绘 root 是不透明整块内容页，挂载到 `takeover` 层（挂载即激活）；框架负责把被覆盖的原生页面内容设为 `visibility:hidden`/`inert`/`aria-hidden`，保留原生顶部栏/底部栏可操作；隐藏/卸载时框架恢复原状。
 - 布局完全来自 `ctx.pages.region('content')` 与 `ctx.pages.watchRegion('content', fn)`：首次回调与后续变化直接更新 root 的 `left/top/width/height`；不再读取原生导航 / 顶栏 / 底栏几何。
 - 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`。
 - 框架的 `region('content')` 已负责避让原生顶栏/底栏；页头自动隐藏时区域会自动上移，无需插件处理。
@@ -72,7 +72,7 @@ npm run build:examples
 npm run pack:plugin -- docs/plugin/examples/player-takeover
 ```
 
-安装/启用后打开网易云音乐播放页（黑胶播放页）即可看到自绘页；点击原生顶部栏返回/关闭或自绘页“退出播放页”恢复。`slots: ["player"]` 是独占槽位，与其他播放页插件互斥。
+安装/启用后打开网易云音乐播放页（黑胶页，或框架识别的旧式/FM/语音播放页）即可看到自绘页；点击原生顶部栏返回/关闭或自绘页“退出播放页”恢复。`slots: ["player"]` 是独占槽位，与其他播放页插件互斥。
 
 ## 验证状态与已知风险
 
@@ -81,9 +81,9 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 - **未验证 / 仍存在的风险**：
   1. **active seek**：paused 且无 playId 时 `seek` 未观察到位置变化；正在播放时的跳转生效、`progress` 事件更新及不同客户端版本 action 适配仍需真机复测。
   2. **封面临时失败**：封面直接使用歌曲数据中的 URL；同一 URL 加载失败后仅降级为占位图、不会自动重试，需切换歌曲或重新进入；`orpheus://` / 防盗链场景需真机确认。
-  3. **不同布局**：全屏纯享、迷你条、一起听、评论 tab、FM/语音页、macOS 等未逐项真机核对；`ctx.pages` 的播放页模型来自客户端 store，`region` 依赖框架对原生栏的识别，客户端改版时由框架集中适配。旧实现用 DOM 兜底的非黑胶/FM/语音页面已随检测逻辑删除；若这些页面不写入 `page:vinylPage` 状态，就不会触发接管。
+  3. **不同布局**：全屏纯享、迷你条、一起听、评论 tab、FM/语音页、macOS 等未逐项真机核对；`ctx.pages` 黑胶页来自 store `page:vinylPage`，旧式/FM/语音页由框架检测可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay`（`source:'page'`），`region` 由框架统一计算。FM/语音页面的 `back()` 只能尝试 Esc，可能返回 unsupported，需使用原生返回/导航。
   4. **takeover 与原生弹层层级**：`takeover`（1500）高于原生黑胶页（1000），但原生弹窗/菜单/Toast 或未来更高层级、Portal 的叠放关系未验证；框架的 `floating`/`overlay`/`modal`/`toast` 层级可覆盖 `takeover`。
-  5. **原生内容未隐藏的可访问性残留**：迁移后不再给原生子节点加 `visibility:hidden`，仅靠不透明 `takeover` 层覆盖；鼠标命中被遮挡，但 Tab 焦点、辅助技术或部分原生快捷键仍可能到达底层播放页。需要完整隔离时应由框架为整页接管提供 `inert` / `aria-hidden` 支持。
+  5. **takeover 底层隔离**：框架在 takeover 挂载时对原生内容设置 `visibility:hidden` + `inert` + `aria-hidden`，并保留 `.page-header`/`.page-footer`；真机已验证原生内容隐藏、头/尾栏不受影响及卸载恢复。若插件在隐藏状态仍保持 takeover 挂载，会隐藏底层页面，因此本示例只在激活时挂载、隐藏时卸载。
   6. **返回结果时序**：`ctx.pages.back()` 依赖框架的关闭控件适配与状态轮询；成功时可能先隐藏自绘页再 resolve，成功提示不一定可见（会写 logger）；失败时显示错误并可用原生顶部栏返回。
   7. **状态刷新延迟**：控制/seek 后状态仍依赖约 1Hz 的播放事件或单次 180ms 快照刷新，不保证立即反映；`ctx.ncm` 同步/Promise 语义与进度 `current`/`position` 两套命名仍不统一，示例保留兼容归一化。
   8. **配置生效延迟**：`onConfigChange` 仍经由约 1.5s 的动作轮询队列，保存后不会瞬时生效。
@@ -91,8 +91,8 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 
 ## 仍存在的框架缺口 / 文档不一致（未改核心）
 
-1. **`ctx.pages` 播放页模型只覆盖 `page:vinylPage`**：旧页面/FM/语音等非黑胶布局不会进入 `player` 状态；本示例按要求删除了 DOM 兜底后不再接管这些页面。建议扩展页面模型（或明确文档仅支持黑胶播放页），并由框架提供统一的布局/页头页脚可见性信息。
-2. **`ctx.pages` 快照缺少底栏可见性**：只提供 `headerHidden` / `fullscreen` / `displayType`，没有原生底栏是否可见的字段；提示文本只能区分页头是否自动隐藏，无法像旧实现那样逐布局判断底栏。建议补充 `footerHidden` 或 chrome 可见性快照。
+1. **`ctx.pages` 播放页模型（已补回退页）**：黑胶页来自 `page:vinylPage`；旧式/FM/语音页由框架检测可见容器并返回 `source:'page'`/`pageId`。`back()` 对回退页只能尝试 Esc，失败返回 unsupported，需原生返回/导航。
+2. **底栏可见性（已补）**：`ctx.pages.current().player.footerHidden` 已提供；示例提示可据此判断原生底栏。
 3. **`closing` 期间 `region('content')` 的行为（已澄清）**：`player.open` 只在 `opening`/`opened` 为 true，`closing` 时 region 立即切换为主页面避让模式；本示例在 `closing` 立即隐藏，不受影响；API 文档已说明。
 4. **`ctx.ncm` 同步/Promise 与进度字段命名**：`getPlayingSong/Progress/PlaybackState` 及控制方法仍以同步返回为主但文档要求调用方兼容 Promise；`getPlayingProgress()` 提供 `current`/`position`，`progress` 事件仍用 `position`。示例继续做 thenable 检测与字段归一化；建议固化类型与字段约定。
 5. **`ctx.pages.back()` 的结果语义**：只返回 `{ ok, method?, error? }`，成功时页面可能已隐藏，插件无法在关闭前展示返回方式；若需要“关闭前提示”需另设计事件，当前仅记录日志并在仍可见时显示提示。

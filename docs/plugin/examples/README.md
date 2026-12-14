@@ -65,6 +65,7 @@ build/examples/player-takeover-1.0.0.plugin
 - player-takeover（迁移后）：点击底栏封面进入黑胶页后，自绘页挂载到 `takeover` 层（z-index 1500），region (0,72) 1058x587；原生 header/footer 保留；不再隐藏原生内容；自绘“退出播放页”与原生返回按钮都能关闭并恢复。
 - 截图确认封面、标题、进度、控制按钮与主题配色正常；详见 [v2-gaps.md](../v2-gaps.md)。
 - 2026-12-14 框架能力复测：`ctx.pages` 首页/播放页状态、region 与 back 通过；`underlay` 渐变在透明主内容后可见；`takeover` 层 z-index 1500 覆盖黑胶页；`ctx.theme.registerStyle` 新增/更新/移除与禁用清理通过。
+- 2026-12-14 回退页/隔离验证：注入 #page_pc_voiceplay 后 ctx.pages 返回 source=page、region 主模式；takeover 挂载时原生内容被隐藏/inert，header/footer 保留；移除回退页后自动恢复。
 - 2026-12-14 示例已迁移到新 API：theme-accent 改用 `ctx.theme.registerStyle`；player-takeover 改用 `ctx.pages` + `takeover` + `region`/`back` + `seek`；迁移后重新真机复测（见下方）。 
 
 > theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。

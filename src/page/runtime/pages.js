@@ -8,6 +8,7 @@ import { getStore } from './store.js';
 import { derivePageSnapshot, computeContentRegion } from './pages-pure.js';
 
 const PLAYER_OPEN_STATES = { opening: true, opened: true };
+const FALLBACK_PLAYER_IDS = ['page_pc_songplay', 'page_pc_voiceplay', 'page_pc_userfm_songplay'];
 const CHROME_IDS = {
   page_pc_main_tab: true,
   page_pc_main_nav: true,
@@ -91,6 +92,48 @@ function findMainPageId() {
   return bestId;
 }
 
+function findFallbackPlayerPageId() {
+  if (typeof document === 'undefined') return null;
+  const vinyl = document.getElementById('vinyl-page-container');
+  for (let i = 0; i < FALLBACK_PLAYER_IDS.length; i++) {
+    const id = FALLBACK_PLAYER_IDS[i];
+    const el = document.getElementById(id);
+    if (!el || !el.isConnected) continue;
+    if (vinyl && vinyl.contains(el)) continue;
+    try {
+      const cs = window.getComputedStyle(el);
+      if (!cs || cs.display === 'none') continue;
+      // takeover 激活时会隐藏被覆盖的回退页；此时仍应视为打开，避免检测与隔离互相打架。
+      const takeoverHidden = el.getAttribute('data-extrancm-takeover-hidden') === '1';
+      if (!takeoverHidden && cs.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width >= 20 && r.height >= 20) return id;
+    } catch (e) {}
+  }
+  return null;
+}
+
+function findBottomBarRect(viewportHeight) {
+  if (typeof document === 'undefined') return null;
+  const candidates = [];
+  ['footer', '#page_pc_mini_bar'].forEach(function (selector) {
+    const list = document.querySelectorAll(selector);
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i];
+      if (!el || !el.isConnected) continue;
+      try {
+        const cs = window.getComputedStyle(el);
+        if (!cs || cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.top > viewportHeight * 0.4) candidates.push({ top: r.top, height: r.height, width: r.width });
+      } catch (e) {}
+    }
+  });
+  if (!candidates.length) return null;
+  candidates.sort(function (a, b) { return a.top - b.top; });
+  return candidates[0];
+}
+
 function readRawSnapshot() {
   let state = {};
   try {
@@ -99,14 +142,23 @@ function readRawSnapshot() {
   } catch (e) {}
   const vinyl = state['page:vinylPage'] || {};
   const playerState = safeString(vinyl.pageState, 'closed');
-  const open = !!PLAYER_OPEN_STATES[playerState];
+  const vinylOpen = !!PLAYER_OPEN_STATES[playerState];
+  const fallbackId = playerState === 'closed' ? findFallbackPlayerPageId() : null;
   const mainId = findMainPageId();
   const routerLocation = state.router && state.router.location ? state.router.location : null;
   let loc = routerLocation || {};
   if (!routerLocation && typeof location !== 'undefined') {
     loc = { pathname: location.pathname, search: location.search, hash: location.hash };
   }
-  return derivePageSnapshot({ vinylPage: vinyl, mainId: mainId, route: loc });
+  let footerHidden = false;
+  if (vinylOpen) {
+    const vinylEl = typeof document !== 'undefined' ? document.getElementById('vinyl-page-container') : null;
+    footerHidden = !visibleElement('.page-footer', vinylEl || document);
+  } else if (fallbackId) {
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 0;
+    footerHidden = !findBottomBarRect(vh);
+  }
+  return derivePageSnapshot({ vinylPage: vinyl, fallbackPageId: fallbackId, mainId: mainId, route: loc, footerHidden: footerHidden });
 }
 
 function signatureOf(value) {
@@ -148,7 +200,7 @@ function measureRegion() {
     height: (typeof window !== 'undefined' && window.innerHeight) || 0
   };
   const snap = snapshot || (refreshSnapshot(), snapshot);
-  const playerMode = !!(snap && snap.player && snap.player.open);
+  const playerMode = !!(snap && snap.player && snap.player.open && snap.player.source === 'vinyl');
   const vinyl = typeof document !== 'undefined' ? document.getElementById('vinyl-page-container') : null;
   if (playerMode) {
     const header = visibleElement('.page-header', vinyl || document);
@@ -162,26 +214,7 @@ function measureRegion() {
   }
   const sidebar = visibleElement('#page_pc_main_tab');
   const topbar = visibleElement('#page_pc_main_nav');
-  let bottomBar = null;
-  const candidates = [];
-  ['footer', '#page_pc_mini_bar'].forEach(function (selector) {
-    if (typeof document === 'undefined') return;
-    const list = document.querySelectorAll(selector);
-    for (let i = 0; i < list.length; i++) {
-      const el = list[i];
-      if (!el || !el.isConnected) continue;
-      try {
-        const cs = window.getComputedStyle(el);
-        if (!cs || cs.display === 'none' || cs.visibility === 'hidden') continue;
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0 && r.top > viewport.height * 0.4) candidates.push({ top: r.top, height: r.height });
-      } catch (e) {}
-    }
-  });
-  if (candidates.length) {
-    candidates.sort(function (a, b) { return a.top - b.top; });
-    bottomBar = { top: candidates[0].top, height: candidates[0].height, width: 1, bottom: candidates[0].top + candidates[0].height };
-  }
+  const bottomBar = findBottomBarRect(viewport.height);
   return computeContentRegion({
     mode: 'main',
     viewport: viewport,
@@ -218,13 +251,19 @@ function sleep(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
-async function waitForClosed(timeoutMs) {
+function playerOpenNow() {
+  if (PLAYER_OPEN_STATES[playerStateNow()]) return true;
+  return playerStateNow() === 'closed' && !!findFallbackPlayerPageId();
+}
+
+async function waitForClosed(timeoutMs, allowFallback) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (playerStateNow() === 'closed') return true;
+    if (allowFallback) { if (!playerOpenNow()) return true; }
+    else if (playerStateNow() === 'closed') return true;
     await sleep(40);
   }
-  return playerStateNow() === 'closed';
+  return allowFallback ? !playerOpenNow() : playerStateNow() === 'closed';
 }
 
 function findCloseControl() {
@@ -266,12 +305,19 @@ function triggerEscape() {
 
 export async function back() {
   refreshSnapshot();
-  if (playerStateNow() === 'closed' && !(snapshot && snapshot.player && snapshot.player.open)) {
+  if (!snapshot || !snapshot.player || !snapshot.player.open) {
     return { ok: false, error: '播放页未打开', method: 'none' };
   }
   if (backRun) return backRun;
+  const pageSource = snapshot.player.source;
   backRun = (async function () {
     try {
+      if (pageSource === 'page') {
+        // 旧式/FM/语音播放页没有统一关闭命令，只能尝试 Esc 并观察页面是否消失。
+        triggerEscape();
+        if (await waitForClosed(800, true)) return { ok: true, method: 'escape' };
+        return { ok: false, error: '当前播放页不支持由框架返回，请使用原生返回/导航', method: 'unsupported' };
+      }
       let control = findCloseControl();
       if (control) {
         try { control.click(); } catch (e) {}
