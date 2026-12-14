@@ -109,7 +109,7 @@ jobs:
           name: extrancm-release-candidate
           path: dist/release-candidate
 
-      - name: Validate tag is new
+      - name: Validate tag and artifacts
         shell: bash
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -118,11 +118,21 @@ jobs:
           set -euo pipefail
           test -n "$RELEASE_VERSION"
           case "$RELEASE_VERSION" in *[!0-9.]*|.*|*.) echo "bad version"; exit 1;; esac
-          if git rev-parse "v$RELEASE_VERSION" >/dev/null 2>&1; then
-            echo "tag v$RELEASE_VERSION already exists"; exit 1
+          if git rev-parse -q --verify "refs/tags/v$RELEASE_VERSION" >/dev/null; then
+            existing="$(git rev-list -n1 "v$RELEASE_VERSION")"
+            if [ "$existing" != "$(git rev-parse HEAD)" ]; then
+              echo "tag v$RELEASE_VERSION points to $existing, not HEAD $(git rev-parse HEAD)"; exit 1
+            fi
+            echo "REUSING_TAG=1" >> "$GITHUB_ENV"
           fi
           test -f "dist/release-candidate/update.json"
           test -f "dist/release-candidate/SHA256SUMS.txt"
+          SETUP="$(find dist/release-candidate -type f -name "ExtraNCM-Setup-$RELEASE_VERSION.exe" | head -n1)"
+          ZIP="$(find dist/release-candidate -type f -name "ExtraNCM-$RELEASE_VERSION-win-x64.zip" | head -n1)"
+          test -n "$SETUP"
+          test -n "$ZIP"
+          echo "SETUP=$SETUP" >> "$GITHUB_ENV"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
 
       - name: Create tag and draft release
         shell: bash
@@ -133,9 +143,13 @@ jobs:
           set -euo pipefail
           git config user.name "ExtraNCM Release"
           git config user.email "extrancm-release@users.noreply.github.com"
-          git tag -a "v$RELEASE_VERSION" -m "ExtraNCM $RELEASE_VERSION"
-          git push origin "v$RELEASE_VERSION"
-          gh release create "v$RELEASE_VERSION"             "dist/release-candidate/ExtraNCM-Setup-$RELEASE_VERSION.exe"             "dist/release-candidate/ExtraNCM-$RELEASE_VERSION-win-x64.zip"             --draft             --title "ExtraNCM $RELEASE_VERSION"             --generate-notes
+          if [ "${REUSING_TAG:-0}" != "1" ]; then
+            git tag -a "v$RELEASE_VERSION" -m "ExtraNCM $RELEASE_VERSION"
+            git push origin "v$RELEASE_VERSION"
+          fi
+          test -n "$SETUP"
+          test -n "$ZIP"
+          gh release create "v$RELEASE_VERSION" "$SETUP" "$ZIP" --draft --title "ExtraNCM $RELEASE_VERSION" --generate-notes
 
       - name: Verify asset digests
         shell: bash
