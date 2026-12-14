@@ -42,6 +42,8 @@ npx create-extrancm-plugin@latest my-plugin --template theme
 | `theme` | 主题：schema 表单（启用/强调色/强度）+ tint 层 | `type: theme`, `slots: ["theme"]` |
 | `player` | 播放页接管：schema 表单（启用/进度/专辑名/强调色）+ 歌曲/封面/进度/控制 | `slots: ["player"]` |
 | `combo` | 主题 tint + 播放页接管组合 | `slots: ["theme", "player"]` |
+| `page` | 自定义配置页（`config.page` 全屏 iframe + postMessage） | `config.page: "settings.html"`；含 `settings.html` |
+| `pickfile` | `ctx.fs.pickFile` 本地图片选择 + `ctx.storage` + 清理 | 权限 `files`；`config.schema`（启用/maxMb） |
 | `library` | 纯共享库 | `type: library`, `userVisible: false`, `slots: []` |
 
 生成目录：
@@ -50,12 +52,15 @@ npx create-extrancm-plugin@latest my-plugin --template theme
 plugins_src/my-plugin/
   manifest.json
   main.js
+  (page 模板额外包含 settings.html)
   jsconfig.json
   types/extrancm-plugin.d.ts
   README.md
 ~~~
 
 `types/extrancm-plugin.d.ts` 提供 `ctx` 的 TypeScript 类型；即使写 JS，也可以让编辑器获得补全。
+
+> `page` 与 `pickfile` 模板已用 0.13.2 安装版真机加载：自定义页角标与 pickFile 面板正常渲染，`onConfigChange` 热更新生效（`enabled` 切换隐藏）；`config.page` 设置页与 pickFile 系统对话框按协议/宿主能力工作。
 
 ## 2. manifest 最小结构
 

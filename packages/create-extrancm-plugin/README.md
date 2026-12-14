@@ -22,6 +22,8 @@ npm create extrancm-plugin@latest my-plugin -- --template theme
 - `theme`：主题槽位 + schema 配置；
 - `player`：播放页接管 + schema 配置；
 - `combo`：主题 + 播放页；
+- `page`：自定义配置页（`config.page` + postMessage 协议）；
+- `pickfile`：`ctx.fs.pickFile` 本地图片选择（`files` 权限 + 清理）；
 - `library`：依赖库。
 
 ## 打包 .plugin

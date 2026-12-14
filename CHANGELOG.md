@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `create-extrancm-plugin` 0.2.0 新增 `page`（`config.page` 自定义设置页 + postMessage）与 `pickfile`（`ctx.fs.pickFile` 本地图片 + `files` 权限 + 清理）模板；7 个模板均可生成/校验/打包，并在 0.13.2 真机加载、配置热更新。
+- 文档：development-guide 模板表、脚手架 README、CHANGELOG 与真实加载记录。
+
 ## [0.13.2] - 2026-12-14
 
 ### Added

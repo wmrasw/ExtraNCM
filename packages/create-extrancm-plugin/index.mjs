@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SLUG_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-const TEMPLATES = ['extension', 'theme', 'player', 'combo', 'library'];
+const TEMPLATES = ['extension', 'theme', 'player', 'combo', 'page', 'pickfile', 'library'];
 
 function lines(...items) { return items.join('\n'); }
 
@@ -175,6 +175,178 @@ const playerMain = lines(
   "});",
   ""
 );
+
+const pageMain = lines(
+  "// 自定义配置页模板：设置页是 config.page 指定的 settings.html，通过 postMessage 与管理器通信。",
+  "plugin.onLoad(function (ctx) {",
+  "  var DEFAULTS = { enabled: true, title: '自定义配置页', accent: '#6ea8fe' };",
+  "  var el = document.createElement('div');",
+  "  el.id = 'extrancm-template-page-badge';",
+  "  el.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483640;padding:6px 10px;border-radius:8px;background:rgba(16,18,26,.88);color:#fff;font:12px/1.4 Segoe UI,Microsoft YaHei,sans-serif;border:1px solid rgba(255,255,255,.14);pointer-events:none;';",
+  "  function apply(cfg) {",
+  "    cfg = Object.assign({}, DEFAULTS, cfg || {});",
+  "    el.style.display = cfg.enabled === false ? 'none' : 'block';",
+  "    el.style.borderColor = String(cfg.accent || DEFAULTS.accent);",
+  "    el.textContent = String(cfg.title || DEFAULTS.title);",
+  "  }",
+  "  (document.body || document.documentElement).appendChild(el);",
+  "  apply(ctx.config || {});",
+  "  ctx.onConfigChange(function (_ctx, next) { apply(next || {}); });",
+  "  ctx.dispose(function () { if (el.parentNode) el.parentNode.removeChild(el); });",
+  "});",
+  ""
+);
+
+const pickfileMain = lines(
+  "// pickFile 模板：声明 files 权限，选择本地图片副本并用 ctx.storage 记住路径。",
+  "plugin.onLoad(function (ctx) {",
+  "  var KEY_PATH = 'pickfile.path';",
+  "  var DEFAULTS = { enabled: true, maxMb: 20 };",
+  "  var HARD_CAP = 64 * 1024 * 1024;",
+  "  var config = Object.assign({}, DEFAULTS, ctx.config || {});",
+  "  var previewUrl = null;",
+  "  var panel = document.createElement('div');",
+  "  panel.id = 'extrancm-template-pickfile';",
+  "  panel.style.cssText = 'position:fixed;right:18px;bottom:140px;z-index:2147483640;width:240px;padding:12px;border-radius:12px;background:rgba(16,18,26,.92);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.35);color:#eef1f7;font:12px/1.5 Segoe UI,Microsoft YaHei,sans-serif;backdrop-filter:blur(10px);';",
+  "  var title = document.createElement('div');",
+  "  title.textContent = '本地图片（pickFile）';",
+  "  title.style.cssText = 'font-weight:600;font-size:13px;margin-bottom:8px;';",
+  "  var preview = document.createElement('img');",
+  "  preview.alt = '';",
+  "  preview.style.cssText = 'display:none;width:100%;height:110px;object-fit:cover;border-radius:8px;background:rgba(255,255,255,.06);margin-bottom:8px;';",
+  "  var pick = document.createElement('button'); pick.type = 'button'; pick.textContent = '选择图片'; pick.style.cssText = 'width:100%;padding:7px 10px;border:0;border-radius:8px;background:#6c8cff;color:#fff;cursor:pointer;';",
+  "  var clear = document.createElement('button'); clear.type = 'button'; clear.textContent = '清除'; clear.style.cssText = 'width:100%;padding:7px 10px;margin-top:6px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:transparent;color:inherit;cursor:pointer;';",
+  "  var status = document.createElement('div'); status.style.cssText = 'margin-top:8px;color:#aeb4c2;min-height:16px;word-break:break-all;'; status.textContent = '等待选择图片';",
+  "  panel.appendChild(title); panel.appendChild(preview); panel.appendChild(pick); panel.appendChild(clear); panel.appendChild(status);",
+  "  function setStatus(text) { status.textContent = String(text || ''); }",
+  "  function maxBytes() { var n = Number(config.maxMb); if (!isFinite(n)) n = DEFAULTS.maxMb; return Math.min(HARD_CAP, Math.max(1, Math.round(n)) * 1024 * 1024); }",
+  "  function applyConfig(next) { config = Object.assign({}, DEFAULTS, next || {}); panel.style.display = config.enabled === false ? 'none' : 'block'; }",
+  "  function setPreview(blob) {",
+  "    if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} previewUrl = null; }",
+  "    if (blob) { previewUrl = URL.createObjectURL(blob); preview.src = previewUrl; preview.style.display = 'block'; }",
+  "    else { preview.removeAttribute('src'); preview.style.display = 'none'; }",
+  "  }",
+  "  function removeFile(path) { if (!path) return; try { ctx.fs.remove(path).catch(function () {}); } catch (e) {} }",
+  "  async function restore() {",
+  "    var path = ctx.storage.get(KEY_PATH, '');",
+  "    if (!path) return;",
+  "    try { var blob = await ctx.fs.readFile(path); setPreview(blob); setStatus('已恢复上次选择'); }",
+  "    catch (e) { ctx.storage.remove(KEY_PATH); setStatus('上次文件已不存在，请重新选择'); }",
+  "  }",
+  "  async function choose() {",
+  "    var pickedPath = '';",
+  "    setStatus('正在打开文件选择框…');",
+  "    try {",
+  "      var picked = await ctx.fs.pickFile({ accept: ['image/*', '.png', '.jpg', '.jpeg', '.webp'], maxBytes: maxBytes() });",
+  "      pickedPath = picked.path;",
+  "      var blob = await ctx.fs.readFile(picked.path);",
+  "      var oldPath = ctx.storage.get(KEY_PATH, '');",
+  "      setPreview(blob);",
+  "      ctx.storage.set(KEY_PATH, picked.path);",
+  "      if (oldPath && oldPath !== picked.path) removeFile(oldPath);",
+  "      setStatus('已选择 ' + picked.name + '（' + Math.max(1, Math.round(picked.size / 1024)) + ' KB）');",
+  "      ctx.logger.info('pickfile selected', picked.path);",
+  "    } catch (e) {",
+  "      var msg = String((e && e.message) || e);",
+  "      if (/未选择文件|取消/.test(msg)) { setStatus('已取消'); return; }",
+  "      if (pickedPath) removeFile(pickedPath);",
+  "      setStatus('未选择：' + msg);",
+  "    }",
+  "  }",
+  "  pick.addEventListener('click', choose);",
+  "  clear.addEventListener('click', function () {",
+  "    var oldPath = ctx.storage.get(KEY_PATH, '');",
+  "    setPreview(null); ctx.storage.remove(KEY_PATH); removeFile(oldPath); setStatus('已清除');",
+  "  });",
+  "  var offPanel = ctx.layers.mount('floating', panel);",
+  "  applyConfig(ctx.config || {});",
+  "  ctx.onConfigChange(function (_ctx, next) { applyConfig(next || {}); });",
+  "  ctx.onUninstall(function () {",
+  "    var path = ctx.storage.get(KEY_PATH, '');",
+  "    ctx.storage.remove(KEY_PATH);",
+  "    removeFile(path);",
+  "  });",
+  "  restore();",
+  "  ctx.dispose(function () {",
+  "    if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} previewUrl = null; }",
+  "    try { offPanel(); } catch (e) {}",
+  "  });",
+  "});",
+  ""
+);
+
+const pageSettingsHtml = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自定义配置页</title>
+<style>
+  :root{color-scheme:dark;--bg:#15171e;--card:#1d2029;--text:#eef1f7;--muted:#9aa2b4;--line:rgba(255,255,255,.12);--accent:#6ea8fe;}
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;}
+  main{height:100%;overflow:auto;padding:28px 32px;}
+  h1{margin:0 0 6px;font-size:20px;}
+  p.lead{margin:0 0 22px;color:var(--muted);font-size:12px;}
+  section{max-width:680px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);}
+  label.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);}
+  label.row:last-of-type{border-bottom:0;}
+  input[type="text"]{width:260px;max-width:60vw;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;}
+  input[type="color"]{width:44px;height:28px;padding:0;border:0;background:transparent;}
+  .actions{display:flex;align-items:center;gap:12px;margin-top:18px;}
+  button{padding:8px 16px;border:0;border-radius:8px;background:var(--accent);color:#0b1020;font-weight:600;cursor:pointer;}
+  #status{color:var(--muted);font-size:12px;}
+  @media (prefers-color-scheme: light){:root{color-scheme:light;--bg:#f5f6f9;--card:#fff;--text:#1b1f2a;--muted:#667085;--line:rgba(16,24,40,.12);}}
+</style>
+</head>
+<body>
+<main>
+  <h1>自定义配置页</h1>
+  <p class="lead">config.page 示例：管理器提供右侧区域，页面通过 postMessage 收发 init / ready / save / notify。</p>
+  <section>
+    <label class="row"><span>显示角标</span><input id="enabled" type="checkbox" checked></label>
+    <label class="row"><span>角标文字</span><input id="title" type="text" maxlength="40" value="自定义配置页"></label>
+    <label class="row"><span>强调色</span><input id="accent" type="color" value="#6ea8fe"></label>
+    <div class="actions"><button id="save" type="button">保存</button><span id="status">等待管理器初始化…</span></div>
+  </section>
+</main>
+<script>
+(function () {
+  var DEFAULTS = { enabled: true, title: '自定义配置页', accent: '#6ea8fe' };
+  var config = Object.assign({}, DEFAULTS);
+  var ready = false;
+  var status = document.getElementById('status');
+  var enabled = document.getElementById('enabled');
+  var title = document.getElementById('title');
+  var accent = document.getElementById('accent');
+  function fill() { enabled.checked = config.enabled !== false; title.value = String(config.title || DEFAULTS.title); accent.value = String(config.accent || DEFAULTS.accent); }
+  function setStatus(text) { status.textContent = String(text || ''); }
+  function send(type, payload) { window.parent.postMessage(payload === undefined ? { type: type } : { type: type, payload: payload }, '*'); }
+  window.addEventListener('message', function (ev) {
+    var msg = ev.data || {};
+    if (msg.type === 'extrancm:init') {
+      var payload = msg.payload || {};
+      config = Object.assign({}, DEFAULTS, payload.config || {});
+      fill();
+      if (payload.colorScheme === 'light') document.documentElement.style.colorScheme = 'light';
+      if (!ready) { ready = true; send('extrancm:ready'); }
+      setStatus('已加载；修改后点击保存');
+    }
+  });
+  document.getElementById('save').addEventListener('click', function () {
+    var next = { enabled: enabled.checked, title: title.value.trim() || DEFAULTS.title, accent: accent.value || DEFAULTS.accent };
+    send('extrancm:save', { config: next });
+    setStatus('已提交保存…');
+    setTimeout(function () { setStatus('已保存'); send('extrancm:notify', { level: 'success', text: '配置已保存' }); }, 120);
+  });
+  fill();
+})();
+</script>
+</body>
+</html>
+`;
+
 const comboMain = themeMain + playerMain;
 const libraryMain = lines(
   "// 纯库插件：依赖方在 requirements 中声明，通过 ctx.libraries.require 获取。",
@@ -191,6 +363,8 @@ const libraryMain = lines(
 function mainFor(template) {
   if (template === 'theme') return themeMain;
   if (template === 'player') return playerMain;
+  if (template === 'page') return pageMain;
+  if (template === 'pickfile') return pickfileMain;
   if (template === 'combo') return comboMain;
   if (template === 'library') return libraryMain;
   return extensionMain;
@@ -237,6 +411,18 @@ function manifestFor(template, slug, name, author, description) {
       showAlbum: { type: 'boolean', title: '显示专辑名', default: true }
     } } };
   }
+  if (template === 'page') {
+    m.config = { page: 'settings.html' };
+    m.engines.extrancm = '>=0.11.0';
+  }
+  if (template === 'pickfile') {
+    m.permissions = ['files'];
+    m.engines.extrancm = '>=0.11.0';
+    m.config = { schema: { type: 'object', properties: {
+      enabled: { type: 'boolean', title: '显示面板', default: true },
+      maxMb: { type: 'integer', title: '单文件上限（MB）', minimum: 1, maximum: 64, default: 20 }
+    } } };
+  }
   if (template === 'library') { m.userVisible = false; m.slots = []; m.library = { apiVersion: '1' }; }
   if (template === 'extension') {
     m.config = { schema: { type: 'object', properties: {
@@ -262,6 +448,7 @@ export function createPlugin(options) {
   const manifest = manifestFor(template, slug, name, author, description);
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   writeFileSync(join(dir, 'main.js'), mainFor(template), 'utf8');
+  if (template === 'page') writeFileSync(join(dir, 'settings.html'), pageSettingsHtml, 'utf8');
   writeFileSync(join(dir, 'types', 'extrancm-plugin.d.ts'), readFileSync(join(ROOT, 'types', 'extrancm-plugin.d.ts'), 'utf8'), 'utf8');
   writeFileSync(join(dir, 'jsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'ESNext', lib: ['DOM', 'ES2022'], checkJs: false, allowJs: true }, include: ['main.js', 'types/**/*.d.ts'] }, null, 2) + '\n', 'utf8');
   const readme = [
@@ -281,9 +468,13 @@ export function createPlugin(options) {
     '',
     template === 'library'
       ? '纯库插件通过 ctx.library.export() 导出；依赖方在 requirements 中声明后使用 ctx.libraries.require()。'
-      : (template === 'theme' || template === 'player' || template === 'combo')
-        ? '编辑 manifest.json 的 config.schema；main.js 用 ctx.config 初始化，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。'
-        : '编辑 manifest.json 的 config.schema；main.js 可在 onLoad 读取 ctx.config，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。',
+      : template === 'page'
+        ? '配置页是 config.page 指定的 settings.html：监听 extrancm:init 后填充并发送 extrancm:ready；保存时发送 extrancm:save（完整配置对象），可再用 extrancm:notify 提示。main.js 读取 ctx.config 并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。'
+        : template === 'pickfile'
+          ? 'manifest 声明 files 权限；main.js 用 ctx.fs.pickFile({ accept, maxBytes }) 让用户选择图片，再用 ctx.fs.readFile 读取副本、ctx.storage 记住路径；替换/清除/卸载时删除旧副本。上限由 config.schema 的 maxMb 控制（宿主硬上限 64MB）。'
+          : (template === 'theme' || template === 'player' || template === 'combo')
+            ? '编辑 manifest.json 的 config.schema；main.js 用 ctx.config 初始化，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。'
+            : '编辑 manifest.json 的 config.schema；main.js 可在 onLoad 读取 ctx.config，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。',
     '',
     '当前模板是最小骨架，不是完整主题/播放页实现；真实示例见 ExtraNCM 仓库 docs/plugin/examples/。',
     '',
@@ -322,7 +513,7 @@ export function parseCliArgs(argv) {
 export function runCli(argv) {
   const opts = parseCliArgs(argv);
   if (opts.help || !opts.slug) {
-    console.error('用法: create-extrancm-plugin <目录> [--slug slug] [--name 名称] [--template extension|theme|player|combo|library] [--force]');
+    console.error('用法: create-extrancm-plugin <目录> [--slug slug] [--name 名称] [--template ' + TEMPLATES.join('|') + '] [--force]');
     return 2;
   }
   try {

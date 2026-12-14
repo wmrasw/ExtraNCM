@@ -11,7 +11,7 @@ import { validateV2Manifest } from '../src/host/plugin-validate.mjs';
 test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
   const work = mkdtempSync(join(tmpdir(), 'extrancm-create-pkg-'));
   try {
-    for (const template of ['extension', 'theme', 'player', 'combo', 'library']) {
+    for (const template of ['extension', 'theme', 'player', 'combo', 'page', 'pickfile', 'library']) {
       const slug = 'pkg-' + template;
       const dir = join(work, slug);
       const created = createPlugin({ slug, name: 'Pkg ' + template, template, dir });
@@ -27,6 +27,19 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
       if (template === 'player') { assert.deepEqual(manifest.slots, ['player']); assert.match(main, /extrancm-template-player-page/); assert.match(main, /dismissed/); assert.match(main, /ctx\.events\.on/); assert.ok(manifest.config.schema.properties.showAlbum); assert.ok(manifest.config.schema.properties.accent); }
       if (template === 'combo') { assert.deepEqual(manifest.slots, ['theme', 'player']); assert.match(main, /extrancm-template-theme-tint/); assert.match(main, /extrancm-template-player-page/); }
       if (template === 'library') assert.equal(manifest.type, 'library');
+      if (template === 'page') {
+        assert.equal(manifest.config.page, 'settings.html');
+        assert.match(readFileSync(join(dir, 'settings.html'), 'utf8'), /extrancm:save/);
+        assert.match(main, /onConfigChange\(function \(_ctx, next\)/);
+        assert.match(readme, /extrancm:init/);
+      }
+      if (template === 'pickfile') {
+        assert.deepEqual(manifest.permissions, ['files']);
+        assert.match(main, /ctx\.fs\.pickFile/);
+        assert.match(main, /ctx\.storage/);
+        assert.ok(manifest.config.schema.properties.maxMb);
+        assert.match(readme, /files 权限/);
+      }
       if (template === 'theme' || template === 'player' || template === 'combo') assert.ok(manifest.config && manifest.config.schema);
       if (template === 'extension') { assert.match(main, /onConfigChange\(function \(_ctx, next\)/); assert.doesNotMatch(main, /onConfigChange\(function \(next\)/); assert.match(main, /apply\(ctx\.config/); }
       const out = join(work, slug + '.plugin');

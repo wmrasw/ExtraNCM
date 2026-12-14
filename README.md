@@ -62,7 +62,7 @@
 
 - 完整回归清单：[docs/quality/regression.md](./docs/quality/regression.md)
 - 性能/事件循环：[docs/quality/performance.md](./docs/quality/performance.md)
-- `npm run create:plugin`：生成 v2 插件脚手架（extension/theme/player/combo/library）；独立包：`packages/create-extrancm-plugin`；
+- `npm run create:plugin`：生成 v2 插件脚手架（extension/theme/player/combo/page/pickfile/library）；独立包：`packages/create-extrancm-plugin`；
 - `npm run pack:plugin -- <dir>`：校验 manifest 并打包 `.plugin`；
 - `npm test`：node:test 单元测试（构建后运行）。
 - `npm run compat:isolated -- --plugins slug1,slug2`：每插件独立数据目录/host/client 的加载回归，输出 JSON/Markdown 报告。

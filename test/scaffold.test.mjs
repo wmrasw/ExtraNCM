@@ -9,10 +9,10 @@ import { validateV2Manifest } from '../src/host/plugin-validate.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
-test('scaffold: 五种模板可生成、可打包、manifest 合法', () => {
+test('scaffold: 七种模板可生成、可打包、manifest 合法', () => {
   const work = mkdtempSync(join(tmpdir(), 'extrancm-scaffold-'));
   try {
-    for (const template of ['extension', 'theme', 'player', 'combo', 'library']) {
+    for (const template of ['extension', 'theme', 'player', 'combo', 'page', 'pickfile', 'library']) {
       const slug = 'scaffold-' + template;
       const dir = join(work, slug);
       const create = spawnSync(process.execPath, [join(ROOT, 'scripts/create-plugin.mjs'), '--slug', slug, '--name', 'Scaffold ' + template, '--template', template, '--dir', dir], { encoding: 'utf8' });
@@ -28,6 +28,8 @@ test('scaffold: 五种模板可生成、可打包、manifest 合法', () => {
       const entries = unzipSync(new Uint8Array(readFileSync(out)));
       assert.ok(entries['manifest.json']);
       assert.ok(entries['main.js']);
+      if (template === 'page') { assert.ok(entries['settings.html']); assert.equal(manifest.config.page, 'settings.html'); }
+      if (template === 'pickfile') { assert.ok(manifest.permissions.includes('files')); assert.match(readFileSync(join(dir, 'main.js'), 'utf8'), /pickFile/); }
       const packed = JSON.parse(strFromU8(entries['manifest.json']));
       assert.equal(packed.slug, slug);
     }
