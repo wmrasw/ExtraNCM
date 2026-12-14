@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "background-picker",
+  "name": "本地背景选择",
+  "version": "1.0.0",
+  "author": "ExtraNCM",
+  "description": "用 ctx.fs.pickFile 选择本地图片作为页面背景（v2 pickFile 示例）",
+  "permissions": [
+    "files"
+  ],
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  }
+}

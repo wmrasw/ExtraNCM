@@ -10,6 +10,7 @@
 | [wooden-fish](./wooden-fish) | 电子木鱼：schema 表单配置、onConfigChange、Shadow DOM |
 | [wooden-fish-page](./wooden-fish-page) | 同一个电子木鱼，改用 config.page 自定义全区域设置页 |
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
+| [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
 
 > **两个木鱼功能相同，二选一安装，不要同时装两个。**
 
@@ -28,6 +29,7 @@ build/examples/hello-v2-1.0.0.plugin
 build/examples/wooden-fish-1.0.0.plugin
 build/examples/wooden-fish-page-1.0.0.plugin
 build/examples/permission-demo-1.0.0.plugin
+build/examples/background-picker-1.0.0.plugin
 ```
 
 然后在管理器「插件」页点「安装本地插件」选择对应 `.plugin`。

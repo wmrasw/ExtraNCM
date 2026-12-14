@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 `background-picker` v2 示例：用 `ctx.fs.pickFile` 选择本地图片、`ctx.fs.readFile` 恢复背景，并在真机验证了选图/恢复/清除。
+
 ### Changed
 
 - 客户端兼容验证状态不再作为插件页常驻横幅，改在“诊断 → 客户端 / 注入器”显示为“兼容状态”一项。
