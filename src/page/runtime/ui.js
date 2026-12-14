@@ -4,6 +4,7 @@ import { installBetterncm, installNative, waitForReact } from './betterncm.js';
 import { loadPlugins } from './plugins.js';
 import { captureRequire, tryCaptureRequireAsync } from './webpack.js';
 import { startStorePolling } from './store.js';
+import { startPagesMonitor } from './pages.js';
 import { ensureLayerRoots } from './layers.js';
 import { openPluginConfigPage } from './config-page.js';
 import { setupManagerEntry } from './manager-entry.js';
@@ -194,6 +195,7 @@ export function startActionPolling() { pollActions(); }
     captureRequire();
     tryCaptureRequireAsync();
     startStorePolling();
+    startPagesMonitor();
     try { ensureLayerRoots(); } catch (e) {}
     startActionPolling();
     installBetterncm();

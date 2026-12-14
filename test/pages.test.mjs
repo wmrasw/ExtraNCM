@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { derivePageSnapshot, computeContentRegion } from '../src/page/runtime/pages-pure.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+test('pages: 播放页 opening/opened/closing/closed 映射', () => {
+  const opened = derivePageSnapshot({ vinylPage: { pageState: 'opened', externalBarHidden: true, isVinylFullscreen: true, displayType: 'lyric' }, mainId: 'page_pc_home', route: { pathname: '/', search: '?a=1', hash: '#x' } });
+  assert.equal(opened.kind, 'player');
+  assert.equal(opened.player.open, true);
+  assert.equal(opened.player.state, 'opened');
+  assert.equal(opened.player.headerHidden, true);
+  assert.equal(opened.player.fullscreen, true);
+  assert.equal(opened.player.displayType, 'lyric');
+  assert.equal(opened.main.id, 'page_pc_home');
+  assert.equal(opened.route.search, '?a=1');
+  const opening = derivePageSnapshot({ vinylPage: { pageState: 'opening' }, mainId: 'page_pc_home' });
+  assert.equal(opening.kind, 'player');
+  assert.equal(opening.player.open, true);
+  const closing = derivePageSnapshot({ vinylPage: { pageState: 'closing' }, mainId: 'page_pc_home' });
+  assert.equal(closing.kind, 'main');
+  assert.equal(closing.player.open, false);
+  assert.equal(closing.player.state, 'closing');
+  const closed = derivePageSnapshot({ vinylPage: { pageState: 'closed' }, mainId: null });
+  assert.equal(closed.kind, 'other');
+});
+
+test('pages: 播放页安全内容区避让原生页头/页脚', () => {
+  const rect = computeContentRegion({
+    mode: 'player', viewport: { width: 1000, height: 700 },
+    header: { top: 0, bottom: 72, width: 1000, height: 72 },
+    footer: { top: 620, bottom: 700, width: 1000, height: 80 }
+  });
+  assert.deepEqual(rect, { left: 0, top: 72, width: 1000, height: 548, right: 1000, bottom: 620 });
+  const hidden = computeContentRegion({ mode: 'player', viewport: { width: 1000, height: 700 }, header: null, footer: null });
+  assert.deepEqual(hidden, { left: 0, top: 0, width: 1000, height: 700, right: 1000, bottom: 700 });
+});
+
+test('pages: 主页面安全内容区避让侧栏/顶栏/底栏', () => {
+  const rect = computeContentRegion({
+    mode: 'main', viewport: { width: 1058, height: 752 },
+    sidebar: { left: 0, top: 0, right: 204, bottom: 752, width: 204, height: 752 },
+    topbar: { left: 204, top: 0, right: 1058, bottom: 72, width: 854, height: 72 },
+    bottomBar: { top: 659, bottom: 752, width: 1058, height: 93 }
+  });
+  assert.deepEqual(rect, { left: 204, top: 72, width: 854, height: 587, right: 1058, bottom: 659 });
+  const overlap = computeContentRegion({ mode: 'main', viewport: { width: 300, height: 200 }, topbar: { top: 0, bottom: 180, width: 300, height: 180 }, bottomBar: { top: 100, bottom: 200, width: 300, height: 100 } });
+  assert.equal(overlap.height, 0);
+  assert.ok(overlap.bottom >= overlap.top);
+});
+
+test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
+  const plugins = readFileSync(join(root, 'src', 'page', 'runtime', 'plugins.js'), 'utf8');
+  assert.match(plugins, /ctx\.pages = \{/);
+  assert.match(plugins, /watchRegion: function/);
+  assert.match(plugins, /pagesBack/);
+  const ui = readFileSync(join(root, 'src', 'page', 'runtime', 'ui.js'), 'utf8');
+  assert.match(ui, /startPagesMonitor\(\)/);
+  const pages = readFileSync(join(root, 'src', 'page', 'runtime', 'pages.js'), 'utf8');
+  assert.match(pages, /page:vinylPage/);
+  assert.match(pages, /PLAYER_OPEN_STATES/);
+});

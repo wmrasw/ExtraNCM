@@ -50,6 +50,7 @@
 | `ncm.searchForData` | ⏸ | 占位返回 null（未实现深层搜索；常用场景用 `findApiFunction`） |
 | `ncm.getPlayingSong / getPlaying / getPlayingProgress` | ✅ | 同步读 dva store 缓存；进度秒级轮询；`getPlayingProgress` 同时提供 `current` / `position` |
 | `ncm.getPlaybackState` / `ncm.seek` | ✅ | 0.13 新增；状态快照与按秒 seek（`playing/setPlayingPosition`） |
+| `pages.current / onChange / region / watchRegion / back` | ✅ | 0.13 新增；播放页状态、主页面、安全内容区、原生关闭适配 |
 | `ncm.play / pause / togglePlay / next / prev / dispatch` | ✅ | 通过 dva dispatch 控制播放 |
 | `ncm.openUrl(url)` | ✅ | `os.navigateExternal` |
 | `ncm.call(name, ...args)` | ✅ | 透传 `legacyNativeCmder.call`，超时 resolve undefined |

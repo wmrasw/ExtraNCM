@@ -5,6 +5,7 @@ import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
 import { onPlaybackEvent } from './store.js';
 import { mountLayer, layerZ } from './layers.js';
+import { current as pagesCurrent, onChange as pagesOnChange, region as pagesRegion, watchRegion as pagesWatchRegion, back as pagesBack } from './pages.js';
 import { releaseBootMask, setBootMaskLabel } from './boot-mask.js';
 
 var initialLoadPromises = [];
@@ -238,6 +239,26 @@ function libraryTarget(libSlug) {
       };
       hooks.unload.push(function () {
         var list = layerOffs.splice(0);
+        list.forEach(function (off) { try { off(); } catch (e) {} });
+      });
+      var pageOffs = [];
+      function trackPageOff(off) {
+        pageOffs.push(off);
+        return function () {
+          try { off(); } catch (e) {}
+          var i = pageOffs.indexOf(off);
+          if (i >= 0) pageOffs.splice(i, 1);
+        };
+      }
+      ctx.pages = {
+        current: pagesCurrent,
+        onChange: function (fn) { return trackPageOff(pagesOnChange(fn)); },
+        region: pagesRegion,
+        watchRegion: function (kind, fn) { return trackPageOff(pagesWatchRegion(kind, fn)); },
+        back: pagesBack
+      };
+      hooks.unload.push(function () {
+        var list = pageOffs.splice(0);
         list.forEach(function (off) { try { off(); } catch (e) {} });
       });
     }

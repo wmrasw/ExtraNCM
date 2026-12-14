@@ -487,6 +487,23 @@ ctx.layers.mount('overlay', el);
 
 > 层级约定不是安全沙箱：恶意插件仍可写任意 DOM。它的目标是让正常插件有稳定、可组合的视觉顺序。
 
+### 5.7.1 ctx.pages（页面与内容区）
+
+v2 插件可获得受控的页面状态与安全内容区，不再自行监听播放页 DOM 或硬编码导航几何：
+
+~~~js
+ctx.pages.current()                    // 页面快照
+ctx.pages.onChange(fn)                 // 返回 unsubscribe
+ctx.pages.region('content')            // 当前安全内容矩形
+ctx.pages.watchRegion('content', fn)   // 首次立即回调，之后随页面/尺寸变化
+await ctx.pages.back()                 // 关闭播放页（播放页打开时）
+~~~
+
+- 播放页状态取自客户端 store `page:vinylPage`；`open` 为 `opening||opened`；
+- `region('content')` 自动区分播放页/主页面并避让原生栏；
+- `back()` 是框架维护的原生关闭适配，客户端更新时集中修复；
+- 无需声明权限；`onChange` / `watchRegion` 订阅随插件卸载自动清理。
+
 ## 5.8 不兼容声明
 
 v2 插件可声明已知可能不兼容的插件 slug：

@@ -316,6 +316,29 @@ if (stream.available) {
 
 宿主限制：HTTPS-only、每插件最多 8 个、不能覆盖已有源；插件禁用/卸载时自动清理。
 
+## `ctx.pages`
+
+页面状态、安全内容区与返回播放页的正式接口（0.13 新增，v2 专属，无需权限）。
+
+~~~js
+const page = ctx.pages.current();
+// { kind:'player'|'main'|'other', player:{open,state,fullscreen,headerHidden,displayType},
+//   main:{id}, route:{pathname,search,hash} }
+
+const off = ctx.pages.onChange((next) => { ... });
+const rect = ctx.pages.region('content');
+const offRect = ctx.pages.watchRegion('content', (r) => { ... });
+const result = await ctx.pages.back();
+// { ok:true, method:'native-button'|'native-button-after-wake'|'escape' } 或 { ok:false, error }
+~~~
+
+- **播放页状态**来自客户端 store 的 `page:vinylPage`：`opening/opened/closing/closed`；`open` 仅在 `opening/opened` 为 true，进入 `closing` 时插件应恢复原生内容。
+- **主页面**取当前可见的 `#page_pc_*` 容器；`page:*` store 是缓存，`router` 在 SPA 下不变化，不要依赖它们判断页面。
+- **region('content')**：播放页打开时返回原生 `.page-header` 下沿到 `.page-footer` 上沿；普通页面避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏。页头隐藏时自动上移。
+- **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening/closing` 动画期间矩形会随原生栏位变化，需要稳定布局时请等 `current().player.state === 'opened'`。
+- **back()**：仅在播放页打开时有效；框架适配原生关闭控件（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）。返回 `ok:true` 表示已观察到页面关闭；客户端更新后由框架统一适配。
+- `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。
+
 ## `ctx.layers`
 
 受控 UI 层级，避免插件用 `z-index: 2147483647` 互相覆盖。

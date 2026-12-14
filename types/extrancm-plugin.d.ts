@@ -199,6 +199,37 @@ export interface ExtraNCMNcm {
   call(...args: unknown[]): unknown;
 }
 
+
+export interface ExtraNCMPageSnapshot {
+  kind: 'player' | 'main' | 'other';
+  player: {
+    open: boolean;
+    state: 'opening' | 'opened' | 'closing' | 'closed' | string;
+    fullscreen: boolean;
+    headerHidden: boolean;
+    displayType: string | null;
+  };
+  main: { id: string | null };
+  route: { pathname: string; search: string; hash: string };
+}
+
+export interface ExtraNCMRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  right: number;
+  bottom: number;
+}
+
+export interface ExtraNCMPages {
+  current(): ExtraNCMPageSnapshot;
+  onChange(fn: (page: ExtraNCMPageSnapshot) => void): () => void;
+  region(kind?: 'content'): ExtraNCMRect;
+  watchRegion(kind: 'content', fn: (rect: ExtraNCMRect) => void): () => void;
+  back(): Promise<{ ok: boolean; method?: string; error?: string }>;
+}
+
 export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
@@ -211,6 +242,7 @@ export interface ExtraNCMPluginContext {
   storage: ExtraNCMStorage;
   events: ExtraNCMEvents;
   layers: ExtraNCMLayers;
+  pages?: ExtraNCMPages;
   library?: ExtraNCMLibrary;
   libraries: ExtraNCMLibraries;
   config: Record<string, unknown>;

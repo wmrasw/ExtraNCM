@@ -32,12 +32,11 @@
 - 建议：提供受控样式注册/令牌 API 与槽位激活事件；或在文档中明确主题插件自行操作 DOM 的约定。
 - 涉及：src/page/runtime/、docs/plugin/spec-v2.md。
 
-### 5. 缺少播放页路由/进入离开事件
+### 5. 播放页路由/进入离开事件（已修复）
 
-- 现象：ctx.events 仅有 song-changed / playback-state / progress；没有 page-changed 或 ctx.pages。播放页开关只体现在 #vinyl-page-container DOM/body.vinyl-mode。
-- 临时绕过：MutationObserver + ResizeObserver + 几何判定（player-takeover）。
-- 建议：增加 page-changed 事件或 ctx.pages.current()/onChange()。
-- 涉及：src/page/runtime/store.js、plugins.js、docs/plugin/api-reference-v2.md。
+- 原现象：没有页面状态/变化事件；只能 MutationObserver + 几何判定。
+- 已修复：0.13 新增 `ctx.pages.current()` / `onChange()`；播放页状态直接读 store 的 `page:vinylPage.pageState`（opening/opened/closing/closed），主页面取可见 `#page_pc_*`；无需依赖滞后约 1 秒的 `body.vinyl-mode`。
+- 涉及：src/page/runtime/pages.js、api-reference-v2.md。
 
 ### 6. seek 与正式播放状态快照（已部分修复）
 
@@ -53,12 +52,12 @@
 - 建议：提供 ctx.pages.region(content) 与 ctx.pages.mount(node, { area })，支持动态 ResizeObserver。
 - 涉及：src/page/runtime/layers.js。
 
-### 8. 缺少退出/返回播放页 API
+### 8. 退出/返回播放页 API（已修复）
 
-- 现象：播放页关闭由客户端内部 rxjs 流控制，没有公开命令；只能点击原生 tid_vinyl_unfold_btn，且鼠标空闲时页头会被卸载。
-- 临时绕过：自绘退出按钮按多个原生选择器尝试，并模拟 mousemove 唤回页头后重试 + Esc 兜底。
-- 建议：提供 ctx.pages.back() 或 ctx.player.closePage()。
-- 涉及：src/page/runtime/betterncm.js。
+- 原现象：没有公开关闭命令，只能插件自己点原生控件。
+- 已修复：0.13 新增 `ctx.pages.back()`：框架查找原生关闭控件，页头被隐藏时模拟 mousemove 后重试，最后 Esc 兜底，并等待 `pageState` 变为 `closed` 后返回。
+- 剩余：客户端更新导致关闭控件变化时需维护框架选择器；dispatch 路线已实测不可用。
+- 涉及：src/page/runtime/pages.js。
 
 ### 9. content 层与原生黑胶页 z-index 相同
 

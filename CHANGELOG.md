@@ -4,6 +4,7 @@
 
 ### Added
 
+- 新增 `ctx.pages`：`current()` / `onChange()` / `region('content')` / `watchRegion('content')` / `back()`；播放页状态读取 `page:vinylPage`，内容区自动避让原生栏位，`back()` 由框架适配原生关闭控件。
 - `ctx.ncm` 新增 `getPlaybackState()` 与 `seek(seconds)`；`getPlayingProgress()` 增加 `position` 别名；补充 types 与 API 文档；player-takeover 支持点击进度条/←→ 跳转与初始状态快照。
 - `config.schema` 的 number/integer 支持 `minimum` / `maximum` / `multipleOf` 并传入管理器 InputNumber；theme-accent 使用 0–24 范围。
 - 新增两个真实示例：`theme-accent`（全局背景/按钮/选中态/播放栏配色主题）与 `player-takeover`（播放页接管，保留原生顶/底栏，支持退出与恢复）；已在真实客户端 3.1.44 验证。
