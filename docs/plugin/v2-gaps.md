@@ -129,6 +129,7 @@ player-takeover：
   2026-12-14 ctx.pages 真机：首页 main/page_pc_home，region 204,72 854x587；打开黑胶页 player，region 0,72 1058x587；onChange opening/opened；back() -> native-button，closing/closed 后 region 恢复
   2026-12-14 层/主题真机：underlay z-index -1 渐变背景在透明主内容后可见；takeover z-index 1500 覆盖在黑胶页之上；ctx.theme.registerStyle/update/remove 生效，禁用插件后样式清空
   2026-12-14 player→pages.mount 真机：黑胶页激活时 root 自动挂 takeover 层，rect 0,72 1058x587；退出后 takeover 层清空、home 恢复 visible/非 inert、页面回到 main/page_pc_home（已修复 mount 内触发 onChange 的重入问题）。
+  2026-12-14 安装版 0.13.2 真机：player-takeover 点击进度条（约 50%）从 0:03 跳到 1:47，回读/进度事件/自绘 UI 一致；0.13.1→0.13.2 更新成功。
   2026-12-14 mount/owner 真机：ctx.pages.mount(content) 首页 205,72 853x587，进入播放页自动更新 0,72 1058x587，卸载移除并恢复 inline style；mount(takeover) 挂载后 home hidden/inert，卸载恢复；ctx.theme.isActive()=true、owner()='theme-accent'。
   2026-12-14 回退页/takeover 隔离验证：注入可见 #page_pc_voiceplay 后 ctx.pages 稳定返回 kind=player/source=page/pageId=page_pc_voiceplay，region 主模式 205,72 853x587；takeover 挂载后 home 与回退页被隐藏并带 inert/aria-hidden，header/footer 保留；移除回退页后自动释放并恢复 home。
   2026-12-14 迁移后真机（0.13 临时版本，3.1.44）：
