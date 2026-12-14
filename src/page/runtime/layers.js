@@ -1,8 +1,9 @@
 // 页面运行时 - 受控 UI 层级容器
 // 每个层级都是一个独立 stacking context，插件内部的 z-index 不会越过本层。
 const LAYERS = {
-  underlay: 100,
+  underlay: -1,
   content: 1000,
+  takeover: 1500,
   floating: 10000,
   overlay: 20000,
   modal: 30000,
@@ -45,7 +46,7 @@ export function mountLayer(name, node) {
   if (!root) throw new Error('未知 UI 层级: ' + key);
   if (!node || node.nodeType !== 1) throw new Error('layer.mount 需要 DOM 元素');
   if (node.parentNode) node.parentNode.removeChild(node);
-  if (!node.style.pointerEvents) node.style.pointerEvents = 'auto';
+  node.style.pointerEvents = key === 'underlay' ? 'none' : 'auto';
   root.appendChild(node);
   var removed = false;
   return function () {

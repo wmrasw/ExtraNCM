@@ -459,8 +459,9 @@ plugin.onLoad(async function (ctx) {
 
 | 层级 | z-index | 用途 |
 |---|---:|---|
-| `underlay` | 100 | 插件层中的最低层；仍在客户端主内容之上，适合半透明氛围/底图，不是客户端真背景 |
-| `content` | 1000 | 播放页/主内容 |
+| `underlay` | -1 | 真背景层，位于客户端内容之下、body 背景之上；节点强制 pointer-events:none |
+| `content` | 1000 | 主内容 |
+| `takeover` | 1500 | 播放页/主内容整页接管，高于原生黑胶页 1000 |
 | `floating` | 10000 | 浮动控件、小型 HUD |
 | `overlay` | 20000 | 悬浮面板、歌词/封面浮层 |
 | `modal` | 30000 | 对话框、设置面板 |
@@ -468,7 +469,7 @@ plugin.onLoad(async function (ctx) {
 
 使用：
 
-> 层根固定为 `position: fixed; inset: 0` 并挂在 `body` 末尾：`underlay` 不会沉到客户端主内容之下，完整背景主题应直接覆盖客户端容器背景；`content`（1000）与原生黑胶页（`#vinyl-page-container`，1000）同值，播放页接管目前依赖 DOM 顺序。详见 [v2-gaps.md](./v2-gaps.md)。
+> 层根固定为 `position: fixed; inset: 0` 并挂在 `body` 末尾。`underlay` 使用负 z-index，是真正的背景层（位于客户端内容之下，但客户端自身不透明卡片/底栏仍会盖住它）；`takeover` 专用于整页接管，z-index 1500，高于原生黑胶页 1000。详见 [v2-gaps.md](./v2-gaps.md)。
 
 ~~~js
 var el = document.createElement('div');
@@ -487,7 +488,22 @@ ctx.layers.mount('overlay', el);
 
 > 层级约定不是安全沙箱：恶意插件仍可写任意 DOM。它的目标是让正常插件有稳定、可组合的视觉顺序。
 
-### 5.7.1 ctx.pages（页面与内容区）
+### 5.7.1 ctx.theme（主题样式注册）
+
+仅 `slots` 包含 `theme` 的 v2 插件可用：
+
+~~~js
+const style = ctx.theme.registerStyle(css, { id: 'main' });
+style.update(nextCss);
+style.remove();
+~~~
+
+- 框架托管 `<style data-extrancm-theme-style="<slug>" data-extrancm-theme-style-id="<id>">`，无需自己操作 `head`；
+- 同 id 重复注册替换旧节点；卸载/禁用自动清理全部样式；
+- 主题槽位互斥由 host/管理器维护；插件加载即生效；
+- 真实背景可用 `ctx.layers.mount('underlay', node)`。
+
+### 5.7.2 ctx.pages（页面与内容区）
 
 v2 插件可获得受控的页面状态与安全内容区，不再自行监听播放页 DOM 或硬编码导航几何：
 

@@ -63,3 +63,19 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pages, /page:vinylPage/);
   assert.match(pages, /PLAYER_OPEN_STATES/);
 });
+
+test('layers/theme: underlay 真背景、takeover 层级与 ctx.theme 接入', () => {
+  const layers = readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8');
+  assert.match(layers, /underlay: -1/);
+  assert.match(layers, /takeover: 1500/);
+  assert.match(layers, /key === 'underlay' \? 'none' : 'auto'/);
+  const theme = readFileSync(join(root, 'src', 'page', 'runtime', 'theme.js'), 'utf8');
+  assert.match(theme, /data-extrancm-theme-style/);
+  assert.match(theme, /registerStyle/);
+  assert.match(theme, /cleanupAll/);
+  const plugins = readFileSync(join(root, 'src', 'page', 'runtime', 'plugins.js'), 'utf8');
+  assert.match(plugins, /installThemeApi\(ctx/);
+  const types = readFileSync(join(root, 'types', 'extrancm-plugin.d.ts'), 'utf8');
+  assert.match(types, /theme\?: ExtraNCMTheme/);
+  assert.match(types, /'takeover'/);
+});

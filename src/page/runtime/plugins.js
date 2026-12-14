@@ -6,6 +6,7 @@ import { closePluginConfigPage } from './config-page.js';
 import { onPlaybackEvent } from './store.js';
 import { mountLayer, layerZ } from './layers.js';
 import { current as pagesCurrent, onChange as pagesOnChange, region as pagesRegion, watchRegion as pagesWatchRegion, back as pagesBack } from './pages.js';
+import { installThemeApi } from './theme.js';
 import { releaseBootMask, setBootMaskLabel } from './boot-mask.js';
 
 var initialLoadPromises = [];
@@ -261,6 +262,7 @@ function libraryTarget(libSlug) {
         var list = pageOffs.splice(0);
         list.forEach(function (off) { try { off(); } catch (e) {} });
       });
+      installThemeApi(ctx, function (fn) { hooks.unload.push(fn); });
     }
     if (ctx.apiVersion === 2) {
       if (rec.type === 'library') {

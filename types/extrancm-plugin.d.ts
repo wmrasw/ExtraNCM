@@ -150,7 +150,7 @@ export interface ExtraNCMEvents {
   once(type: 'progress', fn: (progress: ExtraNCMProgressEvent) => void): () => void;
 }
 
-export type ExtraNCMLayerName = 'underlay' | 'content' | 'floating' | 'overlay' | 'modal' | 'toast';
+export type ExtraNCMLayerName = 'underlay' | 'content' | 'takeover' | 'floating' | 'overlay' | 'modal' | 'toast';
 
 export interface ExtraNCMLayers {
   mount(layer: ExtraNCMLayerName, node: Element): () => void;
@@ -230,6 +230,17 @@ export interface ExtraNCMPages {
   back(): Promise<{ ok: boolean; method?: string; error?: string }>;
 }
 
+
+export interface ExtraNCMThemeStyleHandle {
+  id: string;
+  update(css: string): ExtraNCMThemeStyleHandle;
+  remove(): void;
+}
+
+export interface ExtraNCMTheme {
+  registerStyle(css: string, options?: { id?: string }): ExtraNCMThemeStyleHandle;
+}
+
 export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
@@ -243,6 +254,7 @@ export interface ExtraNCMPluginContext {
   events: ExtraNCMEvents;
   layers: ExtraNCMLayers;
   pages?: ExtraNCMPages;
+  theme?: ExtraNCMTheme;
   library?: ExtraNCMLibrary;
   libraries: ExtraNCMLibraries;
   config: Record<string, unknown>;

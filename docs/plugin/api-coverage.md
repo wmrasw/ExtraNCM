@@ -51,6 +51,8 @@
 | `ncm.getPlayingSong / getPlaying / getPlayingProgress` | ✅ | 同步读 dva store 缓存；进度秒级轮询；`getPlayingProgress` 同时提供 `current` / `position` |
 | `ncm.getPlaybackState` / `ncm.seek` | ✅ | 0.13 新增；状态快照与按秒 seek（`playing/setPlayingPosition`） |
 | `pages.current / onChange / region / watchRegion / back` | ✅ | 0.13 新增；播放页状态、主页面、安全内容区、原生关闭适配 |
+| `theme.registerStyle` | ✅ | 0.13 新增；theme 槽位样式托管、热更新、卸载清理 |
+| `layers.underlay / takeover` | ✅ | 0.13：underlay 真背景（z-index -1）；takeover 1500 用于整页接管 |
 | `ncm.play / pause / togglePlay / next / prev / dispatch` | ✅ | 通过 dva dispatch 控制播放 |
 | `ncm.openUrl(url)` | ✅ | `os.navigateExternal` |
 | `ncm.call(name, ...args)` | ✅ | 透传 `legacyNativeCmder.call`，超时 resolve undefined |

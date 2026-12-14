@@ -38,7 +38,7 @@
 
 - 加载时创建固定 id 的 `<style id="extrancm-theme-accent-style" data-extrancm-plugin-style="theme-accent" data-extrancm-theme="accent">`，追加到 `document.head`；在 `<html>` 上添加 `extrancm-theme-accent` 类。
 - **全部规则**都以 `html.extrancm-theme-accent` 开头；不修改客户端 DOM、不挂任何覆盖层、不设置 `z-index` / `position` / `pointer-events: auto`，因此不会遮挡或拦截交互（仅禁用按钮保留 `pointer-events: none`）。
-- 不使用 `ctx.layers`：本主题不需要额外 DOM 层；而且现有 `underlay` 层并未真正位于客户端内容之下（见文末能力缺口）。
+- 本示例当前不用 `ctx.layers`；0.13 起 `underlay` 已改为真背景层、`ctx.theme.registerStyle` 已提供，示例计划在后续迁移（见文末能力缺口）。
 
 ### 2. 由两个颜色推导整套色板（含对比度保护）
 
@@ -110,16 +110,16 @@ manifest 声明 `type: "theme"` 与 `slots: ["theme"]`（不含 `player`）。
 | 权限 | `permissions: []`；未使用任何需声明权限的 API |
 | 未使用 | `ctx.storage`、`ctx.fs`、`ctx.http`、`ctx.secrets`、`ctx.layers`、`ctx.events`、`ctx.ncm`、`ctx.services`、`ctx.libraries`、`ctx.process`、`ctx.market`、`ctx.audio`；无 hijack、无客户端内部 store、无任意路径、无全局 localStorage |
 
-## 本次发现的 v2 主题能力缺口
+## 本次发现的 v2 主题能力缺口（0.13 框架已部分修复，示例待迁移）
 
-1. **缺少正式的主题样式/主题生命周期 API**：v2 中 `theme` 只是槽位元数据，页面运行时没有 `ctx.theme`、样式注册、主题激活回调或主题归属查询；主题必须自行操作 `document.head`、根类并自行清理。同时 `ctx.manifest`（`src/page/runtime/plugins.js` 约 103–107 行）未包含 `slots`/`userVisible` 等字段，与 `types/extrancm-plugin.d.ts` 的声明及“规范化 manifest 摘要”的文档描述不一致，插件运行时无法确认自己是否占用了 theme 槽。临时绕过：本插件以固定的样式 id 与根作用域类自行管理，并在 cleanup tracker 之外显式 dispose；建议运行时提供受限的样式注册/清理 API（或主题令牌接口）并让 `ctx.manifest` 与类型声明对齐。
-2. **`ctx.layers.underlay` 不是真正的“底层”**：`src/page/runtime/layers.js` 把层根以 `position: fixed; inset: 0; z-index: 100` 追加到 `document.body`；对客户端自然堆叠的内容而言它位于上层，`pointer-events: none` 只避免拦截交互，无法安全承载不透明主题背景（只能做半透明叠加）。因此本示例不使用 `ctx.layers`，改为直接重着色根元素与已有组件；建议提供真正位于客户端内容之下的层，或在文档中澄清 `underlay` 仅相对其它插件层。
+1. **缺少正式的主题样式/主题生命周期 API**：v2 中 `theme` 只是槽位元数据，页面运行时没有 `ctx.theme`、样式注册、主题激活回调或主题归属查询；主题必须自行操作 `document.head`、根类并自行清理。同时 `ctx.manifest`（`src/page/runtime/plugins.js` 约 103–107 行）未包含 `slots`/`userVisible` 等字段，与 `types/extrancm-plugin.d.ts` 的声明及“规范化 manifest 摘要”的文档描述不一致，插件运行时无法确认自己是否占用了 theme 槽。**0.13 已修复**：`ctx.theme.registerStyle` 与 `ctx.manifest.slots` 已提供；本示例暂未迁移，仍保留旧的 `<style>`/根类方式。
+2. **`ctx.layers.underlay` 不是真正的“底层”**：`src/page/runtime/layers.js` 把层根以 `position: fixed; inset: 0; z-index: 100` 追加到 `document.body`；对客户端自然堆叠的内容而言它位于上层，`pointer-events: none` 只避免拦截交互，无法安全承载不透明主题背景（只能做半透明叠加）。因此本示例不使用 `ctx.layers`，改为直接重着色根元素与已有组件；**0.13 已修复**：`underlay` 改为 z-index -1，成为真背景层（客户端不透明卡片/底栏仍会盖住它），本示例待迁移。
 3. **schema 校验能力不足**：`config.schema` 子集不支持 `minimum`/`maximum`/`pattern`/`format: color`，管理器 `InputNumber` 也无范围限制，颜色/圆角合法性与对比度只能由插件侧兜底（本示例已实现钳制与回退并记录 warn）。建议扩展 schema 子集或至少支持数值范围与颜色格式，减少重复代码。
 4. **主题互斥只在 host/manager 层**：页面运行时没有槽位冲突检查或主题归属信号，热切换依赖宿主停用冲突插件、页面重载与 4s watcher；建议在运行时热加载路径也提供槽位校验/主题切换事件，降低短暂双主题并存的窗口。
 
 ## 已知风险与未验证项
 
-- **未在真实客户端实机运行**（本任务约束不启动客户端）；结论来自 `node --check`、manifest 校验、以及 Node 中的模拟 DOM/配置变更/清理测试。首次实机加载时应重点检查：侧栏与顶栏选中态、播放栏完整条与 minibar 两种布局、`#page_pc_songplay` 与 `#vinyl-page-container` 的背景层次、设置页输入框与弹窗可读性。
+- **真机验证（2026-12-14，3.1.44 临时数据）**：加载、body/按钮配色、热更新浅色/橙色、`enabled=false` 清理均通过（见 [examples/README.md](../README.md)）；以下为静态/模拟测试记录。后续仍需在 3.1.41、minibar/完整播放栏、弹窗与输入框场景复测。
 - 选择器来自 recon 中 3.1.41 的 DOM/CSS 实测；客户端升级后 CSS-module 前缀若变化需同步调整。`#page_pc_songplay` 未在 recon 文档中实测，按任务给定选择器与 3.x 结构使用，若实际不存在/层级不同，对应规则自然不生效，不影响其它规则。
 - `--colorFunction*` 等运行时变量语义来自 recon 中已运行主题的映射（非官方文档），个别冷门组件可能出现与预期不同的颜色；关键区域已用显式组件规则与独立可读性变量兜底。
 - `!important` 会压过客户端局部特例，也可能让客户端自身的某些悬停/禁用状态不再显现；所有规则均已处理主要状态，但仍需实机确认。

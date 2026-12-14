@@ -339,6 +339,23 @@ const result = await ctx.pages.back();
 - **back()**：仅在播放页打开时有效；框架适配原生关闭控件（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）。返回 `ok:true` 表示已观察到页面关闭；客户端更新后由框架统一适配。
 - `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。
 
+## `ctx.theme`
+
+主题槽位插件的受控样式注册（0.13 新增，v2 专属，无需权限）。
+
+~~~js
+const style = ctx.theme.registerStyle(css, { id: 'main' });
+style.update(nextCss);   // 热更新
+style.remove();          // 手动移除
+~~~
+
+- 仅当 manifest 声明了 `slots: ["theme"]`（含 combo）时提供；其它插件 `ctx.theme` 为 `undefined`；
+- `registerStyle(css, { id })` 自动创建 `<style data-extrancm-theme-style="<slug>" data-extrancm-theme-style-id="<id>">` 并挂到 `head`；
+- 返回 `{ id, update(css), remove() }`；重复注册同 `id` 会替换旧节点；
+- 插件卸载/禁用时框架自动移除全部样式，开发热重载会清理同 slug 的遗留节点；
+- 主题槽位互斥与启用状态由 host/管理器维护；主题插件加载期间即视为生效，卸载时样式自动撤销；
+- 主题背景可配合 `ctx.layers.mount('underlay', node)` 使用（见上）。
+
 ## `ctx.layers`
 
 受控 UI 层级，避免插件用 `z-index: 2147483647` 互相覆盖。
@@ -354,14 +371,19 @@ const off = ctx.layers.mount('overlay', el);
 
 | 名称 | z-index | 用途 |
 |---|---:|---|
-| `underlay` | 100 | 插件层最低层（仍在客户端内容之上，非真背景；适合半透明氛围层） |
+| `underlay` | -1 | 真背景层：位于客户端内容之下、body 背景之上；挂载节点强制 `pointer-events:none` |
 | `content` | 1000 | 主内容 |
+| `takeover` | 1500 | 播放页/主内容整页接管（高于原生黑胶页 1000） |
 | `floating` | 10000 | 浮动控件 |
 | `overlay` | 20000 | 悬浮面板 |
 | `modal` | 30000 | 对话框 |
 | `toast` | 40000 | 通知 |
 
-`ctx.layers.z(name)` 返回对应数值。每个层级是独立 stacking context，内部 z-index 不会越过本层。层根固定为 `position: fixed; inset: 0` 并挂在 `body` 末尾：`underlay` 不是客户端真背景；`content` 与原生黑胶页同为 1000，播放页接管依赖 DOM 顺序，详见 [v2-gaps.md](./v2-gaps.md)。
+`ctx.layers.z(name)` 返回对应数值。每个层级是独立 stacking context，内部 z-index 不会越过本层。层根固定为 `position: fixed; inset: 0` 并挂在 `body` 末尾。
+
+- `underlay` 使用负 z-index，是真正的页面背景层：可显示在透明主内容后面、body 背景之上；注意客户端卡片/底栏等自身不透明背景仍会盖住它。
+- `takeover` 专用于整页接管（播放页/主内容），z-index 1500 高于原生黑胶页 1000；不要再依赖 `content` 与原生页同为 1000 时的 DOM 顺序。
+- `content` 与原生黑胶页同为 1000，仅用于普通内容；播放页接管请用 `takeover`。
 
 ## `ctx.library` / `ctx.libraries`
 

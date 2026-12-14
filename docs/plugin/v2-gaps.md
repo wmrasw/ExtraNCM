@@ -18,19 +18,19 @@
 
 ## 未修复（已记录，需排期/评审）
 
-### 3. ctx.layers.underlay 不是真正客户端背景
+### 3. ctx.layers.underlay 不是真正客户端背景（已修复）
 
-- 现象：underlay z-index 100，层根固定在 body 末尾；客户端主内容通常是普通堆叠上下文，因此 underlay 实际盖在主内容之上。只有半透明氛围层可用；不透明背景会遮住界面。
-- 临时绕过：真实主题直接覆盖客户端容器背景（见 theme-accent），不用 underlay。
-- 建议：让 underlay 真正位于 app root 之下，或新增 theme-background 能力；短期在文档中已标注限制。
+- 原现象：underlay z-index 100，层根固定在 body 末尾，实际盖在主内容之上。
+- 已修复：0.13 将 underlay 改为 z-index -1，节点强制 pointer-events:none；实测负层显示在透明主内容后面、body 背景之上（客户端自身不透明卡片/底栏仍会覆盖，属正常）。
+- 剩余：主题若需要整页不透明背景，仍需让客户端容器透明（覆盖容器背景或在主题样式中处理）；underlay 不是“自动替换所有客户端背景”。
 - 涉及：src/page/runtime/layers.js；文档已更新。
 
-### 4. 缺少主题样式 API 与槽位归属信号
+### 4. 缺少主题样式 API 与槽位归属信号（部分修复）
 
-- 现象：无 ctx.theme.registerStyle 之类接口；主题只能自行写 <head>/根类并自行清理。运行时没有“当前 theme owner”信号；热切换时存在短暂双主题窗口。
-- 临时绕过：固定 style id + 根作用域类 + dispose 清理；依赖 host 槽位互斥。
-- 建议：提供受控样式注册/令牌 API 与槽位激活事件；或在文档中明确主题插件自行操作 DOM 的约定。
-- 涉及：src/page/runtime/、docs/plugin/spec-v2.md。
+- 原现象：无主题样式 API；主题只能自行写 head/根类并清理；热切换存在短暂双主题窗口。
+- 已修复：0.13 新增 `ctx.theme.registerStyle(css, {id})`（仅 theme 槽位），框架托管 style 节点、同 id 替换、卸载自动清理、开发热重载清理遗留节点；配合 underlay 可作为真背景。
+- 剩余：没有 `isActive`/owner 事件信号；host 禁用旧主题到页面 watcher 卸载之间有短暂并存的窗口（主要由 host 重载收敛）；主题仍需自行约定作用域类/选择器。
+- 涉及：src/page/runtime/theme.js、plugins.js。
 
 ### 5. 播放页路由/进入离开事件（已修复）
 
@@ -59,11 +59,11 @@
 - 剩余：客户端更新导致关闭控件变化时需维护框架选择器；dispatch 路线已实测不可用。
 - 涉及：src/page/runtime/pages.js。
 
-### 9. content 层与原生黑胶页 z-index 相同
+### 9. content 层与原生黑胶页 z-index 相同（已修复）
 
-- 现象：content = 1000，#vinyl-page-container = 1000；目前靠 DOM 顺序（层根在 body 末尾）压住原生页。
-- 建议：增加播放页接管专用层级或明确顺序保证；客户端调整挂载顺序时现实现会失效。
-- 涉及：src/page/runtime/layers.js。
+- 原现象：content = 1000，#vinyl-page-container = 1000，靠 DOM 顺序。
+- 已修复：0.13 新增 `takeover` 层（1500），专用于播放页/主内容整页接管；不再依赖顺序。
+- 涉及：src/page/runtime/layers.js；player-takeover 待迁移到 takeover 层。
 
 ### 10. config.schema 缺少数值范围/格式校验（部分修复）
 
@@ -97,4 +97,6 @@ player-takeover：
   原生 #page_pc_songplay 被隐藏，.page-header/.page-footer 保留
   原生返回按钮与自绘“退出播放页”均可恢复原生页面并清空隐藏标记
   截图确认布局、封面、标题、进度与控制正常
+  2026-12-14 ctx.pages 真机：首页 main/page_pc_home，region 204,72 854x587；打开黑胶页 player，region 0,72 1058x587；onChange opening/opened；back() -> native-button，closing/closed 后 region 恢复
+  2026-12-14 层/主题真机：underlay z-index -1 渐变背景在透明主内容后可见；takeover z-index 1500 覆盖在黑胶页之上；ctx.theme.registerStyle/update/remove 生效，禁用插件后样式清空
 ```

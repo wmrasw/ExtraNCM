@@ -41,7 +41,7 @@
 
 ### 3. 内容区几何：不遮挡左侧导航、顶部栏、底部播放栏
 
-自绘页挂载在 `ctx.layers.mount('content', root)`（`z-index: 1000` 的独立 stacking context），用固定定位对齐计算出的内容矩形：
+自绘页挂载在 `ctx.layers.mount('content', root)`（`z-index: 1000` 的独立 stacking context；0.13 起框架提供 `takeover` 层 1500，示例待迁移），用固定定位对齐计算出的内容矩形：
 
 - 黑胶模式：以 `#vinyl-page-container` 的 rect 为基准，**先扣除原生 `.page-header` 底边与 `.page-footer` 顶边**（保留原生顶栏/底栏，不覆盖它们）。
 - 回退模式：以播放页节点 rect 为基准。
@@ -110,7 +110,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 
 ## 验证状态与已知风险
 
-- **已验证（本次）**：`node --check` 语法检查、v2 manifest 校验（`validateV2Manifest`）、对 3.1.44 客户端 `web.pack` 前端源码的只读静态核对（`#vinyl-page-container`、`.page-header`、`.page-footer`、`#page_pc_songplay`、`#page_pc_main_tab`、`#page_pc_main_nav`、`footer`、`[data-testid="tid_vinyl_unfold_btn"]` 等选择器与结构），以及在自建模拟 DOM 中运行 `main.js` 的冒烟验证（进入播放页 → 隐藏内容并保留原生顶/底栏 → 内容区几何避让 → 歌曲/进度/状态渲染 → 事件更新 → 同步/Promise 控制、错误提示 → 离开恢复 → 配置热更新/禁用/重新启用 → 原生关闭控件点击 → 回退布局避让 → dispose 清理）。未运行 `npm run build:examples`，未启动客户端，未做真机动态验证。
+- **已验证（本次）**：`node --check` 语法检查、v2 manifest 校验（`validateV2Manifest`）、对 3.1.44 客户端 `web.pack` 前端源码的只读静态核对（`#vinyl-page-container`、`.page-header`、`.page-footer`、`#page_pc_songplay`、`#page_pc_main_tab`、`#page_pc_main_nav`、`footer`、`[data-testid="tid_vinyl_unfold_btn"]` 等选择器与结构），以及在自建模拟 DOM 中运行 `main.js` 的冒烟验证（进入播放页 → 隐藏内容并保留原生顶/底栏 → 内容区几何避让 → 歌曲/进度/状态渲染 → 事件更新 → 同步/Promise 控制、错误提示 → 离开恢复 → 配置热更新/禁用/重新启用 → 原生关闭控件点击 → 回退布局避让 → dispose 清理）。未运行 `npm run build:examples`，未启动客户端；真机补充验证见下方“真机补充”与 [examples/README.md](../README.md)。
 - **真机补充（2026-12-14，3.1.44 临时数据）**：进入黑胶页、内容避让、原生返回与自绘退出、进入时 `getPlaybackState()` 读取均通过；`seek` 在 paused/无 playId 状态下未观察到位置变化，需在正在播放时复测；大尺寸/小尺寸与页头自动隐藏时序仍未逐项验证。
 - **未验证/风险**：
   1. 真实客户端中 `.page-header` 在鼠标空闲时会整体卸载（`externalBarHidden`）。此时内容区会向上扩展；自绘页“退出播放页”会先模拟 `mousemove` 唤回页头再点击原生关闭控件，若仍失败则尝试 Esc 并提示用户。真机需验证该时序与成功退出率。
@@ -126,7 +126,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 
 > 未修改核心代码；以下为写示例时的实测/静态发现，供框架维护者参考。
 
-1. **没有播放页路由/进入离开事件**
+1. **没有播放页路由/进入离开事件**（0.13 已新增 `ctx.pages.current/onChange`，示例待迁移）
    - 现象：`ctx.events` 只有 `song-changed` / `playback-state` / `progress`；`ctx` 无页面/路由事件；原生播放页开关只在 DOM（`#vinyl-page-container` 的 `display/transform`、`body.vinyl-mode`）与内部 rxjs state 中体现。
    - 涉及：`src/page/runtime/store.js:29-39`（只允许 3 个播放事件）、`src/page/runtime/plugins.js:193-220`（ctx.events 仅转发播放事件）、`docs/plugin/api-reference-v2.md:366-396`。
    - 影响：插件只能用 `MutationObserver` + 几何计算自行判断播放页开关，易受客户端 DOM/动画改动影响，也增加主线程观察成本。
@@ -139,21 +139,21 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
    - 待验证：在 paused 且无 playId 的环境中 dispatch 不会改变进度；需要在正在播放的歌上验证跳转生效与 `progress` 事件更新。
    - 仍建议：`api-reference-v2` 持续维护完整签名与单位；`seek` 属于跨版本 action 适配，客户端更新后需回归。
 
-3. **没有页面容器挂载 / 安全内容区 API**
+3. **没有页面容器挂载 / 安全内容区 API**（0.13 已新增 `ctx.pages.region('content')/watchRegion`，示例待迁移）
    - 现象：v2 只有 `ctx.layers.mount(layer, node)`，层根固定为 `position: fixed; inset: 0`，没有“挂到页面内容区/指定容器”“获取安全内容矩形（避开原生导航/顶栏/底栏）”的能力。插件需要自己读原生 DOM、算 rect、避开 chrome，甚至为保留原生顶栏/底栏而只隐藏内容子节点。
    - 涉及：`src/page/runtime/layers.js:23-55`；`docs/plugin/spec-v2.md:455-485`、`docs/plugin/api-reference-v2.md:319-341`。
    - 影响：播放页/主内容接管类插件重复实现脆弱的布局适配；不同客户端版本或窗口尺寸下容易遮挡原生栏或露底。
    - 临时绕过：按真实选择器（`#page_pc_main_tab`、`#page_pc_main_nav`、`footer`、`.page-header`、`.page-footer`）计算安全矩形并手动避让。
    - 建议：提供页面区域 API（如 `ctx.pages.region('content')` 返回动态矩形/ResizeObserver，或 `ctx.pages.mount(node, { area: 'content' })`），并允许在播放页容器内挂载（继承其 stacking context）。
 
-4. **没有退出/返回播放页 API**
+4. **没有退出/返回播放页 API**（0.13 已新增 `ctx.pages.back()`，示例待迁移）
    - 现象：播放页关闭由原生内部 rxjs state 控制（3.1.44 的 `page:vinylPage` 状态流，关闭动作是内部 `closing` subject，而非可调用的公开命令）。v2 未提供 `closePlayerPage/back` 之类 API。
    - 涉及：`src/page/runtime/betterncm.js:150-183`（无相关方法）；`docs/plugin/api-reference-v2.md` 全篇无播放页导航 API；真实客户端关闭控件为 `#vinyl-page-container .page-header [data-testid="tid_vinyl_unfold_btn"]`。
    - 影响：插件保留原生顶栏时用户仍可点原生返回；但需要自绘“退出”按钮时只能猜选择器并 `.click()`，原生页头在鼠标空闲时会隐藏/卸载，必须模拟 `mousemove` 再重试，跨版本易碎。
    - 临时绕过：保留原生 `.page-header`；自绘退出按钮按 `[data-testid="tid_vinyl_unfold_btn"]`、`.page-header .close button`、`.close-btn`、标题 `收起播放页/关闭正在播放页` 依次尝试，再模拟 mousemove + Esc 兜底。
    - 建议：提供 `ctx.pages.back()` 或 `ctx.player.closePage()`，由框架适配不同客户端版本。
 
-5. **层级叠放与原生播放页相同 z-index，缺少播放页接管专用层级/保证**
+5. **层级叠放与原生播放页相同 z-index，缺少播放页接管专用层级/保证**（0.13 已新增 `takeover` 层 1500，示例待迁移）
    - 现象：`ctx.layers` 的 `content` 层 `z-index: 1000`（`src/page/runtime/layers.js:3-10,34`）；客户端 3.1.44 的 `#vinyl-page-container` 也是 `z-index: 1000`（`web.pack` 的 `.VinylPageContainer_v1ep2mqc` 规则）。当前依赖层根在 body 末尾（DOM 顺序靠后）压住原生页。另：`ctx.layers.mount` 只往层根追加节点，层根始终 `inset:0`，无法选择挂到原生容器内。
    - 影响：若客户端将播放页挂载到 body 末尾、或提高播放页/相关弹层层级，插件内容可能被原生页覆盖；属于隐式依赖，没有文档承诺。
    - 临时绕过：使用 `content` 层并验证 DOM 顺序；不使用超大 z-index。

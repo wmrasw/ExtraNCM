@@ -64,5 +64,6 @@ build/examples/player-takeover-1.0.0.plugin
 - theme-accent：根类与样式注入成功；body 背景与 .cmd-button 强调色生效；通过 /api/plugin-config 热更新为浅色/橙色成功；enabled=false 后根类移除、style 清空。
 - player-takeover：点击底栏封面进入黑胶页后，自绘页挂载到 content 层；原生 #page_pc_songplay 隐藏，.page-header 与 .page-footer 保留；原生返回按钮与自绘“退出播放页”都能恢复原生页面。
 - 截图确认封面、标题、进度、控制按钮与主题配色正常；详见 [v2-gaps.md](../v2-gaps.md)。
+- 2026-12-14 框架能力复测：`ctx.pages` 首页/播放页状态、region 与 back 通过；`underlay` 渐变在透明主内容后可见；`takeover` 层 z-index 1500 覆盖黑胶页；`ctx.theme.registerStyle` 新增/更新/移除与禁用清理通过。示例本身仍待迁移到新 API。
 
 > theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。
