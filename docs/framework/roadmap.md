@@ -1,6 +1,6 @@
 # ExtraNCM 路线图
 
-> 快照：2026-12-14，基线 0.13.0。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
+> 快照：2026-12-14，基线 0.13.1。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
 
 ## 原则
 
@@ -62,7 +62,8 @@
 - `ctx.theme.registerStyle` 与运行时 theme 槽守卫；`ctx.layers`：underlay 真背景（-1）、takeover（1500，底层隔离）；
 - `ctx.ncm.getPlaybackState`、`seek`（experimental）；config.schema min/max/pattern/format:color；
 - 真实示例：theme-accent、player-takeover、background-picker；脚手架 README/types 与独立打包器校验；
-- 文档：v2-gaps 记录能力缺口与修复状态。
+- 文档：v2-gaps 记录能力缺口与修复状态；
+- 0.13.1：SSE 配置推送、`ctx.pages.mount`、`ctx.theme` owner 信号、player-takeover 只读进度。
 
 验收：0.13.0 发布；示例在 3.1.44 真机通过；0.12.0 → 0.13.0 更新成功。
 
