@@ -341,7 +341,7 @@ const result = await ctx.pages.back();
 - **region('content')**：`source:'vinyl'` 且 `open` 时：
   - `opening`：返回整个视口（稳定区域，插件可立即铺满接管，不跟随原生展开动画抖动，也不先露出原生播放页）；
   - `opened`：返回原生 `.page-header` 下沿到 `.page-footer` 上沿；页头/页脚隐藏时自动扩展；
-  - `closing`：按当前页头/页脚高度估算稳定区域（不跟随原生收起动画位置），避免接管层被挤到右侧或抖动；
+  - `closing`：按当前页头/页脚高度估算稳定区域（不跟随原生动画位置），避免接管层被挤到右侧或抖动；原生关闭实际是立即移出屏幕 + 清理，插件若想贴近原生可在 `closing` 立即隐藏（player-takeover 即如此），框架的稳定 region 供选择保留视图的插件使用；
   - `source:'page'`、`closed` 及普通页面使用主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。
 - **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening` 返回整个视口，`opened` 收缩到安全内容区，`closing` 保持稳定估算区域，`closed` 回到主页面模式；需要精确内容区布局时可等 `current().player.state === 'opened'`，但不会在 `closing` 时被切到右侧主内容区。
 - **mount(node, { area, layer })**：把元素挂到受控层并自动应用 `region('content')` 几何；`layer` 为 `'content'`（默认）或 `'takeover'`；随 region 变化自动更新，返回卸载函数（卸载时恢复原 inline style）；插件卸载时框架也会自动清理。`watchRegion` 已足够时可不使用。

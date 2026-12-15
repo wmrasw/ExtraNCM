@@ -23,7 +23,7 @@
 
 ### Fixed
 
-- 播放页打开/收起体验：`opening` 期间 `ctx.pages.region('content')` 返回整个视口，player-takeover 立即铺满接管（不再等 `opened` 后才出现）；`closing` 纳入 `open`/`source:'vinyl'`，region 按栏高度保持稳定，退出时接管层不再被挤到右侧或跟随原生收起动画抖动；示例增加几何过渡与进入淡入。
+- 播放页打开/收起体验：原生打开是 `translateY(752→0)` 约 450ms 滑入，player-takeover 现以全窗口 `extrancm-pt-slide`（约 480ms）同步滑入，`opened` 后平滑收缩到内容区；原生关闭是立即移出屏幕 + 约 420ms 清理、没有收起动画，因此示例在 `closing` 立即隐藏并露出原页面，点击盾拦截清理期间连点；`closing` 仍纳入 `open`/`source:'vinyl'` 且 region 稳定，供其他插件选择保留视图。
 
 - 修复打开/关闭播放页后主界面空白：客户端关闭 vinyl 后可能残留 `body.vinyl-mode` / `vinyl-mainpage-hidden`（隐藏主内容）；`ctx.pages` 在播放页 closed 且 vinyl 容器不可见时自动清理；根因与验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
 - player-takeover：`closing` 期间保留接管层，并在退出后短时拦截点击（overlay 点击盾），避免关闭瞬间点击穿透底层页面导致重复打开。

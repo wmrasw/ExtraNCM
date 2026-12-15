@@ -53,7 +53,10 @@
 
 **追加修复：打开/收起动画（2026-12-15）**：
 
-- 打开时接管层曾在 `opened` 才出现（原生展开约 600ms，期间先看到原生播放页）；现在 `opening` 阶段 `region('content')` 返回整个视口，player-takeover 立即铺满接管，`opened` 后收缩到 `0,72 1059×587`（CSS 180ms 过渡）。采样：162ms 时 root 已为 1059×752@0,0，533ms `opened` 后过渡到 0,72 1059×587。
-- 收起时曾因 `closing` 不在 `PLAYER_OPEN_STATES`，region 立即切回主页面模式（`205,72 854×587`），接管层被挤到右侧；现在 `closing` 仍为 `open:true/source:'vinyl'`，region 按页头/页脚高度保持稳定；采样：整个 closing 期间 root 稳定在 `0,72`，宽度 1059（高度 587→600 平滑），不再右移；`closed` 后卸载，首页恢复。
+- **原生打开动画**：`#vinyl-page-container` 用 `transform: translateY(752px → 0)` 从下方滑入，约 450ms 到位（采样 35ms y≈752、302ms y≈165、444ms y≈0）；随后进入 `opened`。
+- **原生关闭**：点击关闭后容器 `transform` **立即变成 `translateY(752px)`（直接移出屏幕）**，状态停留在 `closing` 约 420ms 做清理，然后切到 `closed`；**原生没有可见的收起/下滑动画**。
+- **修复**：`opening` 时 `region('content')` 返回整个视口，player-takeover 以全窗口从下向上滑入（`extrancm-pt-slide .48s cubic-bezier(.76,0,.24,1)`，方向/时长贴近原生；因页面状态 100ms 轮询，比原生晚约 40–70ms 起步），`opened` 后平滑收缩到 `0,72 1059×587`；`closing` 时接管层立即隐藏（与原生立即移出同步），露出原页面，overlay 点击盾继续拦截清理期间的连点（约到 `closed` 后 400ms）。
+- 框架仍将 `closing` 视为 `open:true/source:'vinyl'` 并返回稳定 region，供选择在 closing 保留视图的插件使用；player-takeover 为匹配原生立即隐藏，不在 closing 保留画面。
+- 采样：打开 80ms 时 root 已从 y=752 开始滑入（原生 y≈751.8），302ms root y≈445（原生 y≈165，轻微滞后），约 570ms `opened` 后收缩；关闭 36ms 时 root 已隐藏、首页可见、点击盾存在，`closed` 与盾随后按预期结束。
 
 **发布状态**：修复位于 `master`（0.13.2 之后）；0.13.2 安装版仍包含旧运行时与旧示例，需下个补丁版或手动替换示例插件。

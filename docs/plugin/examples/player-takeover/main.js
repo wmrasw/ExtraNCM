@@ -179,6 +179,8 @@ plugin.onLoad(function (ctx) {
     '  background:#0c0e16;background-image:linear-gradient(160deg,#0d1020 0%,#0b0d16 55%,#080a12 100%);',
     '  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:auto;isolation:isolate;}',
     '#' + ROOT_ID + ' *{box-sizing:border-box;}',
+    '@keyframes extrancm-pt-slide{from{transform:translateY(100%);}to{transform:translateY(0);}}',
+    '#' + ROOT_ID + '.is-opening{animation:extrancm-pt-slide .48s cubic-bezier(.76,0,.24,1) both;}',
     '#' + ROOT_ID + ' .pt-glow{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;opacity:.26;',
     '  background:radial-gradient(120% 100% at 12% 0%,var(--pt-accent,#6ea8fe) 0%,transparent 56%),radial-gradient(90% 90% at 100% 100%,var(--pt-accent,#6ea8fe) 0%,transparent 58%);}',
     '#' + ROOT_ID + ' .pt-shell{position:relative;z-index:1;display:flex;flex-direction:column;width:100%;height:100%;',
@@ -876,8 +878,8 @@ plugin.onLoad(function (ctx) {
   }
 
   function isPlayerOpened() {
-    // opening：尽早显示接管层，避免先露出原生展开动画；closing：保留到结束，避免点击穿透/被挤到右侧。
-    return !!(page && page.player && (page.player.state === 'opening' || page.player.state === 'opened' || page.player.state === 'closing'));
+    // opening：跟随原生展开动画滑入；opened：稳定接管；closing：原生是立即移出，插件同步立即隐藏（点击盾负责防穿透）。
+    return !!(page && page.player && (page.player.state === 'opening' || page.player.state === 'opened'));
   }
 
   function syncActive() {
@@ -958,6 +960,7 @@ plugin.onLoad(function (ctx) {
     if (!root) return;
     root.style.display = 'none';
     root.classList.remove('is-active');
+    root.classList.remove('is-opening');
     if (pageMount) {
       try { pageMount(); } catch (e) {}
       pageMount = null;
@@ -966,6 +969,7 @@ plugin.onLoad(function (ctx) {
 
   function applyRegion(rect) {
     if (!root || !rect) return;
+    root.classList.toggle('is-opening', !!(page && page.player && page.player.state === 'opening'));
     // 几何由 ctx.pages.mount 自动应用；这里只维护响应式布局类。
     root.classList.toggle('is-compact', rect.width < 680 || rect.height < 440);
     root.classList.toggle('is-narrow', rect.width < 560);
