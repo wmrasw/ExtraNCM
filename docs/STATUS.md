@@ -18,8 +18,8 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 121 pass / 0 fail |
-| helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容 |
+| `npm test` | 126 pass / 0 fail |
+| helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容；owner 状态机抽为 `src/host/helper-ownership.mjs`，`test/helper-ownership.test.mjs` 5 条单测覆盖首占/busy/close/stop/卸载释放/v1 抢占/互不干扰 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | `npm run smoke` | 0.14.0 示例环境（2 插件）：16/17 通过；host/attach/page/runtime/api-surface/v2/diagnostics 全过，唯一失败为 `hijack` 0 规则（未安装带 hijack 的 v1 插件，非回归）；10 插件 17/17 为 0.13.2 记录 |
 | CI / Windows build | v0.14.0 发布构建 success（Release workflow run 49533862376；tag v0.14.0） |

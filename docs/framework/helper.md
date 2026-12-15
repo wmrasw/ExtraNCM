@@ -39,7 +39,7 @@ helper 的悬浮窗和 FFT 都是全局单例；从 v2 的 owner 视角按**独�
 
 - **overlay**：第一个通过 v2 调用 `overlay.*` 的插件成为 owner；其它插件调用返回 `helper.overlay 正被插件 <slug> 占用`；owner `overlay.close()`、插件卸载/禁用/页面重载后自动释放（host 同时关闭 helper 悬浮窗）；owner 调 `overlay.hide` 不会释放占用；
 - **FFT**：`ctx.audio.openFFT` 首次 `start` 的插件成为 owner；第二插件 `start` 返回 `{available:false, busy:true, error:'audio.fft 正被插件 <slug> 占用…'}`；只有 owner 能订阅 `/api/audio/fft/stream`；`close()`/插件卸载自动停止采集并释放；
-- owner 信息可在 `/api/helper/status` 的 `owners: { overlay, audioFft }` 查看；
+- owner 信息可在 `/api/helper/status` 的 `owners: { overlay, audioFft }` 查看；状态机在 [src/host/helper-ownership.mjs](../../src/host/helper-ownership.mjs)，单测 [test/helper-ownership.test.mjs](../../test/helper-ownership.test.mjs)；
 - v1 原始通道无身份：owner 为空时允许；已有 v2 owner 时会被拒绝，避免 v1 覆盖 v2 的悬浮窗/FFT；v1 自己先占用的资源不记录 owner（v1 信任模式）。
 
 ## 已知限制 / 暂不补的功能

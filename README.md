@@ -271,7 +271,7 @@ types/                v2 插件 TypeScript 类型声明
 | --- | --- |
 | 最新发布 | **0.14.0**（2026-12-15） |
 | 当前开发 | `master`：1.0 前契约/文档冻结与兼容矩阵（含 v2 边界澄清、player chrome 去耦合） |
-| 验证 | `npm run check` 129 文件 0 失败；`npm test` 121 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 升级、便携版启动、示例真机验证通过；player chrome 自管与 v2 兼容桥守卫真机验证通过；2 插件示例环境 smoke 16/17（hijack 0 规则，非回归） |
+| 验证 | `npm run check` 131 文件 0 失败；`npm test` 126 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 升级、便携版启动、示例真机验证通过；player chrome 自管、v2 兼容桥守卫、helper 权限/owner 真机探针与单测通过；2 插件示例环境 smoke 16/17（hijack 0 规则，非回归） |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
