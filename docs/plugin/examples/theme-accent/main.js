@@ -364,7 +364,7 @@ function playerCss(s) {
     '/* 原生右下角的空弹层触发器（DefaultPlayerContainer_ 只有 40x90 热区，自带白底；原生页面近白时看不出来，浅色主题下会露成白块），保持透明 */',
     s + ' [class*="RightContainer_"] > [class*="DefaultPlayerContainer_"] { background-color: transparent !important; border: 0 !important; box-shadow: none !important; }',
     // 底栏 wrapper 的 backdrop-filter/3% 白底保留给纯主题的原生播放页（让底栏与封面背景融合）；
-    // player-takeover fullBleed 接管时由框架临时关闭它，避免透明底栏上的不确定采样。
+    // player-takeover 接管时由示例插件自己关闭它（避免透明底栏上的不确定采样）；纯主题保留原生毛玻璃。
     '/* 播放页底栏进度条原生按封面动态取色（红/橙等），统一到主题强调色 */',
     s + ' .slider-vinyl .track { background-image: linear-gradient(90deg, var(--et-accent-glow), var(--et-accent)) !important; }'
   ].join('\n');

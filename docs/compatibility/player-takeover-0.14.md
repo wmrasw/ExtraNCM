@@ -1,5 +1,8 @@
 # player-takeover 0.14：fullBleed 整页背景验证
 
+> 历史快照提示：本文记录 0.14.0 发布时的行为（框架代管 `fullBleed`/`hideFooter`/chrome）。该实现已在 1.0 前清理中移回 player-takeover 示例，当前行为与验证见 [player-content-chrome.md](player-content-chrome.md)。
+
+
 > 2026-12-15，真实客户端 3.1.44（`C:/Program Files/Netease/CloudMusic`），源码 master + theme-accent 2.0.0 + player-takeover 1.0.0；仅 `theme-accent` + `player-takeover` 两个插件。
 
 ## 背景

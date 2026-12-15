@@ -8,6 +8,7 @@
 | 项 | 值 |
 |---|---|
 | 框架版本 | **0.14.0** |
+| master 未发布 | 1.0 前清理：v2 边界澄清、player chrome 去耦合、`ctx.host.netFetch` 去重、v1 兼容全局类型补全 |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670 P0 10/10 + smoke 17/17** |
 | 兼容 API | v2 API 2.0 / v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -17,7 +18,7 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 115 pass / 0 fail |
+| `npm test` | 117 pass / 0 fail |
 | `npm run smoke` | 0.14.0 示例环境（2 插件）：16/17 通过；host/attach/page/runtime/api-surface/v2/diagnostics 全过，唯一失败为 `hijack` 0 规则（未安装带 hijack 的 v1 插件，非回归）；10 插件 17/17 为 0.13.2 记录 |
 | CI / Windows build | v0.14.0 发布构建 success（Release workflow run 49533862376；tag v0.14.0） |
 | 隔离兼容 | 0.11.1 × 3.1.44 全量自动隔离 29/30 通过（1 个为原生依赖预期失败），报告见 docs/compatibility/isolated-0.11.1.md |
@@ -28,7 +29,8 @@
 
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
 - v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级（underlay 真背景 / takeover 整页接管与底层隔离）、`ctx.pages` 页面状态/安全内容区/自动挂载/返回、`ctx.theme` 托管样式与 owner 信号、SSE 配置推送、`ctx.ncm.getPlaybackState`/`seek`（0.13.2 修复 seek 后回读偏移；0.14 接入 `AudioPlayer.subscribePlayStatus` 同步原生拖动/恢复播放/状态，并修复重载后首次播放）、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）、`ctx.fs.pickFile` 受限文件导入、config.schema min/max/pattern/format:color；
-- 0.14 播放页插槽：`ctx.pages.mount(node, { slot:'player-content' })` 原生内容插槽，支持 `fullBleed` 整页背景、`hideFooter` 隐藏原生底栏、chrome inset 变量与 `isolate:'player'`；`player-takeover` 示例采用 fullBleed + 默认隐藏底栏；`theme-accent` 2.0 重写（完整 `--color*` 桥接、浅色默认/深色可选、纯主题播放页协调）；示例验证与兼容记录见 [player-takeover-0.14.md](compatibility/player-takeover-0.14.md)；
+- 播放页插槽：`ctx.pages.mount(node, { slot:'player-content' })` 只保留“插入原生容器 + 隔离原生内容 + 卸载清理”，随原生动画展开/收起；**1.0 前清理**已把 `fullBleed`、`hideFooter`、原生 chrome 透明化/隐藏与 inset 计算移出框架，由 `player-takeover` 示例用 DOM/CSS 自行处理（同时兼容 0.14 旧框架）；`theme-accent` 2.0 重写（完整 `--color*` 桥接、浅色默认/深色可选、纯主题播放页协调）；记录见 [player-content-chrome.md](compatibility/player-content-chrome.md) 与历史 [player-takeover-0.14.md](compatibility/player-takeover-0.14.md)；
+- v2 边界（1.0 前清理）：明确 v2 是 v1 的扩展；v2 可直接使用 DOM 与 `betterncm.*` / `betterncm_native.*` / `betterncmFetch` / `dom` / `require('betterncm')` 等兼容全局（类型已补全）；`ctx.ncm` / `ctx.services` 是同一对象的别名；`ctx.host.netFetch` 重复封装已移除；权限继续约束托管路径但不是安全沙箱，保留必要放权；详见 [boundary.md](framework/boundary.md) 第 8 节；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；宿主每 4 秒拉取 `/api/snapshot` 并通过 WebView2 消息静默更新；插件详情支持主页/源码与包内更新日志；本地安装改为二进制流式上传；市场安装流式下载；关于页含检查更新、下载进度/取消、SHA256 校验和安装更新；
 - 工具：插件脚手架（extension/theme/player/combo/page/pickfile/library）、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；host 常驻日志（5MB 轮转、脱敏、诊断页读取）；
@@ -41,7 +43,7 @@
 ## 已知限制
 
 - 不支持 native DLL 插件、2.x、客户端本体修改/降级/替换型市场；
-- v1 插件是信任模式；v2 权限也不是安全沙箱；
+- v1 插件是信任模式；v2 权限是声明 + 托管路径检查，也不是安全沙箱；v1 兼容全局/DOM/页面 token 不受其约束（保留必要放权）；
 - helper 可选；audio.fft 依赖 helper/NAudio；
 - 圆角 API 仅为 v1 兼容占位；
 - P0 10 个插件在 3.1.44 的功能/配置手工复测已完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录限制）；非 P0/30 插件完整功能矩阵仍需继续；
@@ -49,6 +51,7 @@
 - `ctx.ncm.seek`：0.13.2 修复 seek 后进度回读偏移；0.14 通过 `AudioPlayer` 事件同步原生进度条拖动与恢复播放，一起听/语音页未覆盖；
 - 原生右键菜单由原生层绘制，主题 CSS 无法覆盖；`theme-accent` 默认浅色与原生菜单协调，深色背景时菜单仍为浅色（v2-gaps #17）；
 - `theme-accent` 2.0 默认浅色；纯主题播放页保留原生封面背景与毛玻璃底栏；`player-takeover` 默认隐藏原生底栏，音量/播放列表/歌词/音质入口不可用，可在管理器关闭 `hideFooter` 恢复；
+- `player-takeover` 的整页布局、原生 chrome 透明化与隐藏底栏由示例自己用 DOM/CSS 处理（依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper`）；客户端升级改动 chrome 结构时需随示例更新；
 - 安装版更新（M2.2）：安装器静默/进度升级，更新失败提示；不提供自动回滚。
 - 安装器/便携包未签名；自动更新不做独立清单签名，信任 GitHub 发布源（详见 SECURITY.md）。
 - v2 `ctx.fs` 已补齐 `rename` 和流式 `writeFile`；未提供 `mountFile`/`mountDir`，按真实插件需求再评估。

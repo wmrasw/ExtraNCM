@@ -14,7 +14,7 @@
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
 | [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
 | [theme-accent](./theme-accent) | 真实主题（2.0）：默认浅色，完整桥接原生 `--color*` 强调色族；统一导航/tab/搜索/列表/播放栏/心形/弹层，播放页深色底；`ctx.theme` 托管 + owner 信号 + 热更新 |
-| [player-takeover](./player-takeover) | 真实播放页接管：`player-content` + `fullBleed` 整页背景 + 默认隐藏原生底栏（`hideFooter`）；进度/状态通过 `AudioPlayer` 同步；旧式页回退 takeover |
+| [player-takeover](./player-takeover) | 真实播放页接管：最小 `player-content` 插槽（框架只插入/隔离/清理）+ 插件自己用 DOM/CSS 铺满整页、透明化原生 chrome、按配置隐藏底栏并计算安全区；进度/状态通过 `AudioPlayer` 同步；旧式页回退 takeover |
 | [v2-capabilities.md](./v2-capabilities.md) | v2 能力片段索引（非可运行插件） |
 | [v2-gaps.md](../v2-gaps.md) | 真实示例暴露的 v2 能力缺口与修复建议 |
 
@@ -77,5 +77,5 @@ build/examples/player-takeover-1.0.0.plugin
 ### 0.14 主题重写与播放页插槽（2026-12-15）
 
 - `theme-accent` 2.0.0：默认浅色；完整桥接 Primary/Secondary1/2/3、Sidebar9-12、Function11/12 等强调色变量，修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、主页搜索框与听歌识曲按钮粉紫渐变残留、搜索框“方套圆”、歌单页粉橘背景残留、搜索/收藏列表每行被误染成白色卡片、右下角原生弹层热区白块、心形仍为原生红等问题；主题生效时隐藏原生换肤入口并在禁用后恢复；播放页底栏动态进度条统一为强调色；播放页固定深色底以匹配原生白色 chrome；`ctx.theme.isActive/onOwnerChange` 管理归属；原生右键菜单不可由页面 CSS 覆盖，默认浅色与其一致，深色背景的限制记录在 [v2-gaps.md](../v2-gaps.md)。
-- `player-takeover`：改用 `player-content` 原生内容插槽跟随展开/收起动画；0.14 增补 `fullBleed:true` 整页背景（原生页头/页脚临时透明、inset 变量避让 chrome），消除播放页上下截断；并关闭原生底栏 `backdrop-filter: blur(120px)` 与 3% 白底，修复悬停时底栏左侧偶发变亮；新增 `hideFooter`（默认开）隐藏原生底栏，配置热切换/退出恢复；进度/状态由 `AudioPlayer.subscribePlayStatus` 同步，真实鼠标验证原生拖动、暂停中拖动、恢复播放与自绘 seek 均同步。
+- `player-takeover`：0.14 引入 `player-content` 原生内容插槽并跟随展开/收起动画；**1.0 前清理后**框架只保留“插入容器 + 隔离原生内容 + 清理”，整页背景、原生 chrome 透明化、关闭底栏 wrapper `backdrop-filter`、隐藏底栏（`hideFooter`，默认开）与安全区 padding 全部由示例自己用 DOM/CSS 处理（`player-content-chrome.md`）；示例同时兼容 0.14 旧框架与去耦合后的框架；进度/状态由 `AudioPlayer.subscribePlayStatus` 同步，真实鼠标验证原生拖动、暂停中拖动、恢复播放与自绘 seek 均同步。
 - 回归：`test/theme-accent.test.mjs`（manifest、变量桥接、热更新、禁用/启用、owner/清理、对比度）与 `test/examples-guard.test.mjs` 更新；`npm test` 115 项通过。

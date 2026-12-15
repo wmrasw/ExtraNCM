@@ -80,15 +80,17 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /acquirePlayerContentIsolation/);
   assert.match(pagesSrc, /insertBefore\(node, footer\)/);
   assert.match(pagesSrc, /mountPlayerContent\(node, opts\)/);
-  assert.match(pagesSrc, /fullBleed/);
-  assert.match(pagesSrc, /hideFooter/);
-  assert.match(pagesSrc, /footerEl\.style\.setProperty\('display', 'none', 'important'\)/);
-  assert.match(pagesSrc, /--extrancm-player-inset-top/);
-  assert.match(pagesSrc, /--extrancm-player-inset-bottom/);
-  assert.match(pagesSrc, /el\.style\.setProperty\('background-color', 'transparent', 'important'\)/);
-  assert.match(pagesSrc, /backdrop-filter/);
-  assert.match(pagesSrc, /VinylPageBarWrapper/);
-  assert.match(pagesSrc, /el\.style\.setProperty\('backdrop-filter', 'none', 'important'\)/);
+  // 框架不再代管原生播放页 chrome：无 fullBleed/hideFooter 实现、无原生样式写入、无底栏 wrapper/模糊适配。
+  assert.doesNotMatch(pagesSrc, /VinylPageBarWrapper/);
+  assert.doesNotMatch(pagesSrc, /backdrop-filter/);
+  assert.doesNotMatch(pagesSrc, /--extrancm-player-inset/);
+  assert.doesNotMatch(pagesSrc, /playerSlotMounts|updatePlayerSlots|syncChrome|chromeSaved|applyGeometry/);
+  assert.doesNotMatch(pagesSrc, /footerEl\.style|headerEl\.style|el\.style\.setProperty/);
+  assert.match(pagesSrc, /player-content 插槽不再支持 fullBleed\/hideFooter/);
+  // ctx.host.netFetch 与 ctx.http 重复，只保留托管封装 ctx.http.fetch。
+  assert.doesNotMatch(plugins, /netFetch: function/);
+  assert.match(plugins, /ctx\.http = \{ fetch: function \(url, opts\) \{ return ctxPost\('\/api\/net\/fetch'/);
+  assert.match(plugins, /ctx\.http = \{ fetch: function/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /isolateMode === 'player'/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /options\.isolate === false/);
   assert.match(pagesSrc, /PLAYER_OPEN_STATES = \{ opening: true, opened: true, closing: true \}/);
@@ -145,4 +147,13 @@ test('layers/theme: underlay 真背景、takeover 层级与 ctx.theme 接入', (
   const types = readFileSync(join(root, 'types', 'extrancm-plugin.d.ts'), 'utf8');
   assert.match(types, /theme\?: ExtraNCMTheme/);
   assert.match(types, /'takeover'/);
+  assert.doesNotMatch(types, /hideFooter\?: boolean|fullBleed\?: boolean/);
+  // v2 可直接使用 v1 兼容全局（v2 是 v1 的扩展，不是包办一切的框架）。
+  assert.match(types, /const betterncm: ExtraNCMBetterncmCompat/);
+  assert.match(types, /const betterncm_native: ExtraNCMBetterncmNative/);
+  assert.match(types, /const betterncmFetch:/);
+  assert.match(types, /process: ExtraNCMProcess/);
+  assert.match(types, /const require: \(name: string\) => unknown/);
+  assert.match(types, /const APP_CONF: \{ appver: string; version: string; buildver: string \}/);
+  assert.match(types, /const BETTERNCM_API_KEY: string/);
 });

@@ -71,11 +71,20 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.equal(playerManifest.permissions, undefined);
   assert.equal(playerManifest.config.schema.properties.hideFooter.default, true);
   const player = readFileSync(join(examples, 'player-takeover', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  assert.match(player, /ctx\.pages\.mount\(root, \{ slot: 'player-content', fullBleed: true, hideFooter: config\.hideFooter \}\)/);
+  assert.match(player, /ctx\.pages\.mount\(root, \{ slot: 'player-content' \}\)/);
+  assert.doesNotMatch(player, /fullBleed|hideFooter: config\.hideFooter|remountForChrome/);
   assert.match(player, /hideFooter: raw\.hideFooter !== false/);
-  assert.match(player, /remountForChrome/);
-  assert.match(player, /--extrancm-player-inset-top/);
-  assert.match(player, /--extrancm-player-inset-bottom/);
+  assert.match(player, /--pt-inset-top/);
+  assert.match(player, /--pt-inset-bottom/);
+  // 原生 chrome 透明化/隐藏底栏/安全区由示例自己用 DOM/CSS 处理，框架不再代管。
+  assert.match(player, /extrancm-player-takeover-chrome/);
+  assert.match(player, /extrancm-player-takeover-hide-footer/);
+  assert.match(player, /VinylPageBarWrapper/);
+  assert.match(player, /page-footer\{display:none !important;\}/);
+  assert.match(player, /backdrop-filter:none !important/);
+  assert.match(player, /function applyInsets/);
+  assert.match(player, /function syncChromeClasses/);
+  assert.doesNotMatch(player, /extrancm-player-inset/);
   assert.match(player, /clearSeekHintIfMoved/);
   assert.doesNotMatch(player, /ctx\.layers\.mount\('takeover'/);
   assert.match(player, /ctx\.layers\.mount\('overlay', shield\)/);
@@ -92,7 +101,7 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(player, /armExitShield/);
   assert.match(player, /pt-exit-shield/);
   assert.match(player, /ctx\.ncm\.seek/);
-  assert.doesNotMatch(player, /MutationObserver|ResizeObserver|page-header|page-footer|tid_vinyl/);
+  assert.doesNotMatch(player, /MutationObserver|ResizeObserver|tid_vinyl|localStorage|hijack/);
   assert.doesNotMatch(player, /localStorage|hijack/);
   const ncm = readFileSync(join(root, 'src', 'page', 'runtime', 'betterncm.js'), 'utf8');
   assert.match(ncm, /getPlaybackState: function/);

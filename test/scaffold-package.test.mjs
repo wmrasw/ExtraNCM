@@ -62,3 +62,9 @@ test('create-extrancm-plugin: 独立打包器拒绝非法 manifest', () => {
     assert.throws(() => packPlugin(dir, { out: join(work, 'bad.plugin') }), /manifest 校验失败/);
   } finally { rmSync(work, { recursive: true, force: true }); }
 });
+
+test('types: 脚手架类型副本与根 types 同步', () => {
+  const rootTypes = readFileSync(new URL('../types/extrancm-plugin.d.ts', import.meta.url), 'utf8');
+  const pkgTypes = readFileSync(new URL('../packages/create-extrancm-plugin/types/extrancm-plugin.d.ts', import.meta.url), 'utf8');
+  assert.equal(pkgTypes, rootTypes, 'packages/create-extrancm-plugin/types/extrancm-plugin.d.ts 与根 types 不一致，请同步复制');
+});

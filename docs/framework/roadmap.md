@@ -78,8 +78,8 @@
 - 插件提交 / 上架路径与迁移文档（引导社区提交，而非官方自研插件）；
 - 兼容矩阵继续覆盖 3.1.41、全屏、一起听、语音等布局；
 - 官方插件：只保留并持续维护 `spectrum-overlay`，后续按需优化（兼容、性能、配置/视觉）；不新增官方自研插件；
-- 播放页 `player-content` 插槽：`fullBleed` 整页背景、`hideFooter` 隐藏原生底栏、chrome inset 变量与 `isolate:'player'`；`AudioPlayer` 原生进度/状态同步；重载后首次播放修复；
-- `theme-accent` 2.0 重写与纯主题播放页背景协调；`player-takeover` 改用 `fullBleed` + 默认 `hideFooter`；示例实现冻结；
+- 播放页 `player-content` 插槽（0.14 初版含 `fullBleed`/`hideFooter`；1.0 前清理后只保留插入/隔离/清理，chrome 策略移回示例）、`isolate:'player'`；`AudioPlayer` 原生进度/状态同步；重载后首次播放修复；
+- `theme-accent` 2.0 重写与纯主题播放页背景协调；`player-takeover` 改用 `player-content` 插槽 + 默认隐藏底栏（0.14 时由框架 fullBleed/hideFooter 实现；1.0 前清理已移回示例自管）；示例实现冻结；
 - 明确不做：把 `docs/plugin/examples/` 示例批量产品化上架（维护成本高；示例仅用于教学与验证）。
 
 验收：新 v2 插件 30 分钟内跑通创建/调试/打包；模板在真实客户端通过；社区插件可按 [publishing.md](../plugin/publishing.md) 提交。
@@ -93,7 +93,8 @@
 - [x] 0.14.0 发布，示例实现冻结（theme-accent 2.0 / player-takeover 1.0）；
 - [x] 版本/文档门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致，并进入 CI；
 - [ ] 补完发布后验证：十插件环境 smoke、干净 VM/全新用户安装、3.1.41 基线、FM/语音/一起听回退页记录；
-- [ ] API 稳定性盘点：在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注稳定与实验性能力（`ctx.pages` 挂载/回退页、`player-content`/`fullBleed`/`hideFooter`、`ctx.ncm.seek` 等）；
+- [x] v2 边界与去耦合（1.0 前清理）：确认 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留插入/隔离/清理，`fullBleed`/`hideFooter`/chrome 样式移回 player-takeover 示例；v1 兼容全局类型补全；移除重复 `ctx.host.netFetch`；权限表述改为“托管路径检查、非沙箱、保留必要放权”；见 [player-content-chrome.md](../compatibility/player-content-chrome.md)；
+- [ ] API 稳定性盘点：在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注稳定与实验性能力（`ctx.pages` 挂载/回退页、`player-content` 最小插槽、`ctx.ncm.seek`、`ctx.theme`/`ctx.layers` 等）；
 - [ ] 契约冻结评审：v1/v2 权限、生命周期、manifest 校验、兼容矩阵与 v2-gaps 对齐，只保留安全/兼容修复窗口；
 - [ ] 1.0.0 发布：版本/文档/update.json 一致，Release workflow 通过，安装/升级验证；
 - 明确不做：native DLL、自动回滚、通用 mount/exec、代码签名作为门槛；不把示例提升为官方插件。

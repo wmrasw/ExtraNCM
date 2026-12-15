@@ -1,19 +1,23 @@
 // 播放页接管示例（player-takeover，v2 / slots: ["player"]）
-// 完全基于 v2 正式能力接管网易云音乐播放页：
+// 基于 v2 与 v1 兼容能力接管网易云音乐播放页：
 //   1. ctx.pages.current/onChange 检测播放页；opening/opened/closing 时显示，closed 时卸载；
-//   2. 激活时 ctx.pages.mount(root, { slot:'player-content', fullBleed:true })：铺满原生播放页容器，
-//      由原生展开/收起动画直接带动自绘页；原生页头/页脚浮在上层并临时透明背景，整页背景连续；
+//   2. 激活时 ctx.pages.mount(root, { slot:'player-content' })：框架只把节点插入原生播放页容器、
+//      隔离原生内容，由原生展开/收起动画直接带动；自绘页的整页布局、原生 chrome 透明化与隐藏底栏
+//      都由本插件用 DOM/CSS 自行处理（v2 仍可直接使用 DOM 与 betterncm.*，不必事事等框架加 API）；
 //      旧式/FM/语音回退页退回 region 受控 takeover；
-//   3. ctx.pages.region/watchRegion 提供安全内容区矩形，不读取/计算原生栏几何；
+//   3. ctx.pages.region/watchRegion 提供安全内容区，插件据此计算内容 padding；
 //   4. ctx.pages.back() 退出播放页，原生顶部栏仍可退出并由 onChange 驱动隐藏；
 //   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress/getPlaybackState 与 ctx.events；
 //   6. 控制走 ctx.ncm.seek/play/pause/togglePlay/next/prev，并兼容 Promise 与同步返回值。
-// 不绕过客户端、不读写浏览器存储或内部 store、不申请额外权限、不查询原生选择器。
+// 不绕过客户端、不读写浏览器存储或内部 store、不申请额外权限；不依赖框架代管原生 chrome。
 plugin.onLoad(function (ctx) {
   'use strict';
 
   var ROOT_ID = 'extrancm-player-takeover';
   var STYLE_ID = 'extrancm-player-takeover-style';
+  // 插件自行管理的原生 chrome 状态类：只在黑胶页接管生效期间挂到 <html>，退出/禁用/卸载即移除。
+  var CHROME_CLASS = 'extrancm-player-takeover-chrome';
+  var HIDE_FOOTER_CLASS = 'extrancm-player-takeover-hide-footer';
   var DEFAULTS = { enabled: true, showProgress: true, showAlbum: true, hideFooter: true, accent: '#6ea8fe' };
   var REFRESH_DELAY_MS = 180;
   var STATE_LABELS = { playing: '播放中', paused: '已暂停', stopped: '已停止', ended: '已结束', unknown: '状态未知' };
@@ -35,7 +39,7 @@ plugin.onLoad(function (ctx) {
   var root = null;
   var styleEl = null;
   var pageMount = null;
-  var mountedHideFooter = null;
+  var slotActive = false;
   var mounting = false;
   var exitShieldOff = null;
   var exitShieldTimer = null;
@@ -178,15 +182,23 @@ plugin.onLoad(function (ctx) {
   // ---------- 样式 ----------
 
   var CSS_TEXT = [
-    '#' + ROOT_ID + '{position:fixed;display:none;box-sizing:border-box;overflow:hidden;margin:0;padding:0;color:#f4f6fb;',
+    '#' + ROOT_ID + '{position:absolute;inset:0;z-index:0;display:none;box-sizing:border-box;overflow:hidden;margin:0;padding:0;color:#f4f6fb;',
     '  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;',
     '  background:#0c0e16;background-image:linear-gradient(160deg,#0d1020 0%,#0b0d16 55%,#080a12 100%);',
     '  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:auto;isolation:isolate;}',
+    // 原生播放页插槽模式：插件自己强制铺满原生容器（同时兼容 0.14 旧框架给节点写入 inline 内容区几何的情况）。
+    '#' + ROOT_ID + '.is-slot{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important;right:auto !important;bottom:auto !important;z-index:0 !important;}',
     '#' + ROOT_ID + ' *{box-sizing:border-box;}',
     '#' + ROOT_ID + ' .pt-glow{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;opacity:.26;',
     '  background:radial-gradient(120% 100% at 12% 0%,var(--pt-accent,#6ea8fe) 0%,transparent 56%),radial-gradient(90% 90% at 100% 100%,var(--pt-accent,#6ea8fe) 0%,transparent 58%);}',
     '#' + ROOT_ID + ' .pt-shell{--pt-pad:clamp(18px,3.2vw,44px);position:relative;z-index:1;display:flex;flex-direction:column;width:100%;height:100%;',
-    '  padding:calc(var(--extrancm-player-inset-top,0px) + var(--pt-pad)) var(--pt-pad) calc(var(--extrancm-player-inset-bottom,0px) + var(--pt-pad));gap:clamp(12px,2vh,24px);overflow:hidden;}',
+    '  padding:calc(var(--pt-inset-top,0px) + var(--pt-pad)) var(--pt-pad) calc(var(--pt-inset-bottom,0px) + var(--pt-pad));gap:clamp(12px,2vh,24px);overflow:hidden;}',
+    // 原生 chrome 由插件按需透明化/关闭 blur/隐藏底栏；只在接管激活时生效，退出后恢复原生毛玻璃与页脚。
+    'html.' + CHROME_CLASS + ' #vinyl-page-container .page-header,',
+    'html.' + CHROME_CLASS + ' #vinyl-page-container .page-footer,',
+    'html.' + CHROME_CLASS + ' #vinyl-page-container #page_pc_mini_bar,',
+    'html.' + CHROME_CLASS + ' #vinyl-page-container [class*="VinylPageBarWrapper"]{background-color:transparent !important;background-image:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}',
+    'html.' + HIDE_FOOTER_CLASS + ' #vinyl-page-container .page-footer{display:none !important;}',
     '#' + ROOT_ID + ' .pt-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;}',
     '#' + ROOT_ID + ' .pt-head-left{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap;}',
     '#' + ROOT_ID + ' .pt-kicker{font-size:11px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,246,251,.46);white-space:nowrap;}',
@@ -941,6 +953,7 @@ plugin.onLoad(function (ctx) {
   function handleRegionChange(next) {
     var normalized = normalizeRegion(next);
     if (normalized) region = normalized;
+    if (active) applyInsets();
     syncActive();
   }
 
@@ -960,71 +973,116 @@ plugin.onLoad(function (ctx) {
     syncActive();
   }
 
+  // ---------- 原生 chrome（插件自行处理） ----------
+
+  function visibleEl(el) {
+    if (!el || !el.isConnected) return false;
+    try {
+      var cs = getComputedStyle(el);
+      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    } catch (e) { return false; }
+  }
+
+  // 根据当前激活状态与配置，切换原生 chrome 透明化/隐藏底栏的 <html> 类；不改原生节点内联样式。
+  function syncChromeClasses() {
+    var html = document.documentElement;
+    if (!html) return;
+    var wanted = !!(active && slotActive && config.enabled);
+    try {
+      html.classList.toggle(CHROME_CLASS, wanted);
+      html.classList.toggle(HIDE_FOOTER_CLASS, wanted && config.hideFooter);
+    } catch (e) {}
+  }
+
+  function clearChromeClasses() {
+    var html = document.documentElement;
+    if (!html) return;
+    try {
+      html.classList.remove(CHROME_CLASS);
+      html.classList.remove(HIDE_FOOTER_CLASS);
+    } catch (e) {}
+  }
+
+  // 安全区：插件直接读取原生页头/页脚当前几何，换算成自绘内容 padding；
+  // 全屏（页头/页脚隐藏）或隐藏底栏时对应 inset 归零，不依赖框架代算。
+  function applyInsets() {
+    if (!root) return;
+    var top = 0;
+    var bottom = 0;
+    if (slotActive) {
+      var container = document.getElementById('vinyl-page-container');
+      var rr = root.getBoundingClientRect();
+      if (container && rr.height > 0) {
+        var head = container.querySelector('.page-header');
+        var foot = container.querySelector('.page-footer');
+        if (visibleEl(head)) top = Math.max(0, Math.round(head.getBoundingClientRect().bottom - rr.top));
+        if (visibleEl(foot)) bottom = Math.max(0, Math.round(rr.bottom - foot.getBoundingClientRect().top));
+      }
+    }
+    try {
+      root.style.setProperty('--pt-inset-top', top + 'px');
+      root.style.setProperty('--pt-inset-bottom', bottom + 'px');
+    } catch (e) {}
+  }
+
   // ---------- 显示 / 布局 / 退出 ----------
 
   function showRoot() {
     if (!root || pageMount || mounting) return;
     mounting = true;
     try {
-      // 首选原生播放页内容插槽：节点进入原生容器，原生动画直接带动；
+      // 首选原生播放页内容插槽：框架只负责插入原生容器、隔离原生内容、由原生动画带动；
       // 旧式/FM/语音回退页没有黑胶容器，退回受控 takeover 层。
       var useSlot = !!(page && page.player && page.player.source === 'vinyl');
-      var slotMounted = false;
       if (useSlot) {
         try {
-          pageMount = ctx.pages.mount(root, { slot: 'player-content', fullBleed: true, hideFooter: config.hideFooter });
-          slotMounted = true;
+          pageMount = ctx.pages.mount(root, { slot: 'player-content' });
+          slotActive = true;
         } catch (slotErr) {
           ctx.logger.warn('playback takeover: player-content 插槽不可用，回退 takeover 层', slotErr);
           pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
+          slotActive = false;
         }
       } else {
         pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
+        slotActive = false;
       }
+      root.classList.toggle('is-slot', slotActive);
     } catch (e) {
       ctx.logger.warn('playback takeover: ctx.pages.mount 失败', e);
       pageMount = null;
+      slotActive = false;
     } finally {
       mounting = false;
     }
     if (!pageMount) return;
-    mountedHideFooter = slotMounted ? config.hideFooter : null;
     root.style.display = 'flex';
     root.classList.add('is-active');
+    syncChromeClasses();
+    applyInsets();
   }
 
   function hideRoot() {
     if (!root) return;
     root.style.display = 'none';
     root.classList.remove('is-active');
+    root.classList.remove('is-slot');
     if (pageMount) {
       try { pageMount(); } catch (e) {}
       pageMount = null;
     }
-    mountedHideFooter = null;
-  }
-
-  // hideFooter 是挂载期选项：切换时先卸载再按新配置重新挂载，框架会恢复/重新隐藏原生底栏并重算 inset。
-  function remountForChrome() {
-    if (!root || !pageMount) { syncActive(); return; }
-    var oldMount = pageMount;
-    pageMount = null;
-    mountedHideFooter = null;
-    try { oldMount(); } catch (e) {}
-    root.style.display = 'none';
-    root.classList.remove('is-active');
-    showRoot();
-    if (root && root.style.display !== 'none') {
-      if (region) applyRegion(region);
-      updateUiForState();
-    }
+    slotActive = false;
+    clearChromeClasses();
   }
 
   function applyRegion(rect) {
-    if (!root || !rect) return;
-    // 原生插槽在动画期间尺寸固定为原生内容区，等 opened 后再按 region 维护响应式类。
-    if (page && page.player && page.player.source === 'vinyl' && page.player.state !== 'opened') return;
-    // 几何由 ctx.pages.mount 自动应用；这里只维护响应式布局类。
+    if (!root) return;
+    applyInsets();
+    if (!rect) return;
+    // 原生插槽在动画期间布局由插件 CSS 固定为容器满铺，等 opened 后再按 region 维护响应式类。
+    if (slotActive && page && page.player && page.player.source === 'vinyl' && page.player.state !== 'opened') return;
     root.classList.toggle('is-compact', rect.width < 680 || rect.height < 440);
     root.classList.toggle('is-narrow', rect.width < 560);
   }
@@ -1165,7 +1223,6 @@ plugin.onLoad(function (ctx) {
   }
 
   function applyConfig(raw) {
-    var prevHideFooter = config.hideFooter;
     config = normalizeConfig(raw);
     if (root) {
       root.style.setProperty('--pt-accent', config.accent);
@@ -1173,11 +1230,14 @@ plugin.onLoad(function (ctx) {
       if (progressBlockEl) progressBlockEl.classList.toggle('is-hidden', !config.showProgress);
       renderSong(currentSong);
     }
-    if (active && pageMount && mountedHideFooter !== null && prevHideFooter !== config.hideFooter && page && page.player && page.player.source === 'vinyl') {
-      remountForChrome();
+    if (active) {
+      // 隐藏底栏/显示底栏只是插件自己的 CSS 类切换，无需重挂载插槽；inset 立即重算。
+      syncChromeClasses();
+      applyInsets();
     } else {
-      syncActive();
+      clearChromeClasses();
     }
+    syncActive();
   }
 
   function cleanup() {
@@ -1185,6 +1245,8 @@ plugin.onLoad(function (ctx) {
     disposed = true;
     active = false;
     exiting = false;
+    slotActive = false;
+    clearChromeClasses();
     if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
     if (pageOff) { try { pageOff(); } catch (e) {} pageOff = null; }
     if (regionOff) { try { regionOff(); } catch (e) {} regionOff = null; }

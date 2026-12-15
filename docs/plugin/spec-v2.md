@@ -5,12 +5,12 @@
 
 ## 0. 定位
 
-v2 的目标不是重写 BetterNCM 的插件写法，而是在**尽量不改变开发习惯**的前提下：
+v2 是 **v1 的扩展**，不是另起炉灶，也不是“所有事情都由框架包办”的新平台。目标是在**尽量不改变开发习惯**的前提下：
 
 - manifest 更严格、可校验；
-- 配置、权限、清理、多页面有正式接口；
-- 旧的危险/含糊能力不再作为 v2 正式 API；
-- v1 插件继续可用。
+- 把配置、生命周期、权限声明、多页面、页面/主题/层级等高频需求做成正式接口与便利封装；
+- 清理危险/含糊的旧设计（例如不加载 native DLL、不做通用 mount/exec）；
+- **v2 仍可直接使用 v1 兼容全局（`betterncm.*` / `betterncm_native.*` / DOM / `betterncmFetch` 等）**，用得上就用，不需要绕道等框架加新 API；v1 插件继续可用。
 
 ## 1. 包与 manifest
 
@@ -173,7 +173,9 @@ v2 插件必须声明 `config.schema` 或 `config.page`；否则管理器会提�
 | `helper.overlay` | 伴生助手悬浮窗 | `/api/helper/rpc` |
 | `client.hijack` | 改写客户端内部脚本（高风险逃生舱） | manifest `hijacks` + loader |
 
-`storage` 是基线能力，不需要声明。v2 插件调用未声明的能力会被 host 拒绝；没有“待授权”加载阻塞。安装和更新的权限确认见 [permissions.md](./permissions.md)。v1 旧插件只显示权限提示，不做调用限制。
+`storage` 是基线能力，不需要声明。**权限检查只发生在框架托管的 `ctx.*` / host API 入口**：未声明就调用托管能力会被拒绝；没有“待授权”加载阻塞。安装和更新的权限确认见 [permissions.md](./permissions.md)。
+
+同时必须明确边界：v2 插件与 v1 兼容层、页面 DOM 共享同一 JS 上下文与 host token，`betterncm.*` / `betterncm_native.*` / DOM / 直接宿主请求不受上述检查约束，也无法被可靠隔离。**权限模型用于透明声明、降低误用与约束框架托管路径，不是安全沙箱**。注入网易云这类项目从根上依赖同页面上下文，安全边界最终是“只安装可信插件”；v2 保留必要的放权，不假装能把不可信代码关进笼子。
 
 
 ## 5.1 客户端启动参数与客户端本体保护
@@ -517,17 +519,28 @@ ctx.pages.current()                    // 页面快照
 ctx.pages.onChange(fn)                 // 返回 unsubscribe
 ctx.pages.region('content')            // 当前安全内容矩形
 ctx.pages.watchRegion('content', fn)   // 首次立即回调，之后随页面/尺寸变化
-ctx.pages.mount(node, { slot:'player-content', fullBleed:true }) // 原生播放页内容插槽：随原生动画展开/收起；fullBleed 铺满整页
+ctx.pages.mount(node, { slot:'player-content' }) // 只把节点插入原生播放页容器 + 隐藏原生内容；布局/chrome 由插件自己处理
 ctx.pages.mount(node, { layer, isolate }) // 受控层 + region；isolate:'player' 只隐藏原生播放页内容
 await ctx.pages.back()                 // 关闭播放页（播放页打开时）
 ~~~
 
 - 播放页状态优先取客户端 store `page:vinylPage`（`opening/opened/closing`，`closing` 仍为 `open:true`、`source:'vinyl'`）；黑胶页 closed 时检测可见的旧式/FM/语音页面容器作为回退（`source:'page'`，`state:'opened'`）；
 - `source` 区分 `'vinyl'|'page'|null`；`footerHidden` 表示当前原生底栏不可见；
-- 原生播放页内容插槽：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生播放页容器（页头/页脚之间），隐藏原生内容，由原生展开/收起动画直接带动；可选 `fullBleed:true` 让节点铺满整个容器（位于原生页头/页脚下方），通过节点上的 `--extrancm-player-inset-top/bottom` 避让 chrome，框架同时临时透明化原生页头/页脚背景并关闭其 backdrop-filter 并在卸载时恢复；可选 `hideFooter:true` 在挂载期间隐藏原生底栏（`display:none`），`inset-bottom` 归零，卸载恢复；
+- 原生播放页内容插槽：`ctx.pages.mount(node, { slot:'player-content' })` 只做三件事——把节点插入 `#vinyl-page-container`、隐藏/隔离原生播放页内容、卸载时移除节点并恢复原生内容；节点随原生容器动画移动。**框架不代管布局与原生 chrome**：铺满整页、安全区 padding、透明化原生页头/页脚/`#page_pc_mini_bar`/底栏 wrapper、关闭 `backdrop-filter`、隐藏底栏等表现策略全部由插件用 DOM/CSS 自己决定（可直接查看并对接原生节点）。0.14 的 `fullBleed` / `hideFooter` 选项与框架 chrome 同步已移除（传旧选项会报错）；参考 player-takeover 示例；
 - `region('content')` 自动区分播放页/主页面并避让原生栏；`opening`/`closing` 跟随原生页头/页脚真实位置（约 16ms 刷新，匹配原生滑入/滑出），`opened` 为安全内容区；
 - `back()` 是框架维护的原生关闭适配，客户端更新时集中修复；
 - 无需声明权限；`onChange` / `watchRegion` 订阅随插件卸载自动清理。
+
+### 5.7.3 v1 兼容全局（v2 可直接使用）
+
+v2 插件运行在同一页面上下文，可直接访问 v1 兼容层暴露的全局；它们属于 v2 可用能力的一部分：
+
+- `betterncm`：`app` / `fs` / `ncm` / `services` / `host` / `plugin` / `utils` 等；`ctx.ncm` 与 `ctx.services` 是 `betterncm.ncm` 与 `betterncm.services` 的同一对象；
+- `betterncm_native`：同步 fs / app 桥；
+- `betterncmFetch`、`dom`、`require('betterncm')`、`loadedPlugins`、`h` / `f`（React 就绪后）、`APP_CONF`、`BETTERNCM_*`；
+- 完整行为与限制以 [api-coverage.md](./api-coverage.md) 为准。
+
+原则：**用得上就直接用**，不要为了“统一”给 `betterncm.*` 再包一层 `ctx` 接口；`ctx.*` 只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力。新增框架 API 需满足“多个插件共性需求 + 无法合理用现有 DOM/betterncm.* 解决 + 值得长期兼容维护”，不为单个示例加界面开关（`player-content` 的 chrome 选项即因此移除）。
 
 ## 5.8 不兼容声明
 

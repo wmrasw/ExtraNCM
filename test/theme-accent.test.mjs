@@ -114,7 +114,7 @@ test('theme-accent: 默认浅色主题桥接全部强调色族并规避旧版显
   assert.match(css, /#page_pc_main_nav \.listening, html\.extrancm-theme-accent #page_pc_main_nav \.listening\.colorful \{ background-color: var\(--et-accent-soft\) !important; background-image: none !important; \}/);
   // 搜索框 ::after 原生 8px 圆角需跟随胶囊，避免方套圆
   assert.match(css, /#page_pc_main_nav \.cmd-input-wrapper::after \{ border-radius: var\(--et-radius-pill\) !important; \}/);
-  // 纯主题播放页：页脚透明，保留原生 wrapper 的模糊/3% 白底与封面背景融合；fullBleed 接管时才由框架关闭
+  // 纯主题播放页：页脚透明，保留原生 wrapper 的模糊/3% 白底与封面背景融合；player-takeover 接管时由示例插件自行关闭
   assert.match(css, /#vinyl-page-container \.page-footer, html\.extrancm-theme-accent #vinyl-page-container #page_pc_mini_bar \{ background-color: transparent !important;/);
   assert.doesNotMatch(css, /\[class\*="VinylPageBarWrapper"\]/);
   // 播放页底栏进度条动态封面色统一为强调色

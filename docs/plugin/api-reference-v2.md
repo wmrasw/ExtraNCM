@@ -343,9 +343,10 @@ const result = await ctx.pages.back();
   - `opened`：返回原生 `.page-header` 下沿到 `.page-footer` 上沿；页头/页脚隐藏时自动扩展；
   - `source:'page'`、`closed` 及普通页面使用主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。
 - **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening`/`closing` 期间框架约每 16ms 刷新一次 region 以跟随原生动画，`opened` 后稳定；`closed` 回到主页面模式。
-- **mount(node, { slot: 'player-content' })**（0.14 新增）：原生播放页内容插槽。把节点插入 `#vinyl-page-container` 的原生页头/页脚之间，隐藏原生播放页内容（`#page_pc_songplay`），并自动维护节点在容器内的几何；节点随原生容器一起展开/收起（原生 `translateY` 动画），原生页头/页脚与主页面保持可见/可动画。仅黑胶页可用；回退页会抛错，可回退到 `takeover` + `region`。卸载时移除节点并恢复原生内容。
-  - **`fullBleed: true`**（可选）：让节点铺满整个 `#vinyl-page-container`（`z-index: 0`，位于原生页头/页脚下方），适合需要统一整页背景的接管页；节点上会写入 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom`（页头/页脚高度，全屏/隐藏时为 0）供内容避让。挂载期间框架临时将原生页头、页脚、`#page_pc_mini_bar` 与底栏 `VinylPageBarWrapper` 的背景/backdrop-filter 关闭（内联 `!important`），卸载或元素重建时恢复；原生页头/页脚的控件与层级保持不变。
-  - **`hideFooter: true`**（可选，0.14 增补）：挂载期间把原生 `.page-footer` 设为 `display:none !important`（隐藏进度条与迷你播放条），geometry 将 `inset-bottom` 归零，节点/内容可延伸到底部；卸载、底栏重建或配置切回 `false` 时恢复原生底栏。若同时传 `fullBleed:true`，整页背景直接铺到窗口底部。
+- **mount(node, { slot: 'player-content' })**：原生播放页内容插槽，只做生命周期内的最小便利——把节点插入 `#vinyl-page-container`（位于原生页头/页脚之前）、隐藏/隔离原生播放页内容（`#page_pc_songplay`），节点随原生容器一起展开/收起（原生 `translateY` 动画）；卸载时移除节点并恢复原生内容。仅黑胶页可用；回退页会抛错，可回退到 `takeover` + `region`。
+  - **框架不代管布局与原生 chrome**：节点不会被写入几何/inset，也不会修改原生页头、页脚、底栏或 wrapper 的样式。需要整页背景时，插件自己用 CSS/DOM 让节点铺满容器；需要隐藏底栏、透明化 chrome、关闭 `backdrop-filter`、计算安全区 padding 时，插件直接读取原生节点并注入自己的 CSS/类（`player-takeover` 示例即如此实现）。
+  - **0.14 的 `fullBleed` / `hideFooter` 已移除**：传这两个选项会抛出明确错误。它们是界面表现策略，不应成为框架 API；原生 chrome 样式、隐藏底栏和 inset 计算已全部移回示例插件。这样避免每个播放页插件都要求框架新增布局/外观开关。
+  - **跨版本提示**：0.14 旧框架会给插槽节点写入内容区 inline 几何；新示例使用插件自己的 CSS（`.is-slot { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0 }`）强制铺满，因此新示例可同时在 0.14 旧框架与去耦合后的框架上工作。旧示例 + 新框架则会因传入旧选项而报错。
 - **mount(node, { area, layer, isolate })**：把元素挂到受控层并自动应用 `region('content')` 几何；`layer` 为 `'content'`（默认）或 `'takeover'`；`isolate` 仅对 `takeover` 生效：`true`（默认）隔离底层原生内容，`'player'` 只隐藏原生播放页内容（`#vinyl-page-container #page_pc_songplay`）并保留原生页头/页脚与主页面（适合跟随原生动画的播放页接管），`false` 不隔离。随 region 变化自动更新，返回卸载函数（卸载时恢复原 inline style）；插件卸载时框架也会自动清理。`watchRegion` 已足够时可不使用。
 - **back()**：仅在播放页打开时有效。`source:'vinyl'` 走框架原生关闭适配（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）；`source:'page'` 没有统一关闭命令，只尝试 Esc 并观察页面是否消失，失败返回 `{ok:false, method:'unsupported'}`。返回 `ok:true` 表示已观察到页面关闭。
 - `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。
@@ -479,20 +480,25 @@ ctx.events.on('progress', (p) => {
 
 返回 `Promise<boolean>`；v2 检查 manifest 声明，v1 恒为 true。
 
-## v1 兼容桥
+## v1 兼容全局（v2 可直接使用）
 
-`ctx.ncm` 和 `ctx.services` 复用 `betterncm.ncm` / `betterncm.services`：
+v2 是 v1 的扩展：v2 插件运行在同一页面上下文，**可以直接访问 DOM 与 v1 兼容全局**，这些全局也是 v2 可用能力的一部分，不必事事等框架包一层 `ctx`：
 
-- 播放状态/控制、歌词、托盘、通知、热键等；
-- 这些是 v1 兼容能力，行为和限制以 [api-coverage.md](./api-coverage.md) 为准；
-- v2 新能力优先使用 `ctx` 正式接口。
+- `betterncm`：`app` / `fs` / `ncm` / `services` / `host` / `plugin` / `utils`；
+- `betterncm_native`：同步 fs / app 桥；
+- `betterncmFetch`、`dom`、`require('betterncm')`、`loadedPlugins`、`h` / `f`（React 就绪后）、`APP_CONF`、`BETTERNCM_*`；
+- `ctx.ncm` / `ctx.services` 与 `betterncm.ncm` / `betterncm.services` 是同一对象，可任选；`ctx.http.fetch` 是 `betterncm.host.net.fetch` 的 v2 托管封装（带 slug/权限检查）；重复的 `ctx.host.netFetch` 已移除。
+
+使用原则：**用得上就直接用**，不要为了“统一”再包一层；`ctx.*` 只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力。
+
+权限说明：v2 权限声明与检查只约束 `ctx.*` / host 托管路径，**不是安全沙箱**；v1 兼容全局与 DOM 不受这些检查约束。注入客户端本身依赖同页面上下文与宿主 token，安全最终依赖只安装可信插件；v2 保留必要的放权。行为与限制以 [api-coverage.md](./api-coverage.md) 与 [permissions.md](./permissions.md) 为准。
 
 ## 错误与降级
 
 - host 权限拒绝：Promise reject / 返回 `{ ok:false, error }`；
 - helper 缺失：`available:false` 或显式错误；
 - 网络失败：`ctx.http.fetch` 抛错或返回非 2xx 结果；
-- 插件应捕获错误、记录 logger，并清理已创建资源。
+- 插件应捕获错误、记录 logger，并清理已创建资源；直接使用 `betterncm.*` / DOM 时同样要自行清理监听器、定时器与样式。
 
 ## 清理检查表
 
