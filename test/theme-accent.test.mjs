@@ -108,6 +108,10 @@ test('theme-accent: 默认浅色主题桥接全部强调色族并规避旧版显
   assert.match(css, /--colorSidebar5: rgba\(31, 39, 56, 0\.1\) !important;/);
   assert.match(css, /--colorSidebar7: rgba\(31, 39, 56, 0\.03\) !important;/);
   assert.doesNotMatch(css, /--colorSidebar5: rgba\(31, 39, 56, 0\.6\)/);
+  // 回归：主页搜索框原生带粉紫渐变 background-image，必须同时清掉（只改 background-color 会残留）
+  assert.match(css, /#page_pc_main_nav \.cmd-input-wrapper \{[^}]*background-image: none !important;/);
+  // 回归：听歌识曲按钮原生彩色渐变也需清理
+  assert.match(css, /#page_pc_main_nav \.listening, html\.extrancm-theme-accent #page_pc_main_nav \.listening\.colorful \{ background-color: var\(--et-accent-soft\) !important; background-image: none !important; \}/);
   // 搜索框 ::after 原生 8px 圆角需跟随胶囊，避免方套圆
   assert.match(css, /#page_pc_main_nav \.cmd-input-wrapper::after \{ border-radius: var\(--et-radius-pill\) !important; \}/);
   // 原生封面暖色背景层替换成强调色微光，避免粉橘色残留

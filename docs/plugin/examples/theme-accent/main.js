@@ -286,13 +286,16 @@ function sidebarCss(s) {
 function navCss(s) {
   return [
     '/* 顶栏搜索：中性输入表面 + 强调色焦点环，不再整块填充强调色 */',
-    s + ' #page_pc_main_nav .cmd-input-wrapper { background-color: var(--et-input-bg) !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-pill) !important; color: var(--et-input-fg) !important; }',
+    '/* 主页搜索框原生带粉紫渐变 background-image，必须一起清掉，不能只改 background-color */',
+    s + ' #page_pc_main_nav .cmd-input-wrapper { background-color: var(--et-input-bg) !important; background-image: none !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-pill) !important; color: var(--et-input-fg) !important; }',
     '/* 搜索框原生 ::after 是 8px 圆角的内部叠加层，会从胶囊四角露出来形成“方套圆”；圆角同步成胶囊 */',
     s + ' #page_pc_main_nav .cmd-input-wrapper::after { border-radius: var(--et-radius-pill) !important; }',
     s + ' #page_pc_main_nav .cmd-input-wrapper:focus-within { border-color: var(--et-accent-ink) !important; box-shadow: 0 0 0 3px var(--et-ring) !important; }',
     s + ' #page_pc_main_nav input { background-color: transparent !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--et-input-fg) !important; caret-color: var(--et-accent-ink) !important; }',
     s + ' #page_pc_main_nav input::placeholder { color: var(--et-input-muted) !important; opacity: 1 !important; }',
-    s + ' #page_pc_main_nav .cmd-input-prefix, ' + s + ' #page_pc_main_nav .cmd-icon { color: var(--et-fg) !important; }'
+    s + ' #page_pc_main_nav .cmd-input-prefix, ' + s + ' #page_pc_main_nav .cmd-icon { color: var(--et-fg) !important; }',
+    '/* 听歌识曲按钮原生也是粉紫彩色渐变，统一成强调色柔和底 */',
+    s + ' #page_pc_main_nav .listening, ' + s + ' #page_pc_main_nav .listening.colorful { background-color: var(--et-accent-soft) !important; background-image: none !important; }'
   ].join('\n');
 }
 
@@ -364,7 +367,7 @@ function playerCss(s) {
 function inputCss(s) {
   return [
     '/* 输入框/文本域/下拉：中性表面、可读文字与占位符、强调色焦点环 */',
-    s + ' .cmd-input-wrapper, ' + s + ' .cmd-select, ' + s + ' .cmd-tagInput, ' + s + ' [class*="InputWrapper_"], ' + s + ' [class*="TextAreaWrapper_"], ' + s + ' [class*="SelectWrapper_"] { background-color: var(--et-input-bg) !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-input) !important; color: var(--et-input-fg) !important; }',
+    s + ' .cmd-input-wrapper, ' + s + ' .cmd-select, ' + s + ' .cmd-tagInput, ' + s + ' [class*="InputWrapper_"], ' + s + ' [class*="TextAreaWrapper_"], ' + s + ' [class*="SelectWrapper_"] { background-color: var(--et-input-bg) !important; background-image: none !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-input) !important; color: var(--et-input-fg) !important; }',
     s + ' input[type="text"], ' + s + ' input[type="search"], ' + s + ' input[type="password"], ' + s + ' input[type="email"], ' + s + ' input[type="number"], ' + s + ' input[type="tel"], ' + s + ' input[type="url"], ' + s + ' input:not([type]), ' + s + ' textarea, ' + s + ' select { background-color: var(--et-input-bg) !important; border-color: var(--et-line) !important; border-radius: var(--et-radius-input) !important; color: var(--et-input-fg) !important; caret-color: var(--et-accent-ink) !important; }',
     s + ' .cmd-input-wrapper input, ' + s + ' .cmd-input-wrapper textarea, ' + s + ' .cmd-input-wrapper select, ' + s + ' .cmd-input-textarea-wrapper .cmd-input-textarea { background-color: transparent !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; }',
     s + ' .cmd-input-wrapper input:focus, ' + s + ' .cmd-input-wrapper textarea:focus { border-color: transparent !important; box-shadow: none !important; }',
