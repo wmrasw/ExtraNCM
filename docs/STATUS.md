@@ -23,6 +23,7 @@
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | `npm run smoke` | 1.0.0 源码 + 3.1.44 双示例环境（player-takeover 2.0.0 / theme-accent 2.0.0）：**16/17 通过**；host/attach/context/page/runtime/api-surface/v2/diagnostics 等全过，唯一失败为 `hijack` 0 规则（未安装带 hijack 的 v1 插件，非回归）；十插件 17/17 为 0.13.2 历史记录，1.0.0 未重跑 |
 | `npm run build:examples` | 7 个示例包：player-takeover 2.0.0 / theme-accent 2.0.0 / 其余 1.0.0 |
+| 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 background-picker / hello-v2 / permission-demo / player-takeover 2.0.0 / theme-accent 2.0.0 / wooden-fish / wooden-fish-page 的 `.plugin` 下载；不进入市场索引 |
 | CI / Windows build | v1.0.0 发布成功：Release workflow run `49571273017`（build + publish success；tag `v1.0.0` → `5d5ba06`）；dry-run run `49564355427` success；Release 双资产 + `SHA256SUMS.txt` digest 与根 `update.json` 一致，`npm run check:release` full 通过；发布提交 `de29d8b` 由 workflow 最后推回 |
 | API 稳定性 | [stability.md](plugin/stability.md) 已定稿：Stable / Experimental / 高风险不承诺 / 明确不支持；1.0 是 v2 兼容承诺起点，0.x v2 不承诺 |
 | 隔离兼容 | 0.11.1 × 3.1.44 全量自动隔离 29/30 通过（1 个为原生依赖预期失败），报告见 docs/compatibility/isolated-0.11.1.md；1.0.0 未重跑 |
@@ -38,6 +39,7 @@
 - helper：可选伴生进程（0.4.0），提供悬浮窗、系统输出 FFT、主屏截图、NCM 窗口外框、文件选择框、资源管理器定位、管理器全局热键；v2 单实例独占、`helper.overlay` 仅 `overlay.*`；`/api/helper/status` 返回 capabilities/owners；详见 [helper.md](framework/helper.md)。
 - 1.0 发布门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 版本一致及 CHANGELOG 当前版本段；`release.yml` 仅 master、串行、build/publish 锁定同一 SHA、Release 附带 `SHA256SUMS.txt`、最后提交 `update.json`；CI/Windows/Release 均执行 `build:examples`。
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；宿主每 4 秒拉取 `/api/snapshot` 并通过 WebView2 消息静默更新；插件详情支持主页/源码与包内更新日志；本地安装二进制流式上传；市场安装流式下载；关于页含检查更新、下载进度/取消、SHA256 校验和安装更新。
+- 官方插件仓库：[ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 同时维护 Pages 市场源（`plugins/` → `plugins.json`）与示例包（`examples/` → `examples/examples.json`）；1.0.0 示例已同步（`98a16e3`），不进入市场；
 - 工具与分发：脚手架 `create-extrancm-plugin` 1.0.0（extension/theme/player/combo/page/pickfile/library；模板 `engines.extrancm >=1.0.0`）、打包器、隔离兼容工具、便携版构建、per-user 安装器、WebView2 检查/自动安装下载页；安装器/便携包均未签名。
 - 性能/生命周期/日志/快捷方式：事件循环监控、SSE FFT、5MB 轮转日志与脱敏、客户端退出且管理器关闭后 host 静默退出、独立“网易云音乐（ExtraNCM）”快捷方式、NCM 路径检测/向导/设置、全屏与示例 chrome 自管。
 

@@ -15,6 +15,7 @@
 | 贡献与 DCO | [CONTRIBUTING](../CONTRIBUTING.md) |
 | 安全上报 | [SECURITY](../SECURITY.md) |
 | 兼容矩阵 | [COMPATIBILITY](../COMPATIBILITY.md) |
+| 官方插件仓库 / 市场源 / 示例包 | [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) · [市场源](https://wmrasw.github.io/ExtraNCM-plugins/) · [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
 
 ## 目录
 

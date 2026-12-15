@@ -2,7 +2,7 @@
 
 这里的示例用于演示 v2 插件规范和不同配置方式，不是核心内置插件。
 
-> 本目录是**教学与验证示例**，由 `npm run build:examples` 打包，不自动上架官方源，也不计划批量提升为官方插件。社区插件欢迎按 [publishing.md](../publishing.md) 提交。
+> 本目录是**教学与验证示例**，由 `npm run build:examples` 打包；并同步发布到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 [`examples/`](https://github.com/wmrasw/ExtraNCM-plugins/tree/master/examples)（**不进入市场索引**），可由 Pages 的 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 下载 `.plugin`。不作为市场插件上架官方源，也不计划批量提升为官方插件。社区插件欢迎按 [publishing.md](../publishing.md) 提交。
 
 ## 示例列表
 
@@ -41,6 +41,8 @@ build/examples/player-takeover-2.0.0.plugin
 ```
 
 然后在管理器「插件」页点「安装本地插件」选择对应 `.plugin`。
+
+这些示例同时镜像到 ExtraNCM-plugins 的 `examples/`；合并到该仓库后由 Pages workflow 重新生成 `examples/examples.json` 与 `.plugin` 下载（不进入市场索引）。
 
 ## 开发调试
 

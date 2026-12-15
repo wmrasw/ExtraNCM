@@ -67,7 +67,7 @@ ExtraNCM 的定位类似 Windows 上的 LSPosed：核心只提供 **加载器、
 
 1. **启动**：运行安装版快捷方式或便携版 `ExtraNCM.exe`。它会启动后台 host，并启动 / 注入网易云；客户端已经在运行时则直接附加。
 2. **打开管理器**：在客户端内按全局热键 `Ctrl+Alt+Shift+M`（可在设置页修改），或使用桌面“ExtraNCM 管理器”快捷方式。
-3. **安装插件**：在「插件」页点击“安装本地插件”选择 `.plugin`；或在「市场」页浏览、查看权限与兼容性后安装。
+3. **安装插件**：在「插件」页点击“安装本地插件”选择 `.plugin`；或在「市场」页浏览、查看权限与兼容性后安装。管理器默认内置官方源「ExtraNCM 官方插件源」（[ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)，市场页 `spectrum-overlay`）；官方仓库的 `examples/` 提供示例包（不进入市场），见[示例包清单](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)。
 4. **启用与配置**：插件可随时启用 / 禁用；有配置的插件会出现在「配置」页（标准表单或插件自定义页）。主题、播放页为独占槽位，冲突时管理器会提示。
 5. **更新与卸载**：在「关于」页检查更新；插件支持卸载（可保留备份），ExtraNCM 本体可按普通 Windows 应用卸载。
 
@@ -84,6 +84,8 @@ ExtraNCM 的定位类似 Windows 上的 LSPosed：核心只提供 **加载器、
 | [background-picker](docs/plugin/examples/background-picker/) | 用 `ctx.fs.pickFile` 选择本地图片作为页面背景 |
 | [wooden-fish-page](docs/plugin/examples/wooden-fish-page/) · [wooden-fish](docs/plugin/examples/wooden-fish/) | `config.page` 自定义配置页与 postMessage 协议；最小 v1 风格插件迁移示例 |
 | [permission-demo](docs/plugin/examples/permission-demo/) · [hello-v2](docs/plugin/examples/hello-v2/) | 最小 v2 插件与权限声明 |
+
+> 示例源码在本仓库 [docs/plugin/examples](docs/plugin/examples/README.md)，并同步到 [ExtraNCM-plugins 的 `examples/`](https://github.com/wmrasw/ExtraNCM-plugins/tree/master/examples)；可直接安装的示例 `.plugin` 见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)（7 个示例，含 `theme-accent-2.0.0`、`player-takeover-2.0.0`，不进入市场索引）。官方市场源 `https://wmrasw.github.io/ExtraNCM-plugins/` 由同一仓库的 Pages workflow 构建。
 
 管理器提供：插件 / 配置 / 市场 / 诊断 / 设置五个页面，支持启用开关、槽位冲突处理、详情抽屉、本地安装、多市场源、依赖与权限确认、安全模式、诊断 JSON 导出、全局热键、更新与回滚兜底。
 
@@ -178,6 +180,7 @@ v2 是 **v1 的扩展**：安全/通用的 v1 能力仍可直接使用（`better
 ### 真实示例与迁移
 
 - [示例目录](docs/plugin/examples/README.md)：主题、播放页接管、本地背景、自定义配置页、权限演示、最小 v2 插件；`npm run build:examples` 可一键打包。
+- [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)：官方插件仓库与 Pages 市场源；`examples/` 同步本仓库示例并生成可下载 `.plugin`（[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)）；`plugins/` 为市场插件提交入口。
 - [v1 → v2 迁移指南](docs/plugin/migration-v1-v2.md)：从 BetterNCM v1 的 `plugin.onLoad` / `betterncm.*` 迁到 v2 `ctx` 与 manifest。
 - [开发指南](docs/plugin/development-guide.md)：从脚手架、调试、打包到上架。
 - [配置页协议](docs/plugin/config.md) 与 [权限模型](docs/plugin/permissions.md)。
@@ -192,7 +195,7 @@ v2 是 **v1 的扩展**：安全/通用的 v1 能力仍可直接使用（`better
 | **自建市场源** | 想独立维护更新 | 在 HTTPS 上托管 `plugins.json`、`.plugin` 与预览图；用户在管理器「市场 → 管理插件源」添加你的源即可安装/更新。索引格式见 [publishing.md §4](docs/plugin/publishing.md) |
 | **提交 ExtraNCM 官方源** | 希望被更多用户发现 | 向 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 提交 PR：按 [提交指南](https://github.com/wmrasw/ExtraNCM-plugins#提交插件) 与 [PR 模板](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/.github/PULL_REQUEST_TEMPLATE.md)，在 `plugins/<slug>/` 放源码、`previews/<slug>.png` 放预览图，本地 `npm run build` / `npm run check` 通过；合并后由 GitHub Pages 更新官方索引（`spectrum-overlay` 是目前唯一官方自研插件） |
 
-官方源提交步骤与拒绝原因见 [publishing.md §9–§10](docs/plugin/publishing.md)；示例目录 `examples/` 不会进入市场索引，正式插件请放到 `plugins/`。
+官方源提交步骤与拒绝原因见 [publishing.md §9–§10](docs/plugin/publishing.md)；本仓库 `docs/plugin/examples/` 的示例镜像到 ExtraNCM-plugins 的 `examples/`（通过 Pages 的 `examples.json` 下载），不会进入市场索引，正式插件请放到 `plugins/`。
 
 ### 测试与发布
 
@@ -271,7 +274,7 @@ types/                v2 插件 TypeScript 类型声明
 | --- | --- |
 | 最新发布 | **1.0.0**（2026-12-15） |
 | 当前维护 | `1.0` 稳定维护：v1/v2 契约冻结，后续只做安全与兼容修复；helper 原生增强按真实需求在后续版本评估 |
-| 验证 | `npm run check` 133 文件 0 失败；`npm test` 134 通过；Release v1.0.0 发布成功（run `49571273017`，tag `v1.0.0`，资产与 `update.json` digest 一致）；3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；`onAllPluginsLoaded` 传 ctx、运行时版本 1.0.0、v2 兼容桥守卫、helper 权限/owner、开合布局真机探针通过；便携版候选隔离启动通过；0.14.0→1.0.0 安装器升级与干净 VM 待普通桌面会话验证（见 [STATUS](docs/STATUS.md)） |
+| 验证 | `npm run check` 133 文件 0 失败；`npm test` 134 通过；Release v1.0.0 发布成功（run `49571273017`，tag `v1.0.0`，资产与 `update.json` digest 一致）；7 个示例包已同步到 ExtraNCM-plugins（[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场）；3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；`onAllPluginsLoaded` 传 ctx、运行时版本 1.0.0、v2 兼容桥守卫、helper 权限/owner、开合布局真机探针通过；便携版候选隔离启动通过；0.14.0→1.0.0 安装器升级与干净 VM 待普通桌面会话验证（见 [STATUS](docs/STATUS.md)） |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
@@ -300,7 +303,7 @@ types/                v2 插件 TypeScript 类型声明
 | 当前版本与验证状态 | [docs/STATUS.md](docs/STATUS.md) · [COMPATIBILITY.md](COMPATIBILITY.md) |
 | 插件开发 | [开发指南](docs/plugin/development-guide.md) · [v2 规范](docs/plugin/spec-v2.md) · [API 参考](docs/plugin/api-reference-v2.md) · [API 覆盖](docs/plugin/api-coverage.md) |
 | 配置 / 权限 / 生命周期 | [config](docs/plugin/config.md) · [permissions](docs/plugin/permissions.md) · [lifecycle](docs/plugin/lifecycle.md) · [stability](docs/plugin/stability.md) |
-| 示例 / 迁移 / 上架 | [examples](docs/plugin/examples/README.md) · [migration-v1-v2](docs/plugin/migration-v1-v2.md) · [publishing](docs/plugin/publishing.md) · [v2-gaps](docs/plugin/v2-gaps.md) |
+| 示例 / 迁移 / 上架 | [examples](docs/plugin/examples/README.md) · [ExtraNCM-plugins 示例包](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) · [migration-v1-v2](docs/plugin/migration-v1-v2.md) · [publishing](docs/plugin/publishing.md) · [v2-gaps](docs/plugin/v2-gaps.md) |
 | 管理器 / 市场 / 架构边界 | [manager-ui](docs/framework/manager-ui.md) · [market](docs/framework/market.md) · [boundary](docs/framework/boundary.md) · [portable](docs/framework/portable.md) · [installer](docs/framework/installer.md) |
 | 回归 / 性能 / 发版 | [regression](docs/quality/regression.md) · [performance](docs/quality/performance.md) · [release](docs/framework/release.md) · [roadmap](docs/framework/roadmap.md) · [helper](docs/framework/helper.md) |
 | 贡献 / 安全 / Agent | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [AGENTS.md](AGENTS.md) · [docs/README.md](docs/README.md) |
@@ -317,6 +320,6 @@ types/                v2 插件 TypeScript 类型声明
 
 **ExtraNCM** · 让网易云音乐插件像浏览器扩展一样可安装、可禁用、可卸载。
 
-[下载](https://github.com/wmrasw/ExtraNCM/releases/latest) · [文档](docs/README.md) · [Issues](https://github.com/wmrasw/ExtraNCM/issues)
+[下载](https://github.com/wmrasw/ExtraNCM/releases/latest) · [插件仓库](https://github.com/wmrasw/ExtraNCM-plugins) · [文档](docs/README.md) · [Issues](https://github.com/wmrasw/ExtraNCM/issues)
 
 </div>

@@ -2,7 +2,7 @@
 
 > 面向准备把插件发布到 ExtraNCM 官方插件源或自建源的作者。
 >
-> 官方源保持轻量：官方长期维护的插件只有 `spectrum-overlay`（频谱），后续按需优化；欢迎社区提交插件；`docs/plugin/examples/` 中的示例仅用于教学与验证，不会自动上架，也不计划批量提升为官方插件。
+> 官方源保持轻量：官方长期维护的插件只有 `spectrum-overlay`（频谱），后续按需优化；欢迎社区提交插件；`docs/plugin/examples/` 中的示例仅用于教学与验证，会镜像到 ExtraNCM-plugins 的 `examples/`（不进入市场索引，Pages 生成 `examples/examples.json` 供手动下载），不会自动作为市场插件上架，也不计划批量提升为官方插件。
 > 开发流程见 [development-guide.md](./development-guide.md)；v2 API 见 [api-reference-v2.md](./api-reference-v2.md)；稳定性分级与 1.x 兼容承诺见 [stability.md](./stability.md)。
 
 ## 1. 产物结构
@@ -190,7 +190,7 @@ ExtraNCM 不支持 `native_plugin`：
 - **本地 `.plugin`**：直接分发打包后的文件；用户通过管理器「安装本地插件」安装。适合早期测试和小范围分享，不提供自动更新。
 - **自建市场源**：在 HTTPS 上托管索引与 `.plugin` 文件；索引兼容 BetterNCM PluginMarket 的 `plugins.json` 格式（条目字段见第 4 节）。用户在管理器「市场 → 管理插件源」添加基址后，即可浏览、安装与更新；源必须是 HTTPS，管理器不信任 HTTP / 本地源。
 
-官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`，由 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 Pages workflow 从 `plugins/` 构建；`examples/` 不进入市场索引。提交入口：[README 提交插件](https://github.com/wmrasw/ExtraNCM-plugins#提交插件) · [PR 模板](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/.github/PULL_REQUEST_TEMPLATE.md)。
+官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`，由 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 Pages workflow 从 `plugins/` 构建；主仓库示例镜像到 `examples/`（不进入市场索引，Pages 生成 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 供手动下载）。提交入口：[README 提交插件](https://github.com/wmrasw/ExtraNCM-plugins#提交插件) · [PR 模板](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/.github/PULL_REQUEST_TEMPLATE.md)。
 
 ## 9. 提交到 ExtraNCM 官方源
 

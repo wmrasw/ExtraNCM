@@ -89,6 +89,6 @@
 
 - BetterNCM 官方插件库（GitHub / unpkg）
 - BetterNCM 社区镜像 / v3
-- ExtraNCM 官方插件源：`https://wmrasw.github.io/ExtraNCM-plugins/`
+- ExtraNCM 官方插件源：`https://wmrasw.github.io/ExtraNCM-plugins/`（仓库 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场）
 
 ExtraNCM 官方源位于列表最后，默认仍选择 BetterNCM 官方源。下拉顺序就是配置中的数组顺序：内置源按定义顺序，手动添加的源追加到末尾；移除后重新添加会排到最后。

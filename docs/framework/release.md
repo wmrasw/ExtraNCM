@@ -152,9 +152,19 @@ M2.2 已实现：
 
 1. 完成 `CHANGELOG.md` 的 `[x.y.z] - YYYY-MM-DD` 段；
 2. 同步版本号与事实源文档，运行 `npm run check`、`npm test`、`npm run check:links`、`npm run build:examples`、`node scripts/check-release.mjs --source --expect-version x.y.z`；
-3. 提交（DCO `-s`）并推送，等 CI + Windows build 绿；
-4. 触发 `release.yml` dry-run（或 `release-dry-run.yml`），下载候选产物核对 `update.json`/`SHA256SUMS.txt`/`release-notes.md`，用候选 Setup 做升级与便携验证；
-5. 确认 master 未移动且 tag 不存在，触发 `release.yml`（`dry_run=false`）；build 完成后在 Actions 批准 `release` environment，监控 publish 五步；
-6. 发布后核验 tag 指向版本提交、Release 非 draft 双资产 + `SHA256SUMS.txt` digest 与候选一致、根 `update.json` 已切换到新版本；
-7. 运行 `npm run check:release`；回填 `release.md` 的 run id、`STATUS.md` 的发布/升级/验证记录、`README.md` 验证行、`roadmap.md` 1.0 状态；
-8. 提交文档回填（`-s`）并推送；发布后清理临时 RC/测试预发布。
+3. 若示例/示例 README 有改动：按下方“示例同步”同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 `examples/`，跑 `npm run check && npm run build`，提交推送并确认 Pages 的 `examples.json` 更新；
+4. 提交本仓库版本（DCO `-s`）并推送，等 CI + Windows build 绿；
+5. 触发 `release.yml` dry-run（或 `release-dry-run.yml`），下载候选产物核对 `update.json`/`SHA256SUMS.txt`/`release-notes.md`，用候选 Setup 做升级与便携验证；
+6. 确认 master 未移动且 tag 不存在，触发 `release.yml`（`dry_run=false`）；build 完成后在 Actions 批准 `release` environment，监控 publish 五步；
+7. 发布后核验 tag 指向版本提交、Release 非 draft 双资产 + `SHA256SUMS.txt` digest 与候选一致、根 `update.json` 已切换到新版本；
+8. 运行 `npm run check:release`；回填 `release.md` 的 run id、`STATUS.md` 的发布/升级/验证记录、`README.md` 验证行、`roadmap.md` 1.0 状态；
+9. 提交文档回填（`-s`）并推送；发布后清理临时 RC/测试预发布。
+
+## 示例同步（ExtraNCM-plugins）
+
+ExtraNCM-plugins 是官方插件仓库与 Pages 市场源：`plugins/` 进入市场索引，`examples/` 不进入市场，但由 Pages 构建为 `examples/examples.json` 与可下载 `.plugin`。
+
+- 示例源在本仓库 `docs/plugin/examples/`；示例变化时同步到 ExtraNCM-plugins 的 `examples/`（源内相对链接改为主仓库绝对 GitHub/raw 地址），本地 `npm run check && npm run build` 验证后提交推送；
+- 主仓库 README / 示例文档必须保留 ExtraNCM-plugins 仓库、市场源与 `examples.json` 入口，避免示例只在框架仓库、用户找不到安装包；
+- 1.0.0 同步记录：ExtraNCM-plugins commit `98a16e3`（`theme-accent` 2.0.0、`player-takeover` 2.0.0、`background-picker` 1.0.0 等 7 个示例；移除早期脚手架生成的 `theme-example`/`player-example`）；Pages workflow run `49576121736` success；
+- 下载：[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)；市场源：[https://wmrasw.github.io/ExtraNCM-plugins/](https://wmrasw.github.io/ExtraNCM-plugins/)；仓库：[wmrasw/ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)。
