@@ -100,6 +100,9 @@ test('theme-accent: 默认浅色主题桥接全部强调色族并规避旧版显
   assert.doesNotMatch(css, /\.cmd-button-surfacePri\s*\{/);
   // 回归：泛匹配 [class*="CardWrapper_"] 会误伤 MetaCardWrapper_，把搜索/收藏列表每行标题单元格变成白色卡片
   assert.doesNotMatch(css, /\[class\*="CardWrapper_"\]/);
+  // 回归：右下角原生空弹层触发器（DefaultPlayerContainer_）自带白底，不能再用播放栏规则给它上白底/边框
+  assert.doesNotMatch(css, /DefaultPlayerContainer_"\] \{ background-color: var\(--et-player-bg\)/);
+  assert.match(css, /\[class\*="RightContainer_"\] > \[class\*="DefaultPlayerContainer_"\] \{ background-color: transparent !important;/);
   assert.doesNotMatch(css, /--et-input-bg: #4263eb/);
   // 主题只做外观，不改布局/交互
   assert.doesNotMatch(css, /(?:^|[;{\s])(?:position|z-index|display|overflow|pointer-events|width|height|margin|padding):/);
