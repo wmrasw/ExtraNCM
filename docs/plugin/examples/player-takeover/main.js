@@ -1077,10 +1077,24 @@ plugin.onLoad(function (ctx) {
     if (!root) return;
     applyInsets();
     if (!rect) return;
-    // 原生插槽在动画期间布局由插件 CSS 固定为容器满铺，等 opened 后再按 region 维护响应式类。
-    if (slotActive && page && page.player && page.player.source === 'vinyl' && page.player.state !== 'opened') return;
-    root.classList.toggle('is-compact', rect.width < 680 || rect.height < 440);
-    root.classList.toggle('is-narrow', rect.width < 560);
+    var vinyl = !!(page && page.player && page.player.source === 'vinyl');
+    // 响应式类只在完全展开后计算：opening 期间 region 会被视口 clamp 成小矩形，
+    // 若此时套用 is-compact，内容会先“小一圈”再在 opened 时跳回；closing 保持 opened 的布局即可。
+    if (vinyl && page.player.state !== 'opened') {
+      root.classList.remove('is-compact');
+      root.classList.remove('is-narrow');
+      return;
+    }
+    var box = rect;
+    if (vinyl) {
+      // 用自绘页实际占满的容器尺寸判断，避免 region 排除页头/页脚或动画中滞后带来误判。
+      try {
+        var rr = root.getBoundingClientRect();
+        if (rr && rr.width > 0 && rr.height > 0) box = { width: rr.width, height: rr.height };
+      } catch (e) {}
+    }
+    root.classList.toggle('is-compact', box.width < 680 || box.height < 440);
+    root.classList.toggle('is-narrow', box.width < 560);
   }
 
   function updateUiForState() {

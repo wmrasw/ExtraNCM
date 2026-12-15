@@ -33,7 +33,7 @@
 - 原生页头/页脚与主页面保留：展开/收起时自绘页、原生页头/页脚一起随原生容器上下移动；主页面在滑入/滑出时自然露出。
 - 全屏切换：原生页头隐藏后示例的 `applyInsets()` 重算为 `0/0`，自绘页随容器铺满整个窗口；退出全屏后恢复 `72/0`（隐藏底栏时）或 `72/93`（显示底栏时）。
 - 旧式 / FM / 语音回退页没有黑胶容器，自动回退到 `ctx.pages.mount(root, { area:'content', layer:'takeover', isolate:true })` 并沿用 region 几何与 200×120 可用性检查。
-- 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`（等 `opened` 后按 region 计算，避免动画中重排）。
+- 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`；只在 `opened` 后按自绘页实际容器尺寸计算，`opening` 期间不套紧凑布局、`closing` 保持上一次布局，避免未完全展开时内容先“小一圈”再跳回。
 
 ### 3. 自绘播放页与退出
 
@@ -87,7 +87,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 ![player-takeover 去耦合后真机截图](../../../assets/screenshots/player-takeover-chrome.jpg)
 
 - **当前实现验证（2026-12-15，3.1.44，1059×752）**：
-  - 框架 + 示例：`player-content` 只插入/隔离；root 用自有 CSS `position:absolute; inset:0; z-index:0` 铺满 `(0,0) 1059×752`；`<html>` 带 `extrancm-player-takeover-chrome` / `extrancm-player-takeover-hide-footer`；默认 `hideFooter=true` 时 footer `display:none`、wrapper `bg transparent / backdrop-filter none`、`--pt-inset-top=72px` / `bottom=0px`；`hideFooter=false` 时 footer `display:block`、inset `72/93`，切换仅切类不重挂载；全屏 root `1707×1067`、inset `0/0`、页头隐藏，Esc 恢复 `1059×752`、`72/0`；退出/禁用/卸载后 html 类移除、wrapper 恢复 `rgba(255,255,255,.03)+blur(120px)`、footer 恢复、body 无残留；重载后首次播放再进入正常。
+  - 框架 + 示例：`player-content` 只插入/隔离；root 用自有 CSS `position:absolute; inset:0; z-index:0` 铺满 `(0,0) 1059×752`；`<html>` 带 `extrancm-player-takeover-chrome` / `extrancm-player-takeover-hide-footer`；默认 `hideFooter=true` 时 footer `display:none`、wrapper `bg transparent / backdrop-filter none`、`--pt-inset-top=72px` / `bottom=0px`；`hideFooter=false` 时 footer `display:block`、inset `72/93`，切换仅切类不重挂载；全屏 root `1707×1067`、inset `0/0`、页头隐藏，Esc 恢复 `1059×752`、`72/0`；退出/禁用/卸载后 html 类移除、wrapper 恢复 `rgba(255,255,255,.03)+blur(120px)`、footer 恢复、body 无残留；重载后首次播放再进入正常；opening 动画期间（容器 translateY 未归零）不出现 `is-compact`，封面/字号/间距与完全展开后一致，closing 保持原布局无跳动。
   - 进度同步（真实鼠标，0.14 验证，未受本次清理影响）：原生拖动 35%→65% 后自绘 `147.8`（2:27）/原生 `02:27`，随后 `149.4`/`02:29` 继续前进、无 loading；暂停中拖动后恢复播放、自绘 seek 后原生拖动、自绘暂停/播放均同步。详见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 - **历史验证**：0.14 框架代管 chrome 时期的记录见 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)；0.13 时期 takeover 整层/布局记录见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 - **未验证 / 仍存在的风险**：

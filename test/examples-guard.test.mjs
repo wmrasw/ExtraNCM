@@ -83,6 +83,10 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(player, /page-footer\{display:none !important;\}/);
   assert.match(player, /backdrop-filter:none !important/);
   assert.match(player, /function applyInsets/);
+  // opening 期间不能用被视口 clamp 的 region 套 is-compact，否则未完全展开时内容会先小一圈。
+  assert.match(player, /if \(vinyl && page\.player\.state !== 'opened'\)/);
+  assert.match(player, /root\.classList\.remove\('is-compact'\)/);
+  assert.match(player, /var rr = root\.getBoundingClientRect\(\)/);
   assert.match(player, /function syncChromeClasses/);
   assert.doesNotMatch(player, /extrancm-player-inset|is-slot/);
   assert.match(player, /clearSeekHintIfMoved/);

@@ -4,6 +4,10 @@
 
 > 0.14 的 v2 仍属内部实验期，没有外部 0.14 v2 插件；以下清理直接按最终契约收口，不保留旧选项、旧框架兼容分支或迁移垫片。
 
+### Fixed
+
+- 修复 `player-takeover` 播放页未完全展开时内容“小一圈”：`opening` 期间 `ctx.pages.region` 被视口 clamp 成小矩形，旧逻辑在 `applyRegion` 中据此加上 `is-compact`，导致紧凑布局先出现、`opened` 后再跳回；现在只在 `opened` 后按自绘页实际容器尺寸计算 `is-compact` / `is-narrow`，`opening` 期间不套紧凑布局，`closing` 保持上一次布局。
+
 ### Changed
 
 - **新增 v2 的 v1 兼容桥守卫**（`src/page/runtime/v2-compat-guard.js`）：v2 插件通过词法参数拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` / `require('betterncm')` 按 allow/block/warn 分级——安全能力（`ncm` 播放/歌词、`services`、`utils`、`app` 只读信息、`dom` 等）照常放行；高风险 v1 能力（`app.exec`、`app.openFileDialog`、任意路径 `betterncm.fs.*`、原始 `betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`）抛出 `EXTRANCM_V2_COMPAT_BLOCKED` 并给出简短替代指引；中等风险（`ncm.dispatch/call/findApiFunction...`、`app.readConfig/writeConfig/restart/reloadPlugins/takeBackgroundScreenshot`、`native.app.restart/reloadIgnoreCache`）首次调用向插件开发者控制台输出 `[v2-compat]` 提醒（不进用户界面）。v1 插件完全不受影响；直接访问 `window.betterncm` 等仍可绕过，守卫不是沙箱。详见 [v2-compat-guard.md](docs/plugin/v2-compat-guard.md)。
