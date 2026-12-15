@@ -50,10 +50,6 @@ function findAudioPlayer() {
         if (exp && exp.AudioPlayer && typeof exp.AudioPlayer.subscribePlayStatus === 'function') return exp.AudioPlayer;
       }
     }
-    if (typeof req === 'function') {
-      var known = req(4);
-      if (known && known.AudioPlayer && typeof known.AudioPlayer.subscribePlayStatus === 'function') return known.AudioPlayer;
-    }
   } catch (e) {}
   return null;
 }
@@ -74,7 +70,19 @@ function onNativePlayState(payload) {
   } catch (e) {}
 }
 
-function bindNativeSeekEvents() {
+function onLegacySeekEvent(playId, eventName, code, seconds) {
+  try {
+    var target = Number(seconds);
+    if (!isFinite(target) || target < 0) return;
+    noteSeek(target, { source: 'native', playId: playId ? String(playId) : '' });
+  } catch (e) {}
+}
+
+function onLegacyProgressEvent(playId, current) {
+  try { onNativeProgress(playId, current); } catch (e) {}
+}
+
+function bindNativeAudioEvents() {
   if (nativeAudioBound) return;
   var ap = findAudioPlayer();
   if (ap) {
@@ -101,16 +109,8 @@ function bindNativeSeekEvents() {
   var c = window.legacyNativeCmder;
   if (!c || typeof c.appendRegisterCall !== 'function') return;
   try {
-    c.appendRegisterCall('Seek', 'audioplayer', function (playId, eventName, code, seconds) {
-      try {
-        var target = Number(seconds);
-        if (!isFinite(target) || target < 0) return;
-        noteSeek(target, { source: 'native', playId: playId ? String(playId) : '' });
-      } catch (e) {}
-    });
-    c.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, current) {
-      try { onNativeProgress(playId, current); } catch (e) {}
-    });
+    c.appendRegisterCall('Seek', 'audioplayer', onLegacySeekEvent);
+    c.appendRegisterCall('PlayProgress', 'audioplayer', onLegacyProgressEvent);
     legacyEventBound = true;
   } catch (e) { log('注册原生回退事件失败:', e); }
 }
@@ -122,7 +122,7 @@ function onNativeProgress(playId, current) {
   var snapPlayId = (snapshot.playing && snapshot.playing.playId) || '';
   var knownPlayId = snapPlayId || progress.playId || '';
   if (playId && knownPlayId && String(playId) !== String(knownPlayId)) return;
-  // 暂停时 PlayProgress 可能是缓存/旧值（实测出现 60.16s vs 目标 45.2s）；暂停中的 seek 交给 Seek 与回读，恢复播放后再用 PlayProgress 对齐。
+  // 暂停时 playprogress 可能停在旧值（实测 60.16s vs 目标 45.2s）；暂停中的 seek 交给 seek 事件与回读，恢复播放后再用 playprogress 对齐。
   if (!isPlayingNow()) return;
   var song = snapshot.song;
   var durationMs = (song && song.data && song.data.duration) || 0;
@@ -253,7 +253,7 @@ function refresh() {
 
 export function startStorePolling() {
   if (timer) return;
-  bindNativeSeekEvents();
+  bindNativeAudioEvents();
   refresh();
   refreshProgress();
   var ticks = 0;
@@ -270,13 +270,16 @@ export function getProgressSnapshot() { return progress; }
 
 function refreshProgress() {
   if (progressBusy) return;
-  bindNativeSeekEvents();
+  bindNativeAudioEvents();
   var s = snapshot;
   if (!s.song || !s.playing) return;
   var playId = s.playing.playId || s.song.playId || '';
   if (!playId) return;
-  // 快照 playId 还没切到新会话时不要用旧时间轴覆盖已收到的 seek 目标。
-  if (pendingSeek && pendingSeek.playId && String(pendingSeek.playId) !== String(playId)) return;
+  // 快照 playId 还没切到新会话时不要用旧时间轴覆盖已收到的 seek 目标；超过 2.5s 仍未追上则放弃。
+  if (pendingSeek && pendingSeek.playId && String(pendingSeek.playId) !== String(playId)) {
+    if (Date.now() - pendingSeek.at > 2500) pendingSeek = null;
+    else return;
+  }
   var c = window.legacyNativeCmder;
   if (!c || typeof c.call !== 'function') return;
   progressBusy = true;

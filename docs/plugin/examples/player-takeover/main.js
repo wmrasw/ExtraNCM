@@ -34,7 +34,6 @@ plugin.onLoad(function (ctx) {
   var root = null;
   var styleEl = null;
   var pageMount = null;
-  var mountMode = null;
   var mounting = false;
   var exitShieldOff = null;
   var exitShieldTimer = null;
@@ -970,20 +969,16 @@ plugin.onLoad(function (ctx) {
       if (useSlot) {
         try {
           pageMount = ctx.pages.mount(root, { slot: 'player-content' });
-          mountMode = 'slot';
         } catch (slotErr) {
           ctx.logger.warn('playback takeover: player-content 插槽不可用，回退 takeover 层', slotErr);
           pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
-          mountMode = 'overlay';
         }
       } else {
         pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
-        mountMode = 'overlay';
       }
     } catch (e) {
       ctx.logger.warn('playback takeover: ctx.pages.mount 失败', e);
       pageMount = null;
-      mountMode = null;
     } finally {
       mounting = false;
     }
@@ -1000,7 +995,6 @@ plugin.onLoad(function (ctx) {
       try { pageMount(); } catch (e) {}
       pageMount = null;
     }
-    mountMode = null;
   }
 
   function applyRegion(rect) {

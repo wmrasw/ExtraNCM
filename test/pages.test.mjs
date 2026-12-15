@@ -80,13 +80,15 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /acquirePlayerContentIsolation/);
   assert.match(pagesSrc, /insertBefore\(node, footer\)/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /isolateMode === 'player'/);
-  assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /options\.isolate !== false/);
+  assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /options\.isolate === false/);
   assert.match(pagesSrc, /PLAYER_OPEN_STATES = \{ opening: true, opened: true, closing: true \}/);
   assert.match(pagesSrc, /classList\.remove\('vinyl-mode'\)/);
   assert.match(pagesSrc, /classList\.remove\('vinyl-mainpage-hidden'\)/);
   const storeSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'store.js'), 'utf8');
   assert.match(storeSrc, /function noteSeek/);
-  assert.match(storeSrc, /bindNativeSeekEvents/);
+  assert.match(storeSrc, /bindNativeAudioEvents/);
+  assert.match(storeSrc, /onLegacySeekEvent/);
+  assert.match(storeSrc, /onLegacyProgressEvent/);
   assert.match(storeSrc, /appendRegisterCall\('Seek', 'audioplayer'/);
   assert.match(storeSrc, /appendRegisterCall\('PlayProgress', 'audioplayer'/);
   assert.match(storeSrc, /function findAudioPlayer/);

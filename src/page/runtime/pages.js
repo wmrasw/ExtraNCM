@@ -398,12 +398,11 @@ export async function back() {
 
 // 原生播放页内容插槽：把节点挂进 #vinyl-page-container（位于原生页头/页脚之间），
 // 隐藏原生播放页内容，由原生容器的展开/收起动画直接带动节点移动；插件无需选择器、无需追踪 region。
-export function mountPlayerContent(node, options) {
+export function mountPlayerContent(node) {
   if (!node || node.nodeType !== 1) throw new Error('ctx.pages.mount 需要 DOM 元素');
   if (typeof document === 'undefined') throw new Error('无法访问 document');
   const container = document.getElementById('vinyl-page-container');
   if (!container) throw new Error('当前没有原生播放页容器（slot: player-content 仅支持黑胶播放页）');
-  const header = container.querySelector('.page-header');
   const footer = container.querySelector('.page-footer');
   const prev = {};
   ['position', 'left', 'top', 'width', 'height', 'boxSizing', 'zIndex', 'pointerEvents'].forEach(function (key) { prev[key] = node.style[key]; });
@@ -460,7 +459,7 @@ export function mountContent(node, options) {
   const opts = options || {};
   if (opts.slot !== undefined) {
     if (String(opts.slot) !== 'player-content') throw new Error("ctx.pages.mount slot 只支持 'player-content'");
-    return mountPlayerContent(node, opts);
+    return mountPlayerContent(node);
   }
   if (String(opts.area || 'content') !== 'content') throw new Error('ctx.pages.mount 目前只支持 area: content');
   const layerName = String(opts.layer || 'content');

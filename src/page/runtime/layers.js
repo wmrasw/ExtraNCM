@@ -205,7 +205,6 @@ export function ensureLayerRoots() {
 
 export function mountLayer(name, node, options) {
   var key = String(name || '');
-  var isolate = !options || options.isolate !== false;
   var isolateMode = key === 'takeover' ? (options && options.isolate === 'player' ? 'player' : (options && options.isolate === false ? 'none' : 'full')) : 'none';
   var root = ensureLayerRoots()[key];
   if (!root) throw new Error('未知 UI 层级: ' + key);
@@ -213,7 +212,6 @@ export function mountLayer(name, node, options) {
   if (node.parentNode) node.parentNode.removeChild(node);
   node.style.pointerEvents = key === 'underlay' ? 'none' : 'auto';
   root.appendChild(node);
-  var isolated = key === 'takeover' && isolate;
   if (isolateMode === 'full') {
     takeoverCount += 1;
     if (takeoverCount === 1) startTakeoverIsolation();
