@@ -230,7 +230,7 @@ export interface ExtraNCMPages {
   onChange(fn: (page: ExtraNCMPageSnapshot) => void): () => void;
   region(kind?: 'content'): ExtraNCMRect;
   watchRegion(kind: 'content', fn: (rect: ExtraNCMRect) => void): () => void;
-  mount(node: Element, options?: { area?: 'content'; layer?: 'content' | 'takeover'; isolate?: boolean | 'player' }): () => void;
+  mount(node: Element, options?: { area?: 'content'; layer?: 'content' | 'takeover'; isolate?: boolean | 'player'; slot?: 'player-content' }): () => void;
   back(): Promise<{ ok: boolean; method?: string; error?: string }>; // source:'vinyl' 原生关闭；source:'page' 尝试 Esc
 }
 

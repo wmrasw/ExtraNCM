@@ -75,6 +75,16 @@ function stopPlayerContentIsolation() {
   restorePlayerContentIsolation();
 }
 
+export function acquirePlayerContentIsolation() {
+  playerContentCount += 1;
+  if (playerContentCount === 1) startPlayerContentIsolation();
+}
+
+export function releasePlayerContentIsolation() {
+  playerContentCount = Math.max(0, playerContentCount - 1);
+  if (playerContentCount === 0) stopPlayerContentIsolation();
+}
+
 function collectTakeoverNodes() {
   if (typeof document === 'undefined') return [];
   const nodes = [];
@@ -208,8 +218,7 @@ export function mountLayer(name, node, options) {
     takeoverCount += 1;
     if (takeoverCount === 1) startTakeoverIsolation();
   } else if (isolateMode === 'player') {
-    playerContentCount += 1;
-    if (playerContentCount === 1) startPlayerContentIsolation();
+    acquirePlayerContentIsolation();
   }
   var removed = false;
   return function () {
@@ -220,8 +229,7 @@ export function mountLayer(name, node, options) {
       takeoverCount = Math.max(0, takeoverCount - 1);
       if (takeoverCount === 0) stopTakeoverIsolation();
     } else if (isolateMode === 'player') {
-      playerContentCount = Math.max(0, playerContentCount - 1);
-      if (playerContentCount === 0) stopPlayerContentIsolation();
+      releasePlayerContentIsolation();
     }
   };
 }

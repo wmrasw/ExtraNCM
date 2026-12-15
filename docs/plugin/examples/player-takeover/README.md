@@ -18,26 +18,25 @@
 ### 1. 播放页检测与显示时机
 
 - 只通过 `ctx.pages.current()` 与 `ctx.pages.onChange(fn)` 判断页面，读取 `player.open` / `state` / `fullscreen` / `headerHidden` / `displayType`。
-- **仅在 `player.state === 'opened'` 时显示自绘页**：`opening` 阶段等待原生进场动画结束，避免闪切；`closing` / `closed` 立即隐藏。
-- 不监听 DOM 变化、不读 `body` class、不做几何扫描；原生顶部栏或其它方式退出播放页时，由 `onChange` 驱动隐藏。
+- **`opening` / `opened` / `closing` 都显示自绘页**：自绘页挂进原生播放页容器，原生展开/收起动画直接带动它；`closed` 后卸载。
+- 不监听全页 DOM 变化、不读 `body` class、不做几何扫描；原生顶部栏或其它方式退出播放页时，由 `onChange` 驱动卸载。
 
-### 2. takeover 挂载与内容区布局
+### 2. 原生播放页内容插槽（首选）与回退
 
-- 自绘页挂载到 `ctx.layers.mount('takeover', root)`（`z-index: 1500`，高于原生黑胶页的 1000）；不再使用 `content` 层，也不再回退到直接挂载 `body`。
-- 插件不隐藏原生内容、不计算原生栏矩形：自绘 root 通过 `ctx.pages.mount(root, { area:'content', layer:'takeover' })` 自动挂到 takeover 层并应用安全内容区几何（挂载即激活）；框架负责把被覆盖的原生页面内容设为 `visibility:hidden`/`inert`/`aria-hidden`，保留原生顶部栏/底部栏可操作；隐藏/卸载时恢复原状。
-- 布局完全来自 `ctx.pages.region('content')` 与 `ctx.pages.watchRegion('content', fn)`：首次回调与后续变化直接更新 root 的 `left/top/width/height`；不再读取原生导航 / 顶栏 / 底栏几何。
-- 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`。
-- 框架的 `region('content')` 已负责避让原生顶栏/底栏；页头自动隐藏时区域会自动上移，无需插件处理。
-- 若内容区不可用或小于 200×120，暂不显示（记录一次 warning），待区域恢复后自动重新显示。
+- 自绘页通过 `ctx.pages.mount(root, { slot:'player-content' })` 挂载：框架把节点插入原生 `#vinyl-page-container`（页头/页脚之间），隐藏原生播放页内容 `#page_pc_songplay`，并自动维护节点在容器内的几何；原生展开/收起动画直接带动自绘页，无需自己追踪 region，也没有原生内容露出或内容重排。
+- 原生页头/页脚与主页面保留：展开/收起时自绘页、原生页头/页脚一起随原生容器上下移动；主页面在滑入/滑出时自然露出。
+- 全屏切换：框架在每次几何更新时重新查询原生页头/页脚；全屏时自绘页铺满窗口，退出全屏后恢复页头/页脚之间。
+- 旧式 / FM / 语音回退页没有黑胶容器，自动回退到 `ctx.pages.mount(root, { area:'content', layer:'takeover', isolate:true })` 并沿用 region 几何与 200×120 可用性检查。
+- 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`（等 `opened` 后按 region 计算，避免动画中重排）。
 
 ### 3. 自绘播放页与退出
 
 - 展示与控件：封面（失败/无封面降级为渐变 + ♪）、歌名、歌手、专辑、状态徽标、进度条与时间、上一首 / 播放暂停 / 下一首、提示行、右上角“退出播放页”；保留 `aria-label` / `role="slider"` / `data-testid`。
-- 打开/收起：接管层使用 `ctx.pages.mount(..., { isolate: 'player' })`，只隐藏原生播放页内容（`#page_pc_songplay`），保留原生页头/页脚与主页面；`opening`/`opened`/`closing` 期间逐帧跟随 `region('content')`，与原生页头/页脚一起滑入/滑出（原生约 450ms `translateY` 动画），原生播放页内容不露出、主页面在滑入/滑出时可见；
+- 打开/收起：自绘页位于原生播放页容器内，原生 `translateY(752→0)` / `0→752` 约 450ms 动画直接带动它；原生播放页内容全程被隐藏，不露面；页头/页脚与自绘页一起滑入/滑出，主页面在滑入/滑出时可见；
 - 退出：保留 overlay 点击盾约到 `closed` 后 400ms，避免关闭动画期间连点穿透；
 - 进度可点击或按 ←/→（±5 秒）跳转，调用 `ctx.ncm.seek(seconds)`；无 `seek` 时降级只读（`aria-disabled="true"`、隐藏可点击样式、提示只读）。0.13.2 已修复 seek 后进度回读滞后问题。
 - 退出按钮直接 `await ctx.pages.back()`：请求期间禁用按钮并提示“正在退出播放页…”，完成后显示成功方式或错误原因并记录 logger；不再查找/点击原生关闭控件，也不再模拟鼠标唤回或 Esc。
-- 原生顶部栏仍可退出播放页；`onChange` 收到 `closing` / `closed` 后立即隐藏自绘页，无需插件恢复 DOM。
+- 原生顶部栏仍可退出播放页；`onChange` 收到 `closing` 时保持自绘页随原生收起，`closed` 后卸载插槽，无需插件恢复 DOM。
 - 配置（`onConfigChange` 热更新）：`enabled` 关闭立即隐藏、开启后按当前页面状态恢复；`showProgress` / `showAlbum` 控制显示；`accent` 自动计算深/浅前景色。
 
 ### 4. 数据、事件与播放控制

@@ -76,6 +76,9 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /syncTransitionTicker/);
   assert.match(pagesSrc, /transitionTimer/);
   assert.match(pagesSrc, /isolate: opts\.isolate === undefined \? true : opts\.isolate/);
+  assert.match(pagesSrc, /export function mountPlayerContent/);
+  assert.match(pagesSrc, /acquirePlayerContentIsolation/);
+  assert.match(pagesSrc, /insertBefore\(node, footer\)/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /isolateMode === 'player'/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /options\.isolate !== false/);
   assert.match(pagesSrc, /PLAYER_OPEN_STATES = \{ opening: true, opened: true, closing: true \}/);

@@ -79,6 +79,18 @@
 - **要么完全接管并隐藏原生容器**（自建全屏页与动画）；
 - 都需要访问客户端内部 DOM / store / hijack，属于 v1 能力；v2 当前只提供受控层和 region，无法在原生页内部插槽，也无法重写播放页组件。
 
-v2 下的折中方案（本示例采用）：保留原生页头/页脚，只隐藏原生播放页内容，接管层逐帧跟随原生 region 动画；视觉上与原生页头/页脚一起滑入/滑出，原生播放页内容不露面。若要求连原生页头/页脚也完全不出现，需要框架增加“隐藏整个原生播放页 + 自绘窗口控制”的全屏接管模式（类似 AppleNowPlaying），或提供原生页内内容插槽；这属于更大的 API 设计。
+v2 的初版折中方案（已升级）：保留原生页头/页脚，只隐藏原生播放页内容，接管层逐帧跟随原生 region 动画；视觉上与原生页头/页脚一起滑入/滑出。进一步新增**原生播放页内容插槽**（见下节），实现与 RNP / Apple Music-like lyrics 同类的“原生容器动画带动插件内容”，不再需要逐帧追踪或重排。
+
+**最终方案：原生播放页内容插槽（0.14，`slot: player-content`）**：
+
+- **API**：`ctx.pages.mount(node, { slot: 'player-content' })`（0.14 新增）。框架把节点插入原生 `#vinyl-page-container` 的原生页头/页脚之间，隐藏原生播放页内容 `#page_pc_songplay`，并自动维护节点在容器内的几何；节点随原生容器一起展开/收起，原生页头/页脚与主页面保留。仅黑胶页可用；回退页抛错，示例自动回退到 takeover + region。卸载时移除节点并恢复原生内容。
+- **几何**：节点是 `#vinyl-page-container` 的绝对定位子节点，初始/每次更新按原生页头下沿与页脚上沿的容器内坐标设置 `left/top/width/height`；全屏切换时原生页头/页脚可能卸载/重建，每次重新查询。展开/收起期间节点局部几何保持稳定，动画完全由原生容器的 `transform` 驱动，无逐帧 region 追赶、无内容重排、无原生内容露出。
+- **示例**：`player-takeover` 使用 `slot:'player-content'`；`opening`/`opened`/`closing` 保持挂载，`closed` 后卸载；退出点击盾约到 `closed` 后 400ms；旧式/FM/语音回退页回退到 `takeover` 层。
+- **真机验证（3.1.44）**：
+  - opened：root 父节点为 `vinyl-page-container`，inline `position:absolute; left:0px; top:72px; width:1059px; height:587px`，视口 rect `(0,72) 1059×587`；`#page_pc_songplay` 为 `visibility:hidden/inert/aria-hidden`。
+  - 打开：43ms 时 root 已在原生容器内（视口 y=824=`vinylY 752 + 72`，高 600），全程满足 `root.y = vinylY + 72`（170ms：752/680；248ms：328/256；419ms：73/1）；原生内容全程 hidden；514ms opened 时 root 变为 `(0,72) 1059×587`（页脚由 80 变 93，局部高度 600→587）。
+  - 关闭：全程 `root.y = vinylY + 72`（228ms：328/256；411ms：822/750），428ms root 到 824/vinyl 752；464ms closed 后卸载；点击盾全程存在；原生内容保持 hidden，主页面随容器下移自然露出，无右侧挤压、无原生内容露面。
+  - 全屏：root 为 `(0,0) 1707×1067` 铺满窗口（原生页头重建/页脚收起）；Esc 退出全屏后 root 恢复 `(0,72) 1059×587`；closed 后 root 卸载、`#page_pc_songplay` 恢复 visible。
+  - 录屏帧检查：打开与关闭均可看到“原生页头/页脚 + 插件页面”整体滑入/滑出、主页面在上方露出；全过程无原生播放页内容、无内容重排或右侧挤压。
 
 **发布状态**：修复位于 `master`（0.13.2 之后）；0.13.2 安装版仍包含旧运行时与旧示例，需下个补丁版或手动替换示例插件。

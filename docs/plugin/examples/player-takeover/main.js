@@ -1,8 +1,8 @@
 // 播放页接管示例（player-takeover，v2 / slots: ["player"]）
 // 完全基于 v2 正式能力接管网易云音乐播放页：
 //   1. ctx.pages.current/onChange 检测播放页；opening/opened/closing 时显示，closed 时卸载；
-//   2. 激活时 ctx.pages.mount(root, { area:'content', layer:'takeover', isolate:false })：跟随原生内容区动画；
-//      不隔离底层主页面，让原生页头/页脚与接管内容一起滑入/滑出（原生内容区始终被接管层覆盖）；
+//   2. 激活时 ctx.pages.mount(root, { slot:'player-content' })：挂进原生播放页容器（页头/页脚之间），
+//      隐藏原生播放页内容，由原生展开/收起动画直接带动自绘页；旧式/FM/语音回退页退回 region 受控 takeover；
 //   3. ctx.pages.region/watchRegion 提供安全内容区矩形，不读取/计算原生栏几何；
 //   4. ctx.pages.back() 退出播放页，原生顶部栏仍可退出并由 onChange 驱动隐藏；
 //   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress/getPlaybackState 与 ctx.events；
@@ -34,6 +34,7 @@ plugin.onLoad(function (ctx) {
   var root = null;
   var styleEl = null;
   var pageMount = null;
+  var mountMode = null;
   var mounting = false;
   var exitShieldOff = null;
   var exitShieldTimer = null;
@@ -845,7 +846,10 @@ plugin.onLoad(function (ctx) {
       player: {
         open: !!player.open,
         state: player.state == null ? 'closed' : String(player.state),
+        source: player.source == null ? null : String(player.source),
+        pageId: player.pageId == null ? null : String(player.pageId),
         fullscreen: !!player.fullscreen,
+        footerHidden: !!player.footerHidden,
         headerHidden: !!player.headerHidden,
         displayType: player.displayType == null ? null : String(player.displayType)
       }
@@ -863,10 +867,7 @@ plugin.onLoad(function (ctx) {
   }
 
   function isUsableRegion(rect) {
-    if (!(rect && rect.width >= 200)) return false;
-    var st = page && page.player && page.player.state;
-    // 展开/收起动画从很小的内容区开始，允许低阈值以便贴合原生动画；静止时需要完整内容区。
-    return rect.height >= (st === 'opening' || st === 'closing' ? 0 : 120);
+    return !!(rect && rect.width >= 200 && rect.height >= 120);
   }
 
   function readRegion() {
@@ -879,7 +880,7 @@ plugin.onLoad(function (ctx) {
   }
 
   function isPlayerOpened() {
-    // opening/opened/closing 都由接管层跟随原生内容区动画；closed 后卸载。
+    // opening/opened/closing 都由原生容器动画带动；closed 后卸载。
     return !!(page && page.player && (page.player.state === 'opening' || page.player.state === 'opened' || page.player.state === 'closing'));
   }
 
@@ -890,7 +891,10 @@ plugin.onLoad(function (ctx) {
       else hideRoot();
       return;
     }
-    if (!isUsableRegion(region)) {
+    var useSlot = !!(page && page.player && page.player.source === 'vinyl');
+    var rect = region || readRegion() || { left: 0, top: 0, width: 0, height: 0 };
+    // 原生内容插槽由原生容器带动动画，不依赖 region 是否已展开；回退页沿用 takeover 区域检查。
+    if (!useSlot && !isUsableRegion(region)) {
       if (active) deactivate('invalid-region');
       else hideRoot();
       if (!warnedInvalidRegion) {
@@ -900,8 +904,8 @@ plugin.onLoad(function (ctx) {
       return;
     }
     warnedInvalidRegion = false;
-    if (active) updateActive(region);
-    else activate(region);
+    if (active) updateActive(rect);
+    else activate(rect);
   }
 
   function handlePageChange(next) {
@@ -944,12 +948,26 @@ plugin.onLoad(function (ctx) {
     if (!root || pageMount || mounting) return;
     mounting = true;
     try {
-      // takeover 只有在真正接管时挂载；isolate:'player' 只隐藏原生播放页内容，保留原生页头/页脚与主页面，
-      // 接管层跟随原生内容区动画，既不露出原生内容，也让主页面在滑入/滑出时可见。
-      pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: 'player' });
+      // 首选原生播放页内容插槽：节点进入原生容器，原生动画直接带动；
+      // 旧式/FM/语音回退页没有黑胶容器，退回受控 takeover 层。
+      var useSlot = !!(page && page.player && page.player.source === 'vinyl');
+      if (useSlot) {
+        try {
+          pageMount = ctx.pages.mount(root, { slot: 'player-content' });
+          mountMode = 'slot';
+        } catch (slotErr) {
+          ctx.logger.warn('playback takeover: player-content 插槽不可用，回退 takeover 层', slotErr);
+          pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
+          mountMode = 'overlay';
+        }
+      } else {
+        pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
+        mountMode = 'overlay';
+      }
     } catch (e) {
-      ctx.logger.warn('playback takeover: ctx.pages.mount(takeover) 失败', e);
+      ctx.logger.warn('playback takeover: ctx.pages.mount 失败', e);
       pageMount = null;
+      mountMode = null;
     } finally {
       mounting = false;
     }
@@ -966,10 +984,13 @@ plugin.onLoad(function (ctx) {
       try { pageMount(); } catch (e) {}
       pageMount = null;
     }
+    mountMode = null;
   }
 
   function applyRegion(rect) {
     if (!root || !rect) return;
+    // 原生插槽在动画期间尺寸固定为原生内容区，等 opened 后再按 region 维护响应式类。
+    if (page && page.player && page.player.source === 'vinyl' && page.player.state !== 'opened') return;
     // 几何由 ctx.pages.mount 自动应用；这里只维护响应式布局类。
     root.classList.toggle('is-compact', rect.width < 680 || rect.height < 440);
     root.classList.toggle('is-narrow', rect.width < 560);

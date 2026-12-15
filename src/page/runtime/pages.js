@@ -6,7 +6,7 @@
 import { log } from './core.js';
 import { getStore } from './store.js';
 import { derivePageSnapshot, computeContentRegion } from './pages-pure.js';
-import { mountLayer } from './layers.js';
+import { mountLayer, acquirePlayerContentIsolation, releasePlayerContentIsolation } from './layers.js';
 
 const PLAYER_OPEN_STATES = { opening: true, opened: true, closing: true };
 const FALLBACK_PLAYER_IDS = ['page_pc_songplay', 'page_pc_voiceplay', 'page_pc_userfm_songplay'];
@@ -199,6 +199,11 @@ function copySnapshot(value) {
 }
 
 let transitionTimer = null;
+const playerSlotMounts = new Set();
+
+function updatePlayerSlots() {
+  playerSlotMounts.forEach(function (fn) { try { fn(); } catch (e) {} });
+}
 
 function playerTransitioning() {
   return !!(snapshot && snapshot.player && (snapshot.player.state === 'opening' || snapshot.player.state === 'closing'));
@@ -210,6 +215,7 @@ function syncTransitionTicker() {
     transitionTimer = setInterval(function () {
       try { refreshSnapshot(); } catch (e) {}
       try { if (regionListeners.size) refreshRegion(); } catch (e) {}
+      try { updatePlayerSlots(); } catch (e) {}
     }, 16);
   } else if (!active && transitionTimer) {
     clearInterval(transitionTimer);
@@ -390,9 +396,72 @@ export async function back() {
   return backRun;
 }
 
+// 原生播放页内容插槽：把节点挂进 #vinyl-page-container（位于原生页头/页脚之间），
+// 隐藏原生播放页内容，由原生容器的展开/收起动画直接带动节点移动；插件无需选择器、无需追踪 region。
+export function mountPlayerContent(node, options) {
+  if (!node || node.nodeType !== 1) throw new Error('ctx.pages.mount 需要 DOM 元素');
+  if (typeof document === 'undefined') throw new Error('无法访问 document');
+  const container = document.getElementById('vinyl-page-container');
+  if (!container) throw new Error('当前没有原生播放页容器（slot: player-content 仅支持黑胶播放页）');
+  const header = container.querySelector('.page-header');
+  const footer = container.querySelector('.page-footer');
+  const prev = {};
+  ['position', 'left', 'top', 'width', 'height', 'boxSizing', 'zIndex', 'pointerEvents'].forEach(function (key) { prev[key] = node.style[key]; });
+  acquirePlayerContentIsolation();
+  node.style.position = 'absolute';
+  node.style.boxSizing = 'border-box';
+  node.style.pointerEvents = 'auto';
+  node.style.zIndex = '1';
+  node.style.left = '0px';
+  node.style.top = '0px';
+  node.style.width = '0px';
+  node.style.height = '0px';
+  if (footer && footer.parentNode === container) container.insertBefore(node, footer);
+  else container.appendChild(node);
+  function isShown(el) {
+    if (!el || !el.isConnected) return false;
+    try {
+      const cs = getComputedStyle(el);
+      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    } catch (e) { return false; }
+  }
+  function applyGeometry() {
+    if (!container.isConnected) return;
+    const cr = container.getBoundingClientRect();
+    // 全屏切换时原生页头/页脚会卸载或重建，每次重新查询，避免几何停留在旧状态。
+    const headerEl = container.querySelector('.page-header');
+    const footerEl = container.querySelector('.page-footer');
+    const hr = isShown(headerEl) ? headerEl.getBoundingClientRect() : null;
+    const fr = isShown(footerEl) ? footerEl.getBoundingClientRect() : null;
+    const top = hr ? Math.max(0, Math.round(hr.bottom - cr.top)) : 0;
+    const bottom = fr ? Math.max(0, Math.round(fr.top - cr.top)) : Math.max(0, Math.round(cr.height));
+    node.style.left = '0px';
+    node.style.top = top + 'px';
+    node.style.width = Math.max(0, Math.round(cr.width)) + 'px';
+    node.style.height = Math.max(0, bottom - top) + 'px';
+  }
+  playerSlotMounts.add(applyGeometry);
+  applyGeometry();
+  let stopped = false;
+  return function unmount() {
+    if (stopped) return;
+    stopped = true;
+    playerSlotMounts.delete(applyGeometry);
+    try { if (node.parentNode) node.parentNode.removeChild(node); } catch (e) {}
+    Object.keys(prev).forEach(function (key) { node.style[key] = prev[key]; });
+    releasePlayerContentIsolation();
+  };
+}
+
 export function mountContent(node, options) {
   if (!node || node.nodeType !== 1) throw new Error('ctx.pages.mount 需要 DOM 元素');
   const opts = options || {};
+  if (opts.slot !== undefined) {
+    if (String(opts.slot) !== 'player-content') throw new Error("ctx.pages.mount slot 只支持 'player-content'");
+    return mountPlayerContent(node, opts);
+  }
   if (String(opts.area || 'content') !== 'content') throw new Error('ctx.pages.mount 目前只支持 area: content');
   const layerName = String(opts.layer || 'content');
   if (layerName !== 'content' && layerName !== 'takeover') throw new Error("ctx.pages.mount layer 只能是 'content' 或 'takeover'");
@@ -464,6 +533,7 @@ export function startPagesMonitor() {
   timer = setInterval(function () {
     try { refreshSnapshot(); } catch (e) {}
     try { if (regionListeners.size) refreshRegion(); } catch (e) {}
+    try { updatePlayerSlots(); } catch (e) {}
   }, POLL_MS);
 }
 

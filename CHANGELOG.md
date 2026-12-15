@@ -8,6 +8,7 @@
 
 ### Added
 
+- 播放页原生内容插槽（`slot: 'player-content'`）：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生 `#vinyl-page-container`（页头/页脚之间）、隐藏原生播放页内容 `#page_pc_songplay`，由原生约 450ms `translateY` 展开/收起动画直接带动；`ctx.pages.region('content')` 在 opening/closing 以约 16ms 跟随原生栏位，`mount` 新增 `isolate:'player'`；player-takeover 改用内容插槽并保留旧式/FM/语音回退页的 takeover 分支，修复全屏切换后页头/页脚重建时的插槽几何；真机验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
 - 布局验证补充（3.1.44）：窗口全屏通过（region 随 header/footer 自动隐藏铺满，Esc 恢复）；播客页可达但未触发语音播放；一起听需登录房间未测；3.1.41 环境未安装。
 - ExtraNCM-plugins：新增「提交插件」指南、CONTRIBUTING 与 PR 模板，明确社区提交入口、自检清单与审查范围。
 - README / publishing：补充社区插件三种分发方式（本地 `.plugin`、自建市场源、官方源 PR）与官方源提交自检清单，明确官方源基址与 `plugins/` / `examples/` 区别。
@@ -22,8 +23,6 @@
 - 新增 `docs/compatibility/player-takeover-0.13.2.md`：3.1.44 黑胶页/FM（经黑胶页）/回退页验证与未覆盖布局清单。
 
 ### Fixed
-
-- 播放页打开/收起体验：原生打开/关闭都是约 450ms 的 `translateY` 滑入/滑出；`ctx.pages.region('content')` 在 opening/closing 期间以 ~16ms 跟随原生页头/页脚位置，`ctx.pages.mount` 新增 `isolate:'player'`（只隐藏原生播放页内容、保留页头/页脚与主页面）；player-takeover 逐帧跟随 region，与原生页头/页脚一起滑入/滑出，原生播放页内容不露出；退出点击盾拦截动画期间连点。
 
 - 修复打开/关闭播放页后主界面空白：客户端关闭 vinyl 后可能残留 `body.vinyl-mode` / `vinyl-mainpage-hidden`（隐藏主内容）；`ctx.pages` 在播放页 closed 且 vinyl 容器不可见时自动清理；根因与验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
 - player-takeover：`closing` 期间保留接管层，并在退出后短时拦截点击（overlay 点击盾），避免关闭瞬间点击穿透底层页面导致重复打开。
