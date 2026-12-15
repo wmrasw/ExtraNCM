@@ -84,7 +84,7 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(player, /backdrop-filter:none !important/);
   assert.match(player, /function applyInsets/);
   assert.match(player, /function syncChromeClasses/);
-  assert.doesNotMatch(player, /extrancm-player-inset/);
+  assert.doesNotMatch(player, /extrancm-player-inset|is-slot/);
   assert.match(player, /clearSeekHintIfMoved/);
   assert.doesNotMatch(player, /ctx\.layers\.mount\('takeover'/);
   assert.match(player, /ctx\.layers\.mount\('overlay', shield\)/);

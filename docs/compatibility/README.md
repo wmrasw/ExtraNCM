@@ -14,4 +14,3 @@
 
 - [player-takeover-0.13.2.md](player-takeover-0.13.2.md)：真实播放页接管示例的 3.1.44 布局验证与未覆盖项（0.13.2 开发期）。
 - [player-takeover-0.14.md](player-takeover-0.14.md)：`player-content` `fullBleed` 整页背景、原生 chrome 透明化、inset 变量与全屏/退出恢复的 3.1.44 验证（0.14 开发期）。
-- [player-content-chrome.md](player-content-chrome.md)：1.0 前清理——`player-content` 只保留插入/隔离/清理；`fullBleed`、`hideFooter`、chrome 样式与 inset 移回 player-takeover 示例；含旧 0.14 框架兼容与新框架真机验证。

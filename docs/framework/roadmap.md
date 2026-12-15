@@ -93,7 +93,7 @@
 - [x] 0.14.0 发布，示例实现冻结（theme-accent 2.0 / player-takeover 1.0）；
 - [x] 版本/文档门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致，并进入 CI；
 - [ ] 补完发布后验证：十插件环境 smoke、干净 VM/全新用户安装、3.1.41 基线、FM/语音/一起听回退页记录；
-- [x] v2 边界与去耦合（1.0 前清理）：确认 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留插入/隔离/清理，`fullBleed`/`hideFooter`/chrome 样式移回 player-takeover 示例；v1 兼容全局类型补全；移除重复 `ctx.host.netFetch`；权限表述改为“托管路径检查、非沙箱、保留必要放权”；见 [player-content-chrome.md](../compatibility/player-content-chrome.md)；
+- [x] v2 边界与去耦合（1.0 前清理）：确认 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留插入/隔离/清理，布局/chrome 由 player-takeover 示例自管（0.14 v2 属内部实验期，不保留旧选项/旧框架兼容分支）；v1 兼容全局类型补全；移除重复 `ctx.host.netFetch`；权限表述改为“托管路径检查、非沙箱、保留必要放权”；
 - [x] v2 兼容桥守卫：v2 词法作用域内的 v1 兼容桥按 allow/block/warn 分级——安全能力直接用，高风险（`app.exec`/任意路径 `fs`/原始 `host.*`/`plugin.*`/`betterncmFetch`/`native.fs`）拦截，中等风险首次给插件开发者控制台提醒；v1 完全不变；旧版 `onConfig` 配置页对 v2 忽略并提醒、渲染器拒绝，v1 保留；直接 `window.*` 绕过仍属审查边界；见 [v2-compat-guard.md](../plugin/v2-compat-guard.md)；
 - [ ] API 稳定性盘点：在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注稳定与实验性能力（`ctx.pages` 挂载/回退页、`player-content` 最小插槽、`ctx.ncm.seek`、`ctx.theme`/`ctx.layers` 等）；
 - [ ] 契约冻结评审：v1/v2 权限、生命周期、manifest 校验、兼容矩阵与 v2-gaps 对齐，只保留安全/兼容修复窗口；

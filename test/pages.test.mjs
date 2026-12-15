@@ -79,14 +79,14 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /export function mountPlayerContent/);
   assert.match(pagesSrc, /acquirePlayerContentIsolation/);
   assert.match(pagesSrc, /insertBefore\(node, footer\)/);
-  assert.match(pagesSrc, /mountPlayerContent\(node, opts\)/);
-  // 框架不再代管原生播放页 chrome：无 fullBleed/hideFooter 实现、无原生样式写入、无底栏 wrapper/模糊适配。
+  assert.match(pagesSrc, /mountPlayerContent\(node\)/);
+  // 框架不代管原生播放页 chrome：无界面选项、无原生样式写入、无底栏 wrapper/模糊适配。
   assert.doesNotMatch(pagesSrc, /VinylPageBarWrapper/);
   assert.doesNotMatch(pagesSrc, /backdrop-filter/);
   assert.doesNotMatch(pagesSrc, /--extrancm-player-inset/);
   assert.doesNotMatch(pagesSrc, /playerSlotMounts|updatePlayerSlots|syncChrome|chromeSaved|applyGeometry/);
   assert.doesNotMatch(pagesSrc, /footerEl\.style|headerEl\.style|el\.style\.setProperty/);
-  assert.match(pagesSrc, /player-content 插槽不再支持 fullBleed\/hideFooter/);
+  assert.doesNotMatch(pagesSrc, /fullBleed|hideFooter/);
   // v2 词法守卫：v2 走 guarded 兼容桥，v1 保持原始全局与旧包装。
   assert.match(plugins, /import \{ createV2CompatGuard \} from '\.\/v2-compat-guard\.js'/);
   assert.match(plugins, /createV2CompatGuard\(\{/);

@@ -50,7 +50,7 @@
 | `ncm.searchForData` | ⏸ | 占位返回 null（未实现深层搜索；常用场景用 `findApiFunction`） |
 | `ncm.getPlayingSong / getPlaying / getPlayingProgress` | ✅ | 同步读 dva store 缓存；进度秒级轮询；`getPlayingProgress` 同时提供 `current` / `position` |
 | `ncm.getPlaybackState` / `ncm.seek` | ✅ | 状态快照与按秒 seek；0.13.2 修复 seek 后 `getPlayedTime` 旧时间轴导致的回读偏移（offset 校正）；0.14 通过 `AudioPlayer.subscribePlayStatus`（seek/playprogress/playstate，旧事件桥回退）同步原生拖动、恢复播放与状态 |
-| `pages.current / onChange / region / watchRegion / mount / back` | ✅ | 0.13 新增；0.14 增补 `mount(page, { slot:'player-content' })` 原生播放页内容插槽与 `isolate:'player'`、opening/closing 期间 region 约 16ms 跟随；**1.0 前清理**：`fullBleed`/`hideFooter` 与原生 chrome 样式/inset 已移出框架，插槽只负责插入容器、隔离原生内容与清理，布局/chrome 由插件自行处理（see [player-content-chrome.md](../compatibility/player-content-chrome.md)）；保留播放页状态、主页面、安全内容区、region 自动几何、原生关闭适配 |
+| `pages.current / onChange / region / watchRegion / mount / back` | ✅ | 0.13 新增；0.14 增补 `mount(page, { slot:'player-content' })` 原生播放页内容插槽与 `isolate:'player'`、opening/closing 期间 region 约 16ms 跟随；插槽只负责插入容器、隔离原生内容与清理，布局/chrome 由插件自行处理；保留播放页状态、主页面、安全内容区、region 自动几何、原生关闭适配 |
 | `theme.registerStyle / isActive / owner / onOwnerChange` | ✅ | 0.13 新增；theme 槽位样式托管、owner 信号、卸载清理 |
 | `layers.underlay / takeover` | ✅ | 0.13：underlay 真背景（z-index -1）；takeover 1500 用于整页接管 |
 | `ncm.play / pause / togglePlay / next / prev / dispatch` | ✅ | 通过 dva dispatch 控制播放 |

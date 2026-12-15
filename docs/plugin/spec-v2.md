@@ -526,7 +526,7 @@ await ctx.pages.back()                 // 关闭播放页（播放页打开时�
 
 - 播放页状态优先取客户端 store `page:vinylPage`（`opening/opened/closing`，`closing` 仍为 `open:true`、`source:'vinyl'`）；黑胶页 closed 时检测可见的旧式/FM/语音页面容器作为回退（`source:'page'`，`state:'opened'`）；
 - `source` 区分 `'vinyl'|'page'|null`；`footerHidden` 表示当前原生底栏不可见；
-- 原生播放页内容插槽：`ctx.pages.mount(node, { slot:'player-content' })` 只做三件事——把节点插入 `#vinyl-page-container`、隐藏/隔离原生播放页内容、卸载时移除节点并恢复原生内容；节点随原生容器动画移动。**框架不代管布局与原生 chrome**：铺满整页、安全区 padding、透明化原生页头/页脚/`#page_pc_mini_bar`/底栏 wrapper、关闭 `backdrop-filter`、隐藏底栏等表现策略全部由插件用 DOM/CSS 自己决定（可直接查看并对接原生节点）。0.14 的 `fullBleed` / `hideFooter` 选项与框架 chrome 同步已移除（传旧选项会报错）；参考 player-takeover 示例；
+- 原生播放页内容插槽：`ctx.pages.mount(node, { slot:'player-content' })` 只做三件事——把节点插入 `#vinyl-page-container`、隐藏/隔离原生播放页内容、卸载时移除节点并恢复原生内容；节点随原生容器动画移动。**框架不代管布局与原生 chrome**：铺满整页、安全区 padding、透明化原生页头/页脚/`#page_pc_mini_bar`/底栏 wrapper、关闭 `backdrop-filter`、隐藏底栏等表现策略全部由插件用 DOM/CSS 自己决定（可直接查看并对接原生节点）。节点样式完全由插件负责（框架不写几何/尺寸）；参考 player-takeover 示例；
 - `region('content')` 自动区分播放页/主页面并避让原生栏；`opening`/`closing` 跟随原生页头/页脚真实位置（约 16ms 刷新，匹配原生滑入/滑出），`opened` 为安全内容区；
 - `back()` 是框架维护的原生关闭适配，客户端更新时集中修复；
 - 无需声明权限；`onChange` / `watchRegion` 订阅随插件卸载自动清理。

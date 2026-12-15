@@ -2,16 +2,18 @@
 
 ## [Unreleased]
 
+> 0.14 的 v2 仍属内部实验期，没有外部 0.14 v2 插件；以下清理直接按最终契约收口，不保留旧选项、旧框架兼容分支或迁移垫片。
+
 ### Changed
 
-- **新增 v2 的 v1 兼容桥守卫**（`src/page/runtime/v2-compat-guard.js`）：v2 插件通过词法参数拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` / `require('betterncm')` 按 allow/block/warn 分级——安全能力（`ncm` 播放/歌词、`services`、`utils`、`app` 只读信息、`dom` 等）照常放行；高风险 v1 能力（`app.exec`、`app.openFileDialog`、任意路径 `betterncm.fs.*`、原始 `betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`）抛出 `EXTRANCM_V2_COMPAT_BLOCKED` 并指引 `ctx.*` 替代；中等风险（`ncm.dispatch/call/findApiFunction...`、`app.readConfig/writeConfig/restart/reloadPlugins/takeBackgroundScreenshot`、`native.app.restart/reloadIgnoreCache`）首次调用向插件开发者控制台输出 `[v2-compat]` 提醒（不进用户界面）。v1 插件完全不受影响；直接访问 `window.betterncm` 等仍可绕过，守卫不是沙箱。详见 [v2-compat-guard.md](docs/plugin/v2-compat-guard.md)。
-- **v2 定位澄清（v1 的扩展，不是全能框架）**：v2 与 v1 兼容层、页面 DOM 共享上下文，`betterncm.*` / `betterncm_native.*` / `betterncmFetch` / `dom` / `require('betterncm')` / DOM 都是 v2 可直接使用的能力（类型声明已补全）；`ctx.ncm` / `ctx.services` 是同一对象的便利别名。框架只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力；新增 API 需满足多插件共性需求，不为单个示例/UI 偏好加开关。详见 [boundary.md](docs/framework/boundary.md) 第 8 节、[spec-v2.md](docs/plugin/spec-v2.md) 与 [api-reference-v2.md](docs/plugin/api-reference-v2.md)。
+- **新增 v2 的 v1 兼容桥守卫**（`src/page/runtime/v2-compat-guard.js`）：v2 插件通过词法参数拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` / `require('betterncm')` 按 allow/block/warn 分级——安全能力（`ncm` 播放/歌词、`services`、`utils`、`app` 只读信息、`dom` 等）照常放行；高风险 v1 能力（`app.exec`、`app.openFileDialog`、任意路径 `betterncm.fs.*`、原始 `betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`）抛出 `EXTRANCM_V2_COMPAT_BLOCKED` 并给出简短替代指引；中等风险（`ncm.dispatch/call/findApiFunction...`、`app.readConfig/writeConfig/restart/reloadPlugins/takeBackgroundScreenshot`、`native.app.restart/reloadIgnoreCache`）首次调用向插件开发者控制台输出 `[v2-compat]` 提醒（不进用户界面）。v1 插件完全不受影响；直接访问 `window.betterncm` 等仍可绕过，守卫不是沙箱。详见 [v2-compat-guard.md](docs/plugin/v2-compat-guard.md)。
+- **v2 定位澄清（v1 的扩展，不是全能框架）**：v2 与 v1 兼容层、页面 DOM 共享上下文；安全/通用的 v1 能力可直接使用，但高风险 v1 能力受兼容桥守卫约束（见上）；`ctx.ncm` / `ctx.services` 是同一对象的便利别名。框架只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力；新增 API 需满足多插件共性需求，不为单个示例/UI 偏好加开关。详见 [boundary.md](docs/framework/boundary.md) 第 8 节、[spec-v2.md](docs/plugin/spec-v2.md) 与 [api-reference-v2.md](docs/plugin/api-reference-v2.md)。
 - **权限/安全表述纠正**：权限声明与托管路径检查（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.host.overlay` 等）继续保留，但明确不是安全沙箱；v1 兼容全局、DOM 与页面 token 不受其约束。注入客户端项目依赖同页面上下文，保留必要放权；安全边界是来源校验、安装确认与只安装可信插件。同步 [permissions.md](docs/plugin/permissions.md) / [development-guide.md](docs/plugin/development-guide.md) / [spec-v2.md](docs/plugin/spec-v2.md)。
-- **`player-content` 插槽去耦合**：`ctx.pages.mount(node, { slot:'player-content' })` 现在只做“插入原生播放页容器 + 隔离原生内容 + 卸载清理”，不再写入节点几何/inset，也不再修改原生页头、页脚、`#page_pc_mini_bar`、底栏 wrapper 样式或隐藏底栏；`fullBleed` / `hideFooter` 选项与相关框架代码移除（传旧选项会明确报错）。`player-takeover` 示例改为自己用 DOM/CSS 铺满容器、透明化 chrome、关闭 wrapper `backdrop-filter`、按配置隐藏底栏并计算安全区 padding；纯主题播放页行为不变。详见 [player-content-chrome.md](docs/compatibility/player-content-chrome.md)。
+- **`player-content` 插槽精简**：`ctx.pages.mount(node, { slot:'player-content' })` 只负责把节点插入原生播放页容器、隔离原生内容、卸载清理；不写节点几何/inset，不修改原生页头/页脚/底栏/wrapper 样式，也不隐藏底栏；`fullBleed` / `hideFooter` 及框架 chrome 同步已移除。`player-takeover` 示例自己用 DOM/CSS 铺满容器、透明化 chrome、关闭 wrapper `backdrop-filter`、按配置隐藏底栏并计算安全区 padding；纯主题播放页行为不变。
 - **移除重复封装 `ctx.host.netFetch`**：统一使用 `ctx.http.fetch`（带 slug/权限检查的 v2 托管封装）或原始 `betterncm.host.net.fetch`；`ctx.ncm` / `ctx.services` 保留为直接别名。
 - **v2 旧版配置页硬拒绝**：v2 规范原本已禁止旧版 `onConfig` 配置页；现在运行时也强制一致——v2 调用 `plugin.onConfig(fn)` 会被忽略，并向插件开发者控制台输出一次 `[v2-compat]` 提醒；管理器 `hasConfigPage` 仍为 false；旧版配置页渲染器对 v2 直接拒绝并提示使用 `config.schema` / `config.page`（即使通过原始 host 动作触发）。v1 的旧配置页行为不变。
-- **类型与脚手架同步**：`types/extrancm-plugin.d.ts` 补全 `ctx.process`、v1 兼容全局（`betterncm` / `betterncm_native` / `betterncmFetch` / `dom` / `h` / `f` / `require` / `APP_CONF` / `BETTERNCM_*`）与对应 Window 声明；`packages/create-extrancm-plugin/types/extrancm-plugin.d.ts` 与根类型保持同步并加入测试防漂移；移除 `fullBleed` / `hideFooter` / `ctx.host.netFetch` 类型。
-- **示例与文档**：`player-takeover` README / 兼容记录 / 示例索引同步新的 chrome 自管实现；`theme-accent` 纯主题播放页说明同步；新增边界与反臃肿原则、权限不是沙箱的诚实表述。
+- **类型与脚手架同步**：`types/extrancm-plugin.d.ts` 补全 `ctx.process`、v1 兼容全局（`betterncm` / `betterncm_native` / `betterncmFetch` / `dom` / `h` / `f` / `require` / `APP_CONF` / `BETTERNCM_*`）与对应 Window 声明，并标注哪些 v1 能力在 v2 下被拦截/提醒；`packages/create-extrancm-plugin/types/extrancm-plugin.d.ts` 与根类型保持同步并加入测试防漂移。
+- **示例与文档**：`player-takeover` 改为最小插槽 + 自管 chrome/底栏/安全区；`theme-accent` 纯主题播放页说明同步；新增边界与反臃肿原则、权限不是沙箱的诚实表述；0.14 的 v2 实验期兼容分支与迁移垫片不保留。
 
 ## [0.14.0] - 2026-12-15
 

@@ -271,12 +271,12 @@ types/                v2 插件 TypeScript 类型声明
 | --- | --- |
 | 最新发布 | **0.14.0**（2026-12-15） |
 | 当前开发 | `master`：1.0 前契约/文档冻结与兼容矩阵（含 v2 边界澄清、player chrome 去耦合） |
-| 验证 | `npm run check` 129 文件 0 失败；`npm test` 121 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 升级、便携版启动、示例真机验证通过；player chrome 去耦合在旧 0.14 框架与新框架真机验证通过；v2 兼容桥守卫真机探针（拦截/提醒/v1 不变）通过；2 插件示例环境 smoke 16/17（hijack 0 规则，非回归） |
+| 验证 | `npm run check` 129 文件 0 失败；`npm test` 121 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 升级、便携版启动、示例真机验证通过；player chrome 自管与 v2 兼容桥守卫真机验证通过；2 插件示例环境 smoke 16/17（hijack 0 规则，非回归） |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
 - **0.14.0 已完成**：`player-content` 插槽、`AudioPlayer` 原生进度/状态同步、重载后首次播放修复、`theme-accent` 2.0 重写与纯主题播放页协调、`player-takeover` 整页背景与底栏收尾；`page` / `pickfile` 模板与社区提交文档；**官方只长期维护频谱插件 `spectrum-overlay`**，不把示例提升为官方插件。
-- **1.0 前清理（未发布）**：澄清 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留最小插槽，`fullBleed`/`hideFooter`/原生 chrome 样式移回 `player-takeover` 示例；新增 v2 v1 兼容桥守卫（高风险 v1 能力拦截、中等风险首次提醒，防止只改 manifest 就继承 v1 能力）；v2 旧版 `onConfig` 配置页调用被忽略并提醒、渲染器拒绝，v1 保留；权限继续保留但明确不是沙箱、保留必要放权；`ctx.host.netFetch` 去重；补全 v1 兼容全局类型。
+- **1.0 前清理（未发布）**：澄清 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 精简为最小插槽（布局/原生 chrome/底栏由 `player-takeover` 示例自管）；新增 v2 v1 兼容桥守卫（高风险 v1 能力拦截、中等风险首次提醒，防止只改 manifest 就继承 v1 能力）；v2 旧版 `onConfig` 配置页调用被忽略并提醒、渲染器拒绝，v1 保留；权限继续保留但明确不是沙箱、保留必要放权；`ctx.host.netFetch` 去重；补全 v1 兼容全局类型；0.14 的 v2 属内部实验期，不保留兼容分支或迁移垫片。
 - **1.0 目标**：冻结 v1 / v2 契约、权限与生命周期；版本 / 文档 / 兼容矩阵一致进入 CI。
 - 路线详情：[roadmap](docs/framework/roadmap.md) · 历史变更：[CHANGELOG](CHANGELOG.md) · 兼容矩阵：[COMPATIBILITY](COMPATIBILITY.md)。
 

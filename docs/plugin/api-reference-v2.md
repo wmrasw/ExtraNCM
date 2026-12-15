@@ -345,8 +345,7 @@ const result = await ctx.pages.back();
 - **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening`/`closing` 期间框架约每 16ms 刷新一次 region 以跟随原生动画，`opened` 后稳定；`closed` 回到主页面模式。
 - **mount(node, { slot: 'player-content' })**：原生播放页内容插槽，只做生命周期内的最小便利——把节点插入 `#vinyl-page-container`（位于原生页头/页脚之前）、隐藏/隔离原生播放页内容（`#page_pc_songplay`），节点随原生容器一起展开/收起（原生 `translateY` 动画）；卸载时移除节点并恢复原生内容。仅黑胶页可用；回退页会抛错，可回退到 `takeover` + `region`。
   - **框架不代管布局与原生 chrome**：节点不会被写入几何/inset，也不会修改原生页头、页脚、底栏或 wrapper 的样式。需要整页背景时，插件自己用 CSS/DOM 让节点铺满容器；需要隐藏底栏、透明化 chrome、关闭 `backdrop-filter`、计算安全区 padding 时，插件直接读取原生节点并注入自己的 CSS/类（`player-takeover` 示例即如此实现）。
-  - **0.14 的 `fullBleed` / `hideFooter` 已移除**：传这两个选项会抛出明确错误。它们是界面表现策略，不应成为框架 API；原生 chrome 样式、隐藏底栏和 inset 计算已全部移回示例插件。这样避免每个播放页插件都要求框架新增布局/外观开关。
-  - **跨版本提示**：0.14 旧框架会给插槽节点写入内容区 inline 几何；新示例使用插件自己的 CSS（`.is-slot { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0 }`）强制铺满，因此新示例可同时在 0.14 旧框架与去耦合后的框架上工作。旧示例 + 新框架则会因传入旧选项而报错。
+  - **节点样式完全由插件负责**：框架不写节点几何/尺寸/z-index；未自行定位的节点不会自动铺满或避让 chrome。原生页头/页脚与底栏样式、隐藏底栏、安全区 padding 都由插件自行读取 DOM 并用 CSS/JS 处理（`player-takeover` 示例即如此实现）。
 - **mount(node, { area, layer, isolate })**：把元素挂到受控层并自动应用 `region('content')` 几何；`layer` 为 `'content'`（默认）或 `'takeover'`；`isolate` 仅对 `takeover` 生效：`true`（默认）隔离底层原生内容，`'player'` 只隐藏原生播放页内容（`#vinyl-page-container #page_pc_songplay`）并保留原生页头/页脚与主页面（适合跟随原生动画的播放页接管），`false` 不隔离。随 region 变化自动更新，返回卸载函数（卸载时恢复原 inline style）；插件卸载时框架也会自动清理。`watchRegion` 已足够时可不使用。
 - **back()**：仅在播放页打开时有效。`source:'vinyl'` 走框架原生关闭适配（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）；`source:'page'` 没有统一关闭命令，只尝试 Esc 并观察页面是否消失，失败返回 `{ok:false, method:'unsupported'}`。返回 `ok:true` 表示已观察到页面关闭。
 - `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。

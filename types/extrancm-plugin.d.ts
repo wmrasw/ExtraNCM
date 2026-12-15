@@ -235,7 +235,7 @@ export interface ExtraNCMPages {
   region(kind?: 'content'): ExtraNCMRect;
   watchRegion(kind: 'content', fn: (rect: ExtraNCMRect) => void): () => void;
   // slot:'player-content'：只把节点插入原生播放页容器并隔离原生内容，由原生展开/收起动画带动；
-  // 布局、chrome 透明化、隐藏底栏、安全区 padding 等表现策略由插件直接使用 DOM/CSS 处理（框架不代管，也不提供 fullBleed/hideFooter 选项）。
+  // 布局、chrome 透明化、隐藏底栏、安全区 padding 等表现策略由插件直接使用 DOM/CSS 处理，框架不代管。
   mount(node: Element, options?: { area?: 'content'; layer?: 'content' | 'takeover'; isolate?: boolean | 'player'; slot?: 'player-content' }): () => void;
   back(): Promise<{ ok: boolean; method?: string; error?: string }>; // source:'vinyl' 原生关闭；source:'page' 尝试 Esc
 }

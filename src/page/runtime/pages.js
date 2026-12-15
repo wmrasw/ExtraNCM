@@ -392,15 +392,11 @@ export async function back() {
 
 // 原生播放页内容插槽：只负责把节点挂进 #vinyl-page-container（位于原生页头/页脚之间）、
 // 隔离原生播放页内容，并在卸载时移除节点、恢复原生内容；由原生容器的展开/收起动画直接带动节点。
-// 布局、原生 chrome 透明化/隐藏、安全区 padding 等表现策略由插件用 DOM/CSS 自行决定（v2 可直接使用 DOM 与 betterncm.*），
-// 框架不代管页头/页脚/底栏样式，也不提供 fullBleed/hideFooter 之类的界面选项，避免把产品行为收进核心。
-export function mountPlayerContent(node, options) {
+// 布局、原生 chrome 样式/隐藏底栏、安全区 padding 等表现策略由插件用 DOM/CSS 自行决定（v2 可直接使用 DOM 与 betterncm.*）；
+// 框架不代管页头/页脚/底栏样式，也不提供界面选项，避免把产品行为收进核心。
+export function mountPlayerContent(node) {
   if (!node || node.nodeType !== 1) throw new Error('ctx.pages.mount 需要 DOM 元素');
   if (typeof document === 'undefined') throw new Error('无法访问 document');
-  const opts = options || {};
-  if (opts.fullBleed === true || opts.hideFooter === true) {
-    throw new Error("player-content 插槽不再支持 fullBleed/hideFooter：布局与原生 chrome 样式由插件自行处理（参考 player-takeover 示例）");
-  }
   const container = document.getElementById('vinyl-page-container');
   if (!container) throw new Error('当前没有原生播放页容器（slot: player-content 仅支持黑胶播放页）');
   const footer = container.querySelector('.page-footer');
@@ -421,7 +417,7 @@ export function mountContent(node, options) {
   const opts = options || {};
   if (opts.slot !== undefined) {
     if (String(opts.slot) !== 'player-content') throw new Error("ctx.pages.mount slot 只支持 'player-content'");
-    return mountPlayerContent(node, opts);
+    return mountPlayerContent(node);
   }
   if (String(opts.area || 'content') !== 'content') throw new Error('ctx.pages.mount 目前只支持 area: content');
   const layerName = String(opts.layer || 'content');

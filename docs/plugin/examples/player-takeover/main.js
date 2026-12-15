@@ -186,8 +186,6 @@ plugin.onLoad(function (ctx) {
     '  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;',
     '  background:#0c0e16;background-image:linear-gradient(160deg,#0d1020 0%,#0b0d16 55%,#080a12 100%);',
     '  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:auto;isolation:isolate;}',
-    // 原生播放页插槽模式：插件自己强制铺满原生容器（同时兼容 0.14 旧框架给节点写入 inline 内容区几何的情况）。
-    '#' + ROOT_ID + '.is-slot{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important;right:auto !important;bottom:auto !important;z-index:0 !important;}',
     '#' + ROOT_ID + ' *{box-sizing:border-box;}',
     '#' + ROOT_ID + ' .pt-glow{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;opacity:.26;',
     '  background:radial-gradient(120% 100% at 12% 0%,var(--pt-accent,#6ea8fe) 0%,transparent 56%),radial-gradient(90% 90% at 100% 100%,var(--pt-accent,#6ea8fe) 0%,transparent 58%);}',
@@ -1049,7 +1047,6 @@ plugin.onLoad(function (ctx) {
         pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
         slotActive = false;
       }
-      root.classList.toggle('is-slot', slotActive);
     } catch (e) {
       ctx.logger.warn('playback takeover: ctx.pages.mount 失败', e);
       pageMount = null;
@@ -1068,7 +1065,6 @@ plugin.onLoad(function (ctx) {
     if (!root) return;
     root.style.display = 'none';
     root.classList.remove('is-active');
-    root.classList.remove('is-slot');
     if (pageMount) {
       try { pageMount(); } catch (e) {}
       pageMount = null;

@@ -5,7 +5,7 @@
 > 定位：**v2 能力参考示例 / 播放页插件起始模板，不是官方播放页插件**（官方源只维护 `spectrum-overlay`）。它证明播放页接管、原生动画、进度同步与生命周期边界可以只用 v2 正式能力完成；不追求覆盖歌词、队列等完整播放器功能。
 >
 > 槽位：`slots: ["player"]`（语义是播放页接管，不是常驻小卡片）。本示例**不声明任何权限**、不使用 hijack、不读取内部 store、不使用全局 localStorage、不写任意路径。**原生播放页 chrome 的布局/透明化/隐藏底栏由示例自己查询 DOM 并写 CSS 处理**（`#vinyl-page-container`、`.page-header`、`.page-footer`、`#page_pc_mini_bar`、`VinylPageBarWrapper`）；这是 v2 允许的直接能力，也是去框架耦合后的取舍：客户端 chrome 结构变化时要随示例一起维护。
-> 需要 ExtraNCM 0.14+（`player-content` 插槽）；回退页使用 0.13+ 的 `takeover` 层与 `region`。manifest 的 `engines.extrancm` 为 `>=0.13.0`。示例同时兼容 0.14 旧框架（用 `.is-slot !important` 自铺满）与去耦合后的框架；1.0 前清理记录了 [player-content-chrome.md](../../../compatibility/player-content-chrome.md)。
+> 需要包含**精简 `player-content` 插槽**的框架（当前 master / 下一发布版）；0.14.0 的旧插槽实现不兼容。回退页仍使用 0.13+ 的 `takeover` 层与 `region`。manifest 的 `engines.extrancm` 在发版时随版本同步。
 
 ## 文件
 
@@ -26,7 +26,7 @@
 ### 2. 原生播放页内容插槽（首选）与回退
 
 - 自绘页通过 `ctx.pages.mount(root, { slot:'player-content' })` 挂载：框架只把节点插入原生 `#vinyl-page-container`、隐藏/隔离原生播放页内容 `#page_pc_songplay`、在卸载时移除节点并恢复原生内容；原生展开/收起动画直接带动自绘页，没有原生内容露出或内容重排。
-- 整页布局归插件：根节点带 `.is-slot`，自有 CSS `position:absolute; left/top:0; width/height:100%; z-index:0` 铺满原生容器（`!important` 同时兼容 0.14 旧框架写入 inline 内容区几何的情况）；自绘页位于原生页头/页脚下方，控件仍可交互。
+- 整页布局归插件：根节点用自有 CSS `position:absolute; inset:0; z-index:0` 铺满原生容器；自绘页位于原生页头/页脚下方，控件仍可交互。
 - 原生 chrome 归插件：接管期间在 `<html>` 加 `extrancm-player-takeover-chrome`，自有 CSS 将原生页头、页脚、`#page_pc_mini_bar` 与底栏 `VinylPageBarWrapper` 背景透明化，并关闭其 `backdrop-filter`（底栏原生 `blur(120px)` 会在悬停/重绘时对整页背景做不确定采样，导致左侧偶发变亮）；退出/禁用/卸载时移除类，原生样式立即恢复。
 - 隐藏底栏（`hideFooter`，默认 `true`）：配置开关只切换 `<html>` 上的 `extrancm-player-takeover-hide-footer` 类，自有 CSS 把原生 `.page-footer` 设为 `display:none !important`；不需要重挂载插槽。关闭配置项后底栏恢复可见；自绘页不提供音量、播放列表、歌词、音质等原生底栏按钮，隐藏后这些入口不可用；需要时可在管理器关闭“隐藏播放页底栏”。
 - 安全区：`applyInsets()` 用根节点 rect 与容器内当前可见 `.page-header` / `.page-footer` rect 相减，写入 `--pt-inset-top` / `--pt-inset-bottom`；全屏或隐藏底栏时对应值归零。自绘 `.pt-shell` 用这两个变量加 padding，内容避开原生 chrome，而渐变与光晕从页头到页脚连续铺满；动画期间直接读 DOM 几何，不依赖视口 `region` 的 clamp。
@@ -86,14 +86,10 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 
 ![player-takeover 去耦合后真机截图](../../../assets/screenshots/player-takeover-chrome.jpg)
 
-- **当前实现验证（去耦合后，2026-12-15，3.1.44，1059×752）**：
-  - 框架 + 示例：`player-content` 只插入/隔离；root 用 `.is-slot` 铺满 `(0,0) 1059×752`；`<html>` 带 `extrancm-player-takeover-chrome` / `extrancm-player-takeover-hide-footer`；默认 `hideFooter=true` 时 footer `display:none`、wrapper `bg transparent / backdrop-filter none`、`--pt-inset-top=72px` / `bottom=0px`；`hideFooter=false` 时 footer `display:block`、inset `72/93`，切换仅切类不重挂载；全屏 root `1707×1067`、inset `0/0`、页头隐藏，Esc 恢复 `1059×752`、`72/0`；退出/禁用/卸载后 html 类移除、wrapper 恢复 `rgba(255,255,255,.03)+blur(120px)`、footer 恢复、body 无残留；重载后首次播放再进入正常；传旧 `fullBleed:true` 返回明确迁移错误。
-  - **兼容旧框架**：新示例 + 安装版 0.14.0 旧框架同样验证通过（`.is-slot !important` 覆盖旧框架 inline 内容区几何；chrome/底栏由示例自己处理）。完整记录见 [player-content-chrome.md](../../../compatibility/player-content-chrome.md)。
-  - 进度同步（真实鼠标，0.14 验证，未受本次去耦合影响）：原生拖动 35%→65% 后自绘 `147.8`（2:27）/原生 `02:27`，随后 `149.4`/`02:29` 继续前进、无 loading；暂停中拖动后恢复播放、自绘 seek 后原生拖动、自绘暂停/播放均同步。详见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
-- **0.14 时期验证（历史记录，框架代管 fullBleed/hideFooter/chrome，已被本次清理取代）**：
-  - 原生播放页内容插槽（0.14 fullBleed + hideFooter）：默认 `hideFooter=true`，opened 时 root 铺满 `(0,0) 1059×752`、`z-index:0`；原生 `.page-footer` 为 `display:none`，`inset` 为 `72px/0px`，`.pt-shell` padding `105.9px 33.9px 33.9px`；切到 `hideFooter=false` 后底栏恢复 `display:block`、`inset=72/93`、padding 恢复 `126.9px` 底部，再切回 `true` 重新隐藏；exit 后底栏 `display:block` 且 inline style 恢复为空，重新进入后再次隐藏。原生页头仍为 `z-index:1` 可交互；`#page_pc_songplay` 为 `visibility:hidden/inert/aria-hidden`；窗口全屏 `(0,0) 1707×1067`、inset `0/0`，Esc 后恢复；关闭主题时整页背景仍统一。
-- **0.13 时期静态/模拟验证（历史记录，当时为 takeover 方案）**：`node --check` 通过；v2 manifest 校验通过；在临时模拟 DOM 中运行 `main.js` 冒烟通过（启动只挂载 `takeover` 层且关闭态隐藏 → `opening` 保持隐藏 → `opened` 显示并读取 `region` 矩形 → 页头隐藏/全屏/displayType 更新 → 内容区变化驱动 `is-compact`/`is-narrow` → 异常区域隐藏与恢复 → 歌曲/进度/状态事件 → 点击与键盘 seek、只读降级 → 控制/错误提示 → 配置热更新/禁用/启用 → `ctx.pages.back()` 成功/失败/拒绝/重复点击 → 原生关闭由 `onChange` 隐藏 → dispose 取消订阅、卸载层、移除样式）。未启动客户端，未运行 `npm run build:examples`。
-- **0.13 时期真机验证（2026-12-14，历史记录，当时为 takeover 整层方案）**：进入黑胶页后自绘页显示在 `extrancm-layer-takeover`（z-index 1500），rect (0,72) 1058x587；原生 `.page-header`/`.page-footer` 保留，框架隔离底层原生内容（visibility/inert），header/footer 保持可见；自绘“退出播放页”与原生返回按钮均关闭页面；截图确认主题配色、封面、标题、进度与控制正常。
+- **当前实现验证（2026-12-15，3.1.44，1059×752）**：
+  - 框架 + 示例：`player-content` 只插入/隔离；root 用自有 CSS `position:absolute; inset:0; z-index:0` 铺满 `(0,0) 1059×752`；`<html>` 带 `extrancm-player-takeover-chrome` / `extrancm-player-takeover-hide-footer`；默认 `hideFooter=true` 时 footer `display:none`、wrapper `bg transparent / backdrop-filter none`、`--pt-inset-top=72px` / `bottom=0px`；`hideFooter=false` 时 footer `display:block`、inset `72/93`，切换仅切类不重挂载；全屏 root `1707×1067`、inset `0/0`、页头隐藏，Esc 恢复 `1059×752`、`72/0`；退出/禁用/卸载后 html 类移除、wrapper 恢复 `rgba(255,255,255,.03)+blur(120px)`、footer 恢复、body 无残留；重载后首次播放再进入正常。
+  - 进度同步（真实鼠标，0.14 验证，未受本次清理影响）：原生拖动 35%→65% 后自绘 `147.8`（2:27）/原生 `02:27`，随后 `149.4`/`02:29` 继续前进、无 loading；暂停中拖动后恢复播放、自绘 seek 后原生拖动、自绘暂停/播放均同步。详见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
+- **历史验证**：0.14 框架代管 chrome 时期的记录见 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)；0.13 时期 takeover 整层/布局记录见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 - **未验证 / 仍存在的风险**：
   1. **关闭后空白（0.13.2 后已修复）**：客户端原生可能在关闭 vinyl 后残留 `body.vinyl-mode`，导致主内容被 `should-hide-under-vinyl-mode` 隐藏；框架在 `closed` 时清理残留类名，示例在 `closing` 保持自绘页随原生收起并用退出点击盾防止穿透。详见 [布局验证记录](../../../compatibility/player-takeover-0.13.2.md)。
   2. **seek / 进度同步（0.13.2 初步修复，0.14 加固）**：原生 seek 实际生效，但 `audioplayer.getPlayedTime` 在 seek 后仍返回旧时间轴。0.13.2 用 offset 校正 `ctx.ncm.seek`；0.14 改为优先订阅原生 `AudioPlayer.subscribePlayStatus` 的 `seek`/`playprogress`/`playstate`（旧事件桥回退），原生进度条拖动、暂停中拖动、恢复播放与自绘 seek 均同步；已验证原生拖动后进度继续前进、不再卡 loading。详见兼容记录。
@@ -108,7 +104,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 
 重载页面后首次播放的修复（`playing/resume` 带 `triggerScene` payload）同样记录在 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)。
 
-0.14 `fullBleed` 整页背景的真机验证（浅色主题/关闭主题/全屏/退出恢复）见 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)；更早的 0.13.2 布局验证（漫游/FM、回退页合成验证、未覆盖项）见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
+历史记录：[0.14 旧框架代管 chrome 时期](../../../compatibility/player-takeover-0.14.md)、[0.13.2 takeover/布局验证](../../../compatibility/player-takeover-0.13.2.md)；这些记录不代表当前实现。
 
 ## 仍存在的框架缺口 / 文档不一致（未改核心）
 
