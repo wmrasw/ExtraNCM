@@ -104,3 +104,11 @@
 - `docs/plugin/examples/player-takeover/{main.js,README.md}`、`docs/plugin/examples/theme-accent/{main.js,README.md}`
 - `test/pages.test.mjs`、`test/examples-guard.test.mjs`、`test/theme-accent.test.mjs`
 - `docs/assets/screenshots/theme-accent-player.jpg`
+
+## 0.14.0 发布后验证（2026-12-15）
+
+- **发布**：Release workflow run 49533862376 成功；tag `v0.14.0`；Release 资产大小/SHA256 与 `update.json` 一致；`update.json` 提交 `81dc4dd`；发布后文档 `cd891ae`。
+- **安装器升级**：本机 0.13.2 → 0.14.0 静默升级成功；`current.txt` 与卸载注册表项为 0.14.0；`app/0.14.0` 就位；两个示例插件与配置保留。安装版启动后 host `runtimeVersion=0.14.0`、客户端 3.1.44 注入成功；theme-accent 生效（`--et-accent=#4263eb`、样式 19KB）；player-takeover `fullBleed` + 默认 `hideFooter` 生效（root 1059×752、底栏 `display:none`、inset 72/0）；`/api/update/check` 返回 current=latest=0.14.0、`updateAvailable=false`。
+- **便携版**：解压 `ExtraNCM-0.14.0-win-x64.zip` 到隔离目录，使用临时 `LOCALAPPDATA` 启动 `ExtraNCM.exe --no-launch`，host 从便携 `app/0.14.0` 启动，`/api/context` 返回 `runtimeVersion=0.14.0`、`clientVersion=3.1.44.205670`；`--stop` 退出成功。
+- **SMOKE**：在安装版 0.14.0 + 2 插件示例环境执行 `npm run smoke`：16/17 通过（host/context/attach/runtime-report/manager-ui/page/boot-mask/runtime/api-surface/plugins/v2/diagnostics 等）；唯一失败为 `hijack` 0 规则——该环境未安装任何带 hijack 的 v1 插件，非 0.14.0 回归；十插件 17/17 为 0.13.2 历史记录。
+- **未覆盖**：干净 Windows VM（本次为本机升级+便携隔离启动）、3.1.41 真机、FM/语音/一起听真实页面；示例环境不是完整十插件环境。
