@@ -86,7 +86,12 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /classList\.remove\('vinyl-mainpage-hidden'\)/);
   const storeSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'store.js'), 'utf8');
   assert.match(storeSrc, /function noteSeek/);
-  assert.match(storeSrc, /progressOffset = progressOffset \+/);
+  assert.match(storeSrc, /bindNativeSeekEvents/);
+  assert.match(storeSrc, /appendRegisterCall\('Seek', 'audioplayer'/);
+  assert.match(storeSrc, /lastRawProgress/);
+  assert.match(storeSrc, /pendingSeek/);
+  assert.match(storeSrc, /progressOffset = target - raw/);
+  assert.match(storeSrc, /lastSeekNote/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'betterncm.js'), 'utf8'), /noteSeek\(sec\)/);
   const ui = readFileSync(join(root, 'src', 'page', 'runtime', 'ui.js'), 'utf8');
   assert.match(ui, /startPagesMonitor\(\)/);

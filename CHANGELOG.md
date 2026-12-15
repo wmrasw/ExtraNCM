@@ -6,6 +6,10 @@
 
 - 0.14 路线调整：不把 `docs/plugin/examples/` 批量提升为官方插件；官方只长期维护频谱插件 `spectrum-overlay`（后续按需优化），其他插件欢迎社区按 [publishing.md](docs/plugin/publishing.md) 提交；维护重点保持在框架与兼容性。
 
+### Fixed
+
+- 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值。框架现在监听原生 `audioplayer.onSeek`，按目标秒数用最近 `getPlayedTime` 基线重算 offset（首次采样前用 pending target），`ctx.ncm.seek` 与原生 Seek 事件的重复回传做去重；真机验证原生 seek、暂停中 seek、恢复播放、自绘 seek 与自绘暂停/播放均同步。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
+
 ### Added
 
 - 播放页原生内容插槽（`slot: 'player-content'`）：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生 `#vinyl-page-container`（页头/页脚之间）、隐藏原生播放页内容 `#page_pc_songplay`，由原生约 450ms `translateY` 展开/收起动画直接带动；`ctx.pages.region('content')` 在 opening/closing 以约 16ms 跟随原生栏位，`mount` 新增 `isolate:'player'`；player-takeover 改用内容插槽并保留旧式/FM/语音回退页的 takeover 分支，修复全屏切换后页头/页脚重建时的插槽几何；真机验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。

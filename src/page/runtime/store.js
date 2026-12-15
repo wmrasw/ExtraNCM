@@ -11,7 +11,44 @@ let lastSongKey = null;
 let lastState = null;
 let lastProgressKey = null;
 let progressOffset = 0; // seek 后 getPlayedTime 仍返回旧时间轴，用 offset 校正到真实位置
+let lastRawProgress = null; // { time, at, playId, playing }：最近一次 getPlayedTime 原始时间轴
+let pendingSeek = null; // { target, at, playId, playing }：缺少原始时间基线时的待校准 seek
+let lastSeekNote = null; // { target, at, playId, source }：避免 ctx.ncm.seek 与原生 Seek 事件重复校准
+let nativeSeekBound = false;
 const eventListeners = new Map();
+
+function isPlayingNow() {
+  try { return !!(snapshot.playing && Number(snapshot.playing.playingState) === 2); } catch (e) { return false; }
+}
+
+function estimateRawNow(playId) {
+  if (!lastRawProgress || String(lastRawProgress.playId) !== String(playId)) return null;
+  var value = Number(lastRawProgress.time) || 0;
+  if (lastRawProgress.playing && isPlayingNow() && Date.now() > lastRawProgress.at) {
+    value += (Date.now() - lastRawProgress.at) / 1000;
+  }
+  return value;
+}
+
+// 原生进度条拖动/点击（不经过 ctx.ncm.seek）只发 audioplayer.onSeek；
+// 订阅该事件，用目标秒数校准 offset，后续 getPlayedTime 回读与恢复播放才能同步。
+function bindNativeSeekEvents() {
+  if (nativeSeekBound) return;
+  var c = window.legacyNativeCmder;
+  if (!c || typeof c.appendRegisterCall !== 'function') return;
+  try {
+    c.appendRegisterCall('Seek', 'audioplayer', function (playId, eventName, code, seconds) {
+      try {
+        var currentPlayId = (snapshot.playing && snapshot.playing.playId) || progress.playId || '';
+        if (playId && currentPlayId && String(playId) !== String(currentPlayId)) return;
+        var target = Number(seconds);
+        if (!isFinite(target) || target < 0) return;
+        noteSeek(target, { source: 'native' });
+      } catch (e) {}
+    });
+    nativeSeekBound = true;
+  } catch (e) { log('注册原生 seek 事件失败:', e); }
+}
 
 function eventStateName(value) {
   if (value === 2) return 'playing';
@@ -104,6 +141,9 @@ function refresh() {
     if (songKey !== lastSongKey) {
       lastSongKey = songKey;
       progressOffset = 0;
+      pendingSeek = null;
+      lastRawProgress = null;
+      lastSeekNote = null;
       emitEvent('song-changed', snapshot.song);
     }
     var state = snapshot.playing ? Number(snapshot.playing.playingState) : null;
@@ -116,6 +156,7 @@ function refresh() {
 
 export function startStorePolling() {
   if (timer) return;
+  bindNativeSeekEvents();
   refresh();
   refreshProgress();
   var ticks = 0;
@@ -132,6 +173,7 @@ export function getProgressSnapshot() { return progress; }
 
 function refreshProgress() {
   if (progressBusy) return;
+  bindNativeSeekEvents();
   var s = snapshot;
   if (!s.song || !s.playing) return;
   var playId = s.playing.playId || s.song.playId || '';
@@ -145,12 +187,25 @@ function refreshProgress() {
     done = true;
     progressBusy = false;
     if (v && typeof v.playedTime === 'number') {
-      if (progress.playId && String(progress.playId) !== String(playId)) progressOffset = 0;
-      progress.playId = playId;
       var rawTime = Math.max(0, Number(v.playedTime) || 0);
+      var now = Date.now();
+      var playingNow = isPlayingNow();
+      if (progress.playId && String(progress.playId) !== String(playId)) {
+        progressOffset = 0;
+        pendingSeek = null;
+        lastRawProgress = null;
+        lastSeekNote = null;
+      }
+      if (pendingSeek && (!pendingSeek.playId || String(pendingSeek.playId) === String(playId))) {
+        var elapsed = pendingSeek.playing && now > pendingSeek.at ? (now - pendingSeek.at) / 1000 : 0;
+        progressOffset = pendingSeek.target - Math.max(0, rawTime - elapsed);
+        pendingSeek = null;
+      }
+      lastRawProgress = { time: rawTime, at: now, playId: playId, playing: playingNow };
+      progress.playId = playId;
       var actual = Math.max(0, rawTime + progressOffset);
       progress.current = actual;
-      progress.updatedAt = Date.now();
+      progress.updatedAt = now;
       var durationMs = (s.song.data && s.song.data.duration) || 0;
       progress.ratio = durationMs > 0 ? Math.min(1, (actual * 1000) / durationMs) : 0;
       var progressKey = playId + ':' + String(actual);
@@ -165,7 +220,7 @@ function refreshProgress() {
   setTimeout(function () { if (!done) { done = true; progressBusy = false; } }, 1500);
 }
 
-export function noteSeek(seconds) {
+export function noteSeek(seconds, options) {
   try {
     var target = Number(seconds);
     if (!isFinite(target)) return;
@@ -173,9 +228,36 @@ export function noteSeek(seconds) {
     var durationMs = (s.song && s.song.data && s.song.data.duration) || 0;
     var duration = durationMs > 0 ? durationMs / 1000 : 0;
     target = Math.max(0, duration > 0 ? Math.min(duration, target) : target);
-    progressOffset = progressOffset + (target - (Number(progress.current) || 0));
+    var playId = (s.playing && s.playing.playId) || progress.playId || '';
+    var source = options && options.source ? String(options.source) : 'custom';
+    var now = Date.now();
+    // ctx.ncm.seek 已乐观更新，原生随后回传同一 Seek 事件时不再重复调整 offset。
+    if (source === 'native' && lastSeekNote
+      && String(lastSeekNote.playId || '') === String(playId || '')
+      && Math.abs(target - lastSeekNote.target) <= 1
+      && now - lastSeekNote.at < 1200) {
+      var prev = Number(progress.current) || 0;
+      lastSeekNote = { target: target, at: now, playId: playId, source: source };
+      if (pendingSeek) pendingSeek.target = target;
+      progress.current = target;
+      progress.updatedAt = now;
+      progress.ratio = duration > 0 ? Math.min(1, target / duration) : 0;
+      if (Math.abs(target - prev) > 0.1) {
+        emitEvent('progress', { position: target, duration: duration, ratio: progress.ratio, playId: progress.playId || playId || null });
+      }
+      return;
+    }
+    var raw = estimateRawNow(playId);
+    if (raw != null) {
+      progressOffset = target - raw;
+      pendingSeek = null;
+    } else {
+      pendingSeek = { target: target, at: now, playId: playId, playing: isPlayingNow() };
+    }
+    lastSeekNote = { target: target, at: now, playId: playId, source: source };
+    progress.playId = playId || progress.playId;
     progress.current = target;
-    progress.updatedAt = Date.now();
+    progress.updatedAt = now;
     progress.ratio = duration > 0 ? Math.min(1, target / duration) : 0;
     lastProgressKey = String(progress.playId || '') + ':' + String(target);
     if (progress.playId || (s.playing && s.playing.playId)) {

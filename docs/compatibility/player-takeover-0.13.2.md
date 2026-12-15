@@ -93,4 +93,18 @@ v2 的初版折中方案（已升级）：保留原生页头/页脚，只隐藏�
   - 全屏：root 为 `(0,0) 1707×1067` 铺满窗口（原生页头重建/页脚收起）；Esc 退出全屏后 root 恢复 `(0,72) 1059×587`；closed 后 root 卸载、`#page_pc_songplay` 恢复 visible。
   - 录屏帧检查：打开与关闭均可看到“原生页头/页脚 + 插件页面”整体滑入/滑出、主页面在上方露出；全过程无原生播放页内容、无内容重排或右侧挤压。
 
+**进度同步修复：原生进度条拖动 / 暂停中 seek / 恢复播放（2026-12-15）**：
+
+- **现象**：拖动自绘进度条，原生进度条会变；拖动原生进度条，自绘进度条不变；随后开始播放，自绘进度仍停在旧位置。
+- **根因**：`getPlayedTime` 在 seek 后返回旧时间轴，框架靠 `progressOffset` 校正；但 offset 只在 `ctx.ncm.seek` 时更新，用户直接拖原生进度条不经过该路径；恢复播放后旧时间轴继续前进，offset 仍是旧值。
+- **修复**（`src/page/runtime/store.js`）：
+  - `startStorePolling`/`refreshProgress` 注册原生 `audioplayer.onSeek`（`legacyNativeCmder.appendRegisterCall('Seek', 'audioplayer', ...)`，参数 `[playId, eventId, code, seconds]`）；原生拖动、点击与 `ctx.ncm.seek` 都会触发；
+  - 记录最近一次 `getPlayedTime` 原始时间轴基线（`lastRawProgress`），收到 Seek 目标秒数时重算 `progressOffset = target - rawAtSeek`；原始基线缺失时记录 pending target，在下次回读时校准；
+  - `ctx.ncm.seek` 已做乐观更新，随后原生回传同一目标的 Seek 事件按时间/目标去重，避免重复调整 offset；
+  - 原有 `progress` 事件与 `getPlayingProgress()` 接口不变，示例插件无需修改。
+- **真机验证（3.1.44）**：
+  - 播放中拖原生条到 40%（目标 90.4s）：自绘 `91.1`（1:31），原生显示 01:30；1.5s 后自绘 `93.1` 继续前进；
+  - 原生暂停：状态 `paused`/按钮“播放”；暂停中拖原生条到 20%（45.2s）：自绘 `45.3`（0:45），原生 00:45；恢复播放后自绘 `46.4 → 47.4` 前进，状态 `playing`/按钮“暂停”；
+  - 自绘进度条点到 60%（135.6s）：自绘 `136.4`（2:16）→ `137.4` 前进；自绘暂停/播放按钮切换后，原生状态与自绘按钮均同步为 paused/playing。
+
 **发布状态**：修复位于 `master`（0.13.2 之后）；0.13.2 安装版仍包含旧运行时与旧示例，需下个补丁版或手动替换示例插件。
