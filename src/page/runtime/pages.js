@@ -8,7 +8,7 @@ import { getStore } from './store.js';
 import { derivePageSnapshot, computeContentRegion } from './pages-pure.js';
 import { mountLayer } from './layers.js';
 
-const PLAYER_OPEN_STATES = { opening: true, opened: true };
+const PLAYER_OPEN_STATES = { opening: true, opened: true, closing: true };
 const FALLBACK_PLAYER_IDS = ['page_pc_songplay', 'page_pc_voiceplay', 'page_pc_userfm_songplay'];
 const CHROME_IDS = {
   page_pc_main_tab: true,
@@ -230,8 +230,24 @@ function measureRegion() {
   const playerMode = !!(snap && snap.player && snap.player.open && snap.player.source === 'vinyl');
   const vinyl = typeof document !== 'undefined' ? document.getElementById('vinyl-page-container') : null;
   if (playerMode) {
+    // opening 动画期间原生页头/页脚位置在变化；先按整个视口返回稳定区域，opened 后再收缩到原生栏位，
+    // 避免接管层跟着动画抖动，也避免先露出原生播放页。
+    if (snap && snap.player && snap.player.state === 'opening') {
+      return computeContentRegion({ mode: 'player', viewport: viewport, header: null, footer: null });
+    }
     const header = visibleElement('.page-header', vinyl || document);
     const footer = visibleElement('.page-footer', vinyl || document);
+    if (snap && snap.player && snap.player.state === 'closing') {
+      // closing 时原生 header/footer 会滑动/收起；用栏高度而不是动画位置，保持接管层稳定，避免被挤到右侧或跟着抖动。
+      const hh = header ? (header.getBoundingClientRect().height || 0) : 0;
+      const fh = footer ? (footer.getBoundingClientRect().height || 0) : 0;
+      return computeContentRegion({
+        mode: 'player',
+        viewport: viewport,
+        header: hh > 0 ? { top: 0, bottom: hh, width: viewport.width, height: hh } : null,
+        footer: fh > 0 ? { top: viewport.height - fh, bottom: viewport.height, width: viewport.width, height: fh } : null
+      });
+    }
     return computeContentRegion({
       mode: 'player',
       viewport: viewport,

@@ -1,5 +1,6 @@
 // 页面运行时 - 纯函数（无 DOM/运行时依赖，便于单测）
-const PLAYER_OPEN_STATES = { opening: true, opened: true };
+// closing 仍视为打开：动画期间保持 player 模式与安全内容区，避免 region 切回主页面导致接管层被挤到右侧。
+const PLAYER_OPEN_STATES = { opening: true, opened: true, closing: true };
 function safeString(value, fallback) {
   return value == null ? fallback : String(value);
 }

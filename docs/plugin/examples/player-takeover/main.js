@@ -174,6 +174,7 @@ plugin.onLoad(function (ctx) {
 
   var CSS_TEXT = [
     '#' + ROOT_ID + '{position:fixed;display:none;box-sizing:border-box;overflow:hidden;margin:0;padding:0;color:#f4f6fb;',
+    '  transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease;',
     '  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;',
     '  background:#0c0e16;background-image:linear-gradient(160deg,#0d1020 0%,#0b0d16 55%,#080a12 100%);',
     '  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:auto;isolation:isolate;}',
@@ -875,8 +876,8 @@ plugin.onLoad(function (ctx) {
   }
 
   function isPlayerOpened() {
-    // closing 动画期间继续保留接管层，避免露出底层页面导致点击穿透/重复打开。
-    return !!(page && page.player && (page.player.state === 'opened' || page.player.state === 'closing'));
+    // opening：尽早显示接管层，避免先露出原生展开动画；closing：保留到结束，避免点击穿透/被挤到右侧。
+    return !!(page && page.player && (page.player.state === 'opening' || page.player.state === 'opened' || page.player.state === 'closing'));
   }
 
   function syncActive() {

@@ -72,6 +72,7 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(player, /ctx\.dispose/);
   assert.match(player, /getPlaybackState/);
   assert.match(player, /seekToRatio/);
+  assert.match(player, /state === 'opening'/);
   assert.match(player, /state === 'closing'/);
   assert.match(player, /armExitShield/);
   assert.match(player, /pt-exit-shield/);

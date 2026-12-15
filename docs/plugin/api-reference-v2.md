@@ -334,12 +334,16 @@ const result = await ctx.pages.back();
 // { ok:true, method:'native-button'|'native-button-after-wake'|'escape' } 或 { ok:false, error }
 ~~~
 
-- **黑胶页**：状态来自 store `page:vinylPage`（`opening/opened/closing/closed`）；`open` 在 `opening/opened` 为 true，`source:'vinyl'`，`state` 为原始状态。
+- **黑胶页**：状态来自 store `page:vinylPage`（`opening/opened/closing/closed`）；`open` 在 `opening/opened/closing` 为 true，`source:'vinyl'`，`state` 为原始状态（`closing` 仍视为播放页显示中，便于插件保留接管层并保持 region 稳定）。
 - **旧式/FM/语音播放页**：当黑胶页 `closed` 且可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay` 存在时，`open:true`、`source:'page'`、`pageId` 为对应容器 id，`state` 归一化为 `'opened'`。这些页面没有 `.page-header/.page-footer`。
 - `footerHidden`：当前模式下原生底栏是否不可见（黑胶页看 `.page-footer`，回退页面看底部播放栏）；`headerHidden` 仍来自 `externalBarHidden`。
 - **主页面**取当前可见的 `#page_pc_*` 容器；`page:*` store 是缓存，`router` 在 SPA 下不变化，不要依赖它们判断页面。
-- **region('content')**：`source:'vinyl'` 且 `open` 时返回原生 `.page-header` 下沿到 `.page-footer` 上沿；`source:'page'`、`closing/closed` 及普通页面使用主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。页头隐藏时自动上移。
-- **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening/closing` 动画期间矩形会随原生栏位变化，需要稳定布局时请等 `current().player.state === 'opened'`。
+- **region('content')**：`source:'vinyl'` 且 `open` 时：
+  - `opening`：返回整个视口（稳定区域，插件可立即铺满接管，不跟随原生展开动画抖动，也不先露出原生播放页）；
+  - `opened`：返回原生 `.page-header` 下沿到 `.page-footer` 上沿；页头/页脚隐藏时自动扩展；
+  - `closing`：按当前页头/页脚高度估算稳定区域（不跟随原生收起动画位置），避免接管层被挤到右侧或抖动；
+  - `source:'page'`、`closed` 及普通页面使用主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。
+- **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening` 返回整个视口，`opened` 收缩到安全内容区，`closing` 保持稳定估算区域，`closed` 回到主页面模式；需要精确内容区布局时可等 `current().player.state === 'opened'`，但不会在 `closing` 时被切到右侧主内容区。
 - **mount(node, { area, layer })**：把元素挂到受控层并自动应用 `region('content')` 几何；`layer` 为 `'content'`（默认）或 `'takeover'`；随 region 变化自动更新，返回卸载函数（卸载时恢复原 inline style）；插件卸载时框架也会自动清理。`watchRegion` 已足够时可不使用。
 - **back()**：仅在播放页打开时有效。`source:'vinyl'` 走框架原生关闭适配（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）；`source:'page'` 没有统一关闭命令，只尝试 Esc 并观察页面是否消失，失败返回 `{ok:false, method:'unsupported'}`。返回 `ok:true` 表示已观察到页面关闭。
 - `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。

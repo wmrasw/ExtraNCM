@@ -21,8 +21,9 @@ test('pages: 播放页 opening/opened/closing/closed 映射', () => {
   assert.equal(opening.kind, 'player');
   assert.equal(opening.player.open, true);
   const closing = derivePageSnapshot({ vinylPage: { pageState: 'closing' }, mainId: 'page_pc_home' });
-  assert.equal(closing.kind, 'main');
-  assert.equal(closing.player.open, false);
+  assert.equal(closing.kind, 'player');
+  assert.equal(closing.player.open, true);
+  assert.equal(closing.player.source, 'vinyl');
   assert.equal(closing.player.state, 'closing');
   const closed = derivePageSnapshot({ vinylPage: { pageState: 'closed' }, mainId: null });
   assert.equal(closed.kind, 'other');
@@ -72,6 +73,9 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /export function mountContent/);
   assert.match(pagesSrc, /attachRegion\('content', applyRect, true\)/);
   assert.match(pagesSrc, /repairStaleVinylClasses/);
+  assert.match(pagesSrc, /snap\.player\.state === 'opening'/);
+  assert.match(pagesSrc, /snap\.player\.state === 'closing'/);
+  assert.match(pagesSrc, /PLAYER_OPEN_STATES = \{ opening: true, opened: true, closing: true \}/);
   assert.match(pagesSrc, /classList\.remove\('vinyl-mode'\)/);
   assert.match(pagesSrc, /classList\.remove\('vinyl-mainpage-hidden'\)/);
   const storeSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'store.js'), 'utf8');
