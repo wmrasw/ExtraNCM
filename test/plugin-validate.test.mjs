@@ -6,6 +6,10 @@ function fileExists(rel) { return ['main.js', 'startup.js', 'settings.html'].inc
 
 test('v2 validator: 拒绝非法 slug/版本/入口/权限/路径', () => {
   const base = { manifest_version: 2, version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } };
+  for (const mv of [undefined, 1, 3, '2x']) {
+    const errs = validateV2Manifest(Object.assign({}, base, { slug: 'ok', manifest_version: mv }), fileExists);
+    assert.ok(errs.some((e) => e.indexOf('manifest_version') >= 0), 'manifest_version=' + String(mv) + ' 应被拒绝');
+  }
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'Bad Slug' }), fileExists).length > 0);
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', version: '1.0' }), fileExists).length > 0);
   assert.ok(validateV2Manifest(Object.assign({}, base, { slug: 'ok', injects: {} }), fileExists).length > 0);

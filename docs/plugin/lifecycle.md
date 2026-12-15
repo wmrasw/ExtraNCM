@@ -8,13 +8,27 @@
 - 安全模式开启时，所有插件被卸载；关闭后自动加载；
 - 首次启动仍按顺序加载（保证 `mainPlugin` 时序）。
 
-## 2. 新增插件 API
+## 2. 生命周期钩子与异步语义
 
 ```js
-plugin.onUnload(function () {
-  // 可选：清理插件自己创建的复杂资源（React 组件、WebSocket、自定义全局等）
+plugin.onLoad(async function (ctx) {
+  // 唯一会被框架等待/跟踪的钩子：返回 Promise 时启动遮罩最多等 3 秒
+});
+
+plugin.onAllPluginsLoaded(function (ctx) {
+  // 初始加载/热加载批次完成后调用；回调收到 ctx；Promise 不被等待，拒绝仅捕获
+});
+
+plugin.onUnload(function (ctx) {
+  // 清理插件自己创建的复杂资源（React 组件、WebSocket、自定义全局等）
+  // 不等待 Promise，关键清理请同步完成
 });
 ```
+
+- `onLoad`：唯一被等待/跟踪的生命周期钩子（Promise 最多等待 3 秒，异步错误记为插件错误）；
+- `onAllPluginsLoaded`：首次加载完成与热加载批次完成后调用，回调参数为 `ctx`；Promise 不被等待，仅捕获拒绝；
+- `onConfigChange(ctx, next)`、`onUnload(ctx)`、`onDisable(ctx)`、`onUninstall(ctx)`、`ctx.dispose(fn)`：同步调用，**不等待 Promise**；关键清理/切换必须在同步阶段完成，异步善后自行处理错误与竞态；
+- 完整稳定性分级见 [stability.md](./stability.md)。
 
 `onDisable` 是 `onUnload` 的别名。旧插件不实现也能被基础清理覆盖。
 

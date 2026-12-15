@@ -7,11 +7,13 @@
 
 - 使用 semver：`MAJOR.MINOR.PATCH`；
 - 未发布改动先进入 `CHANGELOG.md` 的 `[Unreleased]`；
-- 发版时把 `[Unreleased]` 改为 `[x.y.z] - YYYY-MM-DD`；
-- 同步 `package.json`、`package-lock.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本（README / STATUS / COMPATIBILITY / 本页）；`npm run check:release:source` 会校验这些事实源版本一致，CI 已执行；
+- 发版时把 `[Unreleased]` 改为 `[x.y.z] - YYYY-MM-DD`，并保留该版本段供 `release-notes` 生成说明；
+- 同步 `package.json`、`package-lock.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本（README / STATUS / COMPATIBILITY / 本页）；`npm run check:release:source` 会校验这些事实源版本一致与 CHANGELOG 当前版本段存在，CI 已执行；
 - Git tag 使用 `vX.Y.Z`。
 
-0.14.0 为当前发布版本（2026-12-15 发布，tag `v0.14.0`，Release workflow run 49533862376）。
+1.0.0 为当前发布版本（2026-12-15 发布，tag `v1.0.0`；Release workflow run 待 Actions 完成后回填）。
+
+历史发布：0.14.0（2026-12-15，tag `v0.14.0`，Release workflow run 49533862376）；更早记录见 `CHANGELOG.md` 与 GitHub Releases。
 
 ## 产物
 
@@ -21,33 +23,43 @@ dist/portable/ExtraNCM-<version>-win-x64/   便携版解压目录
 dist/installer/ExtraNCM-Setup-<version>.exe  per-user 安装器
 ~~~
 
-CI 的 Windows build 会上传：
+CI 的 Windows build 会上传：`extrancm-portable`、`extrancm-installer`。Release 构建额外上传候选 artifact（ZIP、Setup、`update.json`、`release-notes.md`、`SHA256SUMS.txt`，保留 7 天），并把 `SHA256SUMS.txt` 一并附带在 GitHub Release 资产中。
 
-- `extrancm-portable`
-- `extrancm-installer`
+本地构建会复制本机 Node 与使用本机 Inno Setup 版本；Release 固定 Node 24.21.0 / Inno Setup 6.7.1，**本地构建产物不得用于发布**，只用于流程验证。最终升级/便携/更新验证优先使用 Release workflow 候选产物。
 
-## Actions 自动构建发布（dry-run 已实现）
+## Actions 自动构建发布（已实现）
 
-已实现 `.github/workflows/release.yml`：`workflow_dispatch` 输入版本，`dry_run` 默认 true（只构建/校验/上传候选产物）；关闭 dry_run 且通过 `release` environment 审批后，才创建 tag、发布 Release，并在核对资产 digest 后最后提交 update.json。另有独立的 `release-dry-run.yml` 用于快速演练。
+`.github/workflows/release.yml`：`workflow_dispatch` 输入版本与 `dry_run`（默认 true，只构建/校验/上传候选产物）；关闭 dry_run 并通过 `release` environment 审批后，才创建 tag、发布 Release，并在核对资产 digest 后最后提交 `update.json`。另保留 `release-dry-run.yml` 用于快速演练。
 
-目标：不再手工构建/上传，发布只由一次手动触发的 GitHub Actions workflow 完成。
+完整发布只由一次手动触发的 workflow 完成：
 
-1. 维护者先在 master 完成版本号、CHANGELOG、文档版本同步并推送；
-2. 手动触发 `release.yml`，输入版本号；workflow 校验输入、`package.json`、Inno AppVersion、CHANGELOG 一致；
-3. 固定 Node/Inno Setup 版本，`npm ci`、`npm run check`、`npm test`、`npm run check:links`；
-4. 构建 manager-host/helper/portable/installer，计算每个资产的 SHA256 和 size，并从 `CHANGELOG.md` 生成 `release-notes.md`；
-5. 在验证过的 commit 上创建 tag `vX.Y.Z`，创建 Release 并上传 ZIP/Setup；
-6. 校验 GitHub 资产 digest 与本地哈希一致后发布 Release；
-7. 用资产哈希生成 `update.json`，作为最后一次提交推回 master；客户端在此之前仍看到旧版本，不会遇到“清单已更新但资产未上传”的 404；
-8. 如果第 7 步失败，Release 已存在但 update.json 未切换：客户端保持旧版，手动补 update.json 即可，不会推送半成品。
+1. 维护者在 master 完成版本号、CHANGELOG、文档版本同步并推送；
+2. 手动触发 `release.yml`（输入版本号、`dry_run=false`）；workflow 校验输入、`package.json`、Inno AppVersion、CHANGELOG 当前版本段与文档事实源；
+3. 固定 Node 24.21.0 / Inno Setup 6.7.1，`npm ci`、`npm run check`、`npm run check:links`、`npm test`、`npm run build:examples`；
+4. 构建 manager-host/helper/portable/installer，生成 `update.json`、`release-notes.md`、`SHA256SUMS.txt`；
+5. publish job 检出与 build 相同的 `github.sha`（仅允许 master、workflow 级并发组串行），校验 tag/候选文件；
+6. 在验证过的 commit 上创建 tag `vX.Y.Z`，创建 draft Release 并上传 ZIP/Setup/`SHA256SUMS.txt`；
+7. 校验 GitHub 资产 digest 与本地哈希一致后发布 Release；
+8. 用候选 `update.json` 作为最后一次提交推回 master（`git commit -s`）；客户端在此之前仍看到旧版本，不会遇到“清单已更新但资产未上传”的 404；
+9. 若第 8 步失败：Release 已存在但 `update.json` 未切换；客户端保持旧版，从该 run 的候选 artifact 取 `update.json` 手工写入并提交验证，不会推送半成品。
 
-注意：
+信任与保护现状：
 
-- 不签独立更新清单；workflow 的权限与环境审批是核心控制；
-- GitHub Actions token 只授予本次发布所需的最小 `contents: write`；
-- 发布 workflow 不使用来自 PR 的代码；只接受已合并到 master 的版本提交；
-- 需要 2FA、分支保护、tag 保护和 Release environment 审批。
+- 当前已启用 **GitHub `release` environment 审批**（reviewer `wmrasw`，允许自审，admin 可绕过）；发布期间仍需人工确认；
+- **master 分支保护与 tag protection 目前未启用**（GitHub 实测 404/rulesets 为空），因此发布窗口内必须冻结 master：dry-run 验证后到 publish 完成前不要 push；workflow 已锁定 build/publish 同一 `github.sha`，若 master 前移，update.json 推送会失败而不是发布错位资产；
+- 不签独立更新清单；workflow 的权限与环境审批是核心控制；GitHub Actions token 只授予发布所需最小 `contents: write`；
+- workflow 不使用来自 PR 的代码；只接受已合并到 master 的版本提交；
+- 后续建议启用分支/tag 保护，但需同步调整 workflow 的 push 方式（当前 `git push origin HEAD:master` 依赖直推）；`release` environment 目前未限制仅 master 分支部署。
 
+## 失败恢复
+
+| 失败点 | 状态 | 处理 |
+|---|---|---|
+| build/validate 失败 | 无 tag/Release/清单副作用 | 修复后再触发，或同 commit 重跑 |
+| tag 已推、draft Release 未建 | tag 指向当前 HEAD | 同 commit 重跑会复用 tag；若必须新 commit，先删远端 tag 再重跑 |
+| draft Release 已建、digest 校验或发布失败 | tag 与 draft 已存在 | 确认原因后 `gh release delete vX.Y.Z --yes`，需要时重建 tag，再重跑；不要留半成品 Release |
+| Release 已发布、update.json 未推 | 客户端仍看旧版本 | 从该 run 候选 artifact 取 `update.json`，核对资产哈希后提交 `release: update manifest for vX.Y.Z` 并 push；不要删除已发布 Release |
+| update.json 已推但校验失败 | 客户端可能看到异常清单 | 立即核对根 `update.json` 与 Release 资产 SHA256/size，必要时回退清单提交 |
 
 ## 发版检查
 
@@ -58,21 +70,29 @@ npm ci
 npm run check
 npm test
 npm run check:links
+npm run build:examples
+node scripts/check-release.mjs --source --expect-version 1.0.0
+node scripts/release-notes.mjs --version 1.0.0   # 确认不是占位文案
 npm run build:portable
 npm run build:installer
+node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.0
 ~~~
 
-构建安装器需要 Inno Setup 6；构建时会下载 WebView2 Bootstrapper 作为静默安装 fallback。
+说明：**发布前不要跑 full 模式 `npm run check:release`**——它要求根 `update.json` 已是新版本，而 `update.json` 按设计由发布 workflow 在 Release 发布后最后提交；发布前用 `--source` 与候选 `--manifest dist/update.json`，发布完成、`update.json` 推回 master 后再运行 `npm run check:release`。
+
+构建安装器需要 Inno Setup 6（Release 固定 6.7.1）；构建时会下载 WebView2 Bootstrapper 作为静默安装 fallback。
 
 ### 手动
 
-- 在干净 Windows 上安装/卸载一次；
-- 测试 WebView2 缺失时的下载页、进度和取消；
+- 用 Release 候选 Setup 在本机验证 0.14.0 → 1.0.0 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；
+- 干净 Windows 上安装/卸载一次（1.0.0 未重跑，记录为缺口）；
+- 测试 WebView2 缺失时的下载页、进度和取消（历史 0.8.0 干净 VM 验收；1.0.0 未重跑）；
 - 从“网易云音乐（ExtraNCM）”快捷方式启动，确认注入和插件加载；
 - 关闭网易云，确认 host 在约 45 秒后退出；
 - 从安装器快捷方式重新打开管理器；
-- 便携版解压运行一次；
-- 卸载后确认快捷方式和程序目录清理，用户数据按提示保留/删除。
+- 便携版解压运行一次（隔离 `LOCALAPPDATA`）；
+- 卸载后确认快捷方式和程序目录清理，用户数据按提示保留/删除；
+- 3.1.41 / FM/语音/一起听 / 十插件环境 smoke 如未运行，需在 STATUS/Release notes 如实列为未覆盖。
 
 ## 无代码签名
 
@@ -91,13 +111,13 @@ npm run build:installer
 
 ~~~text
 下载 ExtraNCM-Setup-<new>.exe
-→ 校验
+→ 校验 SHA256
 → 停止 host / 管理器
 → /SILENT 安装（显示 Inno 进度窗口）
 → 新安装器更新注册表、卸载信息、快捷方式和文件
 ~~~
 
-不能只替换 `app/` 文件；否则 Inno 的注册表版本、卸载信息和文件清单会与实际不一致。
+不能只替换 `app/` 文件；否则 Inno 的注册表版本、卸载信息和文件清单会与实际不一致。安装器/便携版不内置示例插件包；示例需单独安装或更新（`player-takeover` 2.0.0 需替换 0.14 的 1.0.0）。
 
 ### 便携版
 
@@ -127,15 +147,14 @@ M2.2 已实现：
 - 更新失败写入 `%LOCALAPPDATA%\ExtraNCM\update-setup.log` 和 `update-error.txt`，管理器重启后提示。
 
 本地调试更新可用 `EXTRANCM_UPDATE_FILE` / `--update-file` 指向测试 manifest，或用 `EXTRANCM_UPDATE_URL` / `--update-url` 指定测试源；测试 manifest 不提交。
+
 ## 发布步骤
 
-1. 完成 `CHANGELOG.md`；
-2. 更新版本号；
-3. 执行 `npm run check`、`npm test`、`npm run check:release`；
-4. 构建便携版和安装器；
-5. 提交并以 DCO 签署；
-6. 打 tag `vX.Y.Z` 并推送；
-7. 创建 GitHub Release，上传 ZIP 和 Setup；
-8. 先核对 GitHub 资产 sha256/size 与 update.json 一致，再更新 update.json；发布说明写明未签名、兼容客户端版本和已知限制；
-9. 更新 `docs/STATUS.md` 的版本与 CI 状态；
-10. 发布后删除临时 RC/测试预发布。
+1. 完成 `CHANGELOG.md` 的 `[x.y.z] - YYYY-MM-DD` 段；
+2. 同步版本号与事实源文档，运行 `npm run check`、`npm test`、`npm run check:links`、`npm run build:examples`、`node scripts/check-release.mjs --source --expect-version x.y.z`；
+3. 提交（DCO `-s`）并推送，等 CI + Windows build 绿；
+4. 触发 `release.yml` dry-run（或 `release-dry-run.yml`），下载候选产物核对 `update.json`/`SHA256SUMS.txt`/`release-notes.md`，用候选 Setup 做升级与便携验证；
+5. 确认 master 未移动且 tag 不存在，触发 `release.yml`（`dry_run=false`）；build 完成后在 Actions 批准 `release` environment，监控 publish 五步；
+6. 发布后核验 tag 指向版本提交、Release 非 draft 双资产 + `SHA256SUMS.txt` digest 与候选一致、根 `update.json` 已切换到新版本；
+7. 运行 `npm run check:release`；回填 `release.md` 的 run id、`STATUS.md` 的发布/升级/验证记录、`README.md` 验证行、`roadmap.md` 1.0 状态；
+8. 提交文档回填（`-s`）并推送；发布后清理临时 RC/测试预发布。

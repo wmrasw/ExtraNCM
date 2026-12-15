@@ -1,6 +1,7 @@
 // 页面运行时 - 共享状态与基础工具
 const CFG = window.__EXTRANCM_CONFIG__ || {};
-export const RUNTIME_VERSION = '0.3.0';
+// 构建时由 scripts/build.mjs 注入 package.json 版本，保证 getBetterNCMVersion()/runtime 与框架版本一致。
+export const RUNTIME_VERSION = (typeof __EXTRANCM_RUNTIME_VERSION__ !== 'undefined' ? __EXTRANCM_RUNTIME_VERSION__ : '0.0.0');
 
 function createState() {
   return {

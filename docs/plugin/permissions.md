@@ -2,6 +2,7 @@
 
 > 当前模型：**声明即申请，安装即同意；更新时重新确认变化；运行时托管能力只允许声明过的权限；不是安全沙箱。**
 > 不再提供逐项权限开关。
+> 稳定性分级见 [stability.md](./stability.md)；helper 单实例与能力限制见 [helper.md](../framework/helper.md)；完整实现状态见 [api-coverage.md](./api-coverage.md)。
 
 ## 1. 基本原则
 
@@ -12,11 +13,11 @@
 
 ## 2. manifest 声明
 
-```json
+~~~json
 "permissions": ["files", "net.fetch"]
-```
+~~~
 
-v2 插件通过托管 API（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.host.overlay` 等）使用的能力必须在这里声明；未声明就调用托管 API 会被 host 拒绝。**这不妨碍插件直接使用 v1 兼容全局与 DOM**（它们是 v2 可用能力的一部分，见 §8 与 [spec-v2.md](./spec-v2.md) 5.7.3）。
+v2 插件通过托管 API（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.host.overlay` 等）使用的能力必须在这里声明；未声明就调用托管 API 会被 host 拒绝。**这不妨碍插件直接使用 v1 兼容全局与 DOM**（它们是 v2 可用能力的一部分，见 §8 与 [spec-v2.md](./spec-v2.md) §5.7.3）。完整已知权限列表见 §6；未知权限名会被校验拒绝。
 
 ## 3. 安装确认
 
@@ -24,14 +25,14 @@ v2 插件通过托管 API（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.h
 
 安装/更新前，管理器会读取目标包及其依赖的 manifest，并在确认弹窗中展示：
 
-```text
+~~~text
 权限声明
 
 读写插件数据目录
 files · 仅允许访问 plugin-data/<slug>/
 访问外网 API
 net.fetch · 仅允许 HTTPS 公网请求
-```
+~~~
 
 用户确认安装后：
 
@@ -43,9 +44,9 @@ net.fetch · 仅允许 HTTPS 公网请求
 
 选择 `.plugin` 后，管理器先调用：
 
-```text
+~~~text
 POST /api/plugins/inspect-local-binary
-```
+~~~
 
 解析包内 manifest 的权限。若有额外权限，弹出权限确认；确认后才写入安装。
 
@@ -61,56 +62,52 @@ POST /api/plugins/inspect-local-binary
 
 ## 5. 运行时检查
 
-v2 的 `ctx.*` 托管调用会携带宿主签发的插件能力票据；host 根据票据解析 slug，再检查 manifest 声明。v1 兼容层继续使用宿主 token，不受这套能力票据限制——v2 插件直接调用 `betterncm.*` / DOM / `betterncmFetch` 时同样按 v1 语义执行。
+v2 的 `ctx.*` 托管调用会携带宿主签发的插件能力票据；host 根据票据解析 slug，再检查 manifest 声明。v1 兼容层继续使用宿主 token，不受这套能力票据限制——v2 插件直接调用 `betterncm.*` / DOM / `betterncmFetch` 时同样按 v1 语义执行（v2 词法入口另有兼容桥守卫，见 §8）。
 
 host 收到带 slug 的能力调用时：
 
-```text
+~~~text
 插件存在？
   → v2：manifest.permissions 是否包含该能力
   → 未声明：拒绝
   → v1：兼容模式，不限制
-```
+~~~
 
 插件侧：
 
-```js
+~~~js
 if (await ctx.hasPermission('files')) {
-  // v2 返回 manifest 是否声明 files
+  // v2 返回 manifest 是否声明 files；v1 恒为 true
 }
-```
+~~~
 
 ## 6. 当前权限
 
 | 权限 | 含义 | 生效点 |
 |---|---|---|
-| `files` | 插件数据目录读写 | `/api/plugin-data` + `ctx.fs` |
+| `files` | 插件数据目录读写 | `/api/plugin-data` + `/api/plugin-data/pick-file` + `ctx.fs` / `pickFile` |
 | `net.fetch` | HTTPS 外网请求 | `/api/net/fetch` + `ctx.http.fetch` |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
-| `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*` 方法，单实例独占 owner | `/api/helper/rpc`（被识别的插件只允许 `overlay.*`） |
+| `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*` 方法，单实例独占 owner | `/api/helper/rpc`（被识别的插件只允许 `overlay.*`）+ `ctx.host.overlay` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
 | `audio.fft` | 通过可选 helper 获取系统输出 FFT bins；单实例独占 owner | `/api/audio/fft` + SSE + helper WASAPI 采集 |
-| `process.spawn` | 运行包内声明的二进制（已实现基础版） | `ctx.process.spawn` |
-| `exec` | 执行任意系统命令（高风险，manifest/校验预留，运行时待实现） | 未来 `ctx.process.exec` |
-| `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属；需与 `hijacks` 同时声明） | loader hijack 规则 |
+| `process.spawn` | 运行包内声明的二进制（**已按 process.spawn 实现**） | `ctx.process.spawn` / `kill`，校验 `manifest.binaries` + sha256/平台，宿主代启 |
+| `exec` | 执行任意系统命令（高风险，manifest/校验预留，**运行时未实现**） | 预留 `ctx.process.exec`（当前不可用） |
+| `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属；需与 `hijacks` 同时声明） | loader hijack 规则；规则跨版本不承诺 |
 
 > v1 插件继续使用历史 `hijacks` 字段，权限仅提示；v2 插件必须同时声明 `permissions: ["client.hijack"]` 与 `hijacks`，否则校验失败/规则被忽略。
+> `storage` 是基线能力（不需要声明）；`permissions` 里写 `storage` 虽会被接受，但不要依赖它表达任何约束。
 
-`storage` 是基线能力，配置/键值存储始终可用。
-
-helper 的悬浮窗/FFT 都是全局单实例：v2 按**独占 owner** 管理，第二个插件会收到“正被插件 X 占用”的错误；owner 调用 close/stop 或插件卸载后释放。完整 helper 能力、协议、DPI/多屏/设备等限制见 [helper.md](../framework/helper.md)。
-
+helper 的悬浮窗/FFT 都是全局单实例：v2 按**独占 owner** 管理，第二个插件会收到“正被插件 X 占用”的错误（FFT 返回 `available:false, busy:true, owner`）；owner 调用 close/stop 或插件卸载/禁用/页面重载后释放。owner 状态见 `/api/helper/status` 的 `owners`；完整 helper 能力、协议、DPI/多屏/设备等限制见 [helper.md](../framework/helper.md)。
 
 ## 外部可执行文件
 
-v2 可以声明 `process.spawn` + `binaries` 来携带包内外部程序；未声明文件仍会被校验拒绝。
+- **已实现**：v2 可声明 `process.spawn` + `binaries` 携带包内外部程序；`ctx.process.spawn` 只启动声明过的二进制，校验 sha256、平台与包内路径，不走 shell、cwd 固定为 `plugin-data/<slug>/`，宿主负责进程生命周期（禁用/卸载结束进程树），`ctx.process.kill` 可结束本插件进程。未声明的包内可执行文件仍会被校验拒绝。
+- **未实现**：`exec`（任意系统命令）是预留的高风险权限；`ctx.process.exec` 运行时 API 尚未实现，声明 `exec` 目前只做 manifest/安装确认，不会获得任意命令执行能力。
+- v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显示风险标记，且 v1 不受 v2 权限模型保护（`app.exec` 等仍可用）。
 
-`exec` 是任意命令的预留高风险权限。
-
-注意：`ctx.process.spawn` 已实现；`ctx.process.exec` 仍未实现。
-
-v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显示风险标记，且 v1 不受 v2 权限模型保护。未来如启用外部进程，需要新增 `process.spawn` 权限、二进制声明、sha256 校验、宿主代启与生命周期清理；详见 [spec-v2.md](spec-v2.md)。
+稳定性与边界：`process.spawn` 属于 Stable 契约；`exec` 明确不提供运行时实现。详见 [spec-v2.md](./spec-v2.md) §5.5 与 [stability.md](./stability.md) §4 / §18。
 
 ## 7. 管理器位置
 
@@ -122,12 +119,12 @@ v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显�
 ## 8. 限制与必要的放权
 
 - 权限检查发生在按插件提供的 host API 入口；插件与 v1 兼容运行时共享页面上下文和 host token，仍可通过 v1 兼容 API 或直接调用宿主接口绕过部分检查；
-- **v2 对 v1 兼容桥做词法守卫**：通过 v2 词法参数拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` / `require('betterncm')` 中，安全/通用能力继续直接放行（`ncm` 播放、`services`、`utils`、`app` 只读信息、`dom` 等）；高风险 v1 能力被拦截（`app.exec`、`app.openFileDialog`、`betterncm.fs.*`、`betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`）；中等风险能力首次调用给插件开发者控制台提醒（`ncm.dispatch/call`、`app.readConfig/writeConfig` 等）。完整表见 [v2-compat-guard.md](v2-compat-guard.md)。这样 v1 插件不能只改 `manifest_version` 就继承高风险能力；
-- **v2 仍保留必要放权，但守卫不是沙箱**：`window.betterncm`、`window.betterncm_native`、`window.betterncmFetch`、`window.__EXTRANCM_CONFIG__`（页面 token）、DOM、`legacyNativeCmder` 等原始入口仍可绕过；`ctx.ncm` / `ctx.services` 是原始对象别名，不经过守卫。v1 插件不受守卫影响。
+- **v2 对 v1 兼容桥做词法守卫**：通过 v2 词法参数拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` / `require('betterncm')` 中，安全/通用能力继续直接放行（`ncm` 播放、`services`、`utils`、`app` 只读信息、`dom` 等）；高风险 v1 能力被拦截（`app.exec`、`app.openFileDialog`、`betterncm.fs.*`、`betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`）；中等风险能力首次调用给插件开发者控制台提醒（`ncm.dispatch/call`、`app.readConfig/writeConfig` 等）。完整表见 [v2-compat-guard.md](./v2-compat-guard.md)。这样 v1 插件不能只改 `manifest_version` 就继承高风险能力；
+- **v2 仍保留必要放权，但守卫不是沙箱**：`window.betterncm`、`window.betterncm_native`、`window.betterncmFetch`、`window.__EXTRANCM_CONFIG__`（页面 token）、DOM、`legacyNativeCmder` 等原始入口仍可绕过；`ctx.ncm` / `ctx.services` 是原始对象别名，不经过守卫。v1 插件不受守卫影响；
 - 不做 v2 沙箱、不改写 v1 兼容层/原始全局：注入网易云的项目从根本上依赖同页面上下文与客户端能力，强行“锁死”会破坏存量插件与真实需求；v2 的拦截只发生在词法兼容桥与托管入口，刻意绕过原始全局的插件由来源审查/静态检查兜底；
 - 因此权限模型的正确定位是：**透明声明 + 托管路径调用检查 + 安装/更新确认**，用于减少误用、明确能力边界，而不是安全沙箱；真正的信任边界是来源与“只安装可信插件”；
 - 插件仍可通过其他未带 slug 的兼容通道或页面全局对象绕过部分检查；
-- 不要把权限模型当作安全边界；
 - **v2 的 files 权限只到 plugin-data/<slug>/，即使有 files 也不允许写客户端安装目录；客户端本体始终视为只读。**
-- v2 不提供任意 app.exec；需要启动参数/重启时走宿主受控流程；
-- v2 插件源必须声明 market.sources，宿主记录 ownerSlug，禁用/卸载时清理。
+- v2 不提供任意 app.exec；需要启动参数/重启时走宿主受控流程（`client.launch` / 管理器重启）；需要启动包内程序时使用 `process.spawn` + `binaries`；
+- v2 插件源必须声明 `market.sources`，宿主记录 `ownerSlug`，禁用/卸载时清理；
+- `ctx.layers` 的层级约定、`config.page` 的 iframe 隔离与 v2 守卫都不是完整安全沙箱；完整边界见 [stability.md](./stability.md) 与 [boundary.md](../framework/boundary.md)。

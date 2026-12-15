@@ -3,7 +3,7 @@
 > 面向准备把插件发布到 ExtraNCM 官方插件源或自建源的作者。
 >
 > 官方源保持轻量：官方长期维护的插件只有 `spectrum-overlay`（频谱），后续按需优化；欢迎社区提交插件；`docs/plugin/examples/` 中的示例仅用于教学与验证，不会自动上架，也不计划批量提升为官方插件。
-> 开发流程见 [plugin-dev-guide.md](./development-guide.md)；v2 API 见 [api-reference-v2.md](./api-reference-v2.md)。
+> 开发流程见 [development-guide.md](./development-guide.md)；v2 API 见 [api-reference-v2.md](./api-reference-v2.md)；稳定性分级与 1.x 兼容承诺见 [stability.md](./stability.md)。
 
 ## 1. 产物结构
 
@@ -46,7 +46,7 @@ v2 最小示例：
   "author": "your-name",
   "description": "What it does",
   "injects": { "Main": [{ "file": "main.js" }] },
-  "engines": { "ncm": ">=3.1.41", "extrancm": ">=0.3.0", "api": ">=2.0" }
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ~~~
 
@@ -56,13 +56,15 @@ v2 最小示例：
 |---|---|
 | `type` | `extension` / `theme` / `library` |
 | `slots` | `theme` / `player`，主题/播放页插件必填 |
-| `userVisible` | 纯依赖库设为 false |
+| `userVisible` | 默认 true；纯依赖库显式设为 false |
 | `config.schema` / `config.page` | 配置方式 |
 | `permissions` | 只声明实际能力 |
 | `requirements` | 依赖插件 slug |
 | `require_restart` | 需要重启客户端才生效 |
 | `preview` | 预览图相对路径 |
 | `homepage` / `repository` | 主页/源码链接（http/https） |
+| `incompatibleWith` | 已知冲突插件 slug（仅提示，最多 16 项） |
+| `library` / `binaries` / `client.launchArgs` | 分别为库 API 版本、包内二进制、受控启动参数（各自需配套类型/权限，见 spec-v2） |
 
 ## 3. 打包
 
@@ -73,13 +75,13 @@ npm run pack:plugin -- plugins_src/my-plugin
 npm run pack:plugin -- plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
 ~~~
 
-独立脚手架包：
+独立脚手架包（create-extrancm-plugin 1.0.0+）：
 
 ~~~bash
 npx extrancm-pack plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
 ~~~
 
-打包命令会校验 manifest，并检查入口文件存在。
+打包命令会校验 manifest，并检查入口、配置页等文件存在；模板默认 `engines.extrancm` 为 `>=1.0.0`。
 
 ## 4. 官方插件源结构
 
@@ -138,6 +140,7 @@ dist/
 ~~~text
 [ ] manifest_version = 2
 [ ] slug 稳定，版本升级只改 version
+[ ] engines 声明合理（新插件 extrancm >=1.0.0、ncm >=3.1.41、api >=2.0）
 [ ] 入口文件都能在包里找到
 [ ] 没有越权读客户端安装目录
 [ ] 没有 taskkill / 自建启动器
@@ -156,15 +159,20 @@ ExtraNCM 不支持 `native_plugin`：
 
 - 市场安装计划会阻断原生依赖；
 - 不要发布依赖 `backend.dll` 等原生组件的插件；
-- 需要音频/窗口等能力时，优先使用受控 `audio.fft` / `helper.overlay`，或向框架提能力需求。
+- 需要音频/窗口等能力时，优先使用受控 `audio.fft` / `helper.overlay` / `ctx.fs.pickFile`（helper 可选、单实例独占，缺失时须降级），或向框架提能力需求；
+- 需要运行包内程序时使用 `process.spawn` + `manifest.binaries`（sha256/平台校验、宿主代启与生命周期清理）；v2 不提供任意命令执行（`ctx.process.exec` 未实现）。
 
 ## 7. 版本与更新
 
 - 使用 semver：`1.0.0` / `1.0.1` / `1.1.0`；
 - 插件更新可以改行为，但不要改 `slug`；
 - `require_restart` 的变化要在更新说明里写清楚；
+- `engines.extrancm` / `engines.ncm` 要如实声明；1.0 起新插件建议 `extrancm: ">=1.0.0"`（不要写 0.x 版本）；
 - 已安装 v1 插件不会被自动更新到未声明 3.x 的目标版本；
-- 主题/播放页的槽位声明变化可能影响用户既有配置，发版前说明。
+- 主题/播放页的槽位声明变化可能影响用户既有配置，发版前说明；
+- 1.0 起 v2 API 2.0 冻结：Stable 能力在 1.x 内保持兼容，新增只做可选扩展；Experimental / 高风险项（如 `ctx.pages` 回退页、`ctx.ncm` 旧 v1 方法、`client.hijack`）不承诺，请在 README 说明依赖与限制；
+- 使用 `client.hijack` 的插件：规则依赖客户端内部结构，**不保证跨客户端版本生效**，上架时需在 README 写明支持的客户端版本与失效降级；
+- 0.x 时期的 v2 插件升级到 1.0 前需按 1.0 文档核对并重测（0.x v2 无兼容承诺，见 [stability.md](./stability.md) §17）。
 
 ## 8. 许可
 
@@ -201,7 +209,8 @@ ExtraNCM 不支持 `native_plugin`：
 [ ] manifest_version=2，injects.Main 存在，入口文件在包内
 [ ] permissions 与实际调用一致，无未声明能力
 [ ] 主题/播放页正确声明 slots；不与既有槽位冲突
-[ ] 有 ctx.dispose 清理；无全局 localStorage 持久化
+[ ] 需要配置时使用 config.schema 或 config.page（未声明 config 则不需要）
+[ ] 有 ctx.dispose 清理；无全局 localStorage 持久化；关键清理在同步阶段完成
 [ ] 无 native DLL、无客户端本体修改/降级、无 taskkill/替换启动器
 [ ] 本地 npm run build / npm run check 通过
 [ ] README 写清配置项、权限用途、兼容客户端版本

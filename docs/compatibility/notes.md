@@ -1,7 +1,8 @@
 # BetterNCM v1 插件问题笔记
 
 > 配套矩阵：[COMPATIBILITY.md](../../COMPATIBILITY.md)
-> 环境：网易云音乐 3.1.41.205564 / ExtraNCM 0.2.0；3.1.44.205670 已完成 2026-12-11 P0 10/10 + smoke 17/17，完整功能矩阵待逐项复测
+> **历史记录说明**：本页主要是跨版本（ExtraNCM 0.2.0–0.11.x / 客户端 3.1.41–3.1.44）的插件问题与复测笔记，保留当时的观察与修法；文中“当前/现在”等措辞指记录时点，不代表 1.0 现状。当前状态唯一事实源：[STATUS.md](../STATUS.md)；当前兼容结论以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 为准。
+> 环境（原始记录）：网易云音乐 3.1.41.205564 / ExtraNCM 0.2.0。3.1.44 后续验证：2026-12-11 P0 10/10 + smoke 17/17；0.8.0 P0 手工复测 10/10（5 ✅ / 5 ⚠️）；0.11.1 自动隔离 29/30（1 个为原生依赖预期失败）；完整 30 项功能矩阵仍待逐项复测。
 
 以下按插件记录具体原因和插件侧修法。
 
@@ -160,7 +161,7 @@ v2 插件应申请 client.launch，由宿主校验启动参数并负责重启；
 
 结论：**不支持**。ExtraNCM 的插件安装/卸载必须由宿主管理器执行；v2 也不会提供插件直接写 plugins 目录、绕过市场确认的能力。
 
-补充：v1 兼容层确实暴露了这些底层操作——`betterncm.fs.*` 可读写 ExtraNCM 数据目录（包括 `plugins/`）、`betterncm.app.exec` 可执行命令、`betterncm_native.app.restart` 可触发启动。PluginMarket 正是用这些原始 API 自己实现安装/卸载，而不是调用官方管理器 API。v1 是信任兼容模式，不能当安全边界；v2 用能力票据/宿主安装器收掉这些入口。
+补充（2026-12-15 更正）：v1 兼容层确实暴露了这些底层操作——`betterncm.fs.*` 可读写 ExtraNCM 数据目录（包括 `plugins/`）、`betterncm.app.exec` 可执行命令、`betterncm_native.app.restart` 可触发启动。PluginMarket 正是用这些原始 API 自己实现安装/卸载，而不是调用官方管理器 API。v1 是信任兼容模式，不能当安全边界。v2 通过词法兼容桥守卫拦截 v2 插件经词法参数拿到的 `betterncm.fs.*` / `app.exec` / 原始 `host.*` 等高风险入口，并给出替代指引；托管 `ctx.fs` 也限制在 `plugin-data/<slug>/`。但直接访问 `window.betterncm` 等原始全局仍可绕过，v2 不是安全沙箱；完整规则见 [v2-compat-guard.md](../plugin/v2-compat-guard.md) 与 [permissions.md](../plugin/permissions.md) §8。
 
 ### DowngradeOK
 
@@ -233,6 +234,8 @@ InfLinkrs 3.4.0 的 manifest 是 native_plugin: backend.dll。ExtraNCM 当前不
 本次只验证配置页和依赖状态，未验证视频播放。
 
 
+#### rnp-video-background：卸载竞态（doctor / launcher.vbs）
+
 问题：加载后自动执行 doctor 检查，会启动：
 
 ~~~text
@@ -301,7 +304,7 @@ https://music.163.com/song?id=26115988&uct2=U2FsdGVkX1...
 
 插件依赖旧版设置入口的选择器/插入位置。客户端更新后入口不再渲染，ExtraNCM 只是按 v1 方式加载插件，没有参与设置入口。
 
-现状：0.11.1 + 3.1.44 手动确认主题和设置入口正常；自动隔离环境里该入口未渲染，属于测试环境限制，不能据此判定失败。保留此条作为 3.1.41 历史记录。
+后续复测（0.11.1）：0.11.1 + 3.1.44 手动确认主题和设置入口正常；自动隔离环境里该入口未渲染，属于测试环境限制，不能据此判定失败。保留此条作为 3.1.41 历史记录。
 
 ### BGEnhanced
 
@@ -371,6 +374,8 @@ MD3E 的 Vinyl keep-alive stage 逻辑（插件 `main.js`，v1.0.12）：
 ### 结论
 
 插件功能主体可用；播放页收起 + 切页存在插件侧状态机 bug。框架不接管播放页路由，暂不在框架侧打补丁。
+
+（补记：该结论基于 0.8.x；0.13 起框架提供 `ctx.pages` 状态 API，但仍不接管播放页路由与插件 keep-alive 状态机。）
 
 ## AppleNowPlaying
 
@@ -444,6 +449,7 @@ MD3E 的 Vinyl keep-alive stage 逻辑（插件 `main.js`，v1.0.12）：
 - BetterMV 对齐包约 485MB，分片模型单个约 99MB；
 - 旧 host 的 JSON/base64 请求体上限 64MB，写入 48.5MB 的 `aligner-runtime.zip` 时 base64 已超过限制，请求被销毁，页面显示 `Failed to fetch`；
 - 已提高到 256MB，并新增流式二进制写入接口；本地 0.8.4 重新构建后实测**对齐包下载、安装、删除均正常**。流式写入已实测 100MB 成功，不再依赖 base64 JSON。
+   （注：这里的 256MB 指当时 JSON 请求体上限；后续管理器本地安装改为二进制流式上传、市场单包上限提高到 512MB，见 [STATUS.md](../STATUS.md)。）
 
 ### OBS 输出失败
 

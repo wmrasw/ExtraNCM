@@ -1,6 +1,7 @@
 # 插件配置
 
 > 当前实现：v2 `config.schema` / `config.page` 已接入；v1 旧版 `onConfig` 继续兼容，但只在客户端页面内打开。
+> 稳定性分级见 [stability.md](./stability.md)；v2 配置规范见 [spec-v2.md](./spec-v2.md) §4。
 
 ## 1. 三种配置方式
 
@@ -12,7 +13,7 @@
 
 v2 插件**使用 schema 或 page**，不再提供旧版 `onConfig` 配置页兼容。
 
-配置是可选的：不需要配置的插件可以完全不写 `config`，管理器不会显示配置入口。
+配置是可选的：不需要管理器渲染配置的插件可以完全不写 `config`，管理器不会显示配置入口。**若声明 `config`，必须提供 `config.schema` 或 `config.page`**（否则 manifest 校验失败）；同时声明两者时管理器优先渲染 schema，建议二选一。
 
 ## 2. schema 表单
 
@@ -64,10 +65,11 @@ manifest：
 
 ### 3.1 布局
 
-- 管理器提供右侧整个内容区域；
+- 仅声明 `config.page`（且没有 `config.schema.properties`）时，管理器提供右侧整个内容区域；
 - 外层不滚动，也不额外套管理器的 Card；
 - 页面内部的 padding、宽度、卡片和滚动由插件页面自己决定；
-- iframe 使用 sandbox，不允许直接访问管理器 DOM/token。
+- iframe 使用 sandbox，不允许直接访问管理器 DOM/token；
+- 页面加载有 12 秒超时与错误重试；`ready` 握手 5 秒超时。
 
 ### 3.2 管理器 → 插件页：init
 
@@ -87,6 +89,8 @@ iframe 加载完成后，管理器发送：
 ```
 
 插件页应在收到 init 后再填充控件，不要假设页面一加载就能直接读到配置。
+
+> 当前 `locale` 固定为 `'zh-CN'`，`theme` / `colorScheme` 固定为 `'dark'`（尚未随管理器主题/语言变化）；配置页应按深色背景设计并自行适配。
 
 ### 3.2.1 插件页 → 管理器：ready
 
@@ -129,7 +133,7 @@ window.parent.postMessage({
 }, '*');
 ```
 
-`level` 支持 success / info / warning / error，映射到管理器 toast。
+`level` 支持 success / info / warning / error；映射到管理器 toast（`error` → error，`warning` → info，其余 → success），`text` 截断 1000 字符。
 
 ### 3.5 保存后如何生效
 
@@ -156,16 +160,18 @@ plugin.onConfigChange(function (ctx, next) {
 
 - config.page 是 sandbox iframe（`allow-scripts allow-forms allow-modals`，没有 `allow-same-origin`）；
 - 插件页没有 host token，不能直接调用宿主 API；
-- host 对 `/local/plugins/**` 返回 CSP：
+- host 对所有 `/local/**` 响应返回 CSP（实际值）：
   ```text
-  default-src 'none'; script-src 'self' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
-  connect-src 'none'; object-src 'none'; frame-src 'none'
+  default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none';
+  media-src 'self' data: blob:; object-src 'none'; base-uri 'none';
+  form-action 'none'; frame-src 'none';
   ```
-- 因此 config.page 不能发起网络请求，也不能嵌入外部 frame；如需请求网络，应通过客户端插件上下文处理；
-- 管理器只接受来自当前 iframe 的 postMessage；
-- `save.config` 必须是普通对象，序列化后不超过 256 KiB；
-- 插件仍是可信本地代码，`config.page` 是 UI 隔离，不是完整安全沙箱。
+- 因此 config.page 不能发起网络请求（`connect-src 'none'`），也不能嵌入外部 frame；如需联网/宿主能力，由客户端插件按配置调用 `ctx.http.fetch` 等托管 API；
+- 管理器只接受来自当前 iframe `contentWindow` 的 postMessage；
+- `save.config` 必须是普通对象，序列化后长度不超过 256 KiB（按字符数校验）；
+- 当前 `theme` / `colorScheme` 固定 `'dark'`，`locale` 固定 `'zh-CN'`；
+- 插件仍是可信本地代码，`config.page` 是 UI 隔离，不是完整安全沙箱（插件主代码仍在客户端页面上下文运行）。
 
 ### 3.7 示例
 
@@ -204,8 +210,9 @@ host 的 `/api/runtime/actions` 用于把管理器操作送到页面运行时：
 | schema 表单 | ✅ |
 | schema 密钥字段 | ✅ |
 | config.page iframe | ✅ sandbox + CSP |
-| config.page 全区域布局 | ✅ |
+| config.page 全区域布局 | ✅ 仅声明 page 时全区域；schema+page 优先 schema |
 | init/save/notify/ready | ✅ 含大小/类型校验；ready 超时显示错误 |
 | onConfigChange 热更新 | ✅ |
 | v1 onConfig 兼容 | ✅ |
 | config.page 加载错误/超时 | ✅ 管理器提示 + 重试 |
+| config.page 固定主题/语言 | ✅ `theme/colorScheme: 'dark'`、`locale: 'zh-CN'`（当前固定值） |

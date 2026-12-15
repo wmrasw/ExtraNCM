@@ -68,6 +68,11 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.doesNotMatch(theme, /localStorage|hijack|\.hijacks/);
   const playerManifest = JSON.parse(readFileSync(join(examples, 'player-takeover', 'manifest.json'), 'utf8'));
   assert.deepEqual(playerManifest.slots, ['player']);
+  assert.equal(playerManifest.version, '2.0.0');
+  assert.equal(playerManifest.engines.extrancm, '>=1.0.0');
+  const playerReadme = readFileSync(join(examples, 'player-takeover', 'README.md'), 'utf8');
+  assert.match(playerReadme, /ExtraNCM 1\.0\+/);
+  assert.doesNotMatch(playerReadme, /当前 master \/ 下一发布版|发版时随版本同步/);
   assert.equal(playerManifest.permissions, undefined);
   assert.equal(playerManifest.config.schema.properties.hideFooter.default, true);
   const player = readFileSync(join(examples, 'player-takeover', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');

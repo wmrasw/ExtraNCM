@@ -23,6 +23,7 @@ function safeRel(value, errors, label) {
 export function validateV2Manifest(manifest, fileExists) {
   const errors = [];
   const m = manifest || {};
+  if (Number(m.manifest_version) !== 2) errors.push('manifest_version 必须为 2');
   if (!m.slug || !SAFE_SLUG.test(String(m.slug))) errors.push('slug 必填且只能使用小写字母、数字、点、下划线、横杠');
   if (!m.version || !parseVersion(m.version)) errors.push('version 必须是严格 semver，例如 1.2.0');
   if (m.api_version != null && !/^2(\.|$)/.test(String(m.api_version))) errors.push('api_version 必须为 2.x');

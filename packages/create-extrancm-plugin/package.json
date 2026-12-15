@@ -1,6 +1,6 @@
 {
   "name": "create-extrancm-plugin",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Scaffold and packer for ExtraNCM v2 plugins (BetterNCM-compatible NetEase Cloud Music plugin framework)",
   "type": "module",
   "bin": {

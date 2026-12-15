@@ -1,11 +1,11 @@
 # ExtraNCM 路线图
 
-> 快照：2026-12-15，基线 0.14.0。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
+> 快照：2026-12-15，基线 1.0.0。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
 
 ## 原则
 
-- 兼容“宽度”已基本到顶：30/36 个声明 3.x 兼容的插件已覆盖，剩余 6 个全部是 native 插件，按策略永久不支持。
-- 下一阶段优先级：**更新可信 > 结论可信 > 生态启动**，不再为了 API 数量扩张 v2。
+- 兼容“宽度”已到顶：兼容矩阵 30 个插件全部完成安装/加载检查（28 个完成至少一次手动界面/功能检查）；native DLL 插件按策略永久不支持；不再为 API 数量扩张 v2。
+- 1.0 后优先级：**稳定契约 > 更新可信 > 结论可信 > 生态**；只做安全/兼容修复与真实需求驱动的增强，不再为了 API 数量扩张 v2。
 - v1 仍是信任模式；v2 保持最小权限，不提供通用文件挂载或任意命令执行。
 - 发版必须可验证、可复现；不提供应用内自动回滚。
 
@@ -13,8 +13,8 @@
 
 目标：修复 0.10.0 审计发现的真实问题，不引入新契约。
 
-- `net.fetch` 的 `savePath` 只允许宿主内部使用，插件请求拒绝（已修，待发版）；
-- 启动器 health 探测与 `current.txt` 失效时的 semver 回退（已修，待发版）；
+- `net.fetch` 的 `savePath` 只允许宿主内部使用，插件请求拒绝（已发布）；
+- 启动器 health 探测与 `current.txt` 失效时的 semver 回退（已发布）；
 - 管理器全屏 `config.page` 锁死侧栏导航；
 - v2 `ctx.storage` 与 `ctx.config` 分 key，避免保存配置清空 storage；
 - 本地安装失败后允许重新选择同一文件；
@@ -26,7 +26,7 @@
 
 目标：让发版不再靠手改，并把“信任 GitHub 发布源”的风险控制写清楚。
 
-- **更新信任模型：不签独立清单**。自动更新信任 GitHub 仓库 master 的 `update.json` 与 Release 资产；通过账号 2FA、分支保护、tag 保护、Release environment 降低账号被接管风险。
+- **更新信任模型：不签独立清单**。自动更新信任 GitHub 仓库 master 的 `update.json` 与 Release 资产；当前启用 Release environment 审批（wmrasw 可自审），master 分支保护与 tag protection 尚未启用，发布窗口需冻结 master；见 [release.md](release.md)。
 - GitHub Actions 自动构建发布：手动触发、固定 Node/Inno 版本；构建 → 计算哈希 → 发布资产 → 校验 digest → 最后更新 `update.json`，避免 404 窗口。dry-run workflow 已实现并通过；真实发布默认 dry_run。
 - 新增发布检查脚本与 CI：版本号一致、URL/文件名/哈希/大小合法、tag == 版本、资产上传后再更新清单；
 - 旧版本目录保留策略：保留最近 1–2 版一段时间；**不提供应用内回退按钮**；
@@ -48,7 +48,7 @@
 
 - 兼容矩阵改为“全量自动健康 + 每版功能抽样 5 个”；报告含客户端 build/日期，过期结论自动标注；
 - 新增客户端 build 时固定跑 smoke + `compat:isolated`，未记录 build 在管理器显示“未验证客户端”；
-- 6 个 native 插件在矩阵标永久阻断；
+- native DLL 插件在矩阵中按策略标永久不支持；
 - 官方向导/脚手架/示例：至少 2 个官方 v2 插件或 3 个社区迁移；
 - 按真实需求再评估 `ctx.process.spawn` 之外的受限能力，不恢复通用 `exec`。
 
@@ -56,13 +56,13 @@
 
 > 0.14 调整：不再追求官方自建插件数量，改为降低社区提交门槛（模板、示例、上架文档）。
 
-## 0.13：v2 框架补齐与真实示例（本次发布）
+## 0.13：v2 框架补齐与真实示例（已发布）
 
 目标：把真实主题/播放页所需能力做成正式 API，并让示例成为标准用法。
 
 - `ctx.pages`：黑胶页状态（source `vinyl`）、旧式/FM/语音回退页（source `page`）、安全内容区 region/watchRegion、back；
 - `ctx.theme.registerStyle` 与运行时 theme 槽守卫；`ctx.layers`：underlay 真背景（-1）、takeover（1500，底层隔离）；
-- `ctx.ncm.getPlaybackState`、`seek`（experimental）；config.schema min/max/pattern/format:color；
+- `ctx.ncm.getPlaybackState`、`seek`（0.13 标 experimental；0.13.2 修复回读偏移，0.14 原生同步；1.0 按普通播放稳定、特殊场景有明确限制）；config.schema min/max/pattern/format:color；
 - 真实示例：theme-accent、player-takeover、background-picker；脚手架 README/types 与独立打包器校验；
 - 文档：v2-gaps 记录能力缺口与修复状态；
 - 0.13.1：SSE 配置推送、`ctx.pages.mount`、`ctx.theme` owner 信号。
@@ -79,26 +79,32 @@
 - 兼容矩阵继续覆盖 3.1.41、全屏、一起听、语音等布局；
 - 官方插件：只保留并持续维护 `spectrum-overlay`，后续按需优化（兼容、性能、配置/视觉）；不新增官方自研插件；
 - 播放页 `player-content` 插槽（0.14 初版含 `fullBleed`/`hideFooter`；1.0 前清理后只保留插入/隔离/清理，chrome 策略移回示例）、`isolate:'player'`；`AudioPlayer` 原生进度/状态同步；重载后首次播放修复；
-- `theme-accent` 2.0 重写与纯主题播放页背景协调；`player-takeover` 改用 `player-content` 插槽 + 默认隐藏底栏（0.14 时由框架 fullBleed/hideFooter 实现；1.0 前清理已移回示例自管）；示例实现冻结；
+- `theme-accent` 2.0 重写与纯主题播放页背景协调；`player-takeover` 改用 `player-content` 插槽 + 默认隐藏底栏（0.14 时由框架 fullBleed/hideFooter 实现；1.0 前清理已移回示例自管，1.0.0 示例升 2.0.0）；示例实现冻结；
 - 明确不做：把 `docs/plugin/examples/` 示例批量产品化上架（维护成本高；示例仅用于教学与验证）。
 
 验收：新 v2 插件 30 分钟内跑通创建/调试/打包；模板在真实客户端通过；社区插件可按 [publishing.md](../plugin/publishing.md) 提交。
 
 已完成：0.14.0 于 2026-12-15 发布（tag `v0.14.0`）；0.13.2→0.14.0 本机升级、便携版隔离启动、示例环境 smoke 16/17（hijack 0 规则，非回归）与安装版注入验证通过；详见 [STATUS.md](../STATUS.md) 与 [player-takeover-0.14.md](../compatibility/player-takeover-0.14.md)。
 
-## 1.0：稳定契约（进行中：冻结与验证）
+## 1.0：稳定契约（2026-12-15 发布 1.0.0）
 
 目标：v1/v2 插件契约、发布流程、升级策略稳定；只做安全/兼容修复，不再加功能。
 
-- [x] 0.14.0 发布，示例实现冻结（theme-accent 2.0 / player-takeover 1.0）；
-- [x] 版本/文档门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致，并进入 CI；
-- [ ] 补完发布后验证：十插件环境 smoke、干净 VM/全新用户安装、3.1.41 基线、FM/语音/一起听回退页记录；
-- [x] v2 边界与去耦合（1.0 前清理）：确认 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留插入/隔离/清理，布局/chrome 由 player-takeover 示例自管（0.14 v2 属内部实验期，不保留旧选项/旧框架兼容分支）；v1 兼容全局类型补全；移除重复 `ctx.host.netFetch`；权限表述改为“托管路径检查、非沙箱、保留必要放权”；
+- [x] 0.14.0 发布与示例冻结；1.0.0 将 `theme-accent` 保持 2.0 / `player-takeover` 升 2.0（最小插槽、要求 ≥1.0.0）；
+- [x] 版本/文档门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致及 CHANGELOG 当前版本段，并进入 CI；
+- [x] 发布前验证与缺口记录：3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）、示例/守卫/helper/开合动画真机验证、0.14.0→1.0.0 升级与便携版验证；十插件 17/17、干净 VM/全新用户安装、3.1.41 基线、FM/语音/一起听真实回退页**未在 1.0 重跑**，已在 [STATUS](../STATUS.md) 与 CHANGELOG 明确记录；
+- [x] v2 边界与去耦合：确认 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留插入/隔离/清理，布局/chrome 由 player-takeover 示例自管（0.14 v2 属内部实验期，不保留旧选项/旧框架兼容分支）；v1 兼容全局类型补全；移除重复 `ctx.host.netFetch`；权限表述改为“托管路径检查、非沙箱、保留必要放权”；
 - [x] v2 兼容桥守卫：v2 词法作用域内的 v1 兼容桥按 allow/block/warn 分级——安全能力直接用，高风险（`app.exec`/任意路径 `fs`/原始 `host.*`/`plugin.*`/`betterncmFetch`/`native.fs`）拦截，中等风险首次给插件开发者控制台提醒；v1 完全不变；旧版 `onConfig` 配置页对 v2 忽略并提醒、渲染器拒绝，v1 保留；直接 `window.*` 绕过仍属审查边界；见 [v2-compat-guard.md](../plugin/v2-compat-guard.md)；
-- [ ] API 稳定性盘点：在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注稳定与实验性能力（`ctx.pages` 挂载/回退页、`player-content` 最小插槽、`ctx.ncm.seek`、`ctx.theme`/`ctx.layers` 等）；
-- [ ] 契约冻结评审：v1/v2 权限、生命周期、manifest 校验、兼容矩阵与 v2-gaps 对齐，只保留安全/兼容修复窗口；
-- [ ] 1.0.0 发布：版本/文档/update.json 一致，Release workflow 通过，安装/升级验证；
+- [x] API 稳定性盘点：新增 [stability.md](../plugin/stability.md)，在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注 Stable/Experimental/高风险不承诺；`player-content` 按黑胶页稳定契约、回退页与 `seek` 特殊场景有明确限制；
+- [x] 契约冻结评审：修正 `onAllPluginsLoaded` 传 ctx、强制 `manifest_version: 2`、运行时版本与框架一致、FFT busy/owner 字段、types/示例/脚手架 1.0 对齐；v1/v2 权限、生命周期、manifest 校验与稳定性文档对齐；1.0 后只保留安全/兼容修复窗口；
+- [x] 1.0.0 发布：版本/文档/CHANGELOG/update.json 一致，Release workflow（master、同一 SHA、environment 审批、SHA256SUMS）通过，本机 0.14.0→1.0.0 升级与便携版验证；tag `v1.0.0`；
 - 明确不做：native DLL、自动回滚、通用 mount/exec、代码签名作为门槛；不把示例提升为官方插件。
+
+### 1.0 后
+
+- 只做安全/兼容修复与文档/验证补齐；不新增 v2 通用能力。
+- helper 原生增强（overlay 富样式/多实例、FFT 设备/进程采集、多屏/DPI、单窗口截图）留到 1.x 按真实插件需求评估，不提前堆参数。
+- 补跑 3.1.41、十插件 smoke、干净 VM、FM/语音/一起听与 `compat:isolated` 矩阵，作为后续兼容结论更新。
 
 ## 明确不做
 

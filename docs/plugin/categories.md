@@ -115,7 +115,7 @@ v1 不自动判断播放页冲突，避免误伤普通插件。
 |---|---|
 | type: "library" | 纯共享库：没有独立用户功能/UI，只给其他插件提供代码或 API |
 | type: "dependency" | 被其他插件依赖的普通插件：可能仍有自己的功能/UI，只是主要用途是作为依赖 |
-| userVisible: false | 纯库默认收起，放到“依赖 / 库”分类；不是彻底隐藏 |
+| userVisible: false | 默认 true；显式 false 表示纯库/不直接展示，放到“依赖 / 库”分类；不是彻底隐藏 |
 | slots: [] | 不占用主题/播放页槽位 |
 
 当前实现中 library 和 dependency：
@@ -185,7 +185,7 @@ v1 兼容：
 
 v1 插件迁移到 v2 时：
 
-- type=theme 且没有 slots：按 slots: ["theme"] 处理；
+- v2 插件应显式声明 `slots`；兼容映射：`type: "theme"` 且没有 `slots` 时按 `slots: ["theme"]` 处理，`type: "player"` 不自动推断播放页槽位；
 - 其他 v1：按 [] 处理；
 - 需要播放页独占能力的新插件，必须显式写 slots: ["player"]，不能从 type 推断。
 

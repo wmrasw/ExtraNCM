@@ -1,10 +1,28 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-15
 
-> 0.14 的 v2 仍属内部实验期，没有外部 0.14 v2 插件；以下清理直接按最终契约收口，不保留旧选项、旧框架兼容分支或迁移垫片。
+> 1.0.0 起 v2 API 2.0 按 [稳定性约定](docs/plugin/stability.md) 提供兼容承诺；0.14 及更早的 v2 属于内部实验期，没有外部 0.14 v2 插件，以下清理直接按最终契约收口，不保留旧选项、旧框架兼容分支或迁移垫片。v1 插件继续走信任模式，行为不变。
+
+### 升级注意
+
+- `player-content` 插槽只保留插入/隔离/清理；0.14 的 `fullBleed`/`hideFooter`/chrome 同步、`ctx.host.netFetch`、v2 旧版 `onConfig` 配置页均已移除/拒绝。
+- 示例 `player-takeover` 升为 2.0.0，要求 ExtraNCM ≥1.0.0；0.14 时期的 `player-takeover-1.0.0.plugin` 请替换（安装器/便携版不内置示例包）。`theme-accent` 保持 2.0.0。
+- helper 悬浮窗/FFT 改为独占 owner；`helper.overlay` 仅能调用 `overlay.*`；第二个插件会收到明确占用错误，owner 关闭/卸载后释放。
+- 1.0 发布时未重跑的外部矩阵保持记录为未覆盖：3.1.41 真机布局、十插件环境 smoke、干净 VM/全新用户安装、FM/语音/一起听真实回退页；详见 [STATUS](docs/STATUS.md)。
+
+### Added
+
+- **1.0 稳定性约定**：新增 [stability.md](docs/plugin/stability.md)，按 Stable / Experimental / 高风险不承诺 / 明确不支持分级，并在 API 参考、规范与覆盖表互相链接；明确 1.0 是 v2 兼容承诺起点、0.x v2 不承诺，hijack 规则/直接原始全局/helper 设备级采集等不在稳定承诺内。
+- **发布与回归门禁**：`check:release` 增加 CHANGELOG 当前版本段校验；`release.yml` 限定 master、串行发布、构建与发布锁定同一 `github.sha`，Release 附带 `SHA256SUMS.txt`；CI/Windows/Release 增加 `build:examples`；新增 release full 模式、workflow 静态门禁、运行时钩子/FFT 字段、示例 engines 与校验器回归测试。
 
 ### Fixed
+
+- 修复 `plugin.onAllPluginsLoaded(fn)` 未向回调传入 `ctx`（首次加载与热加载两处只绑定了 `this`），导致按类型/文档/脚手架使用 `ctx` 的插件拿不到上下文；现统一 `cb.call(ctx, ctx)`。
+- 修复 `validateV2Manifest` 未校验 `manifest_version === 2`，导致独立打包器可能把 v1 manifest 当 v2 打包；现在缺失/非 2 均拒绝，并补打包拒绝用例。
+- 修复 `getBetterNCMVersion()` / `betterncm.version` / `betterncm_native.app.version` 仍返回硬编码 `0.3.0` 的问题：运行时版本改由 `scripts/build.mjs` 从 `package.json` 注入，自 1.0.0 起与框架版本一致。
+- 修复 `ctx.audio.openFFT` 在 helper 被占用时丢弃 host 返回的 `busy` / `owner` 字段，现原样保留，插件可区分“helper 缺失”和“被其它插件占用”。
+- 修正 UI 权限说明中 `process.spawn` 仍写“运行时 API 待实现”的过期文案。
 
 - 修复 `player-takeover` 播放页未完全展开时内容“小一圈”：`opening` 期间 `ctx.pages.region` 被视口 clamp 成小矩形，旧逻辑在 `applyRegion` 中据此加上 `is-compact`，导致紧凑布局先出现、`opened` 后再跳回；现在只在 `opened` 后按自绘页实际容器尺寸计算 `is-compact` / `is-narrow`，`opening` 期间不套紧凑布局，`closing` 保持上一次布局。
 
@@ -20,6 +38,8 @@
 - **v2 旧版配置页硬拒绝**：v2 规范原本已禁止旧版 `onConfig` 配置页；现在运行时也强制一致——v2 调用 `plugin.onConfig(fn)` 会被忽略，并向插件开发者控制台输出一次 `[v2-compat]` 提醒；管理器 `hasConfigPage` 仍为 false；旧版配置页渲染器对 v2 直接拒绝并提示使用 `config.schema` / `config.page`（即使通过原始 host 动作触发）。v1 的旧配置页行为不变。
 - **类型与脚手架同步**：`types/extrancm-plugin.d.ts` 补全 `ctx.process`、v1 兼容全局（`betterncm` / `betterncm_native` / `betterncmFetch` / `dom` / `h` / `f` / `require` / `APP_CONF` / `BETTERNCM_*`）与对应 Window 声明，并标注哪些 v1 能力在 v2 下被拦截/提醒；`packages/create-extrancm-plugin/types/extrancm-plugin.d.ts` 与根类型保持同步并加入测试防漂移。
 - **示例与文档**：`player-takeover` 改为最小插槽 + 自管 chrome/底栏/安全区；`theme-accent` 纯主题播放页说明同步；新增边界与反臃肿原则、权限不是沙箱的诚实表述；0.14 的 v2 实验期兼容分支与迁移垫片不保留。
+- **1.0 示例/脚手架对齐**：`player-takeover` 升为 2.0.0 并声明 `engines.extrancm: ">=1.0.0"`；`theme-accent` 保持 2.0.0；`create-extrancm-plugin` 升为 1.0.0，7 个模板统一 `engines.extrancm: ">=1.0.0"`；pickfile 模板说明改为“模板自限 64MB、宿主硬上限 256MB”。
+- **类型/实现对齐**：补全 `ctx.ncm` 的客户端版本/查找/歌词方法与 `ctx.mainPlugin`，补全 manifest/FFT/HTTP/process 字段，修正 `onAllPluginsLoaded`、清理钩子（仅 `onLoad` 会被 await）与 `onUnload` 回调类型；types 与脚手架副本保持同步；`ctx.market.addSource` 类型改为返回 `source.id`；`ctx.http.body` 改为字符串/JSON 可序列化对象。
 
 ## [0.14.0] - 2026-12-15
 

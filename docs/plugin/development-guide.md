@@ -7,7 +7,7 @@
 - [BetterNCM Plugin Library](https://github.com/BetterNCM/BetterNCM-Plugins) / [manifest 格式](https://raw.githubusercontent.com/BetterNCM/BetterNCM-Plugins/master/README.md)：v1 manifest 的历史语义来源；
 - [BetterNCM Wiki](https://github.com/MicroCBer/BetterNCM/wiki)：BetterNCM JavaScript / Native API 对照；
 - [VS Code Extension API](https://code.visualstudio.com/api)：成熟的插件生命周期、激活事件、命令/配置分层思路；
-- ExtraNCM 自身文档：[v2 规范](./spec-v2.md)、[v2 API 参考](./api-reference-v2.md)、[v1 兼容规范](./spec-v1.md)、[API 覆盖](./api-coverage.md)、[权限](./permissions.md)、[配置](./config.md)。
+- ExtraNCM 自身文档：[v2 规范](./spec-v2.md)、[v2 API 参考](./api-reference-v2.md)、[稳定性分级](./stability.md)、[v1 兼容规范](./spec-v1.md)、[API 覆盖](./api-coverage.md)、[权限](./permissions.md)、[配置](./config.md)、[伴生 helper](../framework/helper.md)。
 
 ExtraNCM 不复制 BetterNCM 源码；manifest 和 v1 API 是为了兼容存量插件，v2 则是独立规范。
 
@@ -26,7 +26,7 @@ ExtraNCM 不复制 BetterNCM 源码；manifest 和 v1 API 是为了兼容存量�
 npm run create:plugin -- --slug my-plugin --name "My Plugin" --template extension --dir plugins_src/my-plugin
 ~~~
 
-独立脚手架包已发布到 npm：
+独立脚手架包 **create-extrancm-plugin 1.0.0+** 已发布到 npm（生成模板默认 engines.extrancm 为 >=1.0.0）：
 
 ~~~bash
 npm create extrancm-plugin@latest my-plugin -- --template extension
@@ -74,7 +74,7 @@ plugins_src/my-plugin/
   "author": "you",
   "description": "What it does",
   "injects": { "Main": [{ "file": "main.js" }] },
-  "engines": { "ncm": ">=3.1.41", "extrancm": ">=0.3.0", "api": ">=2.0" }
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ~~~
 
@@ -91,7 +91,7 @@ plugins_src/my-plugin/
 | `injects.<page>` | 否 | 其它页面脚本，如 `subApp` |
 | `type` | 否 | `extension` / `theme` / `library` |
 | `slots` | 主题/播放页 | `theme` 或 `player`；组合插件两个都写 |
-| `userVisible` | 否 | `false` 表示依赖库，默认列表收起 |
+| `userVisible` | 否 | 默认 `true`；`false` 表示依赖库/不直接展示，归入依赖/库分组 |
 | `config.schema` / `config.page` | 否 | 二选一配置方式 |
 | `permissions` | 否 | 只写实际需要的能力 |
 | `requirements` | 否 | 依赖插件 slug 数组 |
@@ -124,7 +124,7 @@ plugin.onLoad(async function (ctx) {
 });
 
 plugin.onAllPluginsLoaded(function (ctx) {
-  // 所有插件加载完成后再做跨插件操作
+  // 所有插件加载完成后再做跨插件操作；回调会收到 ctx
 });
 ~~~
 
@@ -133,12 +133,12 @@ plugin.onAllPluginsLoaded(function (ctx) {
 | 钩子 | 用途 |
 |---|---|
 | `plugin.onLoad(fn)` | 主初始化；支持 async |
-| `plugin.onAllPluginsLoaded(fn)` | 所有插件加载完成 |
+| `plugin.onAllPluginsLoaded(fn)` | 所有插件加载完成；回调收到 ctx |
 | `plugin.onConfigChange(fn)` | 管理器保存配置后热更新，参数 `(ctx, next)` |
 | `plugin.onUninstall(fn)` | 卸载前清理插件自定义外部数据 |
 | `plugin.onUnload(fn)` / `ctx.dispose(fn)` | 禁用/卸载清理 |
 
-**清理是硬要求**：插件可能被禁用、更新、卸载而不重启客户端。所有 DOM、事件、定时器、MutationObserver、网络流都必须在 dispose/onUnload 中释放。
+**清理是硬要求**：插件可能被禁用、更新、卸载而不重启客户端。所有 DOM、事件、定时器、MutationObserver、网络流都必须在 dispose/onUnload 中释放。只有 `onLoad` 会被等待/跟踪（返回 Promise 时启动遮罩最多等 3 秒）；`onAllPluginsLoaded` / `onConfigChange` / `onUnload` / `onUninstall` / `ctx.dispose` **同步调用、不等待 Promise**，关键清理必须在同步阶段完成。
 
 ## 4. ctx API
 
@@ -153,13 +153,21 @@ plugin.onAllPluginsLoaded(function (ctx) {
 | `ctx.fs` | 插件数据目录读写 | `files` |
 | `ctx.http.fetch` | HTTPS 公网请求 | `net.fetch` |
 | `ctx.secrets` | 插件命名空间密钥 | `secrets` |
-| `ctx.host.overlay` | 桌面悬浮窗 | `helper.overlay` |
-| `ctx.audio.openFFT` | 实时 FFT bins | `audio.fft` |
-| `ctx.market.addSource` 等 | 插件源管理 | `market.sources` |
-| `ctx.ncm` / `ctx.services` | v1 兼容能力（与 `betterncm.*` 同一对象） | 视调用而定 |
+| `ctx.fs.pickFile` | 用户选择单文件副本到 imports/（accept 必填数组） | `files` |
+| `ctx.host.overlay` | 桌面悬浮窗（仅 showText/update/hide/close，单实例独占） | `helper.overlay` |
+| `ctx.audio.openFFT` | 实时 FFT bins（helper 可选，单实例独占，系统输出 loopback） | `audio.fft` |
+| `ctx.process.spawn` / `kill` | 运行 manifest.binaries 声明的包内程序 | `process.spawn` |
+| `ctx.market.addSource` 等 | 插件源管理（id 由宿主生成） | `market.sources` |
+| `ctx.pages` | 页面状态/region/返回/挂载（黑胶+主页面 Stable；回退页 Experimental） | - |
+| `ctx.theme` | 主题样式托管与 owner 信号（仅 theme 槽位） | - |
+| `ctx.layers` | 受控 UI 层级（约定/推荐，非强制） | - |
+| `ctx.events` | 播放语义事件 on/once（约 250ms 原生 / 约 1Hz 回退） | - |
+| `ctx.library` / `ctx.libraries` | 库导出与依赖方 require/get | - |
+| `ctx.hasPermission` | 权限判定（`Promise<boolean>`） | - |
+| `ctx.ncm` / `ctx.services` | v1 兼容能力（与 `betterncm.*` 同一对象）；`ctx.ncm` 播放读取/控制/seek 为 Stable 契约，旧 v1 方法不承诺 | 视调用而定 |
 | v1 兼容全局（`betterncm.*` / `betterncm_native.*` / `betterncmFetch` / `dom` / `require`） | v2 走兼容桥守卫：安全能力直接用，高风险拦截/提醒 | 见 [v2-compat-guard.md](v2-compat-guard.md)；不经过托管权限检查 |
 
-权限说明：v2 未声明的托管能力（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.host.overlay` 等）会在 host 侧被拒绝。v2 兼容桥对高风险 v1 能力做了词法守卫：`app.exec`、任意路径 `fs`、原始 `host.*`、`plugin.*`、`betterncmFetch`、`native.fs` 会被拦截；`ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用会给插件开发者控制台提醒。**但守卫不是安全沙箱**：直接访问 `window.betterncm` / `window.__EXTRANCM_CONFIG__` / DOM 仍可绕过；v1 插件不受此守卫影响。安全边界是只安装可信插件；v2 保留必要的放权，但不再允许“改个 manifest 就继承 v1 高风险能力”。
+权限说明：v2 未声明的托管能力（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.host.overlay` 等）会在 host 侧被拒绝。v2 兼容桥对高风险 v1 能力做了词法守卫：`app.exec`、`app.openFileDialog`、任意路径 `fs`、原始 `host.*`、`plugin.*`、`betterncmFetch`、`native.fs` 会被拦截；`ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用会给插件开发者控制台提醒。**但守卫不是安全沙箱**：直接访问 `window.betterncm` / `window.__EXTRANCM_CONFIG__` / DOM 仍可绕过；v1 插件不受此守卫影响。安全边界是只安装可信插件；v2 保留必要的放权，但不再允许“改个 manifest 就继承 v1 高风险能力”。完整稳定性分级与 1.x 承诺见 [stability.md](./stability.md)。
 
 ## 5. 配置
 
@@ -183,7 +191,7 @@ plugin.onAllPluginsLoaded(function (ctx) {
 
 ### config.page
 
-复杂 UI 使用 `config.page`，页面在 sandbox iframe 中加载；协议见 [plugin-config.md](./config.md)。
+复杂 UI 使用 `config.page`，页面在 sandbox iframe 中加载；协议与 CSP 见 [config.md](./config.md)。同时声明 `config.schema` 与 `config.page` 时管理器优先渲染 schema，建议二选一。
 
 ~~~json
 "config": { "page": "settings.html" }
@@ -201,9 +209,9 @@ window.parent.postMessage({ type: 'extrancm:ready' }, '*');
 
 - 普通功能插件：不写 `slots`；
 - 主题：`type: "theme"`, `slots: ["theme"]`；
-- 播放页：`slots: ["player"]`，语义是**播放页接管**，不是常驻小卡片；模板通过 `#vinyl-page-container` 可见性判断播放页是否打开；
+- 播放页：`slots: ["player"]`，语义是**播放页接管**，不是常驻小卡片；推荐通过 `ctx.pages.current()` / `onChange` 判断播放页，插槽 `ctx.pages.mount(node, { slot:'player-content' })` 只负责插入/隔离/清理（布局与 chrome 由插件自管）；0.14 旧插槽选项不兼容；
 - 组合：`slots: ["theme", "player"]`；
-- 库：`type: "library"`, `userVisible: false`, `slots: []`。
+- 库：`type: "library"`, `userVisible: false`, `slots: []`；仍需入口（`injects.Main` 或 `entry.main`）和 `library.apiVersion`。
 
 槽位是独占的：同时启用同槽位插件时，最近安装的会停用旧的；安装前市场会展示冲突计划。
 
@@ -211,7 +219,7 @@ window.parent.postMessage({ type: 'extrancm:ready' }, '*');
 
 ## 6.1 播放事件
 
-v2 插件用 `ctx.events` 接收语义事件，不要自己轮询：
+v2 插件用 `ctx.events` 接收语义事件，不要自己轮询；支持 `on` 与 `once`（未知事件/非函数抛错）：
 
 ~~~js
 ctx.events.on('song-changed', function (song) {});
@@ -219,15 +227,15 @@ ctx.events.on('playback-state', function (state) {});
 ctx.events.on('progress', function (p) {});
 ~~~
 
-返回 unsubscribe；插件卸载/禁用时会自动清理。
+返回 unsubscribe；插件卸载/禁用时会自动清理。`progress` 播放中由原生 `playprogress` 驱动并约 250ms 节流，回退轮询约 1Hz；不是逐帧事件。
 
 ## 6.2 库插件导出
 
-v2 库插件在 manifest 声明 `library.apiVersion`，加载时调用 `ctx.library.export(api)`；依赖方在 `requirements` 中声明后通过 `await ctx.libraries.require('slug', { apiVersion: '1' })` 获取。v1 库仍只能使用全局变量。
+v2 库插件在 manifest 声明 `library.apiVersion` 与入口，加载时调用 `ctx.library.export(api)`（只能导出一次）；依赖方在 `requirements` 中声明后通过 `await ctx.libraries.require('slug', { apiVersion: '1' })` 获取（最长等 10 秒）。`ctx.libraries.get` 在依赖未声明/库未加载时抛错，已加载未导出返回 `undefined`。v1 库仍只能使用全局变量。
 
 ## 6.3 界面层级
 
-浮层不要直接写全屏 `z-index`，用 `ctx.layers.mount('overlay', el)` / `'modal'` / `'toast'`。每个层级是独立 stacking context，插件内部再大的 z-index 也不会越过本层。
+浮层推荐不要直接写全屏 `z-index`，用 `ctx.layers.mount('overlay', el)` / `'modal'` / `'toast'`。每个层级是独立 stacking context，挂载到层根内的元素不会越过本层；但这是**约定/推荐，不是强制，也不是沙箱**（框架不阻止直接操作 DOM/body）。未知层级名会抛错。
 
 ## 6.4 声明不兼容插件
 
@@ -242,7 +250,7 @@ npm run pack:plugin -- plugins_src/my-plugin
 npm run pack:plugin -- plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin
 ~~~
 
-使用独立脚手架包时（npm 0.1.1+）：
+使用独立脚手架包时（create-extrancm-plugin 1.0.0+）：
 
 ~~~bash
 npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin
@@ -265,7 +273,7 @@ npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plug
 
 - host 递归监听 `plugins_dev/`，打包插件目录 `plugins/` 与开发目录同时参与扫描；
 - 文件变化经过约 700ms 防抖后自动重载客户端页面；
-- 开发目录中的 manifest 同样要符合 v1/v2 校验；
+- 开发目录中的 manifest 同样要符合 v1/v2 校验；`manifest_version` 只接受 1 或 2（缺失/其它值会报错，不按 v1 处理）；
 - 插件声明 `"noDevReload": true` 时，host 跳过该目录的自动重载；
 - 开发目录插件没有管理器卸载入口，删除对应目录即可；
 - 调试时建议使用独立 `LOCALAPPDATA`，避免污染日常插件数据；
@@ -283,12 +291,13 @@ npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plug
 
 - 不修改客户端安装目录、DLL、更新器；
 - 不 taskkill 客户端、不自建快捷方式；
-- 客户端启动参数用 `client.launch`；
+- 客户端启动参数用 `client.launch`（白名单 `--force-device-scale-factor`；详情页展示冲突提示，启动时先声明者胜并写日志）；
+- 需要运行包内程序时用 `process.spawn` + `manifest.binaries`（宿主代启、校验 sha256/平台、负责生命周期）；v2 不提供任意命令执行（`ctx.process.exec` 未实现）；
 - 插件数据只写 `plugin-data/<slug>/`；
 - v2 插件应使用 `ctx.storage` / `ctx.config` / `ctx.fs` / `ctx.secrets`，不要用客户端 `localStorage` 做持久化；
 - 不把密钥写入 localStorage/插件包；
 - 插件是可执行可信代码，权限不是安全沙箱；
-- 原生 DLL 插件（`native_plugin`）不受支持。
+- 原生 DLL 插件（`native_plugin`）不受支持；helper 是可选伴生进程（缺失时应降级），不是通用系统代理；完整限制见 [helper.md](../framework/helper.md)。
 
 ## 10. 发布
 

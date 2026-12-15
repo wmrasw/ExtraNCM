@@ -382,7 +382,7 @@ function manifestFor(template, slug, name, author, description) {
     type: template === 'theme' ? 'theme' : template === 'library' ? 'library' : 'extension',
     'ncm3-compatible': true,
     injects: { Main: [{ file: 'main.js' }] },
-    engines: { ncm: '>=3.1.41', extrancm: '>=0.3.0', api: '>=2.0' }
+    engines: { ncm: '>=3.1.41', extrancm: '>=1.0.0', api: '>=2.0' }
   };
   if (template === 'theme') {
     m.slots = ['theme'];
@@ -413,11 +413,9 @@ function manifestFor(template, slug, name, author, description) {
   }
   if (template === 'page') {
     m.config = { page: 'settings.html' };
-    m.engines.extrancm = '>=0.11.0';
   }
   if (template === 'pickfile') {
     m.permissions = ['files'];
-    m.engines.extrancm = '>=0.11.0';
     m.config = { schema: { type: 'object', properties: {
       enabled: { type: 'boolean', title: '显示面板', default: true },
       maxMb: { type: 'integer', title: '单文件上限（MB）', minimum: 1, maximum: 64, default: 20 }
@@ -471,7 +469,7 @@ export function createPlugin(options) {
       : template === 'page'
         ? '配置页是 config.page 指定的 settings.html：监听 extrancm:init 后填充并发送 extrancm:ready；保存时发送 extrancm:save（完整配置对象），可再用 extrancm:notify 提示。main.js 读取 ctx.config 并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。'
         : template === 'pickfile'
-          ? 'manifest 声明 files 权限；main.js 用 ctx.fs.pickFile({ accept, maxBytes }) 让用户选择图片，再用 ctx.fs.readFile 读取副本、ctx.storage 记住路径；替换/清除/卸载时删除旧副本。上限由 config.schema 的 maxMb 控制（宿主硬上限 64MB）。'
+          ? 'manifest 声明 files 权限；main.js 用 ctx.fs.pickFile({ accept, maxBytes }) 让用户选择图片，再用 ctx.fs.readFile 读取副本、ctx.storage 记住路径；替换/清除/卸载时删除旧副本。上限由 config.schema 的 maxMb 控制（模板自限 64MB；宿主硬上限 256MB）。'
           : (template === 'theme' || template === 'player' || template === 'combo')
             ? '编辑 manifest.json 的 config.schema；main.js 用 ctx.config 初始化，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。'
             : '编辑 manifest.json 的 config.schema；main.js 可在 onLoad 读取 ctx.config，并用 ctx.onConfigChange(function (_ctx, next) { ... }) 热更新。',

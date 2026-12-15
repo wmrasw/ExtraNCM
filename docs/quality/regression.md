@@ -9,8 +9,10 @@
 npm ci
 npm run check
 npm test
-npm run build
+npm run check:links
+npm run build:examples
 npm run build:helper
+node scripts/check-release.mjs --source   # 发布事实源（发版时加 --expect-version）
 npm run build:manager-host   # 首次或管理器宿主改动时
 npm run build:portable       # 发行包改动时
 npm run build:installer      # 安装器改动时（需要 Inno Setup 6，会联网下载 WebView2 Bootstrapper fallback）
@@ -33,7 +35,7 @@ npm run compat:isolated -- --plugins jp-furigana,StyleSnippet,TinyNCM
 
 每个插件使用独立数据目录、独立 host/client，输出 `runtime/compat-isolated/<stamp>/report.{json,md}`。
 
-> 不要批量安装多个插件后再判断兼容性；主题、玩家页和已声明不兼容插件会互相覆盖，结果不可信。
+> 不要批量安装多个插件后再判断兼容性；主题、播放页和已声明不兼容插件会互相覆盖，结果不可信。
 
 ## 2. 启动隔离环境
 
@@ -117,7 +119,33 @@ LOCALAPPDATA=D:/ExtraNCM-test node src/main.mjs
 - v2 插件 `ctx.audio.openFFT({ bins: 64, fps: 20, onData })`；
 - 插件收到 bins 数组；
 - 关闭流后 helper 停止采集；
-- helper 未构建时返回 `available:false`。
+- helper 未构建时返回 `available:false`；
+- 单实例独占：A 启动后 B 收到 `{ available:false, busy:true, owner:'A', error }`；A 关闭/禁用/重载后 B 可启动；
+- 非 owner 订阅 `/api/audio/fft/stream` 被拒绝；`/api/helper/status` 的 `owners.audioFft` 正确。
+
+### helper 权限与单实例
+
+- 带票据的 v2 插件调用 `/api/helper/rpc` 的 `app.captureScreen`/`app.openFileDialog`/`app.openFolder`/`hotkey.register`/`audio.fft.*` 被拒（仅允许 `overlay.*`）；
+- v2 `ctx.host.overlay`：A 打开后 B 收到“正被插件 A 占用”；A `close()` 后 B 可打开；A 禁用/页面重载后 owner 自动释放并关闭悬浮窗；
+- v1 原始 token 通道保持兼容（无 slug 可调用 helper 其他方法）；
+- `/api/helper/status` 返回 capabilities（含 version）与 owners；
+- 单测：`test/helper-ownership.test.mjs`、`test/server.test.mjs`。
+
+### v2 兼容桥守卫 / 旧配置页
+
+- v2 插件词法调用 `betterncm.app.exec` / 任意路径 `fs` / `host.*` / `plugin.*` / `betterncmFetch` / `native.fs`：抛 `EXTRANCM_V2_COMPAT_BLOCKED` 且不触达原始实现；
+- 中等风险（`ncm.dispatch/call/findApiFunction`、`app.readConfig/writeConfig`、`takeBackgroundScreenshot`、`native.app.restart`）首次调用在插件开发者控制台输出一次 `[v2-compat]`，不进入用户界面；
+- 放行：`ncm` 播放/歌词/控制、`services`、`utils`、`app` 只读、`dom`、`require('betterncm')`；
+- v2 `plugin.onConfig` 被忽略并提醒；旧配置页渲染器拒绝 v2；v1 旧配置页仍可渲染；
+- 直接 `window.betterncm` 等原始全局仍可绕过（审查边界，不是沙箱）；
+- 单测：`test/v2-compat-guard.test.mjs`、`test/pages.test.mjs`；真机探针见 STATUS。
+
+### 发布门禁
+
+- 版本/CHANGELOG 同步后：`node scripts/check-release.mjs --source --expect-version x.y.z`；
+- `node scripts/release-notes.mjs --version x.y.z` 必须输出真实变更而非回退占位；
+- 发布后 `npm run check:release` 校验根 `update.json`；
+- 单测：`test/release-manifest.test.mjs`、`test/release-workflow.test.mjs`、`test/release-notes.test.mjs`。
 
 ## 8. 市场 UI 回归
 

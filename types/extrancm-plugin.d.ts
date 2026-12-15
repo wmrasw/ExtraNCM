@@ -41,7 +41,8 @@ export interface ExtraNCMHttp {
   fetch(url: string, options?: {
     method?: string;
     headers?: Record<string, string>;
-    body?: string | Uint8Array;
+    /** 字符串按原样发送；对象/数组会 JSON 序列化；不支持二进制/FormData。 */
+    body?: string | Record<string, unknown> | unknown[];
     responseType?: 'text' | 'json' | 'base64';
     maxBytes?: number;
     timeoutMs?: number;
@@ -66,12 +67,15 @@ export interface ExtraNCMHost {
 }
 
 export interface ExtraNCMProcess {
-  spawn(options: { binary: string; args?: string[] }): Promise<{ pid?: number; binary?: string; path?: string }>;
+  spawn(options: { binary: string; args?: string[] }): Promise<{ pid?: number | null; binary?: string; path?: string }>;
   kill(pid: number): Promise<unknown>;
 }
 
 export interface ExtraNCMFftStream {
   available: boolean;
+  /** 单实例被其它插件占用时为 true；owner 为占用方 slug。 */
+  busy?: boolean;
+  owner?: string;
   error?: string;
   streamId?: number;
   close(): Promise<boolean | unknown>;
@@ -92,19 +96,23 @@ export interface ExtraNCMAudio {
 }
 
 export interface ExtraNCMMarketSource {
-  id?: string;
+  id: string;
   name?: string;
   url?: string;
   baseUrl?: string;
+  ownerSlug?: string | null;
 }
 
 export interface ExtraNCMMarket {
-  addSource(source: ExtraNCMMarketSource): Promise<unknown>;
+  /** 返回的 id 由宿主生成；移除时使用返回的 source.id。 */
+  addSource(source: { url: string; name?: string }): Promise<{ source?: ExtraNCMMarketSource; sources?: ExtraNCMMarketSource[]; [key: string]: unknown }>;
   removeSource(id: string): Promise<unknown>;
   listOwnSources(): Promise<unknown>;
 }
 
 export interface ExtraNCMManifest {
+  manifest_version?: 1 | 2;
+  api_version?: string;
   slug: string;
   name?: string;
   version: string;
@@ -118,6 +126,12 @@ export interface ExtraNCMManifest {
   slots?: Array<'theme' | 'player'>;
   userVisible?: boolean;
   engines?: Record<string, string>;
+  entry?: { main?: string; startup?: string };
+  client?: Record<string, unknown>;
+  binaries?: unknown;
+  loadAfter?: string[];
+  loadBefore?: string[];
+  startup_script?: string | false;
   config?: Record<string, unknown>;
   injects?: Record<string, Array<{ file: string }>>;
   hijacks?: Record<string, Record<string, unknown>>;
@@ -187,7 +201,40 @@ export interface ExtraNCMNcmProgress {
   updatedAt?: number;
 }
 
+export interface ExtraNCMNcmLyrics {
+  call(name: string, args?: unknown[]): unknown;
+  setLyrics(data: unknown): unknown;
+  setInfo(data: unknown): unknown;
+  setOffset(sec: number): unknown;
+  setSlogan(text: string): unknown;
+  setTotalTime(sec: number): unknown;
+  setColor(value: unknown): unknown;
+  setOutlineColor(value: unknown): unknown;
+  setOutlineShadow(value: unknown): unknown;
+  setFont(value: unknown): unknown;
+  setTextAlign(value: unknown): unknown;
+  setTopMost(on: boolean): unknown;
+  setLineMode(on: boolean): unknown;
+  showHorizontal(on: boolean): unknown;
+  setTranslateMode(mode: string): unknown;
+  setLock(on: boolean): unknown;
+  setStatus(status: string): unknown;
+  renderPreview(font: unknown, imagePath: string): Promise<unknown>;
+  onAction(cb: (...args: unknown[]) => void): () => void;
+  onMousewheel(cb: (...args: unknown[]) => void): () => void;
+  onFontSize(cb: (...args: unknown[]) => void): () => void;
+}
+
 export interface ExtraNCMNcm {
+  getNCMPackageVersion(): string | null;
+  getNCMFullVersion(): string | null;
+  getNCMVersion(): string | null;
+  getNCMBuild(): string | null;
+  findNativeFunction(obj: Record<string, unknown>, identifiers: string): string | undefined;
+  findApiFunction(nameOrFinder: string | ((...args: unknown[]) => unknown)): unknown;
+  searchApiFunction(nameOrFinder: string | ((...args: unknown[]) => unknown)): unknown[];
+  searchForData(...args: unknown[]): null;
+  lyrics: ExtraNCMNcmLyrics;
   getPlayingSong(): ExtraNCMSongEvent | null;
   getPlaying(): { id?: unknown; title?: string; type?: string } | null;
   getPlayingProgress(): ExtraNCMNcmProgress | null;
@@ -264,6 +311,8 @@ export interface ExtraNCMPluginContext {
   apiVersion: 1 | 2;
   ctx: ExtraNCMPluginContext;
   manifest: ExtraNCMManifest;
+  /** 当前页面 target 的事件目标（同名事件总线）。 */
+  mainPlugin: EventTarget;
   target: 'main' | 'subApp' | string;
   pluginPath: string;
   path: string;
@@ -289,13 +338,17 @@ export interface ExtraNCMPluginContext {
   /** 与 betterncm.services 为同一对象；v2 可直接使用 betterncm.services。 */
   services: Record<string, unknown> | null;
   dispose(fn: () => void): void;
+  /** 唯一会被 await 的生命周期钩子。 */
   onLoad(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  /** 全部插件加载后调用，回调参数为 ctx。Promise 不被 await，仅捕获拒绝。 */
   onAllPluginsLoaded(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   /** v2 禁用：调用被忽略并向插件开发者输出提醒；请使用 config.schema 或 config.page。v1 仍可用于旧配置页。 */
-  /** v2 禁用：调用被忽略并向插件开发者输出提醒；请使用 config.schema 或 config.page。 */
   onConfig(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  /** 配置保存后调用；不等待 Promise，请同步完成关键清理/切换。 */
   onConfigChange(fn: (ctx: ExtraNCMPluginContext, next: Record<string, unknown>) => void | Promise<void>): void;
+  /** 卸载前调用；不等待 Promise，请同步完成关键清理。 */
   onUninstall(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  /** 卸载时调用；不等待 Promise，请同步完成清理。 */
   onUnload(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   onDisable(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   getConfig<T = unknown>(key: string, defaultValue?: T): T;
@@ -310,8 +363,8 @@ export interface ExtraNCMPluginGlobal {
   onConfig(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   onConfigChange(fn: (ctx: ExtraNCMPluginContext, next: Record<string, unknown>) => void | Promise<void>): void;
   onUninstall(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
-  onUnload(fn: () => void | Promise<void>): void;
-  onDisable(fn: () => void | Promise<void>): void;
+  onUnload(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  onDisable(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
 }
 
 // ---------- v1 兼容全局（v2 词法入口经兼容桥守卫） ----------

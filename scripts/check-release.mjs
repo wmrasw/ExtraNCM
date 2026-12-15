@@ -19,6 +19,18 @@ const DOC_VERSION_MARKERS = [
   { file: 'COMPATIBILITY.md', re: /框架版本：ExtraNCM \*\*(\d+\.\d+\.\d+)\*\*/, label: 'COMPATIBILITY 框架版本' }
 ];
 
+// 当前版本必须在 CHANGELOG 中有对应段，防止 release-notes 静默回退为占位文案。
+function checkChangelogVersion(rootDir, version, errors) {
+  let text;
+  try { text = readFileSync(join(rootDir, 'CHANGELOG.md'), 'utf8'); } catch (e) { errors.push('CHANGELOG.md 读取失败: ' + e.message); return; }
+  const marker = '## [' + version + ']';
+  const start = text.indexOf(marker);
+  if (start < 0) { errors.push('CHANGELOG 缺少当前版本段: ' + marker); return; }
+  const next = text.indexOf('\n## [', start + marker.length);
+  const section = text.slice(start, next < 0 ? text.length : next).trim();
+  if (section.length < marker.length + 20) errors.push('CHANGELOG 当前版本段为空: ' + marker);
+}
+
 function checkDocsVersion(rootDir, version, errors) {
   const cache = new Map();
   for (const marker of DOC_VERSION_MARKERS) {
@@ -54,6 +66,7 @@ export function checkRelease(rootDir = DEFAULT_ROOT, options = {}) {
   const issMatch = iss.match(/#define\s+AppVersion\s+"([^"]+)"/);
   if (!issMatch || issMatch[1] !== version) errors.push('Inno AppVersion 不一致: ' + (issMatch ? issMatch[1] : 'missing'));
   checkDocsVersion(rootDir, version, errors);
+  checkChangelogVersion(rootDir, version, errors);
   if (mode === 'source') return { ok: errors.length === 0, version, mode, errors };
   if (String(update.version || '') !== version) errors.push('update.json version 不一致: ' + (update.version || 'missing'));
 

@@ -34,10 +34,12 @@
 | 单测（pretest 会先构建） | `npm test` |
 | 单测单跑 | `node --test test/plugin-slots.test.mjs` |
 | 打包插件 | `npm run pack:plugin -- <dir>` |
-| 创建插件 | `npm run create:plugin -- --slug <slug> --template extension|theme|player|combo|library` |
+| 创建插件 | `npm run create:plugin -- --slug <slug> --template <template>`（extension/theme/player/combo/page/pickfile/library） |
 | 冒烟（需客户端已运行并注入） | `npm run smoke` |
 | 隔离兼容测试 | `npm run compat:isolated -- --plugins a,b` |
 | 文档链接检查 | `npm run check:links` |
+| 发布事实源检查（发布前） | `npm run check:release:source`（`-- --expect-version x.y.z`） |
+| 发布清单检查（发布后） | `npm run check:release` |
 | 长跑 | `npm run soak` |
 
 注意：`npm test` 会先执行 `npm run build`；`npm run check` 只做 `node --check` 语法扫描，不是 lint。仓库没有 ESLint/Prettier，只有 `.editorconfig`。
@@ -76,7 +78,7 @@
 - **数据目录三层**：仓库 `data/` 是内置规则；`%LOCALAPPDATA%\ExtraNCM` 是真实用户数据；`runtime/` 是本机运行态（含 token）。测试必须用 `LOCALAPPDATA` 覆盖或 `--plugins-dir/--plugins-dev-dir`，禁止动真实用户数据。
 - **client 进程**：不要随意 `taskkill cloudmusic`、不要改客户端安装目录；收尾用 `npm run stop`。
 - **插件是不可信代码且无强沙箱**：manifest/权限/槽位是主要约束面；不要新增绕过签名/DRM 的能力。
-- **v2 契约**：manifest_version 2、严格 semver、`injects.Main`、权限最小声明、`ctx.dispose` 清理定时器/监听器/DOM/流；theme/player 槽位互斥，combo 与两者冲突。
+- **v2 契约**：manifest_version 2、严格 semver、`injects.Main`、权限最小声明、`ctx.dispose` 清理定时器/监听器/DOM/流；theme 槽位互斥、player 槽位互斥，combo 同时占用两者并与任一占用者冲突（theme 与 player 分开安装可共存）；v2 兼容承诺见 [stability.md](docs/plugin/stability.md)。
 - **v1 是信任模式**：不得为了修某个 v1 插件静默改核心语义；优先数据化适配并记录到兼容矩阵。
 
 ## 7. 代码与提交
@@ -91,7 +93,7 @@
 ## 8. 文档事实源
 
 - 当前状态唯一事实源：[docs/STATUS.md](docs/STATUS.md)。
-- API 能力：[docs/plugin/api-coverage.md](docs/plugin/api-coverage.md)。
+- API 能力：[docs/plugin/api-coverage.md](docs/plugin/api-coverage.md)；稳定性约定：[docs/plugin/stability.md](docs/plugin/stability.md)。
 - v2 规范与实现状态：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md)。
 - 兼容矩阵：[COMPATIBILITY.md](COMPATIBILITY.md)。
 - 回归 / 性能 / 事故：[docs/quality/regression.md](docs/quality/regression.md)、[docs/quality/performance.md](docs/quality/performance.md)、[docs/quality/incidents.md](docs/quality/incidents.md)。

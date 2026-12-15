@@ -37,7 +37,7 @@ build/examples/wooden-fish-page-1.0.0.plugin
 build/examples/permission-demo-1.0.0.plugin
 build/examples/background-picker-1.0.0.plugin
 build/examples/theme-accent-2.0.0.plugin
-build/examples/player-takeover-1.0.0.plugin
+build/examples/player-takeover-2.0.0.plugin
 ```
 
 然后在管理器「插件」页点「安装本地插件」选择对应 `.plugin`。
@@ -74,8 +74,8 @@ build/examples/player-takeover-1.0.0.plugin
 
 > theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。
 
-### 0.14 主题重写与播放页插槽（2026-12-15）
+### 0.14 主题重写与播放页插槽（2026-12-15；1.0.0 清理为最小插槽并升 player-takeover 2.0.0）
 
 - `theme-accent` 2.0.0：默认浅色；完整桥接 Primary/Secondary1/2/3、Sidebar9-12、Function11/12 等强调色变量，修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、主页搜索框与听歌识曲按钮粉紫渐变残留、搜索框“方套圆”、歌单页粉橘背景残留、搜索/收藏列表每行被误染成白色卡片、右下角原生弹层热区白块、心形仍为原生红等问题；主题生效时隐藏原生换肤入口并在禁用后恢复；播放页底栏动态进度条统一为强调色；播放页固定深色底以匹配原生白色 chrome；`ctx.theme.isActive/onOwnerChange` 管理归属；原生右键菜单不可由页面 CSS 覆盖，默认浅色与其一致，深色背景的限制记录在 [v2-gaps.md](../v2-gaps.md)。
 - `player-takeover`：框架只保留最小 `player-content` 插槽（插入容器 + 隔离原生内容 + 清理）；整页背景、原生 chrome 透明化、关闭底栏 wrapper `backdrop-filter`、隐藏底栏（`hideFooter`，默认开）与安全区 padding 由示例自己用 DOM/CSS 处理；进度/状态由 `AudioPlayer.subscribePlayStatus` 同步，真实鼠标验证原生拖动、暂停中拖动、恢复播放与自绘 seek 均同步。
-- 回归：`test/theme-accent.test.mjs`（manifest、变量桥接、热更新、禁用/启用、owner/清理、对比度）与 `test/examples-guard.test.mjs` 更新；`npm test` 115 项通过。
+- 回归：`test/theme-accent.test.mjs`（manifest、变量桥接、热更新、禁用/启用、owner/清理、对比度）与 `test/examples-guard.test.mjs` 更新；`npm test` 115 项通过（当时；1.0.0 当前 134 项）。

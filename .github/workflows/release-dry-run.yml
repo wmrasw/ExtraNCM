@@ -38,6 +38,7 @@ jobs:
           npm run check
           npm run check:links
           npm test
+          npm run build:examples
 
       - name: Cache WebView2 NuGet
         uses: actions/cache@v4

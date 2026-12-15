@@ -5,7 +5,7 @@
 > 定位：**v2 能力参考示例 / 播放页插件起始模板，不是官方播放页插件**（官方源只维护 `spectrum-overlay`）。它证明播放页接管、原生动画、进度同步与生命周期边界可以只用 v2 正式能力完成；不追求覆盖歌词、队列等完整播放器功能。
 >
 > 槽位：`slots: ["player"]`（语义是播放页接管，不是常驻小卡片）。本示例**不声明任何权限**、不使用 hijack、不读取内部 store、不使用全局 localStorage、不写任意路径。**原生播放页 chrome 的布局/透明化/隐藏底栏由示例自己查询 DOM 并写 CSS 处理**（`#vinyl-page-container`、`.page-header`、`.page-footer`、`#page_pc_mini_bar`、`VinylPageBarWrapper`）；这是 v2 允许的直接能力，也是去框架耦合后的取舍：客户端 chrome 结构变化时要随示例一起维护。
-> 需要包含**精简 `player-content` 插槽**的框架（当前 master / 下一发布版）；0.14.0 的旧插槽实现不兼容。回退页仍使用 0.13+ 的 `takeover` 层与 `region`。manifest 的 `engines.extrancm` 在发版时随版本同步。
+> 需要 **ExtraNCM 1.0+**（精简 `player-content` 插槽）；0.14.0 的旧插槽实现不兼容。回退页仍使用 0.13+ 的 `takeover` 层与 `region`。从 0.14 升级的用户请替换 0.14 时期的 `player-takeover-1.0.0.plugin`（本示例 2.0.0 起按 1.0 最小插槽实现）。
 
 ## 文件
 

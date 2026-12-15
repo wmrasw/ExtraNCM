@@ -19,7 +19,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；框架核心不内置任何美化、歌词、播放页功能，所有功能都由标准 `.plugin` 提供。
-> 当前最新发布 **0.14.0**；`master` 进入 1.0 前的契约/文档冻结与兼容矩阵整理。安装包尚未代码签名。
+> 当前最新发布 **1.0.0**；v1/v2 契约与权限按 1.0 冻结，后续只做安全与兼容修复。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -29,7 +29,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 | **插件市场** | **配置中心** |
 | ![市场](docs/assets/screenshots/manager-market.png) | ![配置](docs/assets/screenshots/manager-config.png) |
 
-> 截图来自 0.14.0 验证环境，插件为 [docs/plugin/examples](docs/plugin/examples/README.md) 中的示例，不代表内置功能。
+> 截图来自 0.14.0 验证环境（1.0.0 沿用），插件为 [docs/plugin/examples](docs/plugin/examples/README.md) 中的示例，不代表内置功能。
 
 ## 这是什么
 
@@ -60,7 +60,7 @@ ExtraNCM 的定位类似 Windows 上的 LSPosed：核心只提供 **加载器、
 
 - **系统要求**：Windows 10 / 11；网易云音乐 3.1.x（完整基线 3.1.41.205564，当前目标 3.1.44.205670）；便携版需要系统已有 WebView2 Runtime，安装版会自动处理。
 - **安装位置**：per-user 安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不写系统目录，不需要管理员权限；会创建独立的“网易云音乐（ExtraNCM）”快捷方式，不修改公共桌面原快捷方式。
-- **下载提示**：安装包尚未代码签名，SmartScreen 可能提示“未知发布者”；请只从本仓库 Releases 下载，并核对页面提供的 SHA256。
+- **下载提示**：安装包尚未代码签名，SmartScreen 可能提示“未知发布者”；请只从本仓库 Releases 下载，并核对 Release 附件 `SHA256SUMS.txt`、GitHub 资产摘要或 `update.json` 中的 SHA256。
 - 更多细节：[便携版](docs/framework/portable.md) · [安装器](docs/framework/installer.md)。
 
 ### 5 分钟上手
@@ -80,9 +80,9 @@ ExtraNCM 的定位类似 Windows 上的 LSPosed：核心只提供 **加载器、
 | 示例插件 | 展示的能力 |
 | --- | --- |
 | [theme-accent](docs/plugin/examples/theme-accent/) | 主题示例（2.0）：默认浅色，统一强调色/导航/tab/搜索/列表/播放栏/心形与浮层；深色可选；`ctx.theme` 托管、归属信号与热更新 |
-| [player-takeover](docs/plugin/examples/player-takeover/) | 播放页接管：`ctx.pages` 状态 / 安全内容区 / `pages.mount`、takeover 层隔离、进度跳转与原生返回 |
+| [player-takeover](docs/plugin/examples/player-takeover/) | 播放页接管（2.0）：`ctx.pages` 状态 / 最小 `player-content` 插槽 / 自管整页布局与 chrome / 进度跳转与原生返回；旧式页回退 takeover |
 | [background-picker](docs/plugin/examples/background-picker/) | 用 `ctx.fs.pickFile` 选择本地图片作为页面背景 |
-| [wooden-fish-page](docs/plugin/examples/wooden-fish-page/) | `config.page` 自定义配置页与 postMessage 协议 |
+| [wooden-fish-page](docs/plugin/examples/wooden-fish-page/) · [wooden-fish](docs/plugin/examples/wooden-fish/) | `config.page` 自定义配置页与 postMessage 协议；最小 v1 风格插件迁移示例 |
 | [permission-demo](docs/plugin/examples/permission-demo/) · [hello-v2](docs/plugin/examples/hello-v2/) | 最小 v2 插件与权限声明 |
 
 管理器提供：插件 / 配置 / 市场 / 诊断 / 设置五个页面，支持启用开关、槽位冲突处理、详情抽屉、本地安装、多市场源、依赖与权限确认、安全模式、诊断 JSON 导出、全局热键、更新与回滚兜底。
@@ -147,7 +147,7 @@ npx extrancm-pack .
   "author": "you",
   "description": "An ExtraNCM plugin.",
   "injects": { "Main": [{ "file": "main.js" }] },
-  "engines": { "ncm": ">=3.1.41", "extrancm": ">=0.13.0", "api": ">=2.0" }
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ```
 
@@ -269,15 +269,15 @@ types/                v2 插件 TypeScript 类型声明
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **0.14.0**（2026-12-15） |
-| 当前开发 | `master`：1.0 前契约/文档冻结与兼容矩阵（含 v2 边界澄清、player chrome 去耦合） |
-| 验证 | `npm run check` 131 文件 0 失败；`npm test` 126 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 升级、便携版启动、示例真机验证通过；player chrome 自管、v2 兼容桥守卫、helper 权限/owner 真机探针与单测通过；2 插件示例环境 smoke 16/17（hijack 0 规则，非回归） |
+| 最新发布 | **1.0.0**（2026-12-15） |
+| 当前维护 | `1.0` 稳定维护：v1/v2 契约冻结，后续只做安全与兼容修复；helper 原生增强按真实需求在后续版本评估 |
+| 验证 | `npm run check` 133 文件 0 失败；`npm test` 134 通过；3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；`onAllPluginsLoaded` 传 ctx、运行时版本 1.0.0、v2 兼容桥守卫、helper 权限/owner 真机探针通过；Release v1.0.0 构建/发布与 0.14.0→1.0.0 升级/便携验证记录见 [STATUS](docs/STATUS.md) |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
 - **0.14.0 已完成**：`player-content` 插槽、`AudioPlayer` 原生进度/状态同步、重载后首次播放修复、`theme-accent` 2.0 重写与纯主题播放页协调、`player-takeover` 整页背景与底栏收尾；`page` / `pickfile` 模板与社区提交文档；**官方只长期维护频谱插件 `spectrum-overlay`**，不把示例提升为官方插件。
-- **1.0 前清理（未发布）**：澄清 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 精简为最小插槽（布局/原生 chrome/底栏由 `player-takeover` 示例自管）；新增 v2 v1 兼容桥守卫（高风险 v1 能力拦截、中等风险首次提醒，防止只改 manifest 就继承 v1 能力）；v2 旧版 `onConfig` 配置页调用被忽略并提醒、渲染器拒绝，v1 保留；权限继续保留但明确不是沙箱、保留必要放权；`ctx.host.netFetch` 去重；补全 v1 兼容全局类型；0.14 的 v2 属内部实验期，不保留兼容分支或迁移垫片。
-- **1.0 目标**：冻结 v1 / v2 契约、权限与生命周期；版本 / 文档 / 兼容矩阵一致进入 CI。
+- **1.0.0 已完成**：v2 是 v1 的扩展、框架只做便利/集成；`player-content` 精简为最小插槽（布局/原生 chrome/底栏由 `player-takeover` 2.0 自管）；v2 兼容桥守卫（高风险拦截、中等风险首次提醒）与 v2 旧版 `onConfig` 拒绝；权限保留但非沙箱；helper 权限范围与单实例独占 owner；`onAllPluginsLoaded` 传 `ctx`、`manifest_version` 校验、运行时版本与框架一致；[1.0 稳定性约定](docs/plugin/stability.md)；`player-takeover` 2.0 / `create-extrancm-plugin` 1.0；0.14 的 v2 内部实验期兼容分支与迁移垫片不保留。
+- **1.x 维护策略**：以 [稳定性约定](docs/plugin/stability.md) 为准；不新增通用 mount/exec、native DLL、自动回滚；新增 helper 原生能力需真实插件需求与验证。
 - 路线详情：[roadmap](docs/framework/roadmap.md) · 历史变更：[CHANGELOG](CHANGELOG.md) · 兼容矩阵：[COMPATIBILITY](COMPATIBILITY.md)。
 
 ### 已知限制
@@ -285,10 +285,10 @@ types/                v2 插件 TypeScript 类型声明
 - 仅 Windows；仅网易云音乐 3.1.x；不支持 2.x、native DLL 插件、客户端本体修改 / 降级 / 替换。
 - 安装包与便携包**未签名**；自动更新信任 GitHub 发布源，不做独立清单签名，也不提供自动回滚。
 - 权限模型是透明展示 + 托管路径检查，**不是安全沙箱**；v2 兼容桥会拦截/提醒词法作用域内的部分高风险 v1 能力，但 `window.betterncm`、DOM 与页面 token 仍可绕过（v2 保留必要放权），插件是可执行本地代码，请只安装可信插件。
-- `player-takeover` 的整页背景、原生 chrome 透明化与隐藏底栏由示例自己用 DOM/CSS 处理，直接依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper`；客户端升级改动 chrome 结构时需随示例更新，框架不再代管这些界面样式。
+- `player-takeover` 2.0 要求 ExtraNCM ≥1.0.0，整页背景、原生 chrome 透明化与隐藏底栏由示例自己用 DOM/CSS 处理，直接依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper`；客户端升级改动 chrome 结构时需随示例更新，框架不再代管这些界面样式。0.14 时期的 `player-takeover-1.0.0.plugin` 与新框架不匹配，请替换为 2.0.0 示例包。
 - 官方插件源保持轻量：官方长期维护的只有频谱插件 `spectrum-overlay`，后续按需优化；其他插件来自社区提交、BetterNCM 源或本地安装；`docs/plugin/examples/` 仅用于教学与验证，不自动上架。
-- `config.page` 为基础 sandbox iframe + postMessage 能力，复杂交互有限；helper 与音频 FFT 为可选组件，缺失时返回 `available: false`；helper 悬浮窗/FFT 为全局单实例独占，`helper.overlay` 仅能调用 `overlay.*`（见 [helper.md](docs/framework/helper.md)）。
-- 布局矩阵仍有未覆盖项：3.1.41 真机、一起听、语音播放页等；窗口全屏与黑胶/FM（经黑胶）已验证，详见 [布局验证记录](docs/compatibility/player-takeover-0.14.md) 与 [0.13.2 记录](docs/compatibility/player-takeover-0.13.2.md)。
+- `config.page` 为基础 sandbox iframe + postMessage 协议，复杂交互有限；helper 与音频 FFT 为可选组件：helper 缺失时 FFT 返回 `available: false`，overlay 调用会失败；helper 悬浮窗/FFT 为全局单实例独占，`helper.overlay` 仅能调用 `overlay.*`（见 [helper.md](docs/framework/helper.md)）。
+- 布局矩阵仍有未覆盖项：3.1.41 真机、一起听、语音播放页等；窗口全屏与黑胶/FM（经黑胶）已在 3.1.44 验证，当前实现与验证见 [player-takeover README](docs/plugin/examples/player-takeover/README.md)，历史记录见 [0.14](docs/compatibility/player-takeover-0.14.md) / [0.13.2](docs/compatibility/player-takeover-0.13.2.md)。
 - `ctx.ncm.seek` 与原生进度条拖动/暂停中拖动/恢复播放已通过 `AudioPlayer` 事件同步；一起听、语音页的 seek 行为未覆盖。
 - 不提供去广告、绕过会员 / DRM、破解类能力；核心不内置任何美化功能。
 
@@ -299,10 +299,10 @@ types/                v2 插件 TypeScript 类型声明
 | 项目总览 / 安装 / 运行 | 本 README |
 | 当前版本与验证状态 | [docs/STATUS.md](docs/STATUS.md) · [COMPATIBILITY.md](COMPATIBILITY.md) |
 | 插件开发 | [开发指南](docs/plugin/development-guide.md) · [v2 规范](docs/plugin/spec-v2.md) · [API 参考](docs/plugin/api-reference-v2.md) · [API 覆盖](docs/plugin/api-coverage.md) |
-| 配置 / 权限 / 生命周期 | [config](docs/plugin/config.md) · [permissions](docs/plugin/permissions.md) · [lifecycle](docs/plugin/lifecycle.md) |
+| 配置 / 权限 / 生命周期 | [config](docs/plugin/config.md) · [permissions](docs/plugin/permissions.md) · [lifecycle](docs/plugin/lifecycle.md) · [stability](docs/plugin/stability.md) |
 | 示例 / 迁移 / 上架 | [examples](docs/plugin/examples/README.md) · [migration-v1-v2](docs/plugin/migration-v1-v2.md) · [publishing](docs/plugin/publishing.md) · [v2-gaps](docs/plugin/v2-gaps.md) |
 | 管理器 / 市场 / 架构边界 | [manager-ui](docs/framework/manager-ui.md) · [market](docs/framework/market.md) · [boundary](docs/framework/boundary.md) · [portable](docs/framework/portable.md) · [installer](docs/framework/installer.md) |
-| 回归 / 性能 / 发版 | [regression](docs/quality/regression.md) · [performance](docs/quality/performance.md) · [release](docs/framework/release.md) · [roadmap](docs/framework/roadmap.md) |
+| 回归 / 性能 / 发版 | [regression](docs/quality/regression.md) · [performance](docs/quality/performance.md) · [release](docs/framework/release.md) · [roadmap](docs/framework/roadmap.md) · [helper](docs/framework/helper.md) |
 | 贡献 / 安全 / Agent | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [AGENTS.md](AGENTS.md) · [docs/README.md](docs/README.md) |
 
 ## 贡献与安全

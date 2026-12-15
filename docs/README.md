@@ -10,8 +10,8 @@
 | 项目总览 / 安装 / 运行 | [README](../README.md) |
 | 当前版本与验证状态 | [STATUS.md](STATUS.md) |
 | 版本变更 | [CHANGELOG](../CHANGELOG.md) |
-| 发版与升级 | [framework/helper.md](framework/helper.md) | 伴生 helper：能力、协议、权限范围与单实例归属 |
-| [framework/release.md](framework/release.md) |
+| 发版与升级 | [framework/release.md](framework/release.md) |
+| 伴生 helper | [framework/helper.md](framework/helper.md) |
 | 贡献与 DCO | [CONTRIBUTING](../CONTRIBUTING.md) |
 | 安全上报 | [SECURITY](../SECURITY.md) |
 | 兼容矩阵 | [COMPATIBILITY](../COMPATIBILITY.md) |
@@ -21,7 +21,7 @@
 ```text
 docs/
   STATUS.md                 当前状态唯一事实源
-  PROGRESS.md               项目进度
+  PROGRESS.md               历史进度快照（当前状态看 STATUS.md）
   README.md                 本索引
   plugin/                   插件规范、API、开发与上架
   framework/                架构、边界、运行时、管理器/市场
@@ -38,6 +38,7 @@ docs/
 | [plugin/spec-v2.md](plugin/spec-v2.md) | v2 规范（当前主线） |
 | [plugin/spec-v1.md](plugin/spec-v1.md) | v1 BetterNCM 兼容规范 |
 | [plugin/api-reference-v2.md](plugin/api-reference-v2.md) | v2 `ctx` API 参考 |
+| [plugin/stability.md](plugin/stability.md) | 1.0 稳定性分级与兼容承诺 |
 | [plugin/api-coverage.md](plugin/api-coverage.md) | BetterNCM API 覆盖状态 |
 | [plugin/config.md](plugin/config.md) | schema / config.page 配置 |
 | [plugin/permissions.md](plugin/permissions.md) | 权限模型 |
@@ -48,14 +49,16 @@ docs/
 | [plugin/migration-v1-v2.md](plugin/migration-v1-v2.md) | v1 → v2 迁移 |
 | [plugin/publishing.md](plugin/publishing.md) | 打包与市场/示例上架 |
 | [plugin/examples/](plugin/examples/) | 框架仓库内插件示例 |
+| [plugin/examples/v2-capabilities.md](plugin/examples/v2-capabilities.md) | v2 能力示例片段 |
 
 ## 架构与运行时
 
 | 文档 | 内容 |
 |---|---|
 | [framework/boundary.md](framework/boundary.md) | 核心 vs 插件边界 |
+| [framework/helper.md](framework/helper.md) | 伴生 helper：能力、协议、权限范围与单实例归属 |
 | [framework/hijacks.md](framework/hijacks.md) | hijack 规则与 startup_script |
-| [framework/playback-state.md](framework/playback-state.md) | 播放状态实现 |
+| [framework/playback-state.md](framework/playback-state.md) | 播放状态历史调研（当前实现见 API 参考） |
 | [framework/lyrics-api.md](framework/lyrics-api.md) | 歌词 API |
 | [framework/host-services.md](framework/host-services.md) | helper / 桌面服务规划 |
 | [framework/services-probe.md](framework/services-probe.md) | 客户端托管服务探测 |
@@ -64,12 +67,12 @@ docs/
 | [framework/manager-ui.md](framework/manager-ui.md) | 管理器 UI |
 | [framework/portable.md](framework/portable.md) | 便携版发行包 / 启动器 / 手动升级 |
 | [framework/installer.md](framework/installer.md) | per-user 安装器 / 独立快捷方式 / WebView2 / 卸载 |
-| [framework/roadmap.md](framework/roadmap.md) | 0.10.1/0.11/0.12/1.0 路线与验收 |
+| [framework/roadmap.md](framework/roadmap.md) | 0.10.1–1.0 路线、验收与 1.0 状态 |
 | [framework/release.md](framework/release.md) | 版本、构建产物、发版检查、升级策略 |
 | [framework/folder-open.md](framework/folder-open.md) | 打开目录调用链 |
 | [framework/native-plugins.md](framework/native-plugins.md) | native DLL 插件限制 |
 | [framework/host-portability.md](framework/host-portability.md) | Open Orpheus 可移植性 |
-| [framework/landscape.md](framework/landscape.md) | 同类项目观察 |
+| [framework/landscape.md](framework/landscape.md) | 同类项目观察（调研快照） |
 
 ## 质量与兼容
 
@@ -83,10 +86,16 @@ docs/
 | [quality/soak.md](quality/soak.md) | soak 长跑 |
 | [quality/incidents.md](quality/incidents.md) | 事故记录与规则 |
 | [compatibility/README.md](compatibility/README.md) | 兼容性文档入口 |
+| [compatibility/policy.md](compatibility/policy.md) | 客户端版本支持策略 |
+| [compatibility/baseline.md](compatibility/baseline.md) | 兼容基线与验证环境 |
+| [compatibility/notes.md](compatibility/notes.md) | 逐插件兼容备注（历史记录） |
+| [compatibility/player-takeover-0.14.md](compatibility/player-takeover-0.14.md) | 播放页接管 0.14 历史验证 |
+| [compatibility/player-takeover-0.13.2.md](compatibility/player-takeover-0.13.2.md) | 播放页接管 0.13.2 历史验证与布局记录 |
+| [quality/acceptance-0.8.0.md](quality/acceptance-0.8.0.md) | 0.8.0 验收记录（历史） |
 
 ## 历史
 
-- [PROGRESS.md](PROGRESS.md)：项目进度；
+- [PROGRESS.md](PROGRESS.md)：历史进度快照（2026-12-11，当前状态以 [STATUS.md](STATUS.md) 为准）；
 - [archive/](archive/)：旧决策、旧兼容记录、旧规格、旧进度。
 
 ## 约定

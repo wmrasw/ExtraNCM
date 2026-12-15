@@ -41,7 +41,8 @@ dist/my-plugin-0.1.0.plugin
 ## 规范
 
 - manifest_version: 2
-- engines.extrancm
+- engines.extrancm：模板默认 `>=1.0.0`（按实际使用的最低 API 版本可调低）
+- 仓库内打包会运行完整 `validateV2Manifest`；独立 npm 包带基础校验（manifest_version/slug/version/入口/权限白名单等）
 - 可选 `config.schema` / `config.page`
 - 插件权限按需声明
 

@@ -2,6 +2,7 @@
 
 > 调研日期：2026-12-08；仓库：https://github.com/YUCLing/open-orpheus（MIT，391★，活跃）。
 > 仅做行为/架构观察，不复制代码。
+> 说明：对 Open Orpheus 的观察停留在 2026-12-08 调研时点；“本项目”列已按 2026-12-15 / 1.0 事实更新（当前版本 1.0.0；发布状态以 [STATUS.md](../STATUS.md) 为准）。
 
 ## 1. 它是什么
 
@@ -36,28 +37,29 @@
 
 ## 4. 与本项目的关系
 
-| 维度 | Open Orpheus | 本项目 |
+| 维度 | Open Orpheus | 本项目（1.0 起 / 2026-12-15 更新） |
 |---|---|---|
-| 定位 | 跨平台新宿主（Electron） | 官方 Windows 客户端的注入框架 |
-| 插件格式 | metadata.json + 3 realm | BetterNCM `.plugin`（manifest v1）+ 新 schema |
-| 旧插件兼容 | 无 | 目标就是兼容 BetterNCM 插件 |
-| 管理/市场 | 插件管理 UI，无市场 | 管理器 + 兼容 PluginMarket 索引的市场 |
-| 权限 | 无（受信任代码） | v1 声明+授权（无沙箱） |
+| 定位 | 跨平台新宿主（Electron） | 官方 Windows 客户端注入框架（当前版本 1.0.0；不改客户端文件） |
+| 插件格式 | metadata.json + 3 realm | BetterNCM `.plugin`（manifest v1）+ v2 manifest（v2 是 v1 的扩展，不是新宿主/新上下文） |
+| 旧插件兼容 | 无 | v1 兼容 BetterNCM（30 个插件兼容矩阵；6 个 native 插件按策略永久不支持） |
+| 管理/市场 | 插件管理 UI，无市场 | 独立 WebView2 管理器 + 插件源（官方源 / 社区自建源）；官方只长期维护 `spectrum-overlay`，示例仅教学与验证 |
+| 权限 | 无（受信任代码） | v1 信任模式（权限仅提示）；v2 声明即申请 + 安装/更新确认 + 托管路径检查 + 词法兼容桥守卫；**不是沙箱**，直接 `window.*`/DOM 仍可绕过 |
+| v2 边界 | 无对应分层（宿主级 Node 全权限） | v2 是 v1 的扩展：框架只做便利、集成与长期兼容；布局/原生 chrome/产品策略由插件用 DOM/CSS 自管；不提供通用 mount / 任意 `exec` |
 | 跨平台 | Linux/macOS/Windows | Windows（当前） |
-| 发布 | 有 releases/包管理 | 本地开发中，未发布 |
+| 发布 | 有 releases/包管理 | 0.14.0 已发布；当前版本 1.0.0（2026-12-15；便携版 + per-user 安装器，均未签名；发布记录见 [STATUS.md](../STATUS.md)） |
 
 结论：**互补而非竞争**——它适合 Linux/macOS 或想要新宿主的用户；我们适合官方 Windows 客户端 + BetterNCM 存量插件生态。
 
 ## 5. 值得借鉴（行为层，不抄代码）
 
-1. realm 划分（main/preload/renderer）对“哪些能力给哪类代码”的清晰边界；我们目前是页面同上下文，可作为未来 v2 API 分层参考；
-2. 激活/清理语义：串行化、超时无响应、失败不自动重试、显式 `deactivate()` 幂等；我们已有 hot unload/cleanup，可补齐超时与诊断；
-3. 跨插件依赖 `load/whenActive` 与环检测；我们插件依赖目前靠 market requirements，可扩展运行时依赖；
-4. 配置页 `mount(root, context)` + 清理函数、assets:// 协议；我们的 `onConfig` DOM + mountFile 思路一致，可补充 context/signal；
-5. 插件目录扫描/重复 id/内置优先级/失败阶段展示；管理器可对齐这些诊断信息。
+1. realm 划分（main/preload/renderer）对“哪些能力给哪类代码”的清晰边界；我们已明确 v2 是 v1 的扩展、保持页面同上下文、不做沙箱（见 [boundary.md](./boundary.md) §8），realm 划分仅作能力边界对照；
+2. 激活/清理语义：串行化、超时无响应、失败不自动重试、显式 `deactivate()` 幂等；我们已有 hot unload/cleanup、加载状态与诊断，可继续对照其超时/失败阶段展示；
+3. 跨插件依赖 `load/whenActive` 与环检测；我们已有 requirements 加载顺序与 `ctx.library`/`ctx.libraries` 导出契约，可继续对照其就绪环检测；
+4. 配置页 `mount(root, context)` + 清理函数、assets:// 协议；我们的 v2 已有 `config.page` 沙箱 iframe + postMessage 与 `ctx.fs.pickFile`，不提供通用 `mountFile`/`mountDir`，v1 `onConfig` 仅作兼容保留；
+5. 插件目录扫描/重复 id/内置优先级/失败阶段展示；管理器已有插件扫描、无效插件、加载错误与 Hijack 状态展示，可继续对齐失败阶段诊断。
 
 ## 6. 不建议跟进的部分
 
 - 不迁移到 Electron 重实现（代价大、与现有注入框架路线冲突）；
 - 不复制其插件 API（面向 Electron 主进程，与页面注入模型不同）；
-- 不引入其“无权限/无校验”模型（我们已开始做权限与市场校验）。
+- 不引入其“无权限/无校验”模型：v1 为信任模式；v2 为声明即申请 + 安装/更新确认 + 托管路径检查 + 兼容桥守卫（仍不是沙箱）；市场安装有来源/哈希/依赖/权限确认与原生依赖阻断。

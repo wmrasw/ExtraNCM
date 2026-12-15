@@ -17,6 +17,7 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
       const created = createPlugin({ slug, name: 'Pkg ' + template, template, dir });
       assert.equal(created.slug, slug);
       const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+      assert.equal(manifest.engines.extrancm, '>=1.0.0');
       assert.deepEqual(validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel))), []);
       const main = readFileSync(join(dir, 'main.js'), 'utf8');
       const readme = readFileSync(join(dir, 'README.md'), 'utf8');
@@ -60,6 +61,12 @@ test('create-extrancm-plugin: 独立打包器拒绝非法 manifest', () => {
     writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ manifest_version: 2, slug: 'x', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] }, permissions: ['not-a-permission'] }));
     writeFileSync(join(dir, 'main.js'), '');
     assert.throws(() => packPlugin(dir, { out: join(work, 'bad.plugin') }), /manifest 校验失败/);
+    // v1 manifest 不能被当作 v2 打包
+    const v1 = join(work, 'v1');
+    mkdirSync(v1, { recursive: true });
+    writeFileSync(join(v1, 'manifest.json'), JSON.stringify({ manifest_version: 1, slug: 'legacy', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } }));
+    writeFileSync(join(v1, 'main.js'), '');
+    assert.throws(() => packPlugin(v1, { out: join(work, 'v1.plugin') }), /manifest_version 必须为 2/);
   } finally { rmSync(work, { recursive: true, force: true }); }
 });
 

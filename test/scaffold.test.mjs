@@ -20,6 +20,7 @@ test('scaffold: 七种模板可生成、可打包、manifest 合法', () => {
       assert.ok(existsSync(join(dir, 'manifest.json')));
       assert.ok(existsSync(join(dir, 'main.js')));
       const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+      assert.equal(manifest.engines.extrancm, '>=1.0.0', template + ' 应声明 1.0 基线');
       const errors = validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel)));
       assert.deepEqual(errors, [], template + ': ' + errors.join(', '));
       const out = join(work, slug + '.plugin');

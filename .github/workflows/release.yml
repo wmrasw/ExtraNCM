@@ -16,8 +16,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.ref == 'refs/heads/master'
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -43,6 +48,7 @@ jobs:
           npm run check
           npm run check:links
           npm test
+          npm run build:examples
 
       - name: Cache WebView2 NuGet
         uses: actions/cache@v4
@@ -91,7 +97,7 @@ jobs:
           retention-days: 7
 
   publish:
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/master' }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -101,7 +107,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Download release candidate
@@ -151,7 +157,7 @@ jobs:
           fi
           test -n "$SETUP"
           test -n "$ZIP"
-          gh release create "v$RELEASE_VERSION" "$SETUP" "$ZIP" --draft --title "ExtraNCM $RELEASE_VERSION" --notes-file "dist/release-candidate/release-notes.md"
+          gh release create "v$RELEASE_VERSION" "$SETUP" "$ZIP" "dist/release-candidate/SHA256SUMS.txt" --draft --title "ExtraNCM $RELEASE_VERSION" --notes-file "dist/release-candidate/release-notes.md"
 
       - name: Verify asset digests
         shell: bash

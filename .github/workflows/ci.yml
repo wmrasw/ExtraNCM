@@ -22,3 +22,4 @@ jobs:
       - run: npm run check:links
       - run: npm run check:release:source
       - run: npm test
+      - run: npm run build:examples

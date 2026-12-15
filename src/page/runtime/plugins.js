@@ -341,7 +341,12 @@ function libraryTarget(libSlug) {
           }).then(function (started) {
             if (!started) throw new Error('audio.fft start failed');
             if (started.available === false) {
-              return { available: false, error: started.error || 'helper 不可用', close: function () { return Promise.resolve(false); } };
+              // 保留 host 返回的 busy/owner 等字段，插件可据此区分“helper 缺失”和“被其它插件占用”。
+              return Object.assign({}, started, {
+                available: false,
+                error: started.error || 'helper 不可用',
+                close: function () { return Promise.resolve(false); }
+              });
             }
             var closed = false;
             var streamId = started.streamId != null ? started.streamId : null;
@@ -379,7 +384,7 @@ function libraryTarget(libSlug) {
       ctx.market = {
         addSource: function (input) {
           var src = input || {};
-          return ctxPost('/api/plugin/market-sources', { action: 'add', slug: rec.slug, id: src.id || '', name: src.name || '', url: src.url || src.baseUrl || '' });
+          return ctxPost('/api/plugin/market-sources', { action: 'add', slug: rec.slug, name: src.name || '', url: src.url || src.baseUrl || '' });
         },
         removeSource: function (id) {
           return ctxPost('/api/plugin/market-sources', { action: 'remove', slug: rec.slug, id: id });
@@ -563,7 +568,7 @@ function unloadPlugin(slug) {
     Object.keys(window.loadedPlugins).forEach(function (slug) {
       var ctx = window.loadedPlugins[slug];
       (ctx.__hooks.allLoaded || []).forEach(function (cb) {
-        try { var r = cb.call(ctx); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+        try { var r = cb.call(ctx, ctx); if (r && r.catch) r.catch(function () {}); } catch (e) {}
       });
     });
     runtimeFlags.pluginsLoading = false;
@@ -613,7 +618,7 @@ function unloadPlugin(slug) {
             var ctx = window.loadedPlugins[slug];
             if (!ctx) return;
             (ctx.__hooks && ctx.__hooks.allLoaded ? ctx.__hooks.allLoaded : []).forEach(function (cb) {
-              try { var r = cb.call(ctx); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+              try { var r = cb.call(ctx, ctx); if (r && r.catch) r.catch(function () {}); } catch (e) {}
             });
           });
           watcherBusy = false;

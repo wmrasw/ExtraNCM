@@ -1,5 +1,9 @@
-# A2 播放状态：侦察结论与实现计划
+# A2 播放状态：侦察结论与实现计划（2026-12-08 历史调研）
 
+> **历史快照**：本文 §1–§7 记录 2026-12-08 的侦察结论与首版实现计划，**不是当前实现说明**；当前状态唯一事实源是 [STATUS.md](../STATUS.md)，v2 API 以 [api-reference-v2.md](../plugin/api-reference-v2.md) 的 `ctx.events` / `ctx.ncm` 为准。下方保留原始调研与实现记录，后续变化见文末 §8。
+>
+> **当前实现（2026-12-15，1.0）**：播放状态/进度优先在客户端 webpack 模块缓存中查找 `AudioPlayer`，通过 `AudioPlayer.subscribePlayStatus` 订阅 `seek` / `playprogress` / `playstate`（找不到时回退旧 `legacyNativeCmder` 事件桥）；按原生目标位置校准 `progressOffset`，`progress` 事件约 250ms 节流，覆盖原生进度条拖动、暂停中 seek、恢复播放与 `ctx.ncm.seek`。`ctx.events` 对外提供 `song-changed` / `playback-state` / `progress`。详见 §8 与 [api-reference-v2.md](../plugin/api-reference-v2.md)。
+>
 > 来源：recon/notes/playback-state.md（子代理侦察，2026-12-08）；基于客户端 3.1.41.205564 / 运行包 COMMITHASH=83304b1。
 
 ## 1. 状态在哪里（按优先级，全部需真机复核）
@@ -44,7 +48,7 @@
 | `Network.getResponseBody` | **可读取 orpheus:// chunk 正文**（app.chunk 5,378,081 字节、vendors~app~subApp 3.4MB）→ 可用于规则 dry-run 校验 |
 | CDP Fetch 拦截 | Fetch 可见 http/https（27/12 个请求），**看不到 orpheus:// chunk**；Network.setRequestInterception 同样只看到 http(s)（6 个）→ **hijack 路线 A（Fetch 响应改写）不可行** |
 
-## 7. 已实现（sync API + 控制）
+## 7. 已实现（2026-12-08 首版：sync API + 控制）
 
 - `findStore()`：fiber 有界遍历（上限 4000 节点），750ms 轮询 `store.getState().playing`；
 - `betterncm.ncm.getPlayingSong()`：**同步**返回缓存 `{data, from, artists, playId, state, volume}` 或 null；
@@ -55,3 +59,15 @@
 - 控制：`play()` / `pause()` / `togglePlay()` / `next()` / `prev()` / `dispatch(type,payload)`；
 - 状态语义实测：`playingState === 2` 播放中，`=== 1` 暂停；`play()` 与 `pause()` 已验证生效；`togglePlay()` 按状态切换。
 - 待验证：`next/prev` 的 action payload、进度、事件回调、播放页 subApp 窗口。
+
+---
+
+## 8. 后续演进与当前实现（2026-12-15 补记）
+
+> 本节纠正上文 2026-12-08 记录中已过时的实现细节；当前状态仍以 [STATUS.md](../STATUS.md) 为准。
+
+- **原生事件优先**：0.14 起优先在客户端 webpack 模块缓存中查找 `AudioPlayer`，调用 `AudioPlayer.subscribePlayStatus` 订阅 `playprogress`（原生约 30ms 一次）、`seek`（拖动结束/跳转位置）与 `playstate`（暂停/恢复）；找不到 `AudioPlayer` 时回退旧 `legacyNativeCmder` 的 `Seek`/`PlayProgress` 事件桥。首版的 1Hz `audioplayer.getPlayedTime` 主动查询仍保留，用于采样原始时间轴基线、校准 seek 与暂停/回退，但不再是播放中进度的唯一来源。
+- **seek 与 offset 校准**：0.13 新增 `getPlaybackState()` 与 `seek(seconds)`，`getPlayingProgress()` 增加 `position` 别名（与 `current` 同为秒）；0.13.2 修复 `getPlayedTime` 旧时间轴导致的回读偏移；0.14 改为按原生 `seek` 目标校准 offset，并在播放中约每 250ms 用 `playprogress` 对齐真实位置、发出 `progress` 事件；`seek` 来源包括 `ctx.ncm.seek` 与用户直接拖动原生 footer/进度条。
+- **对外事件**：`ctx.events` 提供 `song-changed` / `playback-state` / `progress`；`progress` 约 250ms 节流，`playback-state` 由原生 `playstate` 即时同步（`playingState`: 2=playing / 1=paused / 0=stopped / -1=ended）。
+- **2026-12-08 待验证项**：`next`/`prev` 的 `triggerScene` payload 已在 0.14 修正（`play`/`togglePlay` 的 `resume` 同步补 `{ triggerScene: 'unknown' }`）；事件回调已接入上述原生订阅；多 target 注入已由 loader 实现（见 [hijacks.md](./hijacks.md) §10）；布局矩阵（3.1.41、一起听、语音/旧式回退页等）缺口仍见 [STATUS.md](../STATUS.md)“已知限制”。
+- **验证记录**：真实鼠标拖动原生进度条、暂停中 seek、恢复播放与自绘 seek 的 0.14 验证见 [player-takeover-0.13.2.md](../compatibility/player-takeover-0.13.2.md)“进度同步修复”节；接口细节见 [api-reference-v2.md](../plugin/api-reference-v2.md) 的 `ctx.events` / `ctx.ncm`。

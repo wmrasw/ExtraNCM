@@ -3,7 +3,7 @@
   "api_version": "2.0",
   "slug": "player-takeover",
   "name": "播放页接管示例",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "ExtraNCM",
   "description": "真实接管播放页：基于 ctx.pages 与最小 player-content 插槽挂载自绘播放页，自行用 DOM/CSS 处理整页布局、原生 chrome 与底栏显隐，支持进度跳转与框架返回（v2 player 槽位示例）",
   "type": "extension",
@@ -53,7 +53,7 @@
   },
   "engines": {
     "ncm": ">=3.1.41",
-    "extrancm": ">=0.13.0",
+    "extrancm": ">=1.0.0",
     "api": ">=2.0"
   }
 }

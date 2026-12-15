@@ -1,9 +1,9 @@
 # ExtraNCM 插件兼容性
 
 > 目标客户端：网易云音乐 **3.1.44.205670**；完整验证基线 **3.1.41.205564**
-> 框架版本：ExtraNCM **0.14.0**（自动/人工矩阵采集于 0.11.1；0.12–0.14 未改变 v1 兼容语义，仅新增 v2 能力与示例）
-> 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.x 完成基线 smoke 和 22 个安全插件加载复测；3.1.44 完成 P0 10/10 + smoke 17/17；0.8.0 发布后开始逐插件完整功能复测
-> 测试日期：2026-12-13
+> 框架版本：ExtraNCM **1.0.0**（自动/人工矩阵采集于 0.11.1；0.12–1.0 未改变 v1 兼容语义；v2 新增 v1 兼容桥守卫、最小 `player-content` 插槽与 helper 权限/单实例归属收口）
+> 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.x 完成基线 smoke 和 22 个安全插件加载复测；3.1.44 完成 P0 10/10 加载/健康 + 0.13.2 十插件 smoke 17/17；0.8.0 起 P0 逐插件功能/配置手工复测完成（5 ✅ / 5 ⚠️），非 P0 继续；1.0.0 在 3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）
+> 矩阵采集日期：2026-12-13；1.0.0 复核日期：2026-12-15
 > 测试数据目录：独立目录，不影响日常数据
 > 自动隔离基线：0.11.1 × 3.1.44 全量 29/30 通过（1 个为原生依赖预期失败），见 [isolated-0.11.1.md](./docs/compatibility/isolated-0.11.1.md)；人工抽样见 [manual-sampling-0.11.1.md](./docs/compatibility/manual-sampling-0.11.1.md)
 
@@ -34,15 +34,16 @@
 
 - **0.3.0 已发布，0.3.1/0.3.2 为管理器/UI/文档补丁；0.4.0 新增 events/library/process.spawn；0.5.0 新增 ctx.layers、incompatibleWith、启动与扫描优化；0.6.0 新增便携版/安装器/WebView2/生命周期**；插件运行时兼容行为未变，旧矩阵结果继续适用。
 - `npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
-- 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵；0.3.0 已完成 22 个安全插件的隔离加载/页面健康复测，但完整功能复测仍待逐插件进行。
+- 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵；0.3.0 已完成 22 个安全插件的隔离加载/页面健康复测；P0 10 个插件已完成功能/配置手工复测（5 ✅ / 5 ⚠️，⚠️ 为插件侧或已记录兼容限制），非 P0 项继续按版本抽样更新。
 - 不要把多个插件（尤其主题/播放页/已声明不兼容插件）同时装入同一实例后页面的结果当作兼容结论；这种批量加载会互相覆盖 DOM、主题和音频/页面能力，只适合冒烟。
-- 发版门槛：7 个基线 smoke 通过 + 关键插件抽测；完整 30 项矩阵在后续版本继续更新。
+- 发版门槛：基线 smoke + 关键插件抽测；1.0.0 因环境仅有 2 个示例插件，记录为双示例 smoke 16/17（hijack 0 规则，非回归），十插件 17/17 沿用 0.13.2 记录；3.1.41/FM/语音/一起听与干净 VM 未重跑，见 [STATUS](docs/STATUS.md)。
 - 2026-12-10 隔离复测：22 个安全插件全部 **安装 / 加载 / 页面健康 PASS**（使用 `npm run compat:isolated`，每插件独立数据目录 + host/client）：
   - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
 - 2026-12-11 **3.1.44.205670 目标复测（0.7.4）**：P0 10/10 加载/健康通过；smoke 17/17；未进行完整功能矩阵逐项复测。
 - 2026-12-12 **0.8.0 + 3.1.44 P0 自动隔离复测：10/10 安装/加载/页面健康 PASS**（`npm run compat:isolated`，每插件独立数据目录；功能项待手工复测）。
 - 2026-12-12 **0.8.0 发布**：插件运行时兼容行为未改变；0.7.4 的加载/健康结果继续适用，完整功能复测从 0.8.0 + 3.1.44 重新记录，进度见 [0.8.0 复测清单](./docs/compatibility/matrix-0.8.0.md)。
+- 2026-12-15 **1.0.0 发布**：v1 插件行为/权限语义未变；v2 增加 v1 兼容桥守卫（词法高风险拦截/中风险首次提醒）、最小 `player-content` 插槽、v2 旧版 `onConfig` 拒绝、helper 独占 owner 与 `helper.overlay` 仅 `overlay.*`；这些只约束 v2 托管入口，不改变 v1 原始全局。3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；P0 10/10 加载历史结论沿用；3.1.41、FM/语音/一起听、十插件与干净 VM 未在 1.0.0 重跑。
 - 2026-12-10 0.3.1 **P0 隔离复测：10/10 通过**（安装 / 加载 / 页面健康，每插件独立数据目录 + host/client）：
   - advanced-playbar 1.3.0、AppleNowPlaying 0.5.70、ncm-better-mv 1.1.0、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5
   - 报告：`runtime/compat-isolated/2026-12-10T14-20-49-075Z/report.md`

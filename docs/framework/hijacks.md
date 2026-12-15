@@ -1,6 +1,7 @@
 # hijacks / startup_script：侦察结论与实现计划
 
 > 来源：recon/notes/hijacks-startup-script.md（子代理侦察，2026-12-08）。
+> 说明：§1–§4 为 2026-12-08 的侦察与路线选择（保留历史结论），§6 起为实现与验证；“仅主页面 target”等早期限制已在后续多 target 注入中解除，见 §10。当前状态以 [STATUS.md](../STATUS.md) 为准。
 
 ## 1. startup_script（已完成 P1）
 
@@ -24,7 +25,7 @@
 - 我们补 dry-run（离线读 ntpk 校验片段唯一性/语法 + 在线 fetch 实际 chunk 文本校验，不写回）；
 - 客户端事实：运行包 COMMITHASH=83304b1、1411 条目；`orpheus.ntpk` 100 字节签名头 + 明文 ZIP；两条内置规则片段命中数与 v3 记录一致；
 - 版本门要分层兜底（APP_CONF 在某些版本缺失，v3 已记录矛盾）；
-- CDP 只能覆盖主页面；桌面歌词/迷你播放器/播放页 subApp 是独立窗口。
+- （2026-12-08 侦察时）CDP 只覆盖主页面；桌面歌词/迷你播放器/播放页 subApp 是独立窗口。后续 loader 已实现多 target 注入（见 §10），此处保留当时结论。
 
 ## 4. 阶段计划
 
@@ -35,7 +36,7 @@
    - `Network.setRequestInterception` 同样只看到 http(s)；
    - 但 **`Network.getResponseBody` 可以读取 orpheus:// chunk 正文**（app.chunk 5.38MB 实测），所以在线 dry-run / 规则校验可行；
    - 因此 hijack 需回到路线 B/C（webpackJsonp 最小 bisect / 模块工厂包装）或客户端内其他注入通道；
-4. 若 Fetch 不可用 → 回到 webpackJsonp 路线做最小 bisect（V0→V3），确认白屏根因后再决定；
+4. 若 Fetch 不可用 → 回到 webpackJsonp 路线做最小 bisect（V0→V3），确认白屏根因后再决定（最终未走 B/C，改用路线 E：CDP Debugger 脚本改写，见 §6）；
 5. 规则数据化 + 诊断（应用/跳过/未命中三态） + 一键关闭。
 
 ## 5. 风险
@@ -73,8 +74,8 @@
 
 ### 已知限制 / 后续
 
-- 首次注入需要一次页面 reload：框架 attach 后自动 reload 一次；版本明确后再补一次（当前实现）；
-- 目前只覆盖主页面 target；播放页 subApp、桌面歌词等独立窗口需要多 target 注入；
+- 首次注入需要一次页面 reload：框架 attach 后尽早自动 reload 一次；早期曾在版本明确后再补一次，已在 §8 修正为只保留一次 bootstrap reload；
+- （历史限制，已解决）2026-12-08 时只覆盖主页面 target；播放页 subApp、桌面歌词等独立窗口当时需要多 target 注入。当前 loader 已自动发现并注入额外 `/pub/*.html` target，并对每个 target 安装 runtime 与 hijack，见 §10；
 - 规则在插件启用/禁用后需重载页面更新 breakpoint 集合（v1）；
 - `append` 位于 sourceMappingURL 前；如无 sourceMappingURL 则追加末尾；
 - 性能：仅对规则 URL 前缀设置断点，无规则时零开销；app.chunk ~5.3MB 读取一次可接受。
@@ -152,3 +153,17 @@ RefinedNowPlayingNext 3.0.2 的 manifest 使用 v3 语法：
 - v2 插件必须同时在 manifest 声明 `permissions: ["client.hijack"]` 与 `hijacks`；未声明时校验失败/loader 忽略；
 - 安装/更新和插件详情显示高风险警告；v1 声明可在扫描阶段静态发现；
 - 客户端更新后规则可能失效；优先使用 ctx 正式 API。
+
+---
+
+## 10. 多 target 与当前状态（2026-12-15 补记）
+
+- **多 target 已实现**：loader 每约 3 秒发现其它 `orpheus://.../pub/*.html` page target（排除 `crashrestore`、devtools），对每个额外 target 注入运行时并安装 hijack（`src/loader/index.mjs` 的 `attachExtraTarget`、`installHijack`、`startExtraDiscovery`）；额外 target 带 `extraTarget` 标记，boot mask 对其跳过，避免误触发全局 recover（见 [incidents.md](../quality/incidents.md)）。因此 §3/§6 中“只覆盖主页面 target”的限制已不适用；`/api/hijacks` 汇总主页面与额外 target 的应用状态。
+- **验证范围**：§6–§9 的真机验证（41 个 chunk 可暂停改写、RNP 3.0.2 两条 builtin 规则、一次 bootstrap reload、遮罩）记录于 2026-12-08 / 3.1.41.205564；多 target 注入在后续版本实现；`/api/hijacks` 与诊断页 Hijack 卡片展示应用状态。不同客户端版本/额外 target 的 chunk 结构与规则命中未逐一验证。
+- **风险仍然存在且不因多 target 消失**：
+  - **高风险**：hijack 直接改写客户端内部脚本，可能导致白屏/半挂起；必须保留暂停看门狗、超时与一键关闭/恢复（`Debugger.disable` + reload / 恢复流程）。
+  - **强版本耦合**：规则按客户端版本区间、chunk URL 前缀与源码片段匹配，客户端更新/热更后可能失效或命中错误位置；两套内置规则片段与 v3 记录一致也只代表已验证版本。
+  - **不保证跨客户端**：不承诺跨客户端版本/跨页面 target 可用；只有真实客户端 + 对应版本验证过的规则才可宣称可用，其余按实验性/需验证处理。
+  - **v2 约束**：v2 插件必须同时声明 `permissions: ["client.hijack"]` 与 `hijacks`；安装/更新与插件详情展示高风险警告；优先使用 `ctx.*` 正式 API。
+- **当前实现参数（`src/loader/index.mjs`）**：暂停看门狗 20s；`getScriptSource` / `setScriptSource` / `resume` 超时分别约 4s / 8s / 2s；§7 记录的 15s / 5s / 15s / 2s 为当时值。
+- 当前状态以 [STATUS.md](../STATUS.md) 为准；权限与校验见 [permissions.md](../plugin/permissions.md)、[spec-v2.md](../plugin/spec-v2.md)；多 target 注入边界见 [incidents.md](../quality/incidents.md)。

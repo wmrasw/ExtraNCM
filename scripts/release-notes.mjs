@@ -28,6 +28,7 @@ export function buildReleaseNotes(options = {}) {
     '- 安装版未签名，SmartScreen 可能提示',
     '- 不提供自动回滚；更新日志位于 %LOCALAPPDATA%\\ExtraNCM\\update-setup.log',
     '- 自动更新信任 GitHub 发布源，无独立清单签名',
+    '- 资产 SHA256 见 Release 附件 SHA256SUMS.txt 与 update.json',
     ''
   ];
   return lines.join(NL);
