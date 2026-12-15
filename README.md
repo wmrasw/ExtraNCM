@@ -262,7 +262,7 @@ types/                v2 插件 TypeScript 类型声明
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
-- **0.14 进行中**：`page` / `pickfile` 脚手架模板（已完成）、插件提交 / 上架与迁移文档、README；**不批量把示例提升为官方插件**，官方源保持轻量，欢迎社区提交；布局矩阵继续补 3.1.41 / 全屏 / 一起听 / 语音。
+- **0.14 进行中**：`page` / `pickfile` 脚手架模板（已完成）、插件提交 / 上架与迁移文档、README；**官方只长期维护频谱插件 `spectrum-overlay`**，不把示例提升为官方插件，其他插件欢迎社区提交；布局矩阵继续补 3.1.41 / 全屏 / 一起听 / 语音。
 - **1.0 目标**：冻结 v1 / v2 契约、权限与生命周期；版本 / 文档 / 兼容矩阵一致进入 CI。
 - 路线详情：[roadmap](docs/framework/roadmap.md) · 历史变更：[CHANGELOG](CHANGELOG.md) · 兼容矩阵：[COMPATIBILITY](COMPATIBILITY.md)。
 
@@ -271,7 +271,7 @@ types/                v2 插件 TypeScript 类型声明
 - 仅 Windows；仅网易云音乐 3.1.x；不支持 2.x、native DLL 插件、客户端本体修改 / 降级 / 替换。
 - 安装包与便携包**未签名**；自动更新信任 GitHub 发布源，不做独立清单签名，也不提供自动回滚。
 - 权限模型是透明展示 + API 生效点检查，**不是安全沙箱**；插件是可执行本地代码，请只安装可信插件。
-- 官方插件源保持轻量（目前只收录 `spectrum-overlay`）；其他插件来自社区提交、BetterNCM 源或本地安装；`docs/plugin/examples/` 仅用于教学与验证，不自动上架。
+- 官方插件源保持轻量：官方长期维护的只有频谱插件 `spectrum-overlay`，后续按需优化；其他插件来自社区提交、BetterNCM 源或本地安装；`docs/plugin/examples/` 仅用于教学与验证，不自动上架。
 - `config.page` 为基础 sandbox iframe + postMessage 能力，复杂交互有限；helper 与音频 FFT 为可选组件，缺失时返回 `available: false`。
 - 布局矩阵仍有未覆盖项：3.1.41 真机、窗口全屏、一起听、语音播放页等；详见 [布局验证记录](docs/compatibility/player-takeover-0.13.2.md)。
 - `ctx.ncm.seek` 已修复 seek 后进度回读；用户直接拖动客户端原生进度条不经过 offset 校正，进度回读可能短暂滞后。

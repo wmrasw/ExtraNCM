@@ -4,7 +4,7 @@
 
 ### Changed
 
-- 0.14 路线调整：不把 `docs/plugin/examples/` 批量提升为官方插件；官方源保持轻量，欢迎社区按 [publishing.md](docs/plugin/publishing.md) 提交插件；维护重点保持在框架与兼容性。
+- 0.14 路线调整：不把 `docs/plugin/examples/` 批量提升为官方插件；官方只长期维护频谱插件 `spectrum-overlay`（后续按需优化），其他插件欢迎社区按 [publishing.md](docs/plugin/publishing.md) 提交；维护重点保持在框架与兼容性。
 
 ### Added
 
