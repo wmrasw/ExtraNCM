@@ -19,7 +19,7 @@
 |---|---|
 | `npm run check` | 0 failed |
 | `npm test` | 121 pass / 0 fail |
-| v2 兼容桥守卫 | 真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
+| v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | `npm run smoke` | 0.14.0 示例环境（2 插件）：16/17 通过；host/attach/page/runtime/api-surface/v2/diagnostics 全过，唯一失败为 `hijack` 0 规则（未安装带 hijack 的 v1 插件，非回归）；10 插件 17/17 为 0.13.2 记录 |
 | CI / Windows build | v0.14.0 发布构建 success（Release workflow run 49533862376；tag v0.14.0） |
 | 隔离兼容 | 0.11.1 × 3.1.44 全量自动隔离 29/30 通过（1 个为原生依赖预期失败），报告见 docs/compatibility/isolated-0.11.1.md |
@@ -31,7 +31,7 @@
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
 - v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级（underlay 真背景 / takeover 整页接管与底层隔离）、`ctx.pages` 页面状态/安全内容区/自动挂载/返回、`ctx.theme` 托管样式与 owner 信号、SSE 配置推送、`ctx.ncm.getPlaybackState`/`seek`（0.13.2 修复 seek 后回读偏移；0.14 接入 `AudioPlayer.subscribePlayStatus` 同步原生拖动/恢复播放/状态，并修复重载后首次播放）、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）、`ctx.fs.pickFile` 受限文件导入、config.schema min/max/pattern/format:color；
 - 播放页插槽：`ctx.pages.mount(node, { slot:'player-content' })` 只保留“插入原生容器 + 隔离原生内容 + 卸载清理”，随原生动画展开/收起；**1.0 前清理**已把 `fullBleed`、`hideFooter`、原生 chrome 透明化/隐藏与 inset 计算移出框架，由 `player-takeover` 示例用 DOM/CSS 自行处理（同时兼容 0.14 旧框架）；`theme-accent` 2.0 重写（完整 `--color*` 桥接、浅色默认/深色可选、纯主题播放页协调）；记录见 [player-content-chrome.md](compatibility/player-content-chrome.md) 与历史 [player-takeover-0.14.md](compatibility/player-takeover-0.14.md)；
-- v2 边界（1.0 前清理）：明确 v2 是 v1 的扩展；安全/通用 v1 能力（`ncm`、`services`、`utils`、`app` 只读信息、`dom` 等）继续放行；**v2 词法兼容桥守卫**拦截 `app.exec`/任意路径 `fs`/原始 `host.*`/`plugin.*`/`betterncmFetch`/`native.fs`，对 `ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用给插件开发者控制台提醒；直接访问 `window.betterncm` 等仍可绕过，不是沙箱；v1 插件不受影响；`ctx.ncm` / `ctx.services` 是原始对象别名；`ctx.host.netFetch` 重复封装已移除；详见 [v2-compat-guard.md](plugin/v2-compat-guard.md) 与 [boundary.md](framework/boundary.md) 第 8 节；
+- v2 边界（1.0 前清理）：明确 v2 是 v1 的扩展；安全/通用 v1 能力（`ncm`、`services`、`utils`、`app` 只读信息、`dom` 等）继续放行；**v2 词法兼容桥守卫**拦截 `app.exec`/任意路径 `fs`/原始 `host.*`/`plugin.*`/`betterncmFetch`/`native.fs`，对 `ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用给插件开发者控制台提醒；直接访问 `window.betterncm` 等仍可绕过，不是沙箱；v1 插件不受影响；`ctx.ncm` / `ctx.services` 是原始对象别名；`ctx.host.netFetch` 重复封装已移除；旧版 `onConfig` 配置页对 v2 忽略并提醒、渲染器拒绝，v1 保留；详见 [v2-compat-guard.md](plugin/v2-compat-guard.md) 与 [boundary.md](framework/boundary.md) 第 8 节；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；宿主每 4 秒拉取 `/api/snapshot` 并通过 WebView2 消息静默更新；插件详情支持主页/源码与包内更新日志；本地安装改为二进制流式上传；市场安装流式下载；关于页含检查更新、下载进度/取消、SHA256 校验和安装更新；
 - 工具：插件脚手架（extension/theme/player/combo/page/pickfile/library）、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；host 常驻日志（5MB 轮转、脱敏、诊断页读取）；

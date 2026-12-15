@@ -291,6 +291,8 @@ export interface ExtraNCMPluginContext {
   dispose(fn: () => void): void;
   onLoad(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   onAllPluginsLoaded(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
+  /** v2 禁用：调用被忽略并向插件开发者输出提醒；请使用 config.schema 或 config.page。v1 仍可用于旧配置页。 */
+  /** v2 禁用：调用被忽略并向插件开发者输出提醒；请使用 config.schema 或 config.page。 */
   onConfig(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;
   onConfigChange(fn: (ctx: ExtraNCMPluginContext, next: Record<string, unknown>) => void | Promise<void>): void;
   onUninstall(fn: (ctx: ExtraNCMPluginContext) => void | Promise<void>): void;

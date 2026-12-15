@@ -42,7 +42,7 @@ plugin.onLoad(function (ctx) {
 
 配置是**可选**的：不需要配置的插件可以继续不写 `config`，管理器不会显示配置入口，这一点与 v1 一致。
 
-需要配置时，v2 **不再支持旧版 `onConfig` 配置页**。
+需要配置时，v2 **不再支持旧版 `onConfig` 配置页**：调用会被运行时忽略并向开发者控制台提醒，旧版配置页渲染器也拒绝 v2；请改用 `config.schema` 或 `config.page`。
 
 把配置改成 schema：
 

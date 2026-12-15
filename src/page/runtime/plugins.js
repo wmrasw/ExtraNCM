@@ -116,7 +116,18 @@ function libraryTarget(libSlug) {
     ctx.mainPlugin = createTarget();
     ctx.onLoad = function (fn) { if (typeof fn === 'function') hooks.load.push(fn); };
     ctx.onAllPluginsLoaded = function (fn) { if (typeof fn === 'function') hooks.allLoaded.push(fn); };
-    ctx.onConfig = function (fn) { if (typeof fn === 'function') hooks.config = fn; };
+    var v2OnConfigWarned = false;
+    // v2 不支持旧版应用内配置页：即使调用 onConfig 也只忽略并给插件开发者一次提醒；v1 保持原样。
+    ctx.onConfig = function (fn) {
+      if (ctx.apiVersion === 2) {
+        if (!v2OnConfigWarned) {
+          v2OnConfigWarned = true;
+          try { ctx.logger.warn('[v2-compat] 旧版 onConfig 配置页已对 v2 禁用，调用被忽略；请使用 config.schema 或 config.page（仅提醒一次）'); } catch (e) {}
+        }
+        return;
+      }
+      if (typeof fn === 'function') hooks.config = fn;
+    };
     ctx.onConfigChange = function (fn) { if (typeof fn === 'function') hooks.configChanged.push(fn); };
     ctx.onUninstall = function (fn) { if (typeof fn === 'function') hooks.uninstall.push(fn); };
     ctx.onUnload = function (fn) { if (typeof fn === 'function') hooks.unload.push(fn); };

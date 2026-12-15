@@ -52,6 +52,18 @@ v2 插件运行在同一页面上下文，天然能碰到 `betterncm.*`、`bette
 
 `ctx.ncm` / `ctx.services` 是原始对象的直接别名，不经过这层守卫；使用它们的低层方法（如 `ctx.ncm.dispatch`）仍由调用方负责，文档标为逃生口。
 
+## 旧版配置页 `onConfig`
+
+旧版应用内配置页（`plugin.onConfig` 返回 DOM）属于 v1 契约，不是 `betterncm.*` 全局能力，因此单独处理：
+
+- **v1**：继续支持旧版应用内配置页，行为不变；
+- **v2**：规范原本就禁用旧版 `onConfig`；现在运行时也强制拒绝：
+  - v2 调用 `plugin.onConfig(fn)` 会被忽略（不会注册 hook），并在插件开发者控制台输出一次 `[v2-compat]` 提醒；
+  - 管理器对 v2 上报 `hasConfigPage:false`，不提供旧配置入口；
+  - 即使远端/原始 host 调用触发旧版 `config-page` 动作，配置页渲染器也会拒绝 v2 并显示“请使用 config.schema 或 config.page”。
+
+v2 需要配置时使用 `config.schema`（自动表单）或 `config.page`（管理器 iframe 自定义页）。
+
 ## 不能硬禁的边界（必须知道）
 
 守卫只覆盖 v2 词法参数；以下**仍可绕过**：

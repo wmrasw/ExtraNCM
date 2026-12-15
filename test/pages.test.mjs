@@ -93,6 +93,12 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(plugins, /v2Guard \? v2Guard\.betterncm : window\.betterncm/);
   assert.match(plugins, /new AsyncFunction\('plugin', 'require', 'betterncm', 'betterncm_native', 'betterncmFetch', src\.code\)/);
   assert.match(plugins, /new AsyncFunction\('plugin', 'require', 'betterncm', src\.code\)/);
+  // 旧版配置页：v1 保留 onConfig，v2 忽略并仅给开发者提醒；配置页渲染器也拒绝 v2。
+  assert.match(plugins, /旧版 onConfig 配置页已对 v2 禁用/);
+  assert.match(plugins, /ctx\.apiVersion === 2\) \{\n        if \(!v2OnConfigWarned\)/);
+  const configPageSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'config-page.js'), 'utf8');
+  assert.match(configPageSrc, /ctx\.apiVersion === 2/);
+  assert.match(configPageSrc, /旧版应用内配置页（onConfig）已禁用/);
   // ctx.host.netFetch 与 ctx.http 重复，只保留托管封装 ctx.http.fetch。
   assert.doesNotMatch(plugins, /netFetch: function/);
   assert.match(plugins, /ctx\.http = \{ fetch: function \(url, opts\) \{ return ctxPost\('\/api\/net\/fetch'/);

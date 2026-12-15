@@ -163,6 +163,8 @@ plugin.onAllPluginsLoaded(function (ctx) {
 
 ## 5. 配置
 
+> v2 不使用旧版 `onConfig` 配置页：调用会被忽略并向开发者控制台提醒；管理器也不会显示旧配置入口。请使用 `config.schema` 或 `config.page`。v1 插件保留旧配置页。
+
 ### schema 配置
 
 ~~~json

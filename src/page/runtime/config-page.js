@@ -108,6 +108,18 @@ export function openPluginConfigPage(slug) {
   try { hostPost('/api/client/focus', {}).catch(function () {}); } catch (e) {}
   var ctx = loadedPlugins[slug];
   if (!ctx) { log('插件未加载，无法打开设置:', slug); return false; }
+  if (ctx.apiVersion === 2) {
+    // v2 禁用旧版应用内配置页：即使收到 config-page 动作也拒绝渲染，避免旧 v1 配置契约回流。
+    var v2Host = ensureHost();
+    v2Host.__title.textContent = ((ctx.manifest && ctx.manifest.name) || slug) + ' · 设置';
+    v2Host.__body.innerHTML = '';
+    var v2Msg = document.createElement('div');
+    v2Msg.style.cssText = 'color:#f59e0b;padding:24px 0;text-align:center;';
+    v2Msg.textContent = '该插件为 v2，旧版应用内配置页（onConfig）已禁用；请使用 config.schema 或 config.page。';
+    v2Host.__body.appendChild(v2Msg);
+    log('已拒绝为 v2 插件打开旧版配置页:', slug);
+    return false;
+  }
   var hook = ctx.__hooks && ctx.__hooks.config;
   if (typeof hook !== 'function') {
     var host = ensureHost();

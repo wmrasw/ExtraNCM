@@ -143,7 +143,7 @@ plugin.onUnload(function (ctx) {
 
 > **v2 插件不提供旧版 `onConfig` 配置页兼容。**
 
-即使 v2 代码调用了 `plugin.onConfig`，管理器也不会上报/提供旧版配置窗口。
+即使 v2 代码调用了 `plugin.onConfig`，管理器也不会上报/提供旧版配置窗口；运行时也会忽略该调用并向插件开发者控制台输出一次 `[v2-compat]` 提醒；旧版配置页渲染器同样拒绝 v2（即使通过原始 host 动作触发）。
 v2 插件必须声明 `config.schema` 或 `config.page`；否则管理器会提示“未提供管理器可渲染的配置”。
 
 旧插件（manifest_version 1）继续保留 `onConfig` 兼容。
