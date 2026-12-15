@@ -352,7 +352,8 @@ function vinylCss(s) {
     '/* 播放页：原生 chrome 是白色图标/文字，固定使用深色氛围底，浅色主题下也保持可读，并与 player-takeover 的深色内容协调 */',
     s + ' #vinyl-page-container { background-color: #0f1420 !important; background-image: radial-gradient(900px 520px at 18% 8%, var(--et-accent-glow), transparent 64%), linear-gradient(160deg, #0f1421 0%, #151b2a 55%, #0d111b 100%) !important; color: #f6f8fc !important; }',
     s + ' #vinyl-page-container .page-header { color: #f6f8fc !important; }',
-    s + ' #vinyl-page-container .page-footer, ' + s + ' #vinyl-page-container #page_pc_mini_bar { background-color: #121724 !important; color: #f6f8fc !important; border-top-color: rgba(255, 255, 255, 0.08) !important; }'
+    '/* 纯主题播放页保留原生封面背景与底栏 wrapper 的毛玻璃/3% 白底：页脚本身透明，避免在封面暖色背景上压一条不协调的深蓝底栏 */',
+    s + ' #vinyl-page-container .page-footer, ' + s + ' #vinyl-page-container #page_pc_mini_bar { background-color: transparent !important; color: #f6f8fc !important; border-top-color: transparent !important; }'
   ].join('\n');
 }
 
@@ -362,8 +363,8 @@ function playerCss(s) {
     s + ' [class*="DefaultBarWrapper_"] { background-color: var(--et-player-bg) !important; border-top: 1px solid var(--et-player-line) !important; color: var(--et-player-fg) !important; box-shadow: 0 -6px 20px var(--et-shadow-soft) !important; }',
     '/* 原生右下角的空弹层触发器（DefaultPlayerContainer_ 只有 40x90 热区，自带白底；原生页面近白时看不出来，浅色主题下会露成白块），保持透明 */',
     s + ' [class*="RightContainer_"] > [class*="DefaultPlayerContainer_"] { background-color: transparent !important; border: 0 !important; box-shadow: none !important; }',
-    '/* 原生底栏 wrapper 带 backdrop-filter: blur(120px) + 3% 白底，会在悬停/重绘时对整页背景产生不确定采样；主题下关闭 */',
-    s + ' [class*="VinylPageBarWrapper"] { background-color: transparent !important; background-image: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
+    // 底栏 wrapper 的 backdrop-filter/3% 白底保留给纯主题的原生播放页（让底栏与封面背景融合）；
+    // player-takeover fullBleed 接管时由框架临时关闭它，避免透明底栏上的不确定采样。
     '/* 播放页底栏进度条原生按封面动态取色（红/橙等），统一到主题强调色 */',
     s + ' .slider-vinyl .track { background-image: linear-gradient(90deg, var(--et-accent-glow), var(--et-accent)) !important; }'
   ].join('\n');

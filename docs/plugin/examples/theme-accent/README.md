@@ -4,9 +4,13 @@
 
 定位是 **v2 主题能力参考示例**：只使用 `ctx.theme` 托管样式与 `config.schema`，不注入 DOM、不操作客户端 store、不声明权限、不使用 hijack。默认浅色与客户端原生控件（标题栏、原生右键菜单等）保持协调。
 
-| 浅色默认 | 深色背景 | 播放页 |
+| 浅色默认 | 深色背景 | 播放页（+ player-takeover） |
 |---|---|---|
 | ![light](../../../assets/screenshots/theme-accent-light.jpg) | ![dark](../../../assets/screenshots/theme-accent-dark.jpg) | ![player](../../../assets/screenshots/theme-accent-player.jpg) |
+
+纯主题（禁用 `player-takeover`）的原生播放页：保留封面背景与原生毛玻璃底栏，页脚透明、无深蓝底栏色带：
+
+![纯主题原生播放页](../../../assets/screenshots/theme-accent-player-native.jpg)
 
 > 截图来自 3.1.44 真机；播放页截图同时启用了 `player-takeover` 示例。
 
@@ -63,7 +67,8 @@ Function1..17      → 中性/语义色（语义蓝、绿、紫、金保留）
 - **列表行**：不再泛匹配 `[class*="CardWrapper_"]`（会误伤搜索/收藏列表里的 `MetaCardWrapper_`，把每首歌的标题单元格变成白色卡片）；保留原生行布局与 hover 整行卡片，只统一文字、播放中序号、链接与选中态；
 - **心形/喜欢**：原生的 `url(#gradient)` 红色 SVG 与 `likenumber_red` 是硬编码，统一改为强调色；
 - **播放栏**：完整条与迷你条统一表面色；播放键/进度跟随强调色；右下角原生空弹层触发器（`DefaultPlayerContainer_`，40×90 热区、自带白底）在浅色主题下会露成白块，主题内保持透明；
-- **播放页**：原生播放页 chrome（标题栏图标/底栏文字）是白色，浅色主题下固定使用深色氛围底，避免白字白底；底栏进度条原生按封面动态取色，主题统一为强调色渐变；底栏 `VinylPageBarWrapper` 的原生 `backdrop-filter: blur(120px)` 在透明背景上会在悬停/重绘时产生不确定采样（左侧偶发变亮），主题下关闭该 blur 并清掉其 3% 白底；与 `player-takeover` 的 `fullBleed` 整页背景配合时，框架会把原生页头/页脚临时透明化，整页渐变连续无上下截断；`player-takeover` 默认通过 `hideFooter` 隐藏原生底栏后，主题下的底栏进度条样式只在关闭该配置时可见；
+- **播放页（纯主题）**：保留原生按封面生成的背景与底栏 `VinylPageBarWrapper` 的原生毛玻璃（`blur(120px)` + 3% 白底）；主题只把 `.page-footer` / `#page_pc_mini_bar` 设为透明，让底栏与封面背景融合，不再压一条不协调的深蓝底栏；`#vinyl-page-container` 仅保留深色底作为封面缺失/接管过渡时的兜底；标题栏/底栏文字保持白色；底栏进度条统一为强调色，心形跟随强调色；
+- **播放页（+ player-takeover）**：`fullBleed` 接管时由框架临时透明化原生页头/页脚并关闭底栏 wrapper 的 backdrop-filter，自绘背景铺满整页；默认 `hideFooter` 隐藏原生底栏，此时主题的底栏进度条样式只在关闭该配置后可见；纯主题下底栏偶发亮块问题由框架在 fullBleed 接管时关闭 blur 解决（纯主题保留原生毛玻璃）；
 - **输入/浮层/卡片**：统一表面、边框、圆角、阴影与焦点环；弹窗内层 `ModalContent_` 不再重复套边框/底色。
 
 只改颜色、背景、边框、圆角、阴影与短过渡；**不写** `position`、`z-index`、`overflow`、宽高、margin/padding 等布局属性，不注入 DOM，不遮挡交互。唯一例外是按需求隐藏原生换肤按钮（`display: none`），且作用域限定在主题根类下，禁用/卸载后立即恢复。
@@ -102,7 +107,7 @@ ctx.dispose → 取消 owner 订阅、移除根类、移除托管样式
 
 ## 验证
 
-- 真机 3.1.44（浅色默认）：首页、我喜欢的音乐（搜索框胶囊、无封面暖色背景残留）、tab、搜索聚焦/历史/建议浮层、行 hover、创建歌单下拉与弹窗、播放栏、黑胶播放页（原生与 `player-takeover`，含 `fullBleed` 整页背景、全屏、退出恢复）逐屏截图确认；强调色统一，无红/蓝混用、无整条色块、无“方套圆”、无嵌套弹窗边框、无播放页上下截断；
+- 真机 3.1.44（浅色默认）：首页、我喜欢的音乐（搜索框胶囊、无封面暖色背景残留）、tab、搜索聚焦/历史/建议浮层、行 hover、创建歌单下拉与弹窗、播放栏、黑胶播放页（纯主题原生封面背景/透明毛玻璃底栏与 `player-takeover` 的 `fullBleed` 整页背景、全屏、退出恢复）逐屏截图确认；强调色统一，无红/蓝混用、无整条色块、无“方套圆”、无嵌套弹窗边框、无播放页上下截断；
 - 热更新：`#0f766e` + 圆角 14 与 `#151922` 深色 + `#7c9cff` 均在不重载页面的情况下切换；深色下页面/播放栏/浮层一致；
 - 禁用/重新启用：`enabled=false` 后根类与托管样式消失，重新启用后恢复；
 - 单元测试：`test/theme-accent.test.mjs` 在 VM 中加载 `main.js`，覆盖 manifest 校验、变量桥接、旧版问题回归、对比度自动压暗、热更新、禁用/启用、owner 变更与清理；
