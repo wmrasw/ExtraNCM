@@ -92,12 +92,12 @@
 
 - [x] 0.14.0 发布与示例冻结；1.0.0 将 `theme-accent` 保持 2.0 / `player-takeover` 升 2.0（最小插槽、要求 ≥1.0.0）；
 - [x] 版本/文档门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致及 CHANGELOG 当前版本段，并进入 CI；
-- [x] 发布前验证与缺口记录：3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）、示例/守卫/helper/开合动画真机验证、0.14.0→1.0.0 升级与便携版验证；十插件 17/17、干净 VM/全新用户安装、3.1.41 基线、FM/语音/一起听真实回退页**未在 1.0 重跑**，已在 [STATUS](../STATUS.md) 与 CHANGELOG 明确记录；
+- [x] 发布前验证与缺口记录：3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）、示例/守卫/helper/开合动画真机探针、CI dry-run 候选构建、便携版候选隔离启动、Release 构建/资产 digest 校验通过；**0.14.0→1.0.0 安装器本机升级未完成**（当前自动化执行环境无法在普通桌面会话运行 Inno 写注册表/快捷方式），与十插件 17/17、干净 VM/全新用户安装、3.1.41 基线、FM/语音/一起听真实回退页同列为未完成/未重跑项，已在 [STATUS](../STATUS.md) 与 CHANGELOG 明确记录；
 - [x] v2 边界与去耦合：确认 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留插入/隔离/清理，布局/chrome 由 player-takeover 示例自管（0.14 v2 属内部实验期，不保留旧选项/旧框架兼容分支）；v1 兼容全局类型补全；移除重复 `ctx.host.netFetch`；权限表述改为“托管路径检查、非沙箱、保留必要放权”；
 - [x] v2 兼容桥守卫：v2 词法作用域内的 v1 兼容桥按 allow/block/warn 分级——安全能力直接用，高风险（`app.exec`/任意路径 `fs`/原始 `host.*`/`plugin.*`/`betterncmFetch`/`native.fs`）拦截，中等风险首次给插件开发者控制台提醒；v1 完全不变；旧版 `onConfig` 配置页对 v2 忽略并提醒、渲染器拒绝，v1 保留；直接 `window.*` 绕过仍属审查边界；见 [v2-compat-guard.md](../plugin/v2-compat-guard.md)；
 - [x] API 稳定性盘点：新增 [stability.md](../plugin/stability.md)，在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注 Stable/Experimental/高风险不承诺；`player-content` 按黑胶页稳定契约、回退页与 `seek` 特殊场景有明确限制；
 - [x] 契约冻结评审：修正 `onAllPluginsLoaded` 传 ctx、强制 `manifest_version: 2`、运行时版本与框架一致、FFT busy/owner 字段、types/示例/脚手架 1.0 对齐；v1/v2 权限、生命周期、manifest 校验与稳定性文档对齐；1.0 后只保留安全/兼容修复窗口；
-- [x] 1.0.0 发布：版本/文档/CHANGELOG/update.json 一致，Release workflow（master、同一 SHA、environment 审批、SHA256SUMS）通过，本机 0.14.0→1.0.0 升级与便携版验证；tag `v1.0.0`；
+- [x] 1.0.0 发布：版本/文档/CHANGELOG/update.json 一致，Release workflow run `49571273017`（master、同一 SHA、environment 审批、SHA256SUMS）通过，Release 资产与根 `update.json` digest 校验一致，`check:release` full 通过；tag `v1.0.0` → `5d5ba06`；便携版候选隔离启动验证通过；安装器本机升级待普通桌面/VM 验证；
 - 明确不做：native DLL、自动回滚、通用 mount/exec、代码签名作为门槛；不把示例提升为官方插件。
 
 ### 1.0 后

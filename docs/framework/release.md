@@ -11,7 +11,7 @@
 - 同步 `package.json`、`package-lock.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本（README / STATUS / COMPATIBILITY / 本页）；`npm run check:release:source` 会校验这些事实源版本一致与 CHANGELOG 当前版本段存在，CI 已执行；
 - Git tag 使用 `vX.Y.Z`。
 
-1.0.0 为当前发布版本（2026-12-15 发布，tag `v1.0.0`；Release workflow run 待 Actions 完成后回填）。
+1.0.0 为当前发布版本（2026-12-15 发布，tag `v1.0.0` → `5d5ba06`，Release workflow run 49571273017；`update.json` 由发布提交 `de29d8b` 推回）。
 
 历史发布：0.14.0（2026-12-15，tag `v0.14.0`，Release workflow run 49533862376）；更早记录见 `CHANGELOG.md` 与 GitHub Releases。
 

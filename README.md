@@ -271,7 +271,7 @@ types/                v2 插件 TypeScript 类型声明
 | --- | --- |
 | 最新发布 | **1.0.0**（2026-12-15） |
 | 当前维护 | `1.0` 稳定维护：v1/v2 契约冻结，后续只做安全与兼容修复；helper 原生增强按真实需求在后续版本评估 |
-| 验证 | `npm run check` 133 文件 0 失败；`npm test` 134 通过；3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；`onAllPluginsLoaded` 传 ctx、运行时版本 1.0.0、v2 兼容桥守卫、helper 权限/owner 真机探针通过；Release v1.0.0 构建/发布与 0.14.0→1.0.0 升级/便携验证记录见 [STATUS](docs/STATUS.md) |
+| 验证 | `npm run check` 133 文件 0 失败；`npm test` 134 通过；Release v1.0.0 发布成功（run `49571273017`，tag `v1.0.0`，资产与 `update.json` digest 一致）；3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；`onAllPluginsLoaded` 传 ctx、运行时版本 1.0.0、v2 兼容桥守卫、helper 权限/owner、开合布局真机探针通过；便携版候选隔离启动通过；0.14.0→1.0.0 安装器升级与干净 VM 待普通桌面会话验证（见 [STATUS](docs/STATUS.md)） |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。

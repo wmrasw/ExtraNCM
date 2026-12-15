@@ -1,14 +1,14 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-15（1.0.0 发布准备；发布后回填 release run、升级与验证记录）。
+> 更新于 2026-12-15（1.0.0 已发布；tag `v1.0.0`，Release workflow run `49571273017`）。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
 | 框架版本 | **1.0.0** |
-| 当前维护 | 1.0.0 发布；v1/v2 契约按 [稳定性约定](plugin/stability.md) 冻结，后续只做安全与兼容修复 |
+| 当前维护 | 1.0.0 已发布（2026-12-15）；v1/v2 契约按 [稳定性约定](plugin/stability.md) 冻结，后续只做安全与兼容修复 |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -23,11 +23,11 @@
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | `npm run smoke` | 1.0.0 源码 + 3.1.44 双示例环境（player-takeover 2.0.0 / theme-accent 2.0.0）：**16/17 通过**；host/attach/context/page/runtime/api-surface/v2/diagnostics 等全过，唯一失败为 `hijack` 0 规则（未安装带 hijack 的 v1 插件，非回归）；十插件 17/17 为 0.13.2 历史记录，1.0.0 未重跑 |
 | `npm run build:examples` | 7 个示例包：player-takeover 2.0.0 / theme-accent 2.0.0 / 其余 1.0.0 |
-| CI / Windows build | v1.0.0 发布构建：待发布后回填 Release workflow run 与 tag `v1.0.0` |
+| CI / Windows build | v1.0.0 发布成功：Release workflow run `49571273017`（build + publish success；tag `v1.0.0` → `5d5ba06`）；dry-run run `49564355427` success；Release 双资产 + `SHA256SUMS.txt` digest 与根 `update.json` 一致，`npm run check:release` full 通过；发布提交 `de29d8b` 由 workflow 最后推回 |
 | API 稳定性 | [stability.md](plugin/stability.md) 已定稿：Stable / Experimental / 高风险不承诺 / 明确不支持；1.0 是 v2 兼容承诺起点，0.x v2 不承诺 |
 | 隔离兼容 | 0.11.1 × 3.1.44 全量自动隔离 29/30 通过（1 个为原生依赖预期失败），报告见 docs/compatibility/isolated-0.11.1.md；1.0.0 未重跑 |
 | 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，0.13.2 smoke 17/17；0.8.0 + 3.1.44 P0 自动隔离 10/10 通过；P0 功能/配置手工复测 10/10 完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录兼容限制），清单见 [matrix-0.8.0.md](compatibility/matrix-0.8.0.md)；1.0.0 沿用历史矩阵，未重跑全量 |
-| 干净环境安装 | 历史：Windows 10 22H2 + WebView2 + 3.1.44 干净 VM 完成 0.8.0 验收（更新/卸载/插件保留/客户端运行中更新/下载取消/全局热键/WebView2 缺失自动安装）；0.9/0.10 未在干净 VM 重跑；本机已记录 0.8.4→0.9.0、0.9.1→0.10.0、0.11.1→0.12.0、0.12.0→0.13.0、0.13.0→0.13.1、0.13.1→0.13.2、0.13.2→0.14.0 升级。**1.0.0：0.14.0→1.0.0 升级/便携/安装版验证待发布后回填；干净 VM 未重跑** |
+| 干净环境安装 | 历史：Windows 10 22H2 + WebView2 + 3.1.44 干净 VM 完成 0.8.0 验收（更新/卸载/插件保留/客户端运行中更新/下载取消/全局热键/WebView2 缺失自动安装）；0.9/0.10 未在干净 VM 重跑；本机已记录 0.8.4→0.9.0、0.9.1→0.10.0、0.11.1→0.12.0、0.12.0→0.13.0、0.13.0→0.13.1、0.13.1→0.13.2、0.13.2→0.14.0 升级。**1.0.0：CI 候选与 Release 构建/哈希校验通过；便携版候选在隔离 `LOCALAPPDATA` 下启动 host（runtimeVersion=1.0.0、health OK、管理器可用）通过；0.14.0→1.0.0 安装器本机升级未完成（当前自动化执行环境无法在普通桌面会话运行 Inno 写注册表/快捷方式：Task Scheduler 下全新安装文件成功但快捷方式/HKCU 被拒），需在普通桌面或干净 VM 重跑；干净 VM 未重跑** |
 
 ## 已实现能力
 
