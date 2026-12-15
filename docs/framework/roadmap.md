@@ -70,7 +70,7 @@
 
 验收：0.13.0 发布；示例在 3.1.44 真机通过；0.12.0 → 0.13.0 更新成功。
 
-## 0.14：生态补齐（进行中）
+## 0.14：生态补齐与示例收尾（已完成，2026-12-15 发布 0.14.0）
 
 目标：把脚手架、示例与提交/上架文档补齐到可独立开发 v2 插件的程度；**官方只长期维护 `spectrum-overlay`（频谱插件）**，不把示例提升为官方插件，其他插件欢迎社区提交。
 
@@ -78,18 +78,25 @@
 - 插件提交 / 上架路径与迁移文档（引导社区提交，而非官方自研插件）；
 - 兼容矩阵继续覆盖 3.1.41、全屏、一起听、语音等布局；
 - 官方插件：只保留并持续维护 `spectrum-overlay`，后续按需优化（兼容、性能、配置/视觉）；不新增官方自研插件；
+- 播放页 `player-content` 插槽：`fullBleed` 整页背景、`hideFooter` 隐藏原生底栏、chrome inset 变量与 `isolate:'player'`；`AudioPlayer` 原生进度/状态同步；重载后首次播放修复；
+- `theme-accent` 2.0 重写与纯主题播放页背景协调；`player-takeover` 改用 `fullBleed` + 默认 `hideFooter`；示例实现冻结；
 - 明确不做：把 `docs/plugin/examples/` 示例批量产品化上架（维护成本高；示例仅用于教学与验证）。
 
 验收：新 v2 插件 30 分钟内跑通创建/调试/打包；模板在真实客户端通过；社区插件可按 [publishing.md](../plugin/publishing.md) 提交。
 
-## 1.0：稳定契约
+已完成：0.14.0 于 2026-12-15 发布（tag `v0.14.0`）；0.13.2→0.14.0 本机升级、便携版隔离启动、示例环境 smoke 16/17（hijack 0 规则，非回归）与安装版注入验证通过；详见 [STATUS.md](../STATUS.md) 与 [player-takeover-0.14.md](../compatibility/player-takeover-0.14.md)。
 
-目标：v1/v2 插件契约、发布流程、升级策略稳定。
+## 1.0：稳定契约（进行中：冻结与验证）
 
-- API/权限/spec 冻结，只接受安全与兼容修复；
-- 发布门禁、Actions 构建/发布、哈希校验、CI 全部自动化；
-- 文档事实源与 STATUS/COMPATIBILITY/update.json 版本一致进入 CI；
-- 不做：native DLL、自动回滚、通用 mount/exec、代码签名作为门槛。
+目标：v1/v2 插件契约、发布流程、升级策略稳定；只做安全/兼容修复，不再加功能。
+
+- [x] 0.14.0 发布，示例实现冻结（theme-accent 2.0 / player-takeover 1.0）；
+- [x] 版本/文档门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致，并进入 CI；
+- [ ] 补完发布后验证：十插件环境 smoke、干净 VM/全新用户安装、3.1.41 基线、FM/语音/一起听回退页记录；
+- [ ] API 稳定性盘点：在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注稳定与实验性能力（`ctx.pages` 挂载/回退页、`player-content`/`fullBleed`/`hideFooter`、`ctx.ncm.seek` 等）；
+- [ ] 契约冻结评审：v1/v2 权限、生命周期、manifest 校验、兼容矩阵与 v2-gaps 对齐，只保留安全/兼容修复窗口；
+- [ ] 1.0.0 发布：版本/文档/update.json 一致，Release workflow 通过，安装/升级验证；
+- 明确不做：native DLL、自动回滚、通用 mount/exec、代码签名作为门槛；不把示例提升为官方插件。
 
 ## 明确不做
 
