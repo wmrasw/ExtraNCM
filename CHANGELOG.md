@@ -8,6 +8,7 @@
 
 ### Added
 
+- 布局验证补充（3.1.44）：窗口全屏通过（region 随 header/footer 自动隐藏铺满，Esc 恢复）；播客页可达但未触发语音播放；一起听需登录房间未测；3.1.41 环境未安装。
 - ExtraNCM-plugins：新增「提交插件」指南、CONTRIBUTING 与 PR 模板，明确社区提交入口、自检清单与审查范围。
 - README / publishing：补充社区插件三种分发方式（本地 `.plugin`、自建市场源、官方源 PR）与官方源提交自检清单，明确官方源基址与 `plugins/` / `examples/` 区别。
 - README 重写：用户 / 插件开发者双入口，新增管理器截图（`docs/assets/screenshots/`）、安装与 5 分钟上手、常见问题、架构与源码构建、文档地图、已知限制与安全说明。
