@@ -71,6 +71,9 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   const pagesSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'pages.js'), 'utf8');
   assert.match(pagesSrc, /export function mountContent/);
   assert.match(pagesSrc, /attachRegion\('content', applyRect, true\)/);
+  assert.match(pagesSrc, /repairStaleVinylClasses/);
+  assert.match(pagesSrc, /classList\.remove\('vinyl-mode'\)/);
+  assert.match(pagesSrc, /classList\.remove\('vinyl-mainpage-hidden'\)/);
   const storeSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'store.js'), 'utf8');
   assert.match(storeSrc, /function noteSeek/);
   assert.match(storeSrc, /progressOffset = progressOffset \+/);

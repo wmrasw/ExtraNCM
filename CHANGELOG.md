@@ -23,6 +23,9 @@
 
 ### Fixed
 
+- 修复打开/关闭播放页后主界面空白：客户端关闭 vinyl 后可能残留 `body.vinyl-mode` / `vinyl-mainpage-hidden`（隐藏主内容）；`ctx.pages` 在播放页 closed 且 vinyl 容器不可见时自动清理；根因与验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
+- player-takeover：`closing` 期间保留接管层，并在退出后短时拦截点击（overlay 点击盾），避免关闭瞬间点击穿透底层页面导致重复打开。
+
 - 修复 seek 后 `getPlayingProgress()`/`progress` 事件回读滞后：原生 seek 已生效，但 `audioplayer.getPlayedTime` 返回旧时间轴；现在 `ctx.ncm.seek` 累计记录 offset 并按目标位置校正回读。player-takeover 恢复点击进度条/←→跳转。
 - 修复 `ctx.pages.mount` 挂载过程中触发同步 onChange 导致重复挂载、退出后 takeover 隔离不恢复的问题。
 

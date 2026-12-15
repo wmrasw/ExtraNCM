@@ -33,6 +33,7 @@
 ### 3. 自绘播放页与退出
 
 - 展示与控件：封面（失败/无封面降级为渐变 + ♪）、歌名、歌手、专辑、状态徽标、进度条与时间、上一首 / 播放暂停 / 下一首、提示行、右上角“退出播放页”；保留 `aria-label` / `role="slider"` / `data-testid`。
+- 退出播放页时：`closing` 期间保留接管层，退出后短时在 overlay 层放置点击盾，避免关闭瞬间的第二次点击穿透到底层页面；
 - 进度可点击或按 ←/→（±5 秒）跳转，调用 `ctx.ncm.seek(seconds)`；无 `seek` 时降级只读（`aria-disabled="true"`、隐藏可点击样式、提示只读）。0.13.2 已修复 seek 后进度回读滞后问题。
 - 退出按钮直接 `await ctx.pages.back()`：请求期间禁用按钮并提示“正在退出播放页…”，完成后显示成功方式或错误原因并记录 logger；不再查找/点击原生关闭控件，也不再模拟鼠标唤回或 Esc。
 - 原生顶部栏仍可退出播放页；`onChange` 收到 `closing` / `closed` 后立即隐藏自绘页，无需插件恢复 DOM。
@@ -76,18 +77,19 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 
 ## 验证状态与已知风险
 
-- **本轮迁移已验证（静态/模拟）**：`node --check` 通过；v2 manifest 校验通过；在临时模拟 DOM 中运行 `main.js` 冒烟通过（启动只挂载 `takeover` 层且关闭态隐藏 → `opening` 保持隐藏 → `opened` 显示并读取 `region` 矩形 → 页头隐藏/全屏/displayType 更新 → 内容区变化驱动 `is-compact`/`is-narrow` → 异常区域隐藏与恢复 → 歌曲/进度/状态事件 → 点击与键盘 seek、只读降级 → 控制/错误提示 → 配置热更新/禁用/启用 → `ctx.pages.back()` 成功/失败/拒绝/重复点击 → 原生关闭由 `onChange` 隐藏 → dispose 取消订阅、卸载层、移除样式）。未启动客户端，未运行 `npm run build:examples`。
+- **早期迁移静态/模拟验证（历史记录）**：`node --check` 通过；v2 manifest 校验通过；在临时模拟 DOM 中运行 `main.js` 冒烟通过（启动只挂载 `takeover` 层且关闭态隐藏 → `opening` 保持隐藏 → `opened` 显示并读取 `region` 矩形 → 页头隐藏/全屏/displayType 更新 → 内容区变化驱动 `is-compact`/`is-narrow` → 异常区域隐藏与恢复 → 歌曲/进度/状态事件 → 点击与键盘 seek、只读降级 → 控制/错误提示 → 配置热更新/禁用/启用 → `ctx.pages.back()` 成功/失败/拒绝/重复点击 → 原生关闭由 `onChange` 隐藏 → dispose 取消订阅、卸载层、移除样式）。未启动客户端，未运行 `npm run build:examples`。
 - **迁移后真机验证（2026-12-14，3.1.44，临时数据目录，与 theme-accent 同装）**：进入黑胶页后自绘页显示在 `extrancm-layer-takeover`（z-index 1500），rect (0,72) 1058x587；原生 `.page-header`/`.page-footer` 保留，框架隔离底层原生内容（visibility/inert），header/footer 保持可见；自绘“退出播放页”与原生返回按钮均关闭页面；截图确认主题配色、封面、标题、进度与控制正常。
 - **未验证 / 仍存在的风险**：
-  1. **seek（0.13.2 已定位并修复回读问题）**：原生 seek 实际生效（播放页 footer 时间与进度条会跳到目标），但 `audioplayer.getPlayedTime` 在 seek 后仍返回旧时间轴，导致 `getPlayingProgress`/`progress` 事件看似不跳。0.13.2 在 `noteSeek` 中按目标位置累计校正 offset，并在 `refreshProgress` 应用；实测连续 `seek(60)→seek(120)→seek(30)` 后回读分别为 60→121.9→31.6，footer 同步。
-  2. **封面临时失败**：封面直接使用歌曲数据中的 URL；同一 URL 加载失败后仅降级为占位图、不会自动重试，需切换歌曲或重新进入；`orpheus://` / 防盗链场景需真机确认。
-  3. **不同布局**：全屏纯享、迷你条、一起听、评论 tab、FM/语音页、macOS 等未逐项真机核对；`ctx.pages` 黑胶页来自 store `page:vinylPage`，旧式/FM/语音页由框架检测可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay`（`source:'page'`），`region` 由框架统一计算。FM/语音页面的 `back()` 只能尝试 Esc，可能返回 unsupported，需使用原生返回/导航。
-  4. **takeover 与原生弹层层级**：`takeover`（1500）高于原生黑胶页（1000），但原生弹窗/菜单/Toast 或未来更高层级、Portal 的叠放关系未验证；框架的 `floating`/`overlay`/`modal`/`toast` 层级可覆盖 `takeover`。
-  5. **takeover 底层隔离**：框架在 takeover 挂载时对原生内容设置 `visibility:hidden` + `inert` + `aria-hidden`，并保留 `.page-header`/`.page-footer`；真机已验证原生内容隐藏、头/尾栏不受影响及卸载恢复。若插件在隐藏状态仍保持 takeover 挂载，会隐藏底层页面，因此本示例只在激活时挂载、隐藏时卸载。
-  6. **返回结果时序**：`ctx.pages.back()` 依赖框架的关闭控件适配与状态轮询；成功时可能先隐藏自绘页再 resolve，成功提示不一定可见（会写 logger）；失败时显示错误并可用原生顶部栏返回。
-  7. **状态刷新延迟**：控制/seek 后状态仍依赖约 1Hz 的播放事件或单次 180ms 快照刷新，不保证立即反映；`ctx.ncm` 同步/Promise 语义与进度 `current`/`position` 两套命名仍不统一，示例保留兼容归一化。
-  8. **配置生效延迟**：`onConfigChange` 仍经由约 1.5s 的动作轮询队列，保存后不会瞬时生效。
-  9. 自绘页未实现歌词、音量、播放模式、队列等；只覆盖内容区，原生顶栏/底栏保持原生行为。
+  1. **关闭后空白（0.13.2 后已修复）**：客户端原生可能在关闭 vinyl 后残留 `body.vinyl-mode`，导致主内容被 `should-hide-under-vinyl-mode` 隐藏；框架在 `closed` 时清理残留类名，示例在 `closing` 保留接管层并用退出点击盾防止穿透。详见 [布局验证记录](../../../compatibility/player-takeover-0.13.2.md)。
+  2. **seek（0.13.2 已定位并修复回读问题）**：原生 seek 实际生效（播放页 footer 时间与进度条会跳到目标），但 `audioplayer.getPlayedTime` 在 seek 后仍返回旧时间轴，导致 `getPlayingProgress`/`progress` 事件看似不跳。0.13.2 在 `noteSeek` 中按目标位置累计校正 offset，并在 `refreshProgress` 应用；实测连续 `seek(60)→seek(120)→seek(30)` 后回读分别为 60→121.9→31.6，footer 同步。
+  3. **封面临时失败**：封面直接使用歌曲数据中的 URL；同一 URL 加载失败后仅降级为占位图、不会自动重试，需切换歌曲或重新进入；`orpheus://` / 防盗链场景需真机确认。
+  4. **不同布局**：3.1.44 已核对黑胶、FM（经黑胶）、窗口全屏；一起听（需房间）、语音播放页、3.1.41、评论 tab、macOS 等未逐项真机核对；`ctx.pages` 黑胶页来自 store `page:vinylPage`，旧式/FM/语音页由框架检测可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay`（`source:'page'`），`region` 由框架统一计算。FM/语音页面的 `back()` 只能尝试 Esc，可能返回 unsupported，需使用原生返回/导航。
+  5. **takeover 与原生弹层层级**：`takeover`（1500）高于原生黑胶页（1000），但原生弹窗/菜单/Toast 或未来更高层级、Portal 的叠放关系未验证；框架的 `floating`/`overlay`/`modal`/`toast` 层级可覆盖 `takeover`。
+  6. **takeover 底层隔离**：框架在 takeover 挂载时对原生内容设置 `visibility:hidden` + `inert` + `aria-hidden`，并保留 `.page-header`/`.page-footer`；真机已验证原生内容隐藏、头/尾栏不受影响及卸载恢复。若插件在隐藏状态仍保持 takeover 挂载，会隐藏底层页面，因此本示例只在激活时挂载、隐藏时卸载。
+  7. **返回结果时序**：`ctx.pages.back()` 依赖框架的关闭控件适配与状态轮询；成功时可能先隐藏自绘页再 resolve，成功提示不一定可见（会写 logger）；失败时显示错误并可用原生顶部栏返回。
+  8. **状态刷新延迟**：控制/seek 后状态仍依赖约 1Hz 的播放事件或单次 180ms 快照刷新，不保证立即反映；`ctx.ncm` 同步/Promise 语义与进度 `current`/`position` 两套命名仍不统一，示例保留兼容归一化。
+  9. **配置生效延迟**：0.13.1 起配置通过 SSE 推送（实测约 140–170ms），EventSource 不可用时回退 1.5s 轮询。
+  10. 自绘页未实现歌词、音量、播放模式、队列等；只覆盖内容区，原生顶栏/底栏保持原生行为。
 
 更完整的 3.1.44 布局验证（漫游/FM、回退页合成验证、未覆盖项）见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 
@@ -95,6 +97,6 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 
 1. **`ctx.pages` 播放页模型（已补回退页）**：黑胶页来自 `page:vinylPage`；旧式/FM/语音页由框架检测可见容器并返回 `source:'page'`/`pageId`。`back()` 对回退页只能尝试 Esc，失败返回 unsupported，需原生返回/导航。
 2. **底栏可见性（已补）**：`ctx.pages.current().player.footerHidden` 已提供；示例提示可据此判断原生底栏。
-3. **`closing` 期间 `region('content')` 的行为（已澄清）**：`player.open` 只在 `opening`/`opened` 为 true，`closing` 时 region 立即切换为主页面避让模式；本示例在 `closing` 立即隐藏，不受影响；API 文档已说明。
+3. **`closing` 期间 `region('content')` 的行为（已澄清）**：`player.open` 只在 `opening`/`opened` 为 true，`closing` 时 region 切换为主页面避让模式；本示例在 `closing` 期间保留接管层（避免退出点击穿透），在 `closed` 后卸载；API 文档已说明。
 4. **`ctx.ncm` 同步/Promise 与进度字段命名**：`getPlayingSong/Progress/PlaybackState` 及控制方法仍以同步返回为主但文档要求调用方兼容 Promise；`getPlayingProgress()` 提供 `current`/`position`，`progress` 事件仍用 `position`。示例继续做 thenable 检测与字段归一化；建议固化类型与字段约定。
 5. **`ctx.pages.back()` 的结果语义**：只返回 `{ ok, method?, error? }`，成功时页面可能已隐藏，插件无法在关闭前展示返回方式；若需要“关闭前提示”需另设计事件，当前仅记录日志并在仍可见时显示提示。

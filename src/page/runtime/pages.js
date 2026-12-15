@@ -135,6 +135,28 @@ function findBottomBarRect(viewportHeight) {
   return candidates[0];
 }
 
+// 原生客户端在 vinyl 页面关闭后偶尔会残留 body.vinyl-mode / vinyl-mainpage-hidden（隐藏主内容）；
+// 播放页已 closed 且 vinyl 容器不可见时清理，避免主界面空白。
+function repairStaleVinylClasses(playerState) {
+  try {
+    if (playerState === 'opening' || playerState === 'opened' || playerState === 'closing') return;
+    if (typeof document === 'undefined' || !document.body) return;
+    const body = document.body;
+    const hasMode = body.classList.contains('vinyl-mode');
+    const hasHidden = body.classList.contains('vinyl-mainpage-hidden');
+    if (!hasMode && !hasHidden) return;
+    const vinylEl = document.getElementById('vinyl-page-container');
+    if (vinylEl) {
+      const cs = getComputedStyle(vinylEl);
+      const r = vinylEl.getBoundingClientRect();
+      if (cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0) return;
+    }
+    if (hasMode) body.classList.remove('vinyl-mode');
+    if (hasHidden) body.classList.remove('vinyl-mainpage-hidden');
+    log('已清理残留的 vinyl-mode/vinyl-mainpage-hidden（播放页已关闭）');
+  } catch (e) {}
+}
+
 function readRawSnapshot() {
   let state = {};
   try {
@@ -143,6 +165,7 @@ function readRawSnapshot() {
   } catch (e) {}
   const vinyl = state['page:vinylPage'] || {};
   const playerState = safeString(vinyl.pageState, 'closed');
+  repairStaleVinylClasses(playerState);
   const vinylOpen = !!PLAYER_OPEN_STATES[playerState];
   const fallbackId = playerState === 'closed' ? findFallbackPlayerPageId() : null;
   const mainId = findMainPageId();

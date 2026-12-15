@@ -34,6 +34,8 @@ plugin.onLoad(function (ctx) {
   var styleEl = null;
   var pageMount = null;
   var mounting = false;
+  var exitShieldOff = null;
+  var exitShieldTimer = null;
   var glowEl = null;
   var headEl = null;
   var kickerEl = null;
@@ -873,7 +875,8 @@ plugin.onLoad(function (ctx) {
   }
 
   function isPlayerOpened() {
-    return !!(page && page.player && page.player.state === 'opened');
+    // closing 动画期间继续保留接管层，避免露出底层页面导致点击穿透/重复打开。
+    return !!(page && page.player && (page.player.state === 'opened' || page.player.state === 'closing'));
   }
 
   function syncActive() {
@@ -1004,6 +1007,30 @@ plugin.onLoad(function (ctx) {
     ctx.logger.info('playback takeover released: ' + (reason || 'inactive'));
   }
 
+  // 退出播放页后短暂拦截点击，避免关闭动画结束瞬间的第二次点击穿透到底层页面。
+  function armExitShield(ms) {
+    if (disposed) return;
+    if (exitShieldTimer) { clearTimeout(exitShieldTimer); exitShieldTimer = null; }
+    if (exitShieldOff) { try { exitShieldOff(); } catch (e) {} exitShieldOff = null; }
+    try {
+      var shield = document.createElement('div');
+      shield.id = 'extrancm-player-takeover-exit-shield';
+      shield.setAttribute('data-testid', 'pt-exit-shield');
+      shield.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:20000;background:transparent;cursor:default;';
+      var swallow = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
+      shield.addEventListener('mousedown', swallow, true);
+      shield.addEventListener('mouseup', swallow, true);
+      shield.addEventListener('click', swallow, true);
+      exitShieldOff = ctx.layers.mount('overlay', shield);
+    } catch (e) {
+      exitShieldOff = null;
+    }
+    exitShieldTimer = setTimeout(function () {
+      exitShieldTimer = null;
+      if (exitShieldOff) { try { exitShieldOff(); } catch (e) {} exitShieldOff = null; }
+    }, Math.max(0, Number(ms) || 0));
+  }
+
   async function exitPlaybackPage() {
     if (disposed || exiting) return;
     if (typeof ctx.pages.back !== 'function') {
@@ -1013,6 +1040,7 @@ plugin.onLoad(function (ctx) {
     }
     exiting = true;
     if (exitBtn) exitBtn.disabled = true;
+    armExitShield(600);
     setHint('正在退出播放页…', false);
     try {
       var result = await ctx.pages.back();
@@ -1034,6 +1062,7 @@ plugin.onLoad(function (ctx) {
       if (!disposed) {
         exiting = false;
         if (exitBtn) exitBtn.disabled = false;
+        armExitShield(400);
       }
     }
   }
@@ -1104,6 +1133,8 @@ plugin.onLoad(function (ctx) {
       try { if (typeof eventOffs[j] === 'function') eventOffs[j](); } catch (e) {}
     }
     eventOffs.length = 0;
+    if (exitShieldTimer) { clearTimeout(exitShieldTimer); exitShieldTimer = null; }
+    if (exitShieldOff) { try { exitShieldOff(); } catch (e) {} exitShieldOff = null; }
     hideRoot();
     if (pageMount) { try { pageMount(); } catch (e) {} pageMount = null; }
     if (root && root.parentNode) { try { root.parentNode.removeChild(root); } catch (e) {} }

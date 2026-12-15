@@ -29,3 +29,26 @@
 - 3.1.44 的主路径（黑胶页、FM 经黑胶页、窗口全屏）通过；
 - 回退页检测与隔离由框架负责并有合成验证，真实旧布局待补；
 - 全屏、一起听、语音、3.1.41 列入 0.13.x 兼容矩阵继续补齐，不阻塞 0.13.2。
+
+## 手动测试发现：关闭播放页后主界面空白（2026-12-15，已修复）
+
+**现象**：连续打开/关闭播放页后，客户端侧栏与顶栏仍在，但主内容区空白，右下角残留一个小圆角块；`ctx.pages.current()` 显示播放页已 `closed`、主页面为 `page_pc_home`。
+
+**根因**：
+
+- 客户端原生关闭 vinyl 后，`document.body` 可能残留 `vinyl-mode`（以及 `vinyl-mainpage-hidden`）；`should-hide-under-vinyl-mode` 因此把主内容隐藏，右下角小块是原生 vinyl 模式相关控件。
+- 原生 `vinyl-mode` 有两套写入：状态机 `BehaviorSubject`（`opened` 1 秒后置 true，`closing/closed` 置 false）与页头 `mouseleave` 定时器直接 `classList.add("vinyl-mode")`；两者不同步，快速打开/关闭或点击穿透时，直接写入可能发生在状态机已为 false 之后，导致关闭后类名残留。
+- 退出点击后接管层在 `closing` 阶段立即卸载，第二次点击可能穿透到底层页面（如首页卡片），触发重新打开/导航，放大上述竞态。
+
+**修复**：
+
+- `ctx.pages`：播放页 `closed` 且 `#vinyl-page-container` 不可见时，自动清理残留的 `body.vinyl-mode` / `vinyl-mainpage-hidden`（100ms 轮询内生效）。
+- player-takeover：`closing` 期间保留接管层；退出时在 `overlay` 层放置短时透明点击盾，关闭完成后约 400ms 再移除，阻挡双击/连点穿透。
+
+**验证（0.13.2 安装版 + 源码修复，临时数据目录）**：
+
+- 手动添加 `body.vinyl-mode` 模拟残留：约 100ms 内自动移除，首页内容恢复。
+- 首页打开播放页 → 点击退出 → 300ms 后可见 `page=closing`、接管层保留、点击盾存在；600ms 时第二次点击被盾拦截；最终 `closed`、`home` 可见、body 无 `vinyl-mode`、未重新打开。
+- 原生返回、全屏 Esc、连续正常开关仍通过。
+
+**发布状态**：修复位于 `master`（0.13.2 之后）；0.13.2 安装版仍包含旧运行时与旧示例，需下个补丁版或手动替换示例插件。
