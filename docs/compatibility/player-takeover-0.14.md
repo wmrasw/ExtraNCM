@@ -65,6 +65,13 @@
   Esc 退出全屏后 root 恢复 0,0 1059×752，inset 72/93，页头恢复。
 ```
 
+## 重载页面后首次点击插件播放无反应（已修复）
+
+- 现象：管理器「重载客户端页面」后打开黑胶页，插件处于“已暂停”；点击插件播放按钮无反应；先点一次原生底栏播放，之后插件播放/暂停才正常。
+- 根因：`ctx.ncm.play/togglePlay` 原先 dispatch `{ type:'playing/resume' }` 不带 payload。原生 `playing/resume` saga 在 `playId` 为空（重载后的恢复态）时走 `nativePlay` 回退，并读取 `payload.triggerScene`；`payload` 缺失导致 saga 内抛异常、动作（`nativePlay`）未派发，表现为静默失败。原生底栏播放按钮走的是带 payload 的路径，因此能初始化 `playId`；一旦 `playId` 非空，resume saga 走 `AudioPlayer.resumePlay` 分支，不再读取 `payload`，插件播放/暂停就恢复。
+- 修复：`src/page/runtime/betterncm.js` 增加 `resumePlaying()`，`play` / `togglePlay` 的恢复分支 dispatch `{ type:'playing/resume', payload:{ triggerScene:'unknown' } }`；`next`/`prev` 的 `triggerScene` 从枚举中不存在的 `'user'` 改为合法的 `'unknown'`。
+- 验证：重载页面 → 打开黑胶 → 播放态 paused、playId 为空 → 点插件播放：立即进入 playing、playId 生成、进度推进；再点插件暂停/播放正常；`ctx.ncm.play()` 直接调用同样生效。
+
 ## 未覆盖 / 风险
 
 - 依赖原生页头/页脚保持 `z-index:1` 且 `#vinyl-page-container` 为固定层叠上下文；客户端若调整层级/结构需回归。

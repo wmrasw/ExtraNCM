@@ -120,6 +120,9 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying, noteSeek } fr
       isLightTheme: function () { try { return matchMedia('(prefers-color-scheme: light)').matches; } catch (e) { return false; } },
       getSucceededHijacks: function () { return hostGet('/api/hijacks').then(function (j) { return (j && j.applied) || []; }).catch(function () { return []; }); }
     };
+    function resumePlaying() {
+      return dispatchPlaying('playing/resume', { triggerScene: 'unknown' });
+    }
     bt.ncm = {
       getNCMPackageVersion: function () { var v = clientVersion(); return v ? v.split('.').slice(0, 3).join('.') : null; },
       getNCMFullVersion: function () { return clientVersion(); },
@@ -188,15 +191,18 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying, noteSeek } fr
         else if (ret !== false) noteSeek(sec);
         return ret;
       },
-      play: function () { return dispatchPlaying('playing/resume'); },
+      // 原生 playing/resume saga 在 playId 为空（如客户端页面重载后）时会走 nativePlay 回退，并读取
+      // payload.triggerScene；不传 payload 会在 saga 内抛异常，导致首次播放/恢复静默无效。
+      // 原生 UI 与桌面歌词都会传 triggerScene；API 调用用合法的 'unknown' 场景。
+      play: function () { return resumePlaying(); },
       pause: function () { return dispatchPlaying('playing/pause'); },
       togglePlay: function () {
         var s = getPlayingSnapshot();
         var state = s.playing ? s.playing.playingState : null;
-        return dispatchPlaying(state === 2 ? 'playing/pause' : 'playing/resume');
+        return state === 2 ? dispatchPlaying('playing/pause') : resumePlaying();
       },
-      next: function () { return dispatchPlaying('playingList/jump2Track', { flag: 1, type: 'call', triggerScene: 'user' }); },
-      prev: function () { return dispatchPlaying('playingList/jump2Track', { flag: -1, type: 'call', triggerScene: 'user' }); },
+      next: function () { return dispatchPlaying('playingList/jump2Track', { flag: 1, type: 'call', triggerScene: 'unknown' }); },
+      prev: function () { return dispatchPlaying('playingList/jump2Track', { flag: -1, type: 'call', triggerScene: 'unknown' }); },
       dispatch: function (type, payload) { return dispatchPlaying(type, payload); },
       openUrl: function (u) { try { if (window.channel && window.channel.call) window.channel.call('os.navigateExternal', u); } catch (e) {} return true; },
       call: function () { try { if (window.channel && window.channel.call) return window.channel.call.apply(window.channel, arguments); } catch (e) {} return undefined; }

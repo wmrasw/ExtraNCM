@@ -10,6 +10,10 @@
 
 - 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值。框架现在优先通过客户端 `AudioPlayer.subscribePlayStatus` 订阅 `seek` / `playprogress` / `playstate`（webpack 模块缓存查找，旧版事件桥 `legacyNativeCmder` 仅作回退）：按 Seek 目标秒数校准 offset，播放中持续对齐真实位置、恢复播放后追平，状态事件即时同步按钮；`playId` 先于 store 快照切换时用 pending target 等快照追上，`ctx.ncm.seek` 与原生 Seek 的重复回传做去重。真机用 Windows 真实鼠标验证：原生拖动（播放中/暂停中）、自绘 seek 后原生拖动、暂停/恢复、自绘 seek 与自绘暂停/播放均同步，原生进度继续前进且无 loading 卡住。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
 
+### Fixed
+
+- 修复客户端页面重载后首次点击播放页插件播放按钮无反应：`ctx.ncm.play` / `togglePlay` 的 `playing/resume` 未带 `triggerScene` payload；当 `playId` 为空时原生 resume saga 走 `nativePlay` 回退并读取 `payload.triggerScene`，缺失会抛异常导致静默失败（需先点一次原生播放才有 playId）。现在统一通过 `resumePlaying()` 传 `{ triggerScene: 'unknown' }`；`next`/`prev` 的 `triggerScene` 也从非法 `'user'` 改为合法 `'unknown'`。
+
 ### Added
 
 - `ctx.pages.mount(node, { slot:'player-content', fullBleed:true })`：播放页内容插槽可选整页模式——节点铺满 `#vinyl-page-container`（位于原生页头/页脚下方），节点上提供 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom` 避让 chrome；框架挂载期间临时透明化原生页头/页脚/`#page_pc_mini_bar` 背景并在卸载或元素重建时恢复。`player-takeover` 示例改用该模式，播放页背景从页头到页脚连续，修复上下截断；`theme-accent` 同步把底栏按封面动态取色的进度条统一为强调色；两者同时关闭底栏 `VinylPageBarWrapper` 的原生 `backdrop-filter: blur(120px)` 与 3% 白底，修复鼠标划过底栏时左侧偶发变亮（透明底栏上 blur 对整页渐变/光晕的不确定采样）。

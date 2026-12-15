@@ -95,4 +95,9 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(ncm, /getPlaybackState: function/);
   assert.match(ncm, /seek: function/);
   assert.match(ncm, /position: p\.current/);
+  // 回归：重载后 playId 为空时，playing/resume 必须带 triggerScene，否则原生 saga 走 nativePlay 回退时抛错、首次播放无效
+  assert.match(ncm, /function resumePlaying\(\)/);
+  assert.match(ncm, /dispatchPlaying\('playing\/resume', \{ triggerScene: 'unknown' \}\)/);
+  assert.doesNotMatch(ncm, /dispatchPlaying\('playing\/resume'\)/);
+  assert.doesNotMatch(ncm, /triggerScene: 'user'/);
 });

@@ -97,6 +97,8 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
   9. **配置生效延迟**：0.13.1 起配置通过 SSE 推送（实测约 140–170ms），EventSource 不可用时回退 1.5s 轮询。
   10. 自绘页未实现歌词、音量、播放模式、队列、收藏/评论等完整播放器功能；这是示例范围的刻意取舍，原生顶栏/底栏保持原生行为。
 
+重载页面后首次播放的修复（`playing/resume` 带 `triggerScene` payload）同样记录在 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)。
+
 0.14 `fullBleed` 整页背景的真机验证（浅色主题/关闭主题/全屏/退出恢复）见 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)；更早的 0.13.2 布局验证（漫游/FM、回退页合成验证、未覆盖项）见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 
 ## 仍存在的框架缺口 / 文档不一致（未改核心）
