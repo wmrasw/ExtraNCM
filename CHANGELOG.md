@@ -8,6 +8,7 @@
 
 ### Added
 
+- ExtraNCM-plugins：新增「提交插件」指南、CONTRIBUTING 与 PR 模板，明确社区提交入口、自检清单与审查范围。
 - README / publishing：补充社区插件三种分发方式（本地 `.plugin`、自建市场源、官方源 PR）与官方源提交自检清单，明确官方源基址与 `plugins/` / `examples/` 区别。
 - README 重写：用户 / 插件开发者双入口，新增管理器截图（`docs/assets/screenshots/`）、安装与 5 分钟上手、常见问题、架构与源码构建、文档地图、已知限制与安全说明。
 - `create-extrancm-plugin` 0.2.0 新增 `page`（`config.page` 自定义设置页 + postMessage）与 `pickfile`（`ctx.fs.pickFile` 本地图片 + `files` 权限 + 清理）模板；7 个模板均可生成/校验/打包，并在 0.13.2 真机加载、配置热更新。

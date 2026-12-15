@@ -189,7 +189,7 @@ v2 的关键约束：严格 manifest 校验、`injects.Main`、权限最小声�
 | --- | --- | --- |
 | **直接分发 `.plugin`** | 小范围分享、测试 | `npx extrancm-pack .` 打包后发给用户；用户可在管理器「插件 → 安装本地插件」安装（会展示权限确认）；不经过市场、无自动更新 |
 | **自建市场源** | 想独立维护更新 | 在 HTTPS 上托管 `plugins.json`、`.plugin` 与预览图；用户在管理器「市场 → 管理插件源」添加你的源即可安装/更新。索引格式见 [publishing.md §4](docs/plugin/publishing.md) |
-| **提交 ExtraNCM 官方源** | 希望被更多用户发现 | 向 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 提交 PR：在 `plugins/<slug>/` 放源码、`previews/<slug>.png` 放预览图，本地 `npm run build` / `npm run check` 通过；维护者审查 manifest、权限、兼容性与清理逻辑，合并后由 GitHub Pages 更新官方索引（`spectrum-overlay` 是目前唯一官方自研插件） |
+| **提交 ExtraNCM 官方源** | 希望被更多用户发现 | 向 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 提交 PR：按 [提交指南](https://github.com/wmrasw/ExtraNCM-plugins#提交插件) 与 [PR 模板](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/.github/PULL_REQUEST_TEMPLATE.md)，在 `plugins/<slug>/` 放源码、`previews/<slug>.png` 放预览图，本地 `npm run build` / `npm run check` 通过；合并后由 GitHub Pages 更新官方索引（`spectrum-overlay` 是目前唯一官方自研插件） |
 
 官方源提交步骤与拒绝原因见 [publishing.md §9–§10](docs/plugin/publishing.md)；示例目录 `examples/` 不会进入市场索引，正式插件请放到 `plugins/`。
 

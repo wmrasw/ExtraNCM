@@ -182,7 +182,7 @@ ExtraNCM 不支持 `native_plugin`：
 - **本地 `.plugin`**：直接分发打包后的文件；用户通过管理器「安装本地插件」安装。适合早期测试和小范围分享，不提供自动更新。
 - **自建市场源**：在 HTTPS 上托管索引与 `.plugin` 文件；索引兼容 BetterNCM PluginMarket 的 `plugins.json` 格式（条目字段见第 4 节）。用户在管理器「市场 → 管理插件源」添加基址后，即可浏览、安装与更新；源必须是 HTTPS，管理器不信任 HTTP / 本地源。
 
-官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`，由 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 Pages workflow 从 `plugins/` 构建；`examples/` 不进入市场索引。
+官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`，由 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 Pages workflow 从 `plugins/` 构建；`examples/` 不进入市场索引。提交入口：[README 提交插件](https://github.com/wmrasw/ExtraNCM-plugins#提交插件) · [PR 模板](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/.github/PULL_REQUEST_TEMPLATE.md)。
 
 ## 9. 提交到 ExtraNCM 官方源
 
@@ -190,7 +190,7 @@ ExtraNCM 不支持 `native_plugin`：
 2. 在 `plugins/<slug>/` 放入源码（不是 `.plugin`），附 `README.md` 说明功能、权限、依赖、兼容客户端版本与测试方式；
 3. 准备 `previews/<slug>.png`（建议 16:9）；
 4. 运行 `npm ci && npm run build` 与 `npm run check`，确认 `plugins.json` 条目与包内容正确；
-5. 提交 PR，说明功能、权限、依赖、兼容客户端版本；
+5. 使用官方仓库的 [PR 模板](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/.github/PULL_REQUEST_TEMPLATE.md) 提交 PR，说明功能、权限、依赖、兼容客户端版本；提交说明见 [CONTRIBUTING.md](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/CONTRIBUTING.md)；
 6. 维护者检查 manifest、权限、打包结果、清理逻辑和兼容性；
 7. 合并后由 GitHub Pages workflow 构建并更新市场索引；官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`。
 
