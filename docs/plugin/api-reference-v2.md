@@ -368,7 +368,9 @@ const off = ctx.theme.onOwnerChange(({ owner, active }) => { ... });
 - 插件卸载/禁用时框架自动移除全部样式，开发热重载会清理同 slug 的遗留节点；
 - 主题槽位互斥与启用状态由 host/管理器维护；运行时槽位守卫会先卸载旧 theme 再加载新 theme；`isActive()` 在插件仍加载且为当前 owner 时为 true，`onOwnerChange` 返回取消函数；
 - 主题插件加载期间即视为生效，卸载时样式自动撤销；
-- 主题背景可配合 `ctx.layers.mount('underlay', node)` 使用（见上）。
+- 主题背景可配合 `ctx.layers.mount('underlay', node)` 使用（见上）；
+- `ctx.theme` 只覆盖页面 DOM/CSS：原生窗口/原生右键菜单（`winhelper.popupMenu`）不在页面 CSS 作用域，无法通过主题样式修改（默认浅色主题与原生菜单协调；深色背景限制见 [v2-gaps.md](./v2-gaps.md) 第 17 项）；
+- 推荐用法：默认提供与原生控件协调的浅色/中性主题，`isActive/onOwnerChange` 管理根类与样式生命周期。
 
 ## `ctx.layers`
 

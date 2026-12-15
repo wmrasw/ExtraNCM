@@ -505,6 +505,7 @@ ctx.theme.onOwnerChange(fn);
 - 框架托管 `<style data-extrancm-theme-style="<slug>" data-extrancm-theme-style-id="<id>">`，无需自己操作 `head`；
 - 同 id 重复注册替换旧节点；卸载/禁用自动清理全部样式；
 - 主题槽位互斥由 host/管理器维护，并有运行时槽位守卫；`isActive`/`owner`/`onOwnerChange` 提供 owner 信号；插件加载即生效；
+- `ctx.theme` 仅作用于页面 DOM/CSS；原生右键菜单等原生窗口不受控制（v2 暂无原生菜单主题钩子，见 v2-gaps 第 17 项）；
 - 真实背景可用 `ctx.layers.mount('underlay', node)`。
 
 ### 5.7.2 ctx.pages（页面与内容区）

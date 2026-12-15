@@ -3,9 +3,9 @@
   "api_version": "2.0",
   "slug": "theme-accent",
   "name": "Accent 主题",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "ExtraNCM Examples",
-  "description": "用强调色与背景色驱动的 v2 主题示例：重着色全局背景、主内容、侧栏/导航、按钮、选中态、播放栏与输入框，支持热更新和完整清理。",
+  "description": "以强调色驱动的 v2 主题示例：浅色默认、可选深色；统一客户端强调色变量与主要表面/输入/列表/播放栏/浮层外观，支持热更新与完整清理。",
   "type": "theme",
   "slots": [
     "theme"
@@ -31,16 +31,16 @@
         "accentColor": {
           "type": "string",
           "title": "强调色",
-          "description": "十六进制颜色（#RGB 或 #RRGGBB），用于主按钮、选中态、进度条与焦点环。",
-          "default": "#7c9cff",
+          "description": "十六进制颜色（#RGB 或 #RRGGBB）；用于主按钮、选中导航、tab 下划线、播放键、心形与焦点环。会自动压暗以保证白色文字可读。",
+          "default": "#4263eb",
           "group": "配色",
           "format": "color"
         },
         "backgroundColor": {
           "type": "string",
           "title": "背景色",
-          "description": "页面主背景色；按亮度自动选深浅文字，并推导侧栏、播放栏、输入框与边框颜色。",
-          "default": "#14161b",
+          "description": "页面主背景色；按亮度自动切换浅色/深色色板。默认浅色与原生右键菜单/系统控件协调；深色背景无法改变原生右键菜单。",
+          "default": "#f3f5fa",
           "group": "配色",
           "format": "color"
         },
@@ -58,11 +58,11 @@
           "type": "string",
           "title": "播放栏风格",
           "enum": [
-            "accent",
-            "surface"
+            "surface",
+            "accent"
           ],
-          "default": "accent",
-          "description": "accent：播放栏叠加强调色；surface：播放栏使用与面板一致的中性表面。",
+          "default": "surface",
+          "description": "surface：播放栏使用与面板一致的中性表面（推荐）；accent：播放栏叠加强调色。",
           "group": "形状与细节"
         }
       }

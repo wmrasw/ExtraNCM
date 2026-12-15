@@ -52,10 +52,18 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   const themeManifest = JSON.parse(readFileSync(join(examples, 'theme-accent', 'manifest.json'), 'utf8'));
   assert.deepEqual(themeManifest.slots, ['theme']);
   assert.deepEqual(themeManifest.permissions, []);
+  assert.equal(themeManifest.version, '2.0.0');
   const theme = readFileSync(join(examples, 'theme-accent', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
   assert.match(theme, /onConfigChange/);
   assert.match(theme, /ctx\.dispose/);
   assert.match(theme, /ctx\.theme\.registerStyle/);
+  assert.match(theme, /ctx\.theme\.isActive/);
+  assert.match(theme, /onOwnerChange/);
+  assert.match(theme, /--colorSecondary1_1/);
+  assert.match(theme, /--colorSidebar/);
+  assert.match(theme, /#vinyl-page-container/);
+  assert.doesNotMatch(theme, /\.cmd-button-surfacePri\s*\{/);
+  assert.doesNotMatch(theme, /\.cmd-tabs-bar-line[^}]*background-color:\s*var\(--et-accent\)/);
   assert.doesNotMatch(theme, /createElement\('style'\)|document\.head/);
   assert.doesNotMatch(theme, /localStorage|hijack|\.hijacks/);
   const playerManifest = JSON.parse(readFileSync(join(examples, 'player-takeover', 'manifest.json'), 'utf8'));

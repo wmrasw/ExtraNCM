@@ -113,9 +113,19 @@
 - 现象：handle.remove() 后再 update(css) 会重建并挂载样式节点，原未写入文档。
 - 处理：api-reference/spec 已补充说明；theme-accent 重新启用依赖该语义并已真机验证。
 
+### 17. 原生右键菜单/原生 chrome 不受 ctx.theme 控制（未修复，v2 边界）
+
+- 现象：客户端歌曲/列表右键菜单由原生层 `winhelper.popupMenu` 绘制（页面 DOM 只有隐藏模板与 `#dawn-mock-meau`），不在页面 CSS 作用域；`ctx.theme.registerStyle` 无法改变其白色背景/圆角/图标颜色。
+- 现状：默认浅色主题与原生菜单协调；深色背景时原生菜单仍为浅色。社区主题（如 md3e-glass）通过拦截 `winhelper.popupMenu` 自绘菜单并分发菜单动作，属于 v1 DOM/内部通道做法。
+- 建议：如要让 v2 主题完整覆盖，需要框架提供受控的原生菜单主题钩子（如受控 tint/替换 renderer，并负责 menu_id → 动作分发），或把原生菜单改为页面内可主题化实现；这超出 `theme-accent` 示例的最小范围，未在本次修改。
+- 涉及：theme-accent README 已知限制、docs/plugin/api-reference-v2.md、docs/plugin/spec-v2.md。
+- 相关已修复：`ctx.theme.isActive/owner/onOwnerChange` 已在 0.13.1 提供（旧版 theme README 曾记录为缺口）；schema `format:color`/`pattern` 与 UI 校验已支持（见第 11 项）。
+
 ## 验证记录
 
 ```text
+2026-12-15 0.14 真机（3.1.44）：theme-accent 2.0.0 浅色/深色/青绿热更新、搜索浮层、创建歌单下拉与弹窗、原生与 player-takeover 播放页、禁用/重启用均验证；player-takeover 原生内容插槽与真实鼠标进度同步验证（见 player-takeover-0.13.2.md）。
+
 2026-12-14 真实客户端 3.1.44（临时 LOCALAPPDATA，仅 theme-accent + player-takeover）
 theme-accent：
   根类/样式注入成功，body bg rgb(20,22,27)，.cmd-button bg rgb(124,156,255)

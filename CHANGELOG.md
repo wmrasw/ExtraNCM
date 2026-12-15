@@ -12,6 +12,7 @@
 
 ### Added
 
+- theme-accent 重写为 2.0.0：默认浅色 + 可选深色；完整桥接客户端 `--color*` 强调色族（Primary/Secondary1-3/Sidebar9-12/Function11-12），修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、列表卡片过重、心形仍为原生红等显示问题；选中导航/搜索/列表/播放栏/输入/浮层统一收敛；播放页固定深色底以匹配原生白色 chrome 与 player-takeover；使用 `ctx.theme.isActive/onOwnerChange` 管理归属；新增 `test/theme-accent.test.mjs`；原生右键菜单不可由页面 CSS 主题化，已记录为 v2 缺口。
 - 播放页原生内容插槽（`slot: 'player-content'`）：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生 `#vinyl-page-container`（页头/页脚之间）、隐藏原生播放页内容 `#page_pc_songplay`，由原生约 450ms `translateY` 展开/收起动画直接带动；`ctx.pages.region('content')` 在 opening/closing 以约 16ms 跟随原生栏位，`mount` 新增 `isolate:'player'`；player-takeover 改用内容插槽并保留旧式/FM/语音回退页的 takeover 分支，修复全屏切换后页头/页脚重建时的插槽几何；真机验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
 - 布局验证补充（3.1.44）：窗口全屏通过（region 随 header/footer 自动隐藏铺满，Esc 恢复）；播客页可达但未触发语音播放；一起听需登录房间未测；3.1.41 环境未安装。
 - ExtraNCM-plugins：新增「提交插件」指南、CONTRIBUTING 与 PR 模板，明确社区提交入口、自检清单与审查范围。

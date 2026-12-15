@@ -79,7 +79,7 @@ ExtraNCM 的定位类似 Windows 上的 LSPosed：核心只提供 **加载器、
 
 | 示例插件 | 展示的能力 |
 | --- | --- |
-| [theme-accent](docs/plugin/examples/theme-accent/) | 全局主题：背景、主内容、侧栏、按钮、播放栏与输入框配色；`ctx.theme.registerStyle` 热更新与卸载清理 |
+| [theme-accent](docs/plugin/examples/theme-accent/) | 主题示例（2.0）：默认浅色，统一强调色/导航/tab/搜索/列表/播放栏/心形与浮层；深色可选；`ctx.theme` 托管、归属信号与热更新 |
 | [player-takeover](docs/plugin/examples/player-takeover/) | 播放页接管：`ctx.pages` 状态 / 安全内容区 / `pages.mount`、takeover 层隔离、进度跳转与原生返回 |
 | [background-picker](docs/plugin/examples/background-picker/) | 用 `ctx.fs.pickFile` 选择本地图片作为页面背景 |
 | [wooden-fish-page](docs/plugin/examples/wooden-fish-page/) | `config.page` 自定义配置页与 postMessage 协议 |

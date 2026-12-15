@@ -1,28 +1,25 @@
-// Accent 主题示例 - ExtraNCM v2 主题插件（0.13 主题样式 API）
-// 把 config.schema 中的 accentColor / backgroundColor / buttonRadius / playerStyle 推导为一整套配色，
-// 通过 html.extrancm-theme-accent 作用域与 ctx.theme.registerStyle 托管样式，重着色客户端 3.x 的全局界面。
-// 设计约束：
-//   1. 只改颜色、圆角、边框、阴影与少量过渡；不改尺寸/位置/display，不设置 pointer-events 或 z-index。
-//   2. 不创建覆盖层、不挂载 DOM 节点、不使用 ctx.layers；界面仍由客户端自己渲染，主题只提供样式表。
-//   3. 全部主题样式经 ctx.theme.registerStyle(css, { id: 'main' }) 注册/更新/移除，不自行创建或操作样式节点；
-//      所有规则都限定在 html.extrancm-theme-accent 下，禁用/卸载时移除样式与作用域类即可完整恢复。
-//   4. 所有文字色都按 WCAG 对比度计算（正文/占位符/选中态/播放栏/输入框均 >= 4.5:1）。
+// Accent 主题示例 - ExtraNCM v2 主题插件（ctx.theme 托管样式）
+// 目标：作为一个示例，保持客户端配色统一、控件不异常；默认浅色，也可通过 backgroundColor 使用深色。
+// 实现要点：
+//   1. 把客户端 <html> 上的 --color* 动态变量完整桥接到一套色板（含 Primary/Secondary/Sidebar/Function），
+//      让原生按钮、选中导航、tab 下划线、播放键、搜索图标等一起跟随强调色，而不是只改一半。
+//   2. CSS 只做表面/输入/列表/播放栏/弹层/心形图标等必要收敛，不改布局与交互；默认浅色与原生右键菜单一致。
+//   3. 全部样式经 ctx.theme.registerStyle 托管；用 isActive/onOwnerChange 管理根作用域类；禁用/卸载/热更新完整清理。
+//   4. 原生右键菜单（winhelper.popupMenu）是客户端原生窗口，页面 CSS 无法覆盖：浅色默认与它协调，深色背景的限制见 README。
 
 var THEME_CLASS = 'extrancm-theme-accent';
 var DEFAULTS = {
   enabled: true,
-  accentColor: '#7c9cff',
-  backgroundColor: '#14161b',
+  accentColor: '#4263eb',
+  backgroundColor: '#f3f5fa',
   buttonRadius: 10,
-  playerStyle: 'accent'
+  playerStyle: 'surface'
 };
 var READABLE_MIN = 4.5;
 var PURE_BLACK = { r: 0, g: 0, b: 0 };
 var PURE_WHITE = { r: 255, g: 255, b: 255 };
-var INK_DARK = { r: 17, g: 19, b: 24 };   // #111318
-var INK_LIGHT = { r: 246, g: 248, b: 252 }; // #f6f8fc
-
-// ---- 颜色与对比度工具 ----
+var INK_DARK = { r: 17, g: 19, b: 24 };
+var INK_LIGHT = { r: 246, g: 248, b: 252 };
 
 function parseHexColor(input) {
   if (typeof input !== 'string') return null;
@@ -33,11 +30,7 @@ function parseHexColor(input) {
     text = '#' + text.charAt(1) + text.charAt(1) + text.charAt(2) + text.charAt(2) + text.charAt(3) + text.charAt(3);
   }
   if (!/^#[0-9a-fA-F]{6}$/.test(text)) return null;
-  return {
-    r: parseInt(text.slice(1, 3), 16),
-    g: parseInt(text.slice(3, 5), 16),
-    b: parseInt(text.slice(5, 7), 16)
-  };
+  return { r: parseInt(text.slice(1, 3), 16), g: parseInt(text.slice(3, 5), 16), b: parseInt(text.slice(5, 7), 16) };
 }
 
 function toHex(color) {
@@ -55,11 +48,7 @@ function clamp(value, min, max) {
 }
 
 function mix(a, b, t) {
-  return {
-    r: a.r + (b.r - a.r) * t,
-    g: a.g + (b.g - a.g) * t,
-    b: a.b + (b.b - a.b) * t
-  };
+  return { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t };
 }
 
 function rgba(color, alpha) {
@@ -81,12 +70,9 @@ function luminance(color) {
 function contrast(a, b) {
   var la = luminance(a);
   var lb = luminance(b);
-  var hi = Math.max(la, lb);
-  var lo = Math.min(la, lb);
-  return (hi + 0.05) / (lo + 0.05);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-// 在深色墨/浅色墨/纯黑/纯白中挑与背景对比度最高的一个；优先使用柔和的深/浅墨。
 function pickInk(bg) {
   var candidates = [INK_DARK, INK_LIGHT, PURE_BLACK, PURE_WHITE];
   var best = candidates[0];
@@ -99,7 +85,6 @@ function pickInk(bg) {
   return best;
 }
 
-// 如果颜色与背景对比不足，就朝能最大化对比度的方向（黑/白）混合，直到达标。
 function ensureContrast(color, bg, minRatio) {
   var min = minRatio || READABLE_MIN;
   var current = contrast(color, bg);
@@ -120,217 +105,139 @@ function mutedOn(bg, fg, amount) {
   return ensureContrast(mix(fg, bg, amount), bg, READABLE_MIN);
 }
 
-// 主按钮悬停色：保持文字色不变，只把强调色朝远离文字色的方向移动一点。
-function hoverFor(accent, onAccent) {
-  var toward = luminance(onAccent) > 0.5 ? PURE_BLACK : PURE_WHITE;
-  var candidate = mix(accent, toward, 0.12);
-  if (contrast(candidate, onAccent) >= READABLE_MIN) return candidate;
-  for (var i = 2; i <= 6; i++) {
-    var stronger = mix(accent, toward, i * 0.1);
-    if (contrast(stronger, onAccent) >= READABLE_MIN) return stronger;
-  }
-  return candidate;
-}
-
-// 归一化 config：schema 默认值 + 越界钳制 + 非法值回退；管理器不会给插件补默认值，插件必须自己兜底。
 function normalizeConfig(raw) {
   var src = raw && typeof raw === 'object' ? raw : {};
   var warnings = [];
   function readColor(key, fallback, label) {
+    if (src[key] == null || src[key] === '') return fallback;
     var parsed = parseHexColor(src[key]);
-    if (parsed) return toHex(parsed);
-    if (src[key] != null && String(src[key]).trim() !== '') {
-      warnings.push(label + ' 无效（' + String(src[key]) + '），已回退 ' + fallback);
-    }
-    return fallback;
+    if (!parsed) { warnings.push(label + ' 不是合法十六进制颜色，已回退默认值 ' + fallback); return fallback; }
+    return toHex(parsed);
   }
-  var accentColor = readColor('accentColor', DEFAULTS.accentColor, 'accentColor');
-  var backgroundColor = readColor('backgroundColor', DEFAULTS.backgroundColor, 'backgroundColor');
-  var buttonRadius = DEFAULTS.buttonRadius;
-  var rawRadius = Number(src.buttonRadius);
-  if (src.buttonRadius != null && src.buttonRadius !== '') {
-    if (isFinite(rawRadius)) {
-      buttonRadius = Math.round(clamp(rawRadius, 0, 24));
-      if (buttonRadius !== rawRadius) warnings.push('buttonRadius 已钳制/取整为 ' + buttonRadius + 'px');
-    } else {
-      warnings.push('buttonRadius 无效，已回退 ' + DEFAULTS.buttonRadius + 'px');
-    }
+  var accent = readColor('accentColor', DEFAULTS.accentColor, 'accentColor');
+  var background = readColor('backgroundColor', DEFAULTS.backgroundColor, 'backgroundColor');
+  var radiusRaw = src.buttonRadius;
+  var radius = DEFAULTS.buttonRadius;
+  if (radiusRaw != null && radiusRaw !== '') {
+    var parsedRadius = Number(radiusRaw);
+    if (!isFinite(parsedRadius)) { warnings.push('buttonRadius 不是数字，已回退默认值 ' + DEFAULTS.buttonRadius); }
+    else radius = Math.round(clamp(parsedRadius, 0, 24));
   }
-  var playerStyle = 'accent';
-  if (src.playerStyle === 'surface') playerStyle = 'surface';
-  else if (src.playerStyle != null && src.playerStyle !== '' && src.playerStyle !== 'accent') {
-    warnings.push('playerStyle 无效，已回退 accent');
+  var playerStyle = src.playerStyle == null || src.playerStyle === '' ? DEFAULTS.playerStyle : String(src.playerStyle);
+  if (playerStyle !== 'accent' && playerStyle !== 'surface') {
+    warnings.push('playerStyle 只能是 accent 或 surface，已回退 ' + DEFAULTS.playerStyle);
+    playerStyle = DEFAULTS.playerStyle;
   }
-  var enabled = !(src.enabled === false || src.enabled === 'false' || src.enabled === 0 || src.enabled === '0');
-  return {
-    config: { enabled: enabled, accentColor: accentColor, backgroundColor: backgroundColor, buttonRadius: buttonRadius, playerStyle: playerStyle },
-    warnings: warnings
-  };
+  var enabled = true;
+  if (src.enabled === false || src.enabled === 'false' || src.enabled === 0 || src.enabled === '0') enabled = false;
+  return { config: { enabled: enabled, accentColor: accent, backgroundColor: background, buttonRadius: radius, playerStyle: playerStyle }, warnings: warnings };
 }
 
-// 由两个用户颜色推导一套完整色板；所有前景色都由对比度函数挑选或校正。
 function buildPalette(cfg) {
-  var accent = parseHexColor(cfg.accentColor) || parseHexColor(DEFAULTS.accentColor);
+  var requestedAccent = parseHexColor(cfg.accentColor) || parseHexColor(DEFAULTS.accentColor);
   var bg = parseHexColor(cfg.backgroundColor) || parseHexColor(DEFAULTS.backgroundColor);
-  var light = luminance(bg) > 0.45;
+  var light = luminance(bg) > 0.42;
   var white = PURE_WHITE;
   var black = PURE_BLACK;
 
-  // 页面
-  var fg = pickInk(bg);
-  var fgMuted = mutedOn(bg, fg, 0.34);
+  // 实色强调色保证白色文字可读；界面上的强调色文字/图标再按页面背景做一次对比度保护。
+  var accent = ensureContrast(requestedAccent, white, READABLE_MIN);
+  var accentDeep = mix(accent, black, 0.16);
+  var accentInk = ensureContrast(accent, bg, READABLE_MIN);
+  var accentSoft = light ? mix(white, accent, 0.10) : mix(bg, accent, 0.22);
+  var accentGlow = rgba(accent, light ? 0.20 : 0.30);
+  var onAccent = white;
+  var accentAdjusted = toHex(accent) !== toHex(requestedAccent);
 
-  // 侧栏 / 顶栏 / 卡片 / 浮层表面
-  var surface = light ? mix(bg, white, 0.82) : mix(bg, white, 0.075);
-  var surface2 = light ? surface : mix(surface, white, 0.06);
-  var fgSurface = pickInk(surface);
-  var fgSurface2 = pickInk(surface2);
-  var fgSurface2Muted = mutedOn(surface2, fgSurface2, 0.34);
-  var navBg = mix(surface, accent, light ? 0.05 : 0.075);
-  var fgNav = pickInk(navBg);
-  var fgNavMuted = mutedOn(navBg, fgNav, 0.34);
+  var preferredInk = light ? { r: 31, g: 39, b: 56 } : { r: 238, g: 241, b: 248 };
+  var fg = contrast(preferredInk, bg) >= 7 ? preferredInk : pickInk(bg);
+  var fgMuted = mutedOn(bg, fg, 0.38);
 
-  // 播放栏：accent = 表面叠加强调色；surface = 与面板同色的中性表面
-  var playerBg = cfg.playerStyle === 'surface' ? surface : mix(surface, accent, light ? 0.18 : 0.24);
-  var fgPlayer = pickInk(playerBg);
-  var fgPlayerMuted = mutedOn(playerBg, fgPlayer, 0.34);
-  var playerHover = mix(playerBg, fgPlayer, 0.12);
-  var fgPlayerHover = ensureContrast(fgPlayer, playerHover, READABLE_MIN);
-  var playerLine = mix(playerBg, fgPlayer, 0.14);
+  var surface = light ? white : mix(bg, white, 0.06);
+  var surface2 = light ? white : mix(bg, white, 0.11);
+  var sidebarBg = light ? mix(bg, white, 0.62) : mix(bg, white, 0.03);
+  var topbarBg = light ? 'transparent' : toHex(mix(bg, white, 0.02));
+  var inputBg = light ? white : mix(bg, black, 0.16);
+  var line = light ? mix(surface, fg, 0.14) : mix(surface, white, 0.16);
+  var lineSoft = light ? mix(surface, fg, 0.08) : mix(surface, white, 0.09);
+  var navHover = light ? mix(sidebarBg, fg, 0.06) : mix(sidebarBg, white, 0.07);
+  var rowHover = light ? white : mix(surface, white, 0.06);
+  var selectedBg = light ? mix(white, accent, 0.10) : mix(surface, accent, 0.22);
+  var selectedFg = ensureContrast(fg, selectedBg, READABLE_MIN);
+  var inputFg = ensureContrast(fg, inputBg, 7);
+  var inputMuted = mutedOn(inputBg, inputFg, 0.38);
 
-  // 悬停 / 卡片悬停 / 选中态
-  var hoverBg = mix(surface, accent, light ? 0.10 : 0.14);
-  var fgHover = ensureContrast(fgSurface, hoverBg, READABLE_MIN);
-  var hoverBgPage = mix(bg, accent, light ? 0.08 : 0.12);
-  var fgHoverPage = ensureContrast(fg, hoverBgPage, READABLE_MIN);
-  var cardHoverBg = mix(surface, accent, light ? 0.08 : 0.12);
-  var fgCardHover = ensureContrast(fgSurface, cardHoverBg, READABLE_MIN);
-  var selectedBg = mix(surface, accent, light ? 0.24 : 0.32);
-  var fgSelected = pickInk(selectedBg);
-  var selectedBar = ensureContrast(accent, selectedBg, 3);
+  var playerBg = cfg.playerStyle === 'accent'
+    ? (light ? mix(white, accent, 0.08) : mix(surface, accent, 0.16))
+    : surface;
+  var playerFg = ensureContrast(fg, playerBg, 7);
+  var playerMuted = mutedOn(playerBg, playerFg, 0.38);
+  var playerLine = light ? mix(playerBg, fg, 0.12) : mix(playerBg, white, 0.14);
 
-  // 输入框：浅色下沉一点、深色比页面更深一点，保证与文字/占位符对比
-  var inputBg = light ? mix(surface, black, 0.04) : mix(bg, black, 0.18);
-  var fgInput = pickInk(inputBg);
-  var fgInputMuted = mutedOn(inputBg, fgInput, 0.34);
-
-  // 线条 / 阴影 / 焦点 / 强调色派生
-  var line = light ? mix(surface, black, 0.13) : mix(surface, white, 0.15);
-  var lineSoft = light ? mix(surface, black, 0.075) : mix(surface, white, 0.085);
-  var shadow = light ? 'rgba(15, 23, 42, 0.16)' : 'rgba(0, 0, 0, 0.42)';
-  var focusRing = rgba(accent, light ? 0.26 : 0.35);
-  var focusColor = ensureContrast(accent, bg, 3);
-  var dangerText = ensureContrast({ r: 239, g: 68, b: 68 }, bg, READABLE_MIN);
-  var onAccent = pickInk(accent);
-  var accentHover = hoverFor(accent, onAccent);
-  var accentText = ensureContrast(accent, bg, READABLE_MIN);
-  var accentTextPlayer = ensureContrast(accent, playerBg, READABLE_MIN);
-  var accentSoft = mix(bg, accent, light ? 0.14 : 0.20);
-  var accentTextSoft = ensureContrast(accent, accentSoft, READABLE_MIN);
-
-  // 背景氛围：真实的底色 + 由强调色派生的大面积柔和渐变，而不是盖一层半透明遮罩
-  var pageGradient = 'radial-gradient(1100px 620px at 10% -10%, ' + rgba(accent, light ? 0.12 : 0.22) + ', ' + rgba(accent, 0) + ' 62%), radial-gradient(900px 540px at 100% 0%, ' + rgba(accent, light ? 0.07 : 0.12) + ', ' + rgba(accent, 0) + ' 58%)';
-  var vinylGradient = 'radial-gradient(1100px 720px at 22% 12%, ' + rgba(accent, light ? 0.20 : 0.34) + ', ' + rgba(accent, 0) + ' 66%), linear-gradient(160deg, ' + toHex(bg) + ' 0%, ' + toHex(surface) + ' 100%)';
+  var danger = ensureContrast({ r: 229, g: 72, b: 77 }, bg, READABLE_MIN);
+  var ring = rgba(accentInk, light ? 0.20 : 0.28);
+  var shadow = light ? 'rgba(20, 28, 48, 0.10)' : 'rgba(0, 0, 0, 0.38)';
+  var shadowSoft = light ? 'rgba(20, 28, 48, 0.06)' : 'rgba(0, 0, 0, 0.24)';
 
   return {
-    light: light,
-    accent: accent, accentHover: accentHover, onAccent: onAccent, accentSoft: accentSoft,
-    accentText: accentText, accentTextSoft: accentTextSoft, accentTextPlayer: accentTextPlayer,
-    bg: bg, fg: fg, fgMuted: fgMuted,
-    surface: surface, surface2: surface2,
-    fgSurface: fgSurface,
-    fgSurface2: fgSurface2, fgSurface2Muted: fgSurface2Muted,
-    navBg: navBg, fgNav: fgNav, fgNavMuted: fgNavMuted,
-    playerBg: playerBg, fgPlayer: fgPlayer, fgPlayerMuted: fgPlayerMuted,
-    playerHover: playerHover, fgPlayerHover: fgPlayerHover, playerLine: playerLine,
-    hoverBg: hoverBg, fgHover: fgHover,
-    hoverBgPage: hoverBgPage, fgHoverPage: fgHoverPage,
-    cardHoverBg: cardHoverBg, fgCardHover: fgCardHover,
-    selectedBg: selectedBg, fgSelected: fgSelected, selectedBar: selectedBar,
-    inputBg: inputBg, fgInput: fgInput, fgInputMuted: fgInputMuted,
-    line: line, lineSoft: lineSoft, shadow: shadow,
-    focusColor: focusColor, focusRing: focusRing, dangerText: dangerText,
+    light: light, bg: bg, fg: fg, fgMuted: fgMuted,
+    accent: accent, accentDeep: accentDeep, accentInk: accentInk, accentSoft: accentSoft, accentGlow: accentGlow,
+    onAccent: onAccent, accentAdjusted: accentAdjusted,
+    surface: surface, surface2: surface2, sidebarBg: sidebarBg, topbarBg: topbarBg, inputBg: inputBg,
+    inputFg: inputFg, inputMuted: inputMuted,
+    line: line, lineSoft: lineSoft, navHover: navHover, rowHover: rowHover,
+    selectedBg: selectedBg, selectedFg: selectedFg,
+    playerBg: playerBg, playerFg: playerFg, playerMuted: playerMuted, playerLine: playerLine,
+    danger: danger, ring: ring, shadow: shadow, shadowSoft: shadowSoft,
+    buttonRadius: cfg.buttonRadius,
     inputRadius: Math.max(4, Math.min(20, cfg.buttonRadius - 2)),
-    cardRadius: Math.min(20, Math.max(8, cfg.buttonRadius + 4)),
-    pageGradient: pageGradient, vinylGradient: vinylGradient
+    cardRadius: Math.min(20, Math.max(8, cfg.buttonRadius + 4))
   };
 }
 
-// 根作用域：主题令牌 + 客户端运行时变量桥接。
-// 客户端在 <html> 上内联写入 --color* 变量（随封面变化）；作用域内的 !important 才能压过内联样式。
-// 我们不改客户端内联 style，因此移除托管样式与作用域类后，客户端原始变量会原样恢复。
 function buildRootBlock(s, cfg, p) {
   var lines = [];
-  lines.push('/* 1. 根作用域：主题令牌 + 客户端动态颜色变量桥接 */');
+  lines.push('/* 根作用域：主题令牌 + 客户端 --color* 动态变量桥接 */');
   lines.push(s + ' {');
   lines.push('  color-scheme: ' + (p.light ? 'light' : 'dark') + ';');
   var tokens = [
-    ['--et-accent', toHex(p.accent)],
-    ['--et-accent-hover', toHex(p.accentHover)],
-    ['--et-on-accent', toHex(p.onAccent)],
-    ['--et-accent-soft', toHex(p.accentSoft)],
-    ['--et-accent-text', toHex(p.accentText)],
-    ['--et-accent-text-soft', toHex(p.accentTextSoft)],
-    ['--et-accent-text-player', toHex(p.accentTextPlayer)],
-    ['--et-bg', toHex(p.bg)],
-    ['--et-fg', toHex(p.fg)],
-    ['--et-fg-muted', toHex(p.fgMuted)],
-    ['--et-surface', toHex(p.surface)],
-    ['--et-surface-2', toHex(p.surface2)],
-    ['--et-surface-fg', toHex(p.fgSurface)],
-    ['--et-surface-2-fg', toHex(p.fgSurface2)],
-    ['--et-surface-2-fg-muted', toHex(p.fgSurface2Muted)],
-    ['--et-nav-bg', toHex(p.navBg)],
-    ['--et-nav-fg', toHex(p.fgNav)],
-    ['--et-nav-fg-muted', toHex(p.fgNavMuted)],
-    ['--et-player-bg', toHex(p.playerBg)],
-    ['--et-player-fg', toHex(p.fgPlayer)],
-    ['--et-player-fg-muted', toHex(p.fgPlayerMuted)],
-    ['--et-player-hover', toHex(p.playerHover)],
-    ['--et-player-hover-fg', toHex(p.fgPlayerHover)],
-    ['--et-player-line', toHex(p.playerLine)],
-    ['--et-hover-bg', toHex(p.hoverBg)],
-    ['--et-hover-fg', toHex(p.fgHover)],
-    ['--et-hover-bg-page', toHex(p.hoverBgPage)],
-    ['--et-hover-fg-page', toHex(p.fgHoverPage)],
-    ['--et-card-hover-bg', toHex(p.cardHoverBg)],
-    ['--et-card-hover-fg', toHex(p.fgCardHover)],
-    ['--et-selected-bg', toHex(p.selectedBg)],
-    ['--et-selected-fg', toHex(p.fgSelected)],
-    ['--et-selected-bar', toHex(p.selectedBar)],
-    ['--et-input-bg', toHex(p.inputBg)],
-    ['--et-input-fg', toHex(p.fgInput)],
-    ['--et-input-fg-muted', toHex(p.fgInputMuted)],
-    ['--et-line', toHex(p.line)],
-    ['--et-line-soft', toHex(p.lineSoft)],
-    ['--et-shadow', p.shadow],
-    ['--et-focus-color', toHex(p.focusColor)],
-    ['--et-focus-ring', p.focusRing],
-    ['--et-danger-text', toHex(p.dangerText)],
-    ['--et-radius-button', cfg.buttonRadius + 'px'],
-    ['--et-radius-input', p.inputRadius + 'px'],
-    ['--et-radius-card', p.cardRadius + 'px'],
-    ['--et-radius-pill', '999px'],
-    ['--et-page-gradient', p.pageGradient],
-    ['--et-vinyl-gradient', p.vinylGradient]
+    ['--et-bg', toHex(p.bg)], ['--et-fg', toHex(p.fg)], ['--et-fg-muted', toHex(p.fgMuted)],
+    ['--et-accent', toHex(p.accent)], ['--et-accent-deep', toHex(p.accentDeep)], ['--et-accent-ink', toHex(p.accentInk)],
+    ['--et-on-accent', toHex(p.onAccent)], ['--et-accent-soft', toHex(p.accentSoft)], ['--et-accent-glow', p.accentGlow],
+    ['--et-surface', toHex(p.surface)], ['--et-surface-2', toHex(p.surface2)], ['--et-sidebar-bg', toHex(p.sidebarBg)],
+    ['--et-topbar-bg', p.topbarBg], ['--et-input-bg', toHex(p.inputBg)], ['--et-input-fg', toHex(p.inputFg)], ['--et-input-muted', toHex(p.inputMuted)],
+    ['--et-line', toHex(p.line)], ['--et-line-soft', toHex(p.lineSoft)], ['--et-nav-hover', toHex(p.navHover)], ['--et-row-hover', toHex(p.rowHover)],
+    ['--et-selected-bg', toHex(p.selectedBg)], ['--et-selected-fg', toHex(p.selectedFg)],
+    ['--et-player-bg', toHex(p.playerBg)], ['--et-player-fg', toHex(p.playerFg)], ['--et-player-muted', toHex(p.playerMuted)], ['--et-player-line', toHex(p.playerLine)],
+    ['--et-danger', toHex(p.danger)], ['--et-ring', p.ring], ['--et-shadow', p.shadow], ['--et-shadow-soft', p.shadowSoft],
+    ['--et-radius-button', p.buttonRadius + 'px'], ['--et-radius-input', p.inputRadius + 'px'], ['--et-radius-card', p.cardRadius + 'px'], ['--et-radius-pill', '999px']
   ];
   tokens.forEach(function (entry) { lines.push('  ' + entry[0] + ': ' + entry[1] + ';'); });
   lines.push('');
-  lines.push('  /* 客户端动态变量桥接：把 3.x 运行时写入的颜色族映射到同一套色板。 */');
-  lines.push('  /* 覆盖范围：Background / Primary / Black / White / Sidebar / Function / Mask；Secondary 族保留客户端值。 */');
-  var bridge = [];
-  function add(name, value) { bridge.push('  ' + name + ': ' + value + ' !important;'); }
+  lines.push('  /* 强调色族：Primary（图标/文字/下划线）、Secondary1/2（主按钮/播放键渐变）、Sidebar9-12（选中导航）、Function11/12 */');
+  function add(name, value) { lines.push('  ' + name + ': ' + value + ' !important;'); }
   add('--colorBackground', toHex(p.bg));
   add('--colorBackgroundWhite', toHex(p.surface));
   var primaryAlpha = [1, 0.9, 0.8, 0.6, 0.4, 0.3, 0.1, 0.08];
-  primaryAlpha.forEach(function (a, index) { add('--colorPrimary' + (index + 1), rgba(p.accent, a)); });
+  primaryAlpha.forEach(function (a, i) { add('--colorPrimary' + (i + 1), rgba(p.accentInk, a)); });
+  add('--colorSecondary1_1', toHex(p.accent));
+  add('--colorSecondary1_2', toHex(p.accentDeep));
+  add('--colorSecondary2_1', toHex(p.accent));
+  add('--colorSecondary2_2', 'rgba(59, 130, 246, 1)');
+  add('--colorSecondary2_3', 'rgba(16, 185, 129, 1)');
+  add('--colorSecondary2_4', 'rgba(99, 102, 241, 1)');
+  add('--colorSecondary3_1', toHex(p.accentInk));
+  add('--colorSecondary3_2', toHex(p.accentSoft));
+  add('--colorSecondary3_3', 'rgba(56, 163, 245, 1)');
+  add('--colorSecondary3_4', p.light ? 'rgba(234, 244, 253, 1)' : toHex(mix(p.bg, { r: 56, g: 163, b: 245 }, 0.18)));
+  add('--colorSecondary4', 'rgba(211, 160, 59, 1)');
   var baseAlpha = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25, 0.1, 0.06, 0.03];
-  baseAlpha.forEach(function (a, index) { add('--colorBlack' + (index + 1), rgba(p.fg, a)); });
-  baseAlpha.forEach(function (a, index) { add('--colorWhite' + (index + 1), rgba(PURE_WHITE, a)); });
-  var sidebarInk = mix(p.fgNav, p.accent, 0.06);
-  [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4].forEach(function (a, index) { add('--colorSidebar' + (index + 1), rgba(sidebarInk, a)); });
-  add('--colorSidebar8', toHex(p.surface2));
-  [9, 10, 11, 12].forEach(function (n) { add('--colorSidebar' + n, rgba(p.accent, 1)); });
+  baseAlpha.forEach(function (a, i) { add('--colorBlack' + (i + 1), rgba(p.fg, a)); });
+  baseAlpha.forEach(function (a, i) { add('--colorWhite' + (i + 1), rgba(PURE_WHITE, a)); });
+  var sidebarInk = p.light ? p.fg : mix(p.fg, p.bg, 0.08);
+  [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4].forEach(function (a, i) { add('--colorSidebar' + (i + 1), rgba(sidebarInk, a)); });
+  add('--colorSidebar8', toHex(p.surface));
+  [toHex(p.accentDeep), toHex(p.accent), toHex(p.accent), toHex(p.accentDeep)].forEach(function (v, i) { add('--colorSidebar' + (9 + i), v); });
   add('--colorSidebar13', rgba(PURE_WHITE, 1));
   add('--colorFunction1', rgba(p.fg, 0.5));
   add('--colorFunction2', toHex(p.surface));
@@ -342,602 +249,224 @@ function buildRootBlock(s, cfg, p) {
   add('--colorFunction8', rgba(p.fg, 1));
   add('--colorFunction9', rgba(p.fg, 0.06));
   add('--colorFunction10', rgba(p.fg, 0.1));
-  add('--colorFunction11', rgba(p.accent, 1));
-  add('--colorFunction12', toHex(p.dangerText));
+  add('--colorFunction11', toHex(p.accentInk));
+  add('--colorFunction12', toHex(p.accent));
   add('--colorFunction13', 'rgba(59, 130, 246, 1)');
   add('--colorFunction14', 'rgba(139, 92, 246, 1)');
   add('--colorFunction15', rgba(PURE_WHITE, 1));
   add('--colorFunction16', p.light ? 'rgba(45, 45, 56, 1)' : toHex(mix(p.bg, PURE_BLACK, 0.78)));
   add('--colorFunction17', p.light ? 'rgba(250, 250, 250, 1)' : toHex(mix(p.bg, PURE_WHITE, 0.04)));
-  add('--colorMask1', 'rgba(0, 0, 0, 0.7)');
-  add('--colorMask2', 'rgba(0, 0, 0, 0.3)');
-  add('--colorMask3', 'rgba(0, 0, 0, 0.25)');
-  add('--colorMask4', 'rgba(0, 0, 0, 0.1)');
-  add('--colorMask5', 'rgba(0, 0, 0, 0)');
-  bridge.forEach(function (line) { lines.push(line); });
   lines.push('}');
   return lines.join('\n');
 }
 
 function pageCss(s) {
-  return `
-/* 2. 页面与主内容背景：实色底 + 强调色氛围渐变，覆盖客户端自己的背景层 */
-${s},
-${s} body {
-  background-color: var(--et-bg) !important;
-  color: var(--et-fg) !important;
-}
-${s} body {
-  background-image: var(--et-page-gradient) !important;
-  background-repeat: no-repeat !important;
-  background-size: 100% 100% !important;
-}
-${s} #homepage-gray {
-  background: transparent !important;
-}
-${s} .scrollCss,
-${s} [class*="right-container-mask"],
-${s} .KeepAliveWrapper {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-${s} #page_pc_songplay {
-  background-color: var(--et-bg) !important;
-  background-image: var(--et-page-gradient) !important;
-  background-repeat: no-repeat !important;
-  background-size: 100% 100% !important;
-  color: var(--et-fg) !important;
-}
-${s} #vinyl-page-container {
-  background-color: var(--et-bg) !important;
-  background-image: var(--et-vinyl-gradient) !important;
-  background-repeat: no-repeat !important;
-  background-size: 100% 100% !important;
-  color: var(--et-fg) !important;
-}`;
+  return [
+    '/* 页面与主要表面 */',
+    s + ', ' + s + ' body { background-color: var(--et-bg) !important; color: var(--et-fg) !important; }',
+    s + ' #homepage-gray, ' + s + ' .KeepAliveWrapper, ' + s + ' [class*="right-container-mask"], ' + s + ' .scrollCss { background-color: transparent !important; background-image: none !important; }',
+    s + ' #page_pc_main_tab { background-color: var(--et-sidebar-bg) !important; border-right: 1px solid var(--et-line-soft) !important; color: var(--et-fg) !important; }',
+    s + ' #page_pc_main_nav { background-color: var(--et-topbar-bg) !important; color: var(--et-fg) !important; }'
+  ].join('\n');
 }
 
 function sidebarCss(s) {
-  return `
-/* 3. 侧栏 #page_pc_main_tab：表面色、导航行与歌单行、选中态（含强调色指示条） */
-${s} #page_pc_main_tab {
-  background-color: var(--et-nav-bg) !important;
-  border-right: 1px solid var(--et-line) !important;
-  color: var(--et-nav-fg) !important;
-}
-${s} #page_pc_main_tab .ContentContainer,
-${s} #page_pc_main_tab .BackContainer {
-  background-color: transparent !important;
-}
-${s} #page_pc_main_tab .LeftScrollContainer {
-  scrollbar-color: var(--et-line) transparent;
-  scrollbar-width: thin;
-}
-${s} #page_pc_main_tab [class*="ItemContainer_"],
-${s} #page_pc_main_tab [class*="PlayListItemContent_"] {
-  border-radius: var(--et-radius-pill) !important;
-  color: var(--et-nav-fg) !important;
-  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
-}
-${s} #page_pc_main_tab [class*="ItemContainer_"]:hover,
-${s} #page_pc_main_tab [class*="PlayListItemContent_"]:hover {
-  background-color: var(--et-hover-bg) !important;
-  color: var(--et-hover-fg) !important;
-}
-${s} #page_pc_main_tab [class*="ItemContainer_"].selected,
-${s} #page_pc_main_tab [class*="ItemContainer_"].selected:hover,
-${s} #page_pc_main_tab [class*="PlayListItemContent_"].selected,
-${s} #page_pc_main_tab [class*="PlayListItemContent_"].selected:hover {
-  background-color: var(--et-selected-bg) !important;
-  box-shadow: inset 3px 0 0 0 var(--et-selected-bar) !important;
-  color: var(--et-selected-fg) !important;
-}
-${s} #page_pc_main_tab [class*="ItemContainer_"] .background,
-${s} #page_pc_main_tab [class*="PlayListItemContent_"] .background {
-  border-radius: inherit !important;
-}
-${s} #page_pc_main_tab .mine-area,
-${s} #page_pc_main_tab [class*="TitleContainer_"] {
-  color: var(--et-nav-fg-muted) !important;
-}`;
+  return [
+    '/* 侧栏导航：选中行统一用强调色渐变，去掉原生红色渐变残留 */',
+    s + ' #page_pc_main_tab [class*="ItemContainer_"].selected, ' + s + ' #page_pc_main_tab [class*="ItemContainer_"].selected:hover, ' + s + ' #page_pc_main_tab [class*="PlayListItemContent_"].selected, ' + s + ' #page_pc_main_tab [class*="PlayListItemContent_"].selected:hover { border-radius: var(--et-radius-pill) !important; background-color: var(--et-accent) !important; background-image: linear-gradient(135deg, var(--et-accent-deep), var(--et-accent)) !important; box-shadow: 0 6px 16px var(--et-accent-glow) !important; color: #fff !important; }',
+    s + ' #page_pc_main_tab [class*="ItemContainer_"].selected *, ' + s + ' #page_pc_main_tab [class*="PlayListItemContent_"].selected * { color: #fff !important; }',
+    s + ' #page_pc_main_tab .mine-area, ' + s + ' #page_pc_main_tab [class*="TitleContainer_"] { color: var(--et-fg-muted) !important; }'
+  ].join('\n');
 }
 
 function navCss(s) {
-  return `
-/* 4. 顶栏 #page_pc_main_nav、搜索框与图标按钮 */
-${s} #page_pc_main_nav {
-  background-color: var(--et-nav-bg) !important;
-  border-bottom: 1px solid var(--et-line-soft) !important;
-  color: var(--et-nav-fg) !important;
+  return [
+    '/* 顶栏搜索：中性输入表面 + 强调色焦点环，不再整块填充强调色 */',
+    s + ' #page_pc_main_nav .cmd-input-wrapper { background-color: var(--et-input-bg) !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-pill) !important; color: var(--et-input-fg) !important; }',
+    s + ' #page_pc_main_nav .cmd-input-wrapper:focus-within { border-color: var(--et-accent-ink) !important; box-shadow: 0 0 0 3px var(--et-ring) !important; }',
+    s + ' #page_pc_main_nav input { background-color: transparent !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--et-input-fg) !important; caret-color: var(--et-accent-ink) !important; }',
+    s + ' #page_pc_main_nav input::placeholder { color: var(--et-input-muted) !important; opacity: 1 !important; }',
+    s + ' #page_pc_main_nav .cmd-input-prefix, ' + s + ' #page_pc_main_nav .cmd-icon { color: var(--et-fg) !important; }'
+  ].join('\n');
 }
-${s} #page_pc_main_nav .DomWarpper {
-  background-color: var(--et-input-bg) !important;
-  border: 1px solid var(--et-line) !important;
-  border-radius: var(--et-radius-pill) !important;
-  color: var(--et-input-fg) !important;
-}
-${s} #page_pc_main_nav .DomWarpper:focus-within {
-  border-color: var(--et-accent) !important;
-  box-shadow: 0 0 0 3px var(--et-focus-ring) !important;
-}
-${s} #page_pc_main_nav .DomWarpper input {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  caret-color: var(--et-accent) !important;
-  color: var(--et-input-fg) !important;
-}
-${s} #page_pc_main_nav .DomWarpper input::placeholder {
-  color: var(--et-input-fg-muted) !important;
-}
-${s} #page_pc_main_nav .Bar > * {
-  border-radius: var(--et-radius-pill) !important;
-  transition: background-color .18s ease, color .18s ease;
-}
-${s} #page_pc_main_nav .Bar > *:hover {
-  background-color: var(--et-hover-bg) !important;
-}
-${s} #page_pc_main_nav .cmd-button {
-  border-radius: var(--et-radius-pill) !important;
-  color: var(--et-nav-fg) !important;
-}
-${s} #page_pc_main_nav .cmd-button:hover {
-  background-color: var(--et-hover-bg) !important;
-  color: var(--et-hover-fg) !important;
-}`;
+
+function tabCss(s) {
+  return [
+    '/* 标签页：透明底 + 激活文字/下划线用强调色，避免整条色块 */',
+    s + ' .cmd-tabs-bar-line { background-color: transparent !important; }',
+    s + ' .cmd-tabs-tab { background-color: transparent !important; color: var(--et-fg-muted) !important; }',
+    s + ' .cmd-tabs-tab:hover { background-color: transparent !important; color: var(--et-fg) !important; }',
+    s + ' .cmd-tabs-tab-active, ' + s + ' .cmd-tabs-tab-active:hover { background-color: transparent !important; color: var(--et-accent-ink) !important; }',
+    s + ' .cmd-tabs-tab-active span, ' + s + ' .cmd-tabs-tab-active sup { color: var(--et-accent-ink) !important; }',
+    s + ' .cmd-tabs-tab-active > span::after { background-color: var(--et-accent-ink) !important; }'
+  ].join('\n');
 }
 
 function buttonCss(s) {
-  return `
-/* 5. 按钮、标签页与选择控件：主按钮使用强调色，选中态使用派生色 + 指示条 */
-${s} .cmd-button {
-  border-radius: var(--et-radius-button) !important;
-  color: var(--et-fg) !important;
-  transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .12s ease;
-}
-${s} .cmd-button:hover {
-  background-color: var(--et-hover-bg-page) !important;
-  color: var(--et-hover-fg-page) !important;
-}
-${s} .cmd-button:active {
-  transform: scale(.97);
-}
-${s} .cmd-button-surfacePri {
-  background-color: var(--et-accent) !important;
-  border-color: var(--et-accent) !important;
-  color: var(--et-on-accent) !important;
-}
-${s} .cmd-button-surfacePri:hover {
-  background-color: var(--et-accent-hover) !important;
-  border-color: var(--et-accent-hover) !important;
-  color: var(--et-on-accent) !important;
-}
-${s} .cmd-button-outline-pri {
-  background-color: transparent !important;
-  border-color: var(--et-accent) !important;
-  color: var(--et-accent-text) !important;
-}
-${s} .cmd-button-outline-pri:hover {
-  background-color: var(--et-accent-soft) !important;
-  color: var(--et-accent-text-soft) !important;
-}
-${s} .cmd-button-disabled,
-${s} .cmd-button:disabled,
-${s} .cmd-button[disabled] {
-  opacity: .5 !important;
-  pointer-events: none;
-}
-${s} .cmd-button-content {
-  color: inherit !important;
-}
-${s} .cmd-button-block {
-  border-radius: var(--et-radius-button) !important;
-}
-${s} .cmd-tabs-tab {
-  border-radius: var(--et-radius-pill) !important;
-  color: var(--et-fg-muted) !important;
-  transition: background-color .18s ease, color .18s ease;
-}
-${s} .cmd-tabs-tab:hover {
-  background-color: var(--et-hover-bg-page) !important;
-  color: var(--et-fg) !important;
-}
-${s} .cmd-tabs-tab-active,
-${s} .cmd-tabs-tab-active:hover {
-  background-color: var(--et-selected-bg) !important;
-  color: var(--et-selected-fg) !important;
-}
-${s} .cmd-tabs-bar-line {
-  background-color: var(--et-accent) !important;
-}
-${s} .cmd-switch-checked,
-${s} .cmd-switch-active {
-  background-color: var(--et-accent) !important;
-}
-${s} .cmd-switch-checked .cmd-switch-knob,
-${s} .cmd-switch-active .cmd-switch-knob {
-  background-color: var(--et-on-accent) !important;
-}
-${s} .cmd-checkbox-checked,
-${s} .cmd-checkbox-indeterminate {
-  background-color: var(--et-accent) !important;
-  border-color: var(--et-accent) !important;
-  color: var(--et-on-accent) !important;
-}
-${s} .cmd-radio-addon-buttonRadio-checked,
-${s} .cmd-radio-cardRadioGroup_checked {
-  border-color: var(--et-accent) !important;
-  color: var(--et-accent-text) !important;
-}
-${s} .cmd-tag-solid {
-  background-color: var(--et-accent-soft) !important;
-  border-color: transparent !important;
-  color: var(--et-accent-text-soft) !important;
-}
-${s} input[type="checkbox"],
-${s} input[type="radio"],
-${s} input[type="range"] {
-  accent-color: var(--et-accent);
-}`;
+  return [
+    '/* 按钮：不覆盖原生填充/悬停逻辑（主按钮渐变已通过变量跟随强调色），只统一圆角 */',
+    s + ' .cmd-button-shape-square:not(.cmd-button-with-icon-only), ' + s + ' .cmd-button-surface-pri:not(.cmd-button-with-icon-only), ' + s + ' .cmd-button-outline-pri:not(.cmd-button-with-icon-only), ' + s + ' .cmd-button-text-normal:not(.cmd-button-with-icon-only) { border-radius: var(--et-radius-button) !important; }',
+    s + ' .cmd-button-outline-pri { border-color: var(--et-accent-ink) !important; color: var(--et-accent-ink) !important; }',
+    s + ' .cmd-button-outline-pri:hover { background-color: var(--et-accent-soft) !important; color: var(--et-accent-ink) !important; }'
+  ].join('\n');
 }
 
-function playerCss(s) {
-  return `
-/* 6. 播放栏：完整条（DefaultBarWrapper_）与迷你条（DefaultPlayerContainer_）都覆盖，不假设条一定存在 */
-${s} [class*="DefaultBarWrapper_"] {
-  background-color: var(--et-player-bg) !important;
-  border-top: 1px solid var(--et-player-line) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 -8px 28px var(--et-shadow) !important;
-  color: var(--et-player-fg) !important;
-}
-${s} [class*="DefaultPlayerContainer_"] {
-  background-color: var(--et-player-bg) !important;
-  border: 1px solid var(--et-player-line) !important;
-  border-radius: var(--et-radius-card) !important;
-  color: var(--et-player-fg) !important;
-}
-${s} [class*="DefaultBarWrapper_"] :is(button, .cmd-button):not(.cmd-button-surfacePri):not(.cmd-button-outline-pri),
-${s} [class*="DefaultPlayerContainer_"] :is(button, .cmd-button):not(.cmd-button-surfacePri):not(.cmd-button-outline-pri),
-${s} [class*="AudioWrapper"] :is(button, .cmd-button):not(.cmd-button-surfacePri):not(.cmd-button-outline-pri) {
-  border-radius: var(--et-radius-pill) !important;
-  color: var(--et-player-fg) !important;
-  transition: background-color .18s ease, color .18s ease, transform .12s ease;
-}
-${s} [class*="DefaultBarWrapper_"] :is(button, .cmd-button):not(.cmd-button-surfacePri):not(.cmd-button-outline-pri):hover,
-${s} [class*="DefaultPlayerContainer_"] :is(button, .cmd-button):not(.cmd-button-surfacePri):not(.cmd-button-outline-pri):hover,
-${s} [class*="AudioWrapper"] :is(button, .cmd-button):not(.cmd-button-surfacePri):not(.cmd-button-outline-pri):hover {
-  background-color: var(--et-player-hover) !important;
-  color: var(--et-player-hover-fg) !important;
-}
-${s} [class*="AudioWrapper"] :is(button, .cmd-button):not(.cmd-button-surfacePri):not(.cmd-button-outline-pri):active {
-  transform: scale(.94);
-}
-${s} [class*="StyledRoundPlayButton"] {
-  background-color: var(--et-accent) !important;
-  border-radius: var(--et-radius-pill) !important;
-  color: var(--et-on-accent) !important;
-}
-${s} [class*="StyledRoundPlayButton"]:hover {
-  background-color: var(--et-accent-hover) !important;
-  color: var(--et-on-accent) !important;
-}
-${s} [class*="DefaultBarWrapper_"] a,
-${s} [class*="DefaultPlayerContainer_"] a {
-  color: var(--et-accent-text-player) !important;
-}
-${s} [class*="DefaultBarWrapper_"] a:hover,
-${s} [class*="DefaultPlayerContainer_"] a:hover {
-  color: var(--et-player-fg) !important;
-}
-${s} [class*="DefaultBarWrapper_"] :is([class*="Time"], [class*="Duration"]),
-${s} [class*="DefaultPlayerContainer_"] :is([class*="Time"], [class*="Duration"]) {
-  color: var(--et-player-fg-muted) !important;
-  font-variant-numeric: tabular-nums;
-}
-${s} [class*="VinylPageBarWrapper"] {
-  background-color: transparent !important;
-  border-radius: var(--et-radius-card) !important;
-}
-${s} [class*="VinylCoverContainer"],
-${s} [class*="DefaultBarWrapper_"] img {
-  border-radius: var(--et-radius-button) !important;
-}`;
+function likeCss(s) {
+  return [
+    '/* 喜欢/心形：原生渐变与红色是硬编码，统一收编到强调色 */',
+    s + ' .cmd-icon-like svg path[fill^="url("], ' + s + ' .cmd-icon-likenumber_red svg path { fill: var(--et-accent-ink) !important; }',
+    s + ' .cmd-icon-likenumber_red, ' + s + ' .likenumber-red { color: var(--et-accent-ink) !important; }'
+  ].join('\n');
 }
 
 function listCss(s) {
-  return `
-/* 7. 歌曲列表（虚拟列表 div.tr）与卡片/列表项 */
-${s} [class*="StyledTableViewer_"] {
-  background-color: transparent !important;
-  color: var(--et-fg) !important;
+  return [
+    '/* 列表与卡片：保留原生行布局与 hover 圆角，只统一颜色/选中态 */',
+    s + ' [class*="StyledTableViewer_"] { background-color: transparent !important; color: var(--et-fg) !important; }',
+    s + ' [class*="StyledTableViewer_"] .thead { border-bottom: 1px solid var(--et-line-soft) !important; }',
+    s + ' [class*="StyledTableViewer_"] .thead .th { color: var(--et-fg-muted) !important; }',
+    s + ' [class*="StyledTableViewer_"] .tbody .tr { color: var(--et-fg) !important; }',
+    s + ' [class*="StyledTableViewer_"] .tbody .tr:hover { background-color: var(--et-row-hover) !important; color: var(--et-fg) !important; }',
+    s + ' [class*="StyledTableViewer_"] .tbody .tr.selected, ' + s + ' [class*="StyledTableViewer_"] .tbody .tr.selected:hover { background-color: var(--et-selected-bg) !important; color: var(--et-selected-fg) !important; }',
+    s + ' [class*="StyledTableViewer_"] [class*="styledIndexCellCls"] { color: var(--et-fg-muted) !important; font-variant-numeric: tabular-nums; }',
+    s + ' [class*="StyledTableViewer_"] [class*="styledIndexCellCls"] .playing, ' + s + ' [class*="StyledTableViewer_"] .tbody .tr:hover [class*="styledIndexCellCls"] { color: var(--et-accent-ink) !important; }',
+    s + ' [class*="StyledTableViewer_"] .tbody .tr a { color: inherit !important; }',
+    s + ' [class*="StyledTableViewer_"] .tbody .tr a:hover { color: var(--et-accent-ink) !important; }',
+    s + ' :is([class*="CardWrapper_"], [class*="StyledCard_"], [class*="TrackCardWrapper_"], .cmd-card) { background-color: var(--et-surface) !important; border: 1px solid var(--et-line-soft) !important; border-radius: var(--et-radius-card) !important; box-shadow: 0 6px 18px var(--et-shadow-soft) !important; color: var(--et-fg) !important; }'
+  ].join('\n');
 }
-${s} [class*="StyledTableViewer_"] .thead {
-  border-bottom: 1px solid var(--et-line-soft) !important;
+
+function vinylCss(s) {
+  return [
+    '/* 播放页：原生 chrome 是白色图标/文字，固定使用深色氛围底，浅色主题下也保持可读，并与 player-takeover 的深色内容协调 */',
+    s + ' #vinyl-page-container { background-color: #0f1420 !important; background-image: radial-gradient(900px 520px at 18% 8%, var(--et-accent-glow), transparent 64%), linear-gradient(160deg, #0f1421 0%, #151b2a 55%, #0d111b 100%) !important; color: #f6f8fc !important; }',
+    s + ' #vinyl-page-container .page-header { color: #f6f8fc !important; }',
+    s + ' #vinyl-page-container .page-footer, ' + s + ' #vinyl-page-container #page_pc_mini_bar { background-color: #121724 !important; color: #f6f8fc !important; border-top-color: rgba(255, 255, 255, 0.08) !important; }'
+  ].join('\n');
 }
-${s} [class*="StyledTableViewer_"] .thead .th {
-  color: var(--et-fg-muted) !important;
-}
-${s} [class*="StyledTableViewer_"] .tbody .tr {
-  border-radius: var(--et-radius-button) !important;
-  color: var(--et-fg) !important;
-  transition: background-color .16s ease, color .16s ease;
-}
-${s} [class*="StyledTableViewer_"] .tbody .tr:hover {
-  background-color: var(--et-hover-bg-page) !important;
-  color: var(--et-hover-fg-page) !important;
-}
-${s} [class*="StyledTableViewer_"] .tbody .tr.selected,
-${s} [class*="StyledTableViewer_"] .tbody .tr.selected:hover {
-  background-color: var(--et-selected-bg) !important;
-  color: var(--et-selected-fg) !important;
-}
-${s} [class*="StyledTableViewer_"] [class*="styledIndexCellCls"] {
-  color: var(--et-fg-muted) !important;
-  font-variant-numeric: tabular-nums;
-}
-${s} [class*="StyledTableViewer_"] [class*="styledIndexCellCls"] .playing,
-${s} [class*="StyledTableViewer_"] .tbody .tr:hover [class*="styledIndexCellCls"] {
-  color: var(--et-accent-text) !important;
-}
-${s} [class*="StyledTableViewer_"] .tbody .tr.selected [class*="styledIndexCellCls"] {
-  color: var(--et-selected-fg) !important;
-}
-${s} [class*="StyledTableViewer_"] .tbody .tr a {
-  color: inherit !important;
-}
-${s} [class*="StyledTableViewer_"] .tbody .tr a:hover {
-  color: var(--et-accent-text) !important;
-}
-${s} :is([class*="CardWrapper_"], [class*="StyledCard_"], [class*="TrackCardWrapper_"], [class*="AlbumWrapper_"], [class*="VoiceCardWrapper_"], .cmd-card) {
-  background-color: var(--et-surface) !important;
-  border: 1px solid var(--et-line-soft) !important;
-  border-radius: var(--et-radius-card) !important;
-  box-shadow: 0 8px 22px var(--et-shadow) !important;
-  color: var(--et-surface-fg) !important;
-  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
-}
-${s} :is([class*="CardWrapper_"], [class*="StyledCard_"], [class*="TrackCardWrapper_"], [class*="AlbumWrapper_"], [class*="VoiceCardWrapper_"]):hover {
-  background-color: var(--et-card-hover-bg) !important;
-  color: var(--et-card-hover-fg) !important;
-}
-${s} :is([class*="TrackCardWrapper_"], [class*="AlbumWrapper_"], [class*="VoiceCardWrapper_"]) :is([class*="Cover"], img) {
-  border-radius: var(--et-radius-input) !important;
-}
-${s} .cmd-list {
-  color: var(--et-fg) !important;
-}
-${s} .cmd-list-item {
-  border-radius: var(--et-radius-button) !important;
-  color: var(--et-fg) !important;
-  transition: background-color .16s ease, color .16s ease;
-}
-${s} .cmd-list-item:hover {
-  background-color: var(--et-hover-bg-page) !important;
-  color: var(--et-hover-fg-page) !important;
-}
-${s} .cmd-list-bordered,
-${s} .cmd-card-bordered {
-  border-color: var(--et-line-soft) !important;
-}`;
+
+function playerCss(s) {
+  return [
+    '/* 播放栏：完整条与迷你条使用同一表面；主播放键/进度等强调色由变量统一提供 */',
+    s + ' [class*="DefaultBarWrapper_"] { background-color: var(--et-player-bg) !important; border-top: 1px solid var(--et-player-line) !important; color: var(--et-player-fg) !important; box-shadow: 0 -6px 20px var(--et-shadow-soft) !important; }',
+    s + ' [class*="DefaultPlayerContainer_"] { background-color: var(--et-player-bg) !important; border: 1px solid var(--et-player-line) !important; color: var(--et-player-fg) !important; }',
+    s + ' [class*="VinylPageBarWrapper"] { background-color: transparent !important; }'
+  ].join('\n');
 }
 
 function inputCss(s) {
-  return `
-/* 8. 输入框 / 文本域 / 下拉：保证输入内容与占位符可读，且不遮挡或禁用交互 */
-${s} .cmd-input,
-${s} .cmd-select,
-${s} .cmd-tagInput,
-${s} :is([class*="InputWrapper_"], [class*="TextAreaWrapper_"], [class*="SelectWrapper_"], [class*="TagInputWrapper_"]) {
-  background-color: var(--et-input-bg) !important;
-  border-color: var(--et-line) !important;
-  border-radius: var(--et-radius-input) !important;
-  color: var(--et-input-fg) !important;
-}
-${s} input[type="text"],
-${s} input[type="search"],
-${s} input[type="password"],
-${s} input[type="email"],
-${s} input[type="number"],
-${s} input[type="tel"],
-${s} input[type="url"],
-${s} input:not([type]),
-${s} textarea,
-${s} select {
-  background-color: var(--et-input-bg) !important;
-  border-color: var(--et-line) !important;
-  border-radius: var(--et-radius-input) !important;
-  caret-color: var(--et-accent) !important;
-  color: var(--et-input-fg) !important;
-}
-${s} input::placeholder,
-${s} textarea::placeholder {
-  color: var(--et-input-fg-muted) !important;
-  opacity: 1 !important;
-}
-${s} select option {
-  background-color: var(--et-input-bg);
-  color: var(--et-input-fg);
-}
-${s} .cmd-select-arrow {
-  color: var(--et-input-fg-muted) !important;
-}
-${s} :is(.cmd-input, .cmd-select, .cmd-tagInput, input, textarea, select):focus,
-${s} .cmd-input-focus,
-${s} .cmd-select-focus,
-${s} .cmd-tagInput-focus,
-${s} :is([class*="InputWrapper_"], [class*="TextAreaWrapper_"], [class*="SelectWrapper_"], [class*="TagInputWrapper_"]):focus-within {
-  border-color: var(--et-accent) !important;
-  box-shadow: 0 0 0 3px var(--et-focus-ring) !important;
-}
-${s} input:disabled,
-${s} textarea:disabled,
-${s} select:disabled,
-${s} .cmd-input-disabled {
-  opacity: .55 !important;
-}
-${s} .cmd-input-error {
-  border-color: var(--et-danger-text) !important;
-}
-${s} #page_pc_main_nav .DomWarpper input:focus {
-  box-shadow: none !important;
-}`;
+  return [
+    '/* 输入框/文本域/下拉：中性表面、可读文字与占位符、强调色焦点环 */',
+    s + ' .cmd-input-wrapper, ' + s + ' .cmd-select, ' + s + ' .cmd-tagInput, ' + s + ' [class*="InputWrapper_"], ' + s + ' [class*="TextAreaWrapper_"], ' + s + ' [class*="SelectWrapper_"] { background-color: var(--et-input-bg) !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-input) !important; color: var(--et-input-fg) !important; }',
+    s + ' input[type="text"], ' + s + ' input[type="search"], ' + s + ' input[type="password"], ' + s + ' input[type="email"], ' + s + ' input[type="number"], ' + s + ' input[type="tel"], ' + s + ' input[type="url"], ' + s + ' input:not([type]), ' + s + ' textarea, ' + s + ' select { background-color: var(--et-input-bg) !important; border-color: var(--et-line) !important; border-radius: var(--et-radius-input) !important; color: var(--et-input-fg) !important; caret-color: var(--et-accent-ink) !important; }',
+    s + ' .cmd-input-wrapper input, ' + s + ' .cmd-input-wrapper textarea, ' + s + ' .cmd-input-wrapper select, ' + s + ' .cmd-input-textarea-wrapper .cmd-input-textarea { background-color: transparent !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; }',
+    s + ' .cmd-input-wrapper input:focus, ' + s + ' .cmd-input-wrapper textarea:focus { border-color: transparent !important; box-shadow: none !important; }',
+    s + ' input::placeholder, ' + s + ' textarea::placeholder { color: var(--et-input-muted) !important; opacity: 1 !important; }',
+    s + ' select option { background-color: var(--et-input-bg); color: var(--et-input-fg); }',
+    s + ' :is(.cmd-input-wrapper, .cmd-input, .cmd-select, .cmd-tagInput, input, textarea, select):focus-within, ' + s + ' :is(.cmd-input-wrapper, .cmd-input, .cmd-select, .cmd-tagInput, input, textarea, select):focus { border-color: var(--et-accent-ink) !important; box-shadow: 0 0 0 3px var(--et-ring) !important; outline: none !important; }',
+    s + ' input:disabled, ' + s + ' textarea:disabled, ' + s + ' select:disabled, ' + s + ' .cmd-input-disabled { opacity: .55 !important; }'
+  ].join('\n');
 }
 
 function popupCss(s) {
-  return `
-/* 9. 浮层：弹窗、下拉、气泡与提示，统一使用抬升表面 + 可读文字 */
-${s} :is(.cmd-dropdown, .cmd-dropdown-menu, .cmd-dropdown-wrapper, .cmd-popover-wrapper, .cmd-popover-content, .cmd-modal-content, .cmd-sidesheet-content),
-${s} :is([class*="ModalContent_"], [class*="SideSheetWrapper_"], [class*="PopoverWrapper_"], [class*="TooltipWrapper_"], [class*="TipContainer_"]) {
-  background-color: var(--et-surface-2) !important;
-  border: 1px solid var(--et-line) !important;
-  border-radius: var(--et-radius-card) !important;
-  box-shadow: 0 18px 48px var(--et-shadow) !important;
-  color: var(--et-surface-2-fg) !important;
-}
-${s} :is(.cmd-modal, .cmd-modal-default, .cmd-modal-centered, .cmd-modal-body, .cmd-modal-body-wrapper, .cmd-sidesheet-body) {
-  color: var(--et-surface-2-fg) !important;
-}
-${s} .cmd-dropdown-item {
-  border-radius: var(--et-radius-button) !important;
-  color: var(--et-surface-2-fg) !important;
-  transition: background-color .16s ease, color .16s ease;
-}
-${s} .cmd-dropdown-item:hover {
-  background-color: var(--et-hover-bg) !important;
-}
-${s} .cmd-dropdown-item-active {
-  background-color: var(--et-selected-bg) !important;
-  color: var(--et-selected-fg) !important;
-}
-${s} .cmd-dropdown-title {
-  color: var(--et-surface-2-fg-muted) !important;
-}
-${s} .cmd-dropdown-divider {
-  background-color: var(--et-line-soft) !important;
-}
-${s} .cmd-popover-icon-arrow,
-${s} .cmd-tooltip-icon-arrow {
-  color: var(--et-surface-2) !important;
-  fill: var(--et-surface-2) !important;
-}`;
+  return [
+    '/* 页面内浮层：弹窗、下拉、气泡与菜单统一使用表面色 */',
+    s + ' :is(.cmd-modal-content, .cmd-dropdown, .cmd-dropdown-menu, .cmd-popover-wrapper, .cmd-popover-content, .cmd-sidesheet-content, [class*="PopoverWrapper_"], [class*="DropdownWrapper_"], [class*="MenuContainer_"], [class*="StyledMenu_"], [class*="TipContainer_"]) { background-color: var(--et-surface-2) !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-card) !important; box-shadow: 0 16px 40px var(--et-shadow) !important; color: var(--et-fg) !important; }',
+    s + ' .cmd-modal-content [class*="ModalContent_"], ' + s + ' .cmd-sidesheet-content [class*="ModalContent_"] { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }',
+    s + ' :is(.cmd-modal, .cmd-modal-default, .cmd-modal-centered, .cmd-modal-body, .cmd-modal-body-wrapper, .cmd-sidesheet-body) { color: var(--et-fg) !important; }',
+    s + ' .cmd-dropdown-item { border-radius: var(--et-radius-button) !important; color: var(--et-fg) !important; }',
+    s + ' .cmd-dropdown-item:hover { background-color: var(--et-row-hover) !important; }',
+    s + ' .cmd-dropdown-item-active { background-color: var(--et-selected-bg) !important; color: var(--et-selected-fg) !important; }',
+    s + ' .cmd-dropdown-title { color: var(--et-fg-muted) !important; }',
+    s + ' .cmd-dropdown-divider { background-color: var(--et-line-soft) !important; }',
+    s + ' .cmd-popover-icon-arrow, ' + s + ' .cmd-tooltip-icon-arrow { color: var(--et-surface-2) !important; fill: var(--et-surface-2) !important; }'
+  ].join('\n');
 }
 
 function miscCss(s) {
-  return `
-/* 10. 选中文字、焦点可见性、进度/滑杆与滚动条 */
-${s} ::selection {
-  background-color: var(--et-accent) !important;
-  color: var(--et-on-accent) !important;
-}
-${s} :focus-visible {
-  outline: 2px solid var(--et-focus-color) !important;
-  outline-offset: 2px;
-}
-${s} .cmd-slider-rail,
-${s} .cmd-progress-track {
-  background-color: var(--et-line) !important;
-}
-${s} .cmd-progress-track-inner,
-${s} .cmd-slider-handle,
-${s} .cmd-slider-dot-active {
-  background-color: var(--et-accent) !important;
-}
-${s} .cmd-slider-handle {
-  border-color: var(--et-accent) !important;
-}
-${s} .cmd-progress-circle-ring,
-${s} .cmd-progress-circle-ring-inner {
-  color: var(--et-accent) !important;
-}
-${s} .scrollCss,
-${s} .LeftScrollContainer,
-${s} [class*="ReactVirtualized__Grid"] {
-  scrollbar-color: var(--et-line) transparent;
-  scrollbar-width: thin;
-}
-@media (prefers-reduced-motion: reduce) {
-  ${s} .cmd-button,
-  ${s} .cmd-list-item,
-  ${s} [class*="StyledTableViewer_"] .tbody .tr,
-  ${s} [class*="CardWrapper_"],
-  ${s} [class*="StyledCard_"],
-  ${s} [class*="TrackCardWrapper_"],
-  ${s} [class*="AlbumWrapper_"],
-  ${s} [class*="VoiceCardWrapper_"] {
-    transition: none !important;
-  }
-}`;
+  return [
+    '/* 选中文字、焦点、滑块/进度与滚动条 */',
+    s + ' ::selection { background-color: var(--et-accent) !important; color: var(--et-on-accent) !important; }',
+    s + ' :focus-visible { outline: 2px solid var(--et-accent-ink) !important; outline-offset: 2px; }',
+    s + ' .cmd-progress-track, ' + s + ' .cmd-slider-rail { background-color: var(--et-line) !important; }',
+    s + ' .cmd-progress-track-inner, ' + s + ' .cmd-slider-handle, ' + s + ' .cmd-slider-dot-active { background-color: var(--et-accent) !important; }',
+    s + ' .cmd-slider-handle { border-color: var(--et-accent) !important; }',
+    s + ' .scrollCss, ' + s + ' .LeftScrollContainer { scrollbar-color: var(--et-line) transparent; scrollbar-width: thin; }',
+    '@media (prefers-reduced-motion: reduce) { ' + s + ' .cmd-button, ' + s + ' [class*="StyledTableViewer_"] .tbody .tr, ' + s + ' [class*="ItemContainer_"] { transition: none !important; } }'
+  ].join('\n');
 }
 
-function buildCss(cfg, palette) {
+function buildCss(cfg, p) {
   var s = 'html.' + THEME_CLASS;
   return [
-    buildRootBlock(s, cfg, palette),
-    pageCss(s),
-    sidebarCss(s),
-    navCss(s),
-    buttonCss(s),
-    playerCss(s),
-    listCss(s),
-    inputCss(s),
-    popupCss(s),
-    miscCss(s)
+    buildRootBlock(s, cfg, p),
+    pageCss(s), sidebarCss(s), navCss(s), tabCss(s), buttonCss(s), likeCss(s), listCss(s), vinylCss(s), playerCss(s), inputCss(s), popupCss(s), miscCss(s)
   ].join('\n\n');
 }
 
 plugin.onLoad(function (ctx) {
   var root = typeof document !== 'undefined' && document.documentElement ? document.documentElement : null;
-  if (!root) {
-    ctx.logger.error('theme-accent: document 不可用，无法应用主题');
-    return;
-  }
+  if (!root) { ctx.logger.error('theme-accent: document 不可用，无法应用主题'); return; }
   if (!ctx.theme || typeof ctx.theme.registerStyle !== 'function') {
     ctx.logger.error('theme-accent: 当前运行时未提供 ctx.theme.registerStyle（需要 0.13+）');
     return;
   }
   var disposed = false;
   var styleHandle = null;
+  var currentCfg = normalizeConfig(ctx.config || {}).config;
+  var ownerOff = null;
 
-  // 主题样式交给 ctx.theme 托管：首次启用注册 id=main，之后热更新统一 update；禁用时 remove。
-  function applyStyle(css) {
-    if (styleHandle) styleHandle.update(css);
-    else styleHandle = ctx.theme.registerStyle(css, { id: 'main' });
+  function themeActive() {
+    if (typeof ctx.theme.isActive === 'function') {
+      try { return ctx.theme.isActive(); } catch (e) {}
+    }
+    return true;
+  }
+
+  function removeTheme() {
+    if (root) root.classList.remove(THEME_CLASS);
+    if (styleHandle) { try { styleHandle.remove(); } catch (e) {} }
   }
 
   function applyConfig(raw, source) {
     if (disposed) return;
     var normalized = normalizeConfig(raw);
     normalized.warnings.forEach(function (message) { ctx.logger.warn('theme-accent: ' + message); });
-    var cfg = normalized.config;
-    if (!cfg.enabled) {
-      root.classList.remove(THEME_CLASS);
-      if (styleHandle) styleHandle.remove();
-      ctx.logger.info('theme-accent: 已停用（enabled=false），客户端原始配色已恢复');
+    currentCfg = normalized.config;
+    if (!currentCfg.enabled || !themeActive()) {
+      removeTheme();
+      if (source !== 'owner-change') ctx.logger.info('theme-accent: 已停用（enabled=false），客户端原始配色已恢复');
       return;
     }
-    var palette = buildPalette(cfg);
-    applyStyle(buildCss(cfg, palette));
+    var palette = buildPalette(currentCfg);
+    var css = buildCss(currentCfg, palette);
+    if (styleHandle) styleHandle.update(css);
+    else styleHandle = ctx.theme.registerStyle(css, { id: 'main' });
     root.classList.add(THEME_CLASS);
-    ctx.logger.info('theme-accent: 已应用（' + (source || 'apply') + '） accent=' + cfg.accentColor + ' bg=' + cfg.backgroundColor + ' radius=' + cfg.buttonRadius + 'px player=' + cfg.playerStyle + (palette.light ? ' [light]' : ' [dark]'));
+    if (palette.accentAdjusted) ctx.logger.warn('theme-accent: 强调色与白色文字对比不足，已自动压暗以保证按钮/选中态可读');
+    ctx.logger.info('theme-accent: 已应用（' + (source || 'apply') + '） accent=' + currentCfg.accentColor + ' bg=' + currentCfg.backgroundColor + ' radius=' + currentCfg.buttonRadius + 'px player=' + currentCfg.playerStyle + (palette.light ? ' [light]' : ' [dark]'));
   }
 
-  // 管理器保存配置后（runtime action: config-changed）实时更新托管样式；无需重载页面。
-  plugin.onConfigChange(function (_ctx, next) {
-    applyConfig(next || {}, 'config-change');
-  });
+  plugin.onConfigChange(function (_ctx, next) { applyConfig(next || {}, 'config-change'); });
 
-  // 禁用/更新/卸载时运行时调用：移除根作用域类；样式节点由 ctx.theme 的卸载清理自动撤销。
+  if (typeof ctx.theme.onOwnerChange === 'function') {
+    try {
+      ownerOff = ctx.theme.onOwnerChange(function (info) {
+        if (disposed) return;
+        if (info && info.active) applyConfig(currentCfg, 'owner-change');
+        else removeTheme();
+      });
+    } catch (e) { ctx.logger.warn('theme-accent: 订阅主题归属失败', e); }
+  }
+
   ctx.dispose(function () {
     if (disposed) return;
     disposed = true;
-    root.classList.remove(THEME_CLASS);
-    ctx.logger.info('theme-accent: 已清理（根作用域类已移除，样式由 ctx.theme 自动撤销）');
+    if (ownerOff) { try { ownerOff(); } catch (e) {} ownerOff = null; }
+    removeTheme();
+    ctx.logger.info('theme-accent: 已清理（根作用域类与托管样式已移除）');
   });
 
-  try {
-    applyConfig(ctx.config || {}, 'load');
-  } catch (e) {
-    ctx.logger.error('theme-accent: 初始化失败', e);
-  }
+  try { applyConfig(ctx.config || {}, 'load'); }
+  catch (e) { ctx.logger.error('theme-accent: 初始化失败', e); }
 });

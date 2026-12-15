@@ -13,8 +13,8 @@
 | [wooden-fish-page](./wooden-fish-page) | 同一个电子木鱼，改用 config.page 自定义全区域设置页 |
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
 | [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
-| [theme-accent](./theme-accent) | 真实主题：`ctx.theme.registerStyle` 托管样式，全局背景/按钮/选中态/播放栏配色，schema 热更新 |
-| [player-takeover](./player-takeover) | 真实播放页接管：`ctx.pages` + `takeover` 层 + `region`/`back`，自绘播放页与只读进度 |
+| [theme-accent](./theme-accent) | 真实主题（2.0）：默认浅色，完整桥接原生 `--color*` 强调色族；统一导航/tab/搜索/列表/播放栏/心形/弹层，播放页深色底；`ctx.theme` 托管 + owner 信号 + 热更新 |
+| [player-takeover](./player-takeover) | 真实播放页接管：`player-content` 插槽跟随原生动画；进度/状态通过 `AudioPlayer` 同步；旧式页回退 takeover |
 | [v2-capabilities.md](./v2-capabilities.md) | v2 能力片段索引（非可运行插件） |
 | [v2-gaps.md](../v2-gaps.md) | 真实示例暴露的 v2 能力缺口与修复建议 |
 
@@ -36,7 +36,7 @@ build/examples/wooden-fish-1.0.0.plugin
 build/examples/wooden-fish-page-1.0.0.plugin
 build/examples/permission-demo-1.0.0.plugin
 build/examples/background-picker-1.0.0.plugin
-build/examples/theme-accent-1.0.0.plugin
+build/examples/theme-accent-2.0.0.plugin
 build/examples/player-takeover-1.0.0.plugin
 ```
 
@@ -59,7 +59,9 @@ build/examples/player-takeover-1.0.0.plugin
 - v2 示例使用 `ctx.storage` / `ctx.config` / `ctx.fs`，不要使用客户端 `localStorage` 做持久化；
 - 自定义配置页示例使用 sandbox iframe + postMessage，页面自己控制 padding 和滚动。
 
-## 真实客户端验证（0.13.0 开发期）
+## 真实客户端验证（历史记录）
+
+### 0.13.0 开发期（2026-12-14，历史）
 
 2026-12-14 在真实客户端 3.1.44（临时 LOCALAPPDATA，仅装 theme-accent + player-takeover）验证：
 
@@ -71,3 +73,9 @@ build/examples/player-takeover-1.0.0.plugin
 - 2026-12-14 示例已迁移到新 API：theme-accent 改用 `ctx.theme.registerStyle`；player-takeover 改用 `ctx.pages` + `takeover` + `region`/`back`（进度只读，seek experimental 未启用）；迁移后重新真机复测（见下方）。
 
 > theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。
+
+### 0.14 主题重写与播放页插槽（2026-12-15）
+
+- `theme-accent` 2.0.0：默认浅色；完整桥接 Primary/Secondary1/2/3、Sidebar9-12、Function11/12 等强调色变量，修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、行卡片过重、心形仍为原生红等问题；播放页固定深色底以匹配原生白色 chrome；`ctx.theme.isActive/onOwnerChange` 管理归属；原生右键菜单不可由页面 CSS 覆盖，默认浅色与其一致，深色背景的限制记录在 [v2-gaps.md](../v2-gaps.md)。
+- `player-takeover`：改用 `player-content` 原生内容插槽跟随展开/收起动画；进度/状态由 `AudioPlayer.subscribePlayStatus` 同步，真实鼠标验证原生拖动、暂停中拖动、恢复播放与自绘 seek 均同步。
+- 回归：`test/theme-accent.test.mjs`（manifest、变量桥接、热更新、禁用/启用、owner/清理、对比度）与 `test/examples-guard.test.mjs` 更新；`npm test` 115 项通过。
