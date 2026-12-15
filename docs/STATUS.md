@@ -1,13 +1,13 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-14。
+> 更新于 2026-12-15。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **0.13.2** |
+| 框架版本 | **0.14.0** |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670 P0 10/10 + smoke 17/17** |
 | 兼容 API | v2 API 2.0 / v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -17,17 +17,18 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 0 failed |
-| `npm test` | 112 pass / 0 fail |
-| `npm run smoke` | 17/17（3.1.44 十插件环境） |
-| CI / Windows build | v0.13.2 发布构建 success |
+| `npm test` | 115 pass / 0 fail |
+| `npm run smoke` | 17/17（3.1.44 十插件环境，0.13.2 记录；0.14.0 以示例环境真机验证为主，未重跑全量 smoke） |
+| CI / Windows build | v0.14.0 发布构建（待 Actions 完成） |
 | 隔离兼容 | 0.11.1 × 3.1.44 全量自动隔离 29/30 通过（1 个为原生依赖预期失败），报告见 docs/compatibility/isolated-0.11.1.md |
 | 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，smoke 17/17；0.8.0 + 3.1.44 P0 自动隔离 10/10 通过；P0 功能/配置手工复测 10/10 完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录兼容限制），清单见 [matrix-0.8.0.md](compatibility/matrix-0.8.0.md) |
-| 干净环境安装 | Windows 10 22H2 + WebView2 158.0.4370.61 + 3.1.44.205670 干净 VM：0.8.0 验收更新/卸载/插件保留/客户端运行中更新/下载取消/全局热键/WebView2 缺失自动安装；0.9/0.10 未在干净 VM 重跑，已在本机验证 0.8.4→0.9.0、0.9.1→0.10.0、0.11.1→0.12.0、0.12.0→0.13.0、0.13.0→0.13.1、0.13.1→0.13.2 更新 |
+| 干净环境安装 | Windows 10 22H2 + WebView2 158.0.4370.61 + 3.1.44.205670 干净 VM：0.8.0 验收更新/卸载/插件保留/客户端运行中更新/下载取消/全局热键/WebView2 缺失自动安装；0.9/0.10 未在干净 VM 重跑，已在本机验证 0.8.4→0.9.0、0.9.1→0.10.0、0.11.1→0.12.0、0.12.0→0.13.0、0.13.0→0.13.1、0.13.1→0.13.2、0.13.2→0.14.0 更新 |
 
 ## 已实现能力
 
 - v1：BetterNCM 插件、配置页兼容、hijacks、热启用/禁用；
-- v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级（underlay 真背景 / takeover 整页接管与底层隔离）、`ctx.pages` 页面状态/安全内容区/自动挂载/返回、`ctx.theme` 托管样式与 owner 信号、SSE 配置推送、`ctx.ncm.getPlaybackState`/`seek`（0.13.2 修复 seek 后回读偏移）、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）、`ctx.fs.pickFile` 受限文件导入、config.schema min/max/pattern/format:color；
+- v2：manifest 校验、ctx 能力票据、slots、library、`ctx.events` 语义事件、库导出契约、`ctx.layers` 受控层级（underlay 真背景 / takeover 整页接管与底层隔离）、`ctx.pages` 页面状态/安全内容区/自动挂载/返回、`ctx.theme` 托管样式与 owner 信号、SSE 配置推送、`ctx.ncm.getPlaybackState`/`seek`（0.13.2 修复 seek 后回读偏移；0.14 接入 `AudioPlayer.subscribePlayStatus` 同步原生拖动/恢复播放/状态，并修复重载后首次播放）、`incompatibleWith` 冲突提示、client.launch、market.sources、audio.fft、process.spawn（声明二进制）、`ctx.fs.pickFile` 受限文件导入、config.schema min/max/pattern/format:color；
+- 0.14 播放页插槽：`ctx.pages.mount(node, { slot:'player-content' })` 原生内容插槽，支持 `fullBleed` 整页背景、`hideFooter` 隐藏原生底栏、chrome inset 变量与 `isolate:'player'`；`player-takeover` 示例采用 fullBleed + 默认隐藏底栏；`theme-accent` 2.0 重写（完整 `--color*` 桥接、浅色默认/深色可选、纯主题播放页协调）；示例验证与兼容记录见 [player-takeover-0.14.md](compatibility/player-takeover-0.14.md)；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；宿主每 4 秒拉取 `/api/snapshot` 并通过 WebView2 消息静默更新；插件详情支持主页/源码与包内更新日志；本地安装改为二进制流式上传；市场安装流式下载；关于页含检查更新、下载进度/取消、SHA256 校验和安装更新；
 - 工具：插件脚手架（extension/theme/player/combo/page/pickfile/library）、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；host 常驻日志（5MB 轮转、脱敏、诊断页读取）；
@@ -44,8 +45,10 @@
 - helper 可选；audio.fft 依赖 helper/NAudio；
 - 圆角 API 仅为 v1 兼容占位；
 - P0 10 个插件在 3.1.44 的功能/配置手工复测已完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录限制）；非 P0/30 插件完整功能矩阵仍需继续；
-- 0.13 新增 `ctx.pages` 的回退页目前覆盖黑胶页与旧式/FM/语音可见容器；这些页面的 `back()` 只能尝试 Esc，可能不支持；全屏/一起听/3.1.41 等布局矩阵仍待补；
-- `ctx.ncm.seek`：0.13.2 修复 seek 后进度回读偏移；直接拖动原生 footer 不在 offset 校正范围；
+- 0.13 新增 `ctx.pages` 的回退页目前覆盖黑胶页与旧式/FM/语音可见容器；这些页面的 `back()` 只能尝试 Esc，可能不支持；一起听/语音/3.1.41 等布局矩阵仍待补（窗口全屏已在 0.14 验证）；
+- `ctx.ncm.seek`：0.13.2 修复 seek 后进度回读偏移；0.14 通过 `AudioPlayer` 事件同步原生进度条拖动与恢复播放，一起听/语音页未覆盖；
+- 原生右键菜单由原生层绘制，主题 CSS 无法覆盖；`theme-accent` 默认浅色与原生菜单协调，深色背景时菜单仍为浅色（v2-gaps #17）；
+- `theme-accent` 2.0 默认浅色；纯主题播放页保留原生封面背景与毛玻璃底栏；`player-takeover` 默认隐藏原生底栏，音量/播放列表/歌词/音质入口不可用，可在管理器关闭 `hideFooter` 恢复；
 - 安装版更新（M2.2）：安装器静默/进度升级，更新失败提示；不提供自动回滚。
 - 安装器/便携包未签名；自动更新不做独立清单签名，信任 GitHub 发布源（详见 SECURITY.md）。
 - v2 `ctx.fs` 已补齐 `rename` 和流式 `writeFile`；未提供 `mountFile`/`mountDir`，按真实插件需求再评估。

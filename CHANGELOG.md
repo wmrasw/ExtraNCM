@@ -1,32 +1,30 @@
 # Changelog
 
-## [Unreleased]
+## [0.14.0] - 2026-12-15
 
 ### Changed
 
 - 0.14 路线调整：不把 `docs/plugin/examples/` 批量提升为官方插件；官方只长期维护频谱插件 `spectrum-overlay`（后续按需优化），其他插件欢迎社区按 [publishing.md](docs/plugin/publishing.md) 提交；维护重点保持在框架与兼容性。
 
-### Fixed
-
-- 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值。框架现在优先通过客户端 `AudioPlayer.subscribePlayStatus` 订阅 `seek` / `playprogress` / `playstate`（webpack 模块缓存查找，旧版事件桥 `legacyNativeCmder` 仅作回退）：按 Seek 目标秒数校准 offset，播放中持续对齐真实位置、恢复播放后追平，状态事件即时同步按钮；`playId` 先于 store 快照切换时用 pending target 等快照追上，`ctx.ncm.seek` 与原生 Seek 的重复回传做去重。真机用 Windows 真实鼠标验证：原生拖动（播放中/暂停中）、自绘 seek 后原生拖动、暂停/恢复、自绘 seek 与自绘暂停/播放均同步，原生进度继续前进且无 loading 卡住。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
-
-### Fixed
-
-- 修复客户端页面重载后首次点击播放页插件播放按钮无反应：`ctx.ncm.play` / `togglePlay` 的 `playing/resume` 未带 `triggerScene` payload；当 `playId` 为空时原生 resume saga 走 `nativePlay` 回退并读取 `payload.triggerScene`，缺失会抛异常导致静默失败（需先点一次原生播放才有 playId）。现在统一通过 `resumePlaying()` 传 `{ triggerScene: 'unknown' }`；`next`/`prev` 的 `triggerScene` 也从非法 `'user'` 改为合法 `'unknown'`。
-
 ### Added
 
 - `ctx.pages.mount(node, { slot:'player-content', hideFooter:true })`：播放页内容插槽可选隐藏原生底栏（`.page-footer` `display:none`，`inset-bottom` 归零，卸载/重建/关闭选项时恢复）；`player-takeover` 配置新增 `hideFooter`（默认 `true`，管理器默认开启），切换时自动重挂载；隐藏后原生底栏的音量/播放列表/歌词/音质入口不可用，可在管理器关闭恢复。
-- `ctx.pages.mount(node, { slot:'player-content', fullBleed:true })`：播放页内容插槽可选整页模式——节点铺满 `#vinyl-page-container`（位于原生页头/页脚下方），节点上提供 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom` 避让 chrome；框架挂载期间临时透明化原生页头/页脚/`#page_pc_mini_bar` 背景并在卸载或元素重建时恢复。`player-takeover` 示例改用该模式，播放页背景从页头到页脚连续，修复上下截断；`theme-accent` 同步把底栏按封面动态取色的进度条统一为强调色；`fullBleed` 接管时框架同时关闭底栏 `VinylPageBarWrapper` 的原生 `backdrop-filter: blur(120px)` 与 3% 白底，修复鼠标划过底栏时左侧偶发变亮（透明底栏上 blur 对整页渐变/光晕的不确定采样）。
+- `ctx.pages.mount(node, { slot:'player-content', fullBleed:true })`：播放页内容插槽可选整页模式——节点铺满 `#vinyl-page-container`（位于原生页头/页脚下方），节点上提供 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom` 避让 chrome；框架挂载期间临时透明化原生页头/页脚/`#page_pc_mini_bar` 背景并关闭底栏 `VinylPageBarWrapper` 的 `backdrop-filter`，卸载或元素重建时恢复。`player-takeover` 示例改用该模式，播放页背景从页头到页脚连续，修复上下截断与鼠标划过底栏时左侧偶发变亮（透明底栏上 blur 对整页渐变/光晕的不确定采样）。
 - `theme-accent` 纯主题播放页背景协调：不再强制 `#121724` 不透明页脚或关闭原生底栏毛玻璃；页脚透明、保留封面派生背景与 `VinylPageBarWrapper` 的 `blur(120px)`/3% 白底，修复封面暖色背景上出现深蓝底栏色带的问题；容器深色渐变仅作兜底。`fullBleed` 接管时的透明化/关闭 blur 由框架负责。
-- theme-accent 重写为 2.0.0：默认浅色 + 可选深色；完整桥接客户端 `--color*` 强调色族（Primary/Secondary1-3/Sidebar9-12/Function11-12），修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、主页搜索框与听歌识曲按钮粉紫渐变残留、搜索框原生 `::after` 圆角导致的“方套圆”、Sidebar 透明度阶梯错用导致的内部叠加层变深、歌单页封面暖色背景残留、泛匹配 `CardWrapper_` 误伤 `MetaCardWrapper_` 导致单曲/收藏列表每行变成白色卡片、右下角原生弹层热区白块、心形仍为原生红等显示问题；主题生效时隐藏原生换肤入口（禁用/卸载后恢复）；选中导航/搜索/列表/播放栏/输入/浮层统一收敛；播放页固定深色底以匹配原生白色 chrome 与 player-takeover；使用 `ctx.theme.isActive/onOwnerChange` 管理归属；新增 `test/theme-accent.test.mjs`；原生右键菜单不可由页面 CSS 主题化，已记录为 v2 缺口。
-- 播放页原生内容插槽（`slot: 'player-content'`）：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生 `#vinyl-page-container`（页头/页脚之间）、隐藏原生播放页内容 `#page_pc_songplay`，由原生约 450ms `translateY` 展开/收起动画直接带动；`ctx.pages.region('content')` 在 opening/closing 以约 16ms 跟随原生栏位，`mount` 新增 `isolate:'player'`；player-takeover 改用内容插槽并保留旧式/FM/语音回退页的 takeover 分支，修复全屏切换后页头/页脚重建时的插槽几何；真机验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
+- `theme-accent` 重写为 2.0.0：默认浅色 + 可选深色；完整桥接客户端 `--color*` 强调色族（Primary/Secondary1-3/Sidebar9-12/Function11-12），修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、主页搜索框与听歌识曲按钮粉紫渐变残留、搜索框原生 `::after` 圆角导致的“方套圆”、Sidebar 透明度阶梯错用导致的内部叠加层变深、歌单页封面暖色背景残留、泛匹配 `CardWrapper_` 误伤 `MetaCardWrapper_` 导致单曲/收藏列表每行变成白色卡片、右下角原生弹层热区白块、心形仍为原生红等显示问题；主题生效时隐藏原生换肤入口（禁用/卸载后恢复）；选中导航/搜索/列表/播放栏/输入/浮层统一收敛；使用 `ctx.theme.isActive/onOwnerChange` 管理归属；新增 `test/theme-accent.test.mjs`；原生右键菜单不可由页面 CSS 主题化，已记录为 v2 缺口。
+- 播放页原生内容插槽（`slot: 'player-content'`）：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生 `#vinyl-page-container`（页头/页脚之间）、隐藏原生播放页内容 `#page_pc_songplay`，由原生约 450ms `translateY` 展开/收起动画直接带动；`ctx.pages.region('content')` 在 opening/closing 以约 16ms 跟随原生栏位，`mount` 新增 `isolate:'player'`；player-takeover 改用内容插槽并保留旧式/FM/语音回退页的 takeover 分支，修复全屏切换后页头/页脚重建时的插槽几何；真机验证见 [player-takeover-0.14.md](docs/compatibility/player-takeover-0.14.md) 与 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
+- 播放页进度/状态同步加固：优先通过客户端 `AudioPlayer.subscribePlayStatus` 订阅 `seek` / `playprogress` / `playstate`（webpack 模块缓存查找，旧版事件桥 `legacyNativeCmder` 仅作回退），按 Seek 目标校准 offset、播放中持续对齐、状态事件即时同步；真机用 Windows 真实鼠标验证原生拖动（播放中/暂停中）、自绘 seek 后原生拖动、暂停/恢复、自绘 seek 与自绘暂停/播放均同步。
 - 布局验证补充（3.1.44）：窗口全屏通过（region 随 header/footer 自动隐藏铺满，Esc 恢复）；播客页可达但未触发语音播放；一起听需登录房间未测；3.1.41 环境未安装。
 - ExtraNCM-plugins：新增「提交插件」指南、CONTRIBUTING 与 PR 模板，明确社区提交入口、自检清单与审查范围。
 - README / publishing：补充社区插件三种分发方式（本地 `.plugin`、自建市场源、官方源 PR）与官方源提交自检清单，明确官方源基址与 `plugins/` / `examples/` 区别。
 - README 重写：用户 / 插件开发者双入口，新增管理器截图（`docs/assets/screenshots/`）、安装与 5 分钟上手、常见问题、架构与源码构建、文档地图、已知限制与安全说明。
 - `create-extrancm-plugin` 0.2.0 新增 `page`（`config.page` 自定义设置页 + postMessage）与 `pickfile`（`ctx.fs.pickFile` 本地图片 + `files` 权限 + 清理）模板；7 个模板均可生成/校验/打包，并在 0.13.2 真机加载、配置热更新。
 - 文档：development-guide 模板表、脚手架 README、CHANGELOG 与真实加载记录。
+
+### Fixed
+
+- 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值；现在按前述 AudioPlayer 事件对齐真实位置，`playId` 先于 store 快照切换时用 pending target 等快照追上，`ctx.ncm.seek` 与原生 Seek 的重复回传做去重。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md) 与 [player-takeover-0.14.md](docs/compatibility/player-takeover-0.14.md)。
+- 修复客户端页面重载后首次点击播放页插件播放按钮无反应：`ctx.ncm.play` / `togglePlay` 的 `playing/resume` 未带 `triggerScene` payload；当 `playId` 为空时原生 resume saga 走 `nativePlay` 回退并读取 `payload.triggerScene`，缺失会抛异常导致静默失败（需先点一次原生播放才有 playId）。现在统一通过 `resumePlaying()` 传 `{ triggerScene: 'unknown' }`；`next`/`prev` 的 `triggerScene` 也从非法 `'user'` 改为合法 `'unknown'`。
 
 ## [0.13.2] - 2026-12-14
 

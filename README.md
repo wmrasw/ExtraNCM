@@ -19,7 +19,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；框架核心不内置任何美化、歌词、播放页功能，所有功能都由标准 `.plugin` 提供。
-> 当前最新发布 **0.13.2**；`master` 正在开发 0.14。安装包尚未代码签名。
+> 当前最新发布 **0.14.0**；`master` 进入 1.0 前的契约/文档冻结与兼容矩阵整理。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -29,7 +29,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 | **插件市场** | **配置中心** |
 | ![市场](docs/assets/screenshots/manager-market.png) | ![配置](docs/assets/screenshots/manager-config.png) |
 
-> 截图来自 0.13.2 验证环境，插件为 [docs/plugin/examples](docs/plugin/examples/README.md) 中的示例，不代表内置功能。
+> 截图来自 0.14.0 验证环境，插件为 [docs/plugin/examples](docs/plugin/examples/README.md) 中的示例，不代表内置功能。
 
 ## 这是什么
 
@@ -268,13 +268,13 @@ types/                v2 插件 TypeScript 类型声明
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **0.13.2**（2026-12-14） |
-| 当前开发 | `master`：0.14 生态补齐 |
-| 验证 | `npm run check` 127 文件 0 失败；`npm test` 112 通过；3.1.44 smoke 17/17；0.13.1 → 0.13.2 更新成功 |
+| 最新发布 | **0.14.0**（2026-12-15） |
+| 当前开发 | `master`：1.0 前契约/文档冻结与兼容矩阵 |
+| 验证 | `npm run check` 128 文件 0 失败；`npm test` 115 通过；3.1.44 真机验证示例全流程与 0.13.2 → 0.14.0 更新 |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
-- **0.14 进行中**：`page` / `pickfile` 脚手架模板（已完成）、插件提交 / 上架与迁移文档、README；**官方只长期维护频谱插件 `spectrum-overlay`**，不把示例提升为官方插件，其他插件欢迎社区提交；布局矩阵继续补 3.1.41 / 全屏 / 一起听 / 语音。
+- **0.14.0 已完成**：`player-content` 插槽（`fullBleed` 整页背景 / `hideFooter` 隐藏原生底栏）、`AudioPlayer` 原生进度/状态同步、重载后首次播放修复、`theme-accent` 2.0 重写与纯主题播放页协调、`player-takeover` 整页背景与底栏收尾；`page` / `pickfile` 模板与社区提交文档；**官方只长期维护频谱插件 `spectrum-overlay`**，不把示例提升为官方插件。
 - **1.0 目标**：冻结 v1 / v2 契约、权限与生命周期；版本 / 文档 / 兼容矩阵一致进入 CI。
 - 路线详情：[roadmap](docs/framework/roadmap.md) · 历史变更：[CHANGELOG](CHANGELOG.md) · 兼容矩阵：[COMPATIBILITY](COMPATIBILITY.md)。
 
@@ -285,8 +285,8 @@ types/                v2 插件 TypeScript 类型声明
 - 权限模型是透明展示 + API 生效点检查，**不是安全沙箱**；插件是可执行本地代码，请只安装可信插件。
 - 官方插件源保持轻量：官方长期维护的只有频谱插件 `spectrum-overlay`，后续按需优化；其他插件来自社区提交、BetterNCM 源或本地安装；`docs/plugin/examples/` 仅用于教学与验证，不自动上架。
 - `config.page` 为基础 sandbox iframe + postMessage 能力，复杂交互有限；helper 与音频 FFT 为可选组件，缺失时返回 `available: false`。
-- 布局矩阵仍有未覆盖项：3.1.41 真机、窗口全屏、一起听、语音播放页等；详见 [布局验证记录](docs/compatibility/player-takeover-0.13.2.md)。
-- `ctx.ncm.seek` 已修复 seek 后进度回读；用户直接拖动客户端原生进度条不经过 offset 校正，进度回读可能短暂滞后。
+- 布局矩阵仍有未覆盖项：3.1.41 真机、一起听、语音播放页等；窗口全屏与黑胶/FM（经黑胶）已验证，详见 [布局验证记录](docs/compatibility/player-takeover-0.14.md) 与 [0.13.2 记录](docs/compatibility/player-takeover-0.13.2.md)。
+- `ctx.ncm.seek` 与原生进度条拖动/暂停中拖动/恢复播放已通过 `AudioPlayer` 事件同步；一起听、语音页的 seek 行为未覆盖。
 - 不提供去广告、绕过会员 / DRM、破解类能力；核心不内置任何美化功能。
 
 ## 文档
