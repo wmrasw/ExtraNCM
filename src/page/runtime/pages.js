@@ -398,25 +398,63 @@ export async function back() {
 
 // 原生播放页内容插槽：把节点挂进 #vinyl-page-container（位于原生页头/页脚之间），
 // 隐藏原生播放页内容，由原生容器的展开/收起动画直接带动节点移动；插件无需选择器、无需追踪 region。
-export function mountPlayerContent(node) {
+export function mountPlayerContent(node, options) {
   if (!node || node.nodeType !== 1) throw new Error('ctx.pages.mount 需要 DOM 元素');
   if (typeof document === 'undefined') throw new Error('无法访问 document');
   const container = document.getElementById('vinyl-page-container');
   if (!container) throw new Error('当前没有原生播放页容器（slot: player-content 仅支持黑胶播放页）');
   const footer = container.querySelector('.page-footer');
+  const fullBleed = !!(options && options.fullBleed === true);
   const prev = {};
   ['position', 'left', 'top', 'width', 'height', 'boxSizing', 'zIndex', 'pointerEvents'].forEach(function (key) { prev[key] = node.style[key]; });
   acquirePlayerContentIsolation();
   node.style.position = 'absolute';
   node.style.boxSizing = 'border-box';
   node.style.pointerEvents = 'auto';
-  node.style.zIndex = '1';
+  node.style.zIndex = fullBleed ? '0' : '1';
   node.style.left = '0px';
   node.style.top = '0px';
   node.style.width = '0px';
   node.style.height = '0px';
   if (footer && footer.parentNode === container) container.insertBefore(node, footer);
   else container.appendChild(node);
+  // fullBleed：节点铺满整个原生播放页容器（z-index 0，位于原生页头/页脚下方），
+  // 原生页头/页脚仍可交互，但临时透明化其背景，让节点背景从页头到页脚连续；卸载时恢复。
+  const chromeSaved = new Map();
+  const CHROME_PROPS = ['background-color', 'background-image'];
+  function saveChrome(el) {
+    return CHROME_PROPS.map(function (prop) {
+      return { prop: prop, value: el.style.getPropertyValue(prop), priority: el.style.getPropertyPriority(prop) };
+    });
+  }
+  function restoreChrome(el, saved) {
+    saved.forEach(function (entry) {
+      if (entry.value) el.style.setProperty(entry.prop, entry.value, entry.priority);
+      else el.style.removeProperty(entry.prop);
+    });
+  }
+  function syncChrome(headerEl, footerEl) {
+    const wanted = [];
+    if (fullBleed) {
+      if (headerEl) wanted.push(headerEl);
+      if (footerEl) {
+        wanted.push(footerEl);
+        const miniBar = footerEl.querySelector('#page_pc_mini_bar');
+        if (miniBar) wanted.push(miniBar);
+      }
+    }
+    Array.from(chromeSaved.keys()).forEach(function (el) {
+      if (wanted.indexOf(el) === -1 || !el.isConnected) {
+        restoreChrome(el, chromeSaved.get(el));
+        chromeSaved.delete(el);
+      }
+    });
+    wanted.forEach(function (el) {
+      if (!chromeSaved.has(el)) chromeSaved.set(el, saveChrome(el));
+      el.style.setProperty('background-color', 'transparent', 'important');
+      el.style.setProperty('background-image', 'none', 'important');
+    });
+  }
   function isShown(el) {
     if (!el || !el.isConnected) return false;
     try {
@@ -432,8 +470,20 @@ export function mountPlayerContent(node) {
     // 全屏切换时原生页头/页脚会卸载或重建，每次重新查询，避免几何停留在旧状态。
     const headerEl = container.querySelector('.page-header');
     const footerEl = container.querySelector('.page-footer');
+    syncChrome(headerEl, footerEl);
     const hr = isShown(headerEl) ? headerEl.getBoundingClientRect() : null;
     const fr = isShown(footerEl) ? footerEl.getBoundingClientRect() : null;
+    if (fullBleed) {
+      const insetTop = hr ? Math.max(0, Math.round(hr.bottom - cr.top)) : 0;
+      const insetBottom = fr ? Math.max(0, Math.round(cr.bottom - fr.top)) : 0;
+      node.style.left = '0px';
+      node.style.top = '0px';
+      node.style.width = Math.max(0, Math.round(cr.width)) + 'px';
+      node.style.height = Math.max(0, Math.round(cr.height)) + 'px';
+      node.style.setProperty('--extrancm-player-inset-top', insetTop + 'px');
+      node.style.setProperty('--extrancm-player-inset-bottom', insetBottom + 'px');
+      return;
+    }
     const top = hr ? Math.max(0, Math.round(hr.bottom - cr.top)) : 0;
     const bottom = fr ? Math.max(0, Math.round(fr.top - cr.top)) : Math.max(0, Math.round(cr.height));
     node.style.left = '0px';
@@ -448,6 +498,14 @@ export function mountPlayerContent(node) {
     if (stopped) return;
     stopped = true;
     playerSlotMounts.delete(applyGeometry);
+    Array.from(chromeSaved.entries()).forEach(function (entry) {
+      if (entry[0].isConnected) restoreChrome(entry[0], entry[1]);
+    });
+    chromeSaved.clear();
+    try {
+      node.style.removeProperty('--extrancm-player-inset-top');
+      node.style.removeProperty('--extrancm-player-inset-bottom');
+    } catch (e) {}
     try { if (node.parentNode) node.parentNode.removeChild(node); } catch (e) {}
     Object.keys(prev).forEach(function (key) { node.style[key] = prev[key]; });
     releasePlayerContentIsolation();
@@ -459,7 +517,7 @@ export function mountContent(node, options) {
   const opts = options || {};
   if (opts.slot !== undefined) {
     if (String(opts.slot) !== 'player-content') throw new Error("ctx.pages.mount slot 只支持 'player-content'");
-    return mountPlayerContent(node);
+    return mountPlayerContent(node, opts);
   }
   if (String(opts.area || 'content') !== 'content') throw new Error('ctx.pages.mount 目前只支持 area: content');
   const layerName = String(opts.layer || 'content');

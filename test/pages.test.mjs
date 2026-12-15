@@ -79,6 +79,11 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /export function mountPlayerContent/);
   assert.match(pagesSrc, /acquirePlayerContentIsolation/);
   assert.match(pagesSrc, /insertBefore\(node, footer\)/);
+  assert.match(pagesSrc, /mountPlayerContent\(node, opts\)/);
+  assert.match(pagesSrc, /fullBleed/);
+  assert.match(pagesSrc, /--extrancm-player-inset-top/);
+  assert.match(pagesSrc, /--extrancm-player-inset-bottom/);
+  assert.match(pagesSrc, /el\.style\.setProperty\('background-color', 'transparent', 'important'\)/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /isolateMode === 'player'/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /options\.isolate === false/);
   assert.match(pagesSrc, /PLAYER_OPEN_STATES = \{ opening: true, opened: true, closing: true \}/);

@@ -70,7 +70,9 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.deepEqual(playerManifest.slots, ['player']);
   assert.equal(playerManifest.permissions, undefined);
   const player = readFileSync(join(examples, 'player-takeover', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  assert.match(player, /ctx\.pages\.mount\(root, \{ slot: 'player-content' \}\)/);
+  assert.match(player, /ctx\.pages\.mount\(root, \{ slot: 'player-content', fullBleed: true \}\)/);
+  assert.match(player, /--extrancm-player-inset-top/);
+  assert.match(player, /--extrancm-player-inset-bottom/);
   assert.match(player, /clearSeekHintIfMoved/);
   assert.doesNotMatch(player, /ctx\.layers\.mount\('takeover'/);
   assert.match(player, /ctx\.layers\.mount\('overlay', shield\)/);

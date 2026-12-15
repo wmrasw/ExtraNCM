@@ -1,8 +1,9 @@
 // 播放页接管示例（player-takeover，v2 / slots: ["player"]）
 // 完全基于 v2 正式能力接管网易云音乐播放页：
 //   1. ctx.pages.current/onChange 检测播放页；opening/opened/closing 时显示，closed 时卸载；
-//   2. 激活时 ctx.pages.mount(root, { slot:'player-content' })：挂进原生播放页容器（页头/页脚之间），
-//      隐藏原生播放页内容，由原生展开/收起动画直接带动自绘页；旧式/FM/语音回退页退回 region 受控 takeover；
+//   2. 激活时 ctx.pages.mount(root, { slot:'player-content', fullBleed:true })：铺满原生播放页容器，
+//      由原生展开/收起动画直接带动自绘页；原生页头/页脚浮在上层并临时透明背景，整页背景连续；
+//      旧式/FM/语音回退页退回 region 受控 takeover；
 //   3. ctx.pages.region/watchRegion 提供安全内容区矩形，不读取/计算原生栏几何；
 //   4. ctx.pages.back() 退出播放页，原生顶部栏仍可退出并由 onChange 驱动隐藏；
 //   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress/getPlaybackState 与 ctx.events；
@@ -182,8 +183,8 @@ plugin.onLoad(function (ctx) {
     '#' + ROOT_ID + ' *{box-sizing:border-box;}',
     '#' + ROOT_ID + ' .pt-glow{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;opacity:.26;',
     '  background:radial-gradient(120% 100% at 12% 0%,var(--pt-accent,#6ea8fe) 0%,transparent 56%),radial-gradient(90% 90% at 100% 100%,var(--pt-accent,#6ea8fe) 0%,transparent 58%);}',
-    '#' + ROOT_ID + ' .pt-shell{position:relative;z-index:1;display:flex;flex-direction:column;width:100%;height:100%;',
-    '  padding:clamp(18px,3.2vw,44px);gap:clamp(12px,2vh,24px);overflow:hidden;}',
+    '#' + ROOT_ID + ' .pt-shell{--pt-pad:clamp(18px,3.2vw,44px);position:relative;z-index:1;display:flex;flex-direction:column;width:100%;height:100%;',
+    '  padding:calc(var(--extrancm-player-inset-top,0px) + var(--pt-pad)) var(--pt-pad) calc(var(--extrancm-player-inset-bottom,0px) + var(--pt-pad));gap:clamp(12px,2vh,24px);overflow:hidden;}',
     '#' + ROOT_ID + ' .pt-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;}',
     '#' + ROOT_ID + ' .pt-head-left{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap;}',
     '#' + ROOT_ID + ' .pt-kicker{font-size:11px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,246,251,.46);white-space:nowrap;}',
@@ -240,7 +241,7 @@ plugin.onLoad(function (ctx) {
     '#' + ROOT_ID + ' .pt-primary .pt-icon{width:26px;height:26px;}',
     '#' + ROOT_ID + ' .pt-hint{flex:0 0 auto;margin-top:2px;min-height:16px;font-size:12px;line-height:1.6;color:rgba(244,246,251,.46);overflow-wrap:anywhere;}',
     '#' + ROOT_ID + ' .pt-hint.is-error{color:#ffb4a8;}',
-    '#' + ROOT_ID + '.is-compact .pt-shell{padding:clamp(12px,2.4vw,24px);gap:10px;}',
+    '#' + ROOT_ID + '.is-compact .pt-shell{--pt-pad:clamp(12px,2.4vw,24px);gap:10px;}',
     '#' + ROOT_ID + '.is-compact .pt-main{gap:16px;}',
     '#' + ROOT_ID + '.is-compact .pt-cover-wrap{width:clamp(96px,24vw,180px);max-width:34%;border-radius:14px;}',
     '#' + ROOT_ID + '.is-compact .pt-title{font-size:clamp(18px,2.6vw,28px);}',
@@ -968,7 +969,7 @@ plugin.onLoad(function (ctx) {
       var useSlot = !!(page && page.player && page.player.source === 'vinyl');
       if (useSlot) {
         try {
-          pageMount = ctx.pages.mount(root, { slot: 'player-content' });
+          pageMount = ctx.pages.mount(root, { slot: 'player-content', fullBleed: true });
         } catch (slotErr) {
           ctx.logger.warn('playback takeover: player-content 插槽不可用，回退 takeover 层', slotErr);
           pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });

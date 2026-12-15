@@ -362,7 +362,9 @@ function playerCss(s) {
     s + ' [class*="DefaultBarWrapper_"] { background-color: var(--et-player-bg) !important; border-top: 1px solid var(--et-player-line) !important; color: var(--et-player-fg) !important; box-shadow: 0 -6px 20px var(--et-shadow-soft) !important; }',
     '/* 原生右下角的空弹层触发器（DefaultPlayerContainer_ 只有 40x90 热区，自带白底；原生页面近白时看不出来，浅色主题下会露成白块），保持透明 */',
     s + ' [class*="RightContainer_"] > [class*="DefaultPlayerContainer_"] { background-color: transparent !important; border: 0 !important; box-shadow: none !important; }',
-    s + ' [class*="VinylPageBarWrapper"] { background-color: transparent !important; }'
+    s + ' [class*="VinylPageBarWrapper"] { background-color: transparent !important; }',
+    '/* 播放页底栏进度条原生按封面动态取色（红/橙等），统一到主题强调色 */',
+    s + ' .slider-vinyl .track { background-image: linear-gradient(90deg, var(--et-accent-glow), var(--et-accent)) !important; }'
   ].join('\n');
 }
 

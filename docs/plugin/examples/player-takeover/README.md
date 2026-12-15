@@ -1,6 +1,6 @@
 # 播放页接管示例（player-takeover）
 
-真实可用的 v2 播放页接管示例：通过 `ctx.pages` 检测播放页，用 `player-content` 插槽把自绘播放页挂进原生播放页容器（页头/页脚之间），由原生展开/收起动画直接带动；展示封面 / 歌名 / 歌手 / 专辑 / 播放状态 / 进度（可点击或 ←/→ 跳转）/ 上一首 / 播放暂停 / 下一首 / 退出；原生顶部栏、底部栏与主页面保留；旧式/FM/语音回退页退回 `takeover` 层。离开播放页、禁用或卸载时自绘页移除，原生页面保持原样。
+真实可用的 v2 播放页接管示例：通过 `ctx.pages` 检测播放页，用 `player-content` 插槽（`fullBleed:true`）让自绘页铺满整个原生播放页容器，由原生展开/收起动画直接带动；原生页头/页脚浮在上层，背景临时透明，整页渐变连续；展示封面 / 歌名 / 歌手 / 专辑 / 播放状态 / 进度（可点击或 ←/→ 跳转）/ 上一首 / 播放暂停 / 下一首 / 退出；原生顶部栏、底部栏与主页面保留；旧式/FM/语音回退页退回 `takeover` 层。离开播放页、禁用或卸载时自绘页移除，原生页面保持原样。
 
 > 定位：**v2 能力参考示例 / 播放页插件起始模板，不是官方播放页插件**（官方源只维护 `spectrum-overlay`）。它证明播放页接管、原生动画、进度同步与生命周期边界可以只用 v2 正式能力完成；不追求覆盖歌词、队列等完整播放器功能。
 >
@@ -12,7 +12,7 @@
 | 文件 | 说明 |
 |---|---|
 | `manifest.json` | manifest_version 2；`slots: ["player"]`；`config.schema`（启用 / 显示进度与跳转 / 显示专辑名 / 强调色）；无额外权限 |
-| `main.js` | `ctx.pages` 状态、`player-content` 插槽与回退 `takeover` 挂载、自绘播放页、事件与控制、`ctx.pages.back()` 退出、清理 |
+| `main.js` | `ctx.pages` 状态、`player-content` 插槽（`fullBleed` 整页背景）与回退 `takeover` 挂载、自绘播放页、事件与控制、`ctx.pages.back()` 退出、清理 |
 | `README.md` | 本说明（行为、验证状态、仍存在的风险与框架缺口） |
 
 ## 行为
@@ -25,9 +25,10 @@
 
 ### 2. 原生播放页内容插槽（首选）与回退
 
-- 自绘页通过 `ctx.pages.mount(root, { slot:'player-content' })` 挂载：框架把节点插入原生 `#vinyl-page-container`（页头/页脚之间），隐藏原生播放页内容 `#page_pc_songplay`，并自动维护节点在容器内的几何；原生展开/收起动画直接带动自绘页，无需自己追踪 region，也没有原生内容露出或内容重排。
+- 自绘页通过 `ctx.pages.mount(root, { slot:'player-content', fullBleed:true })` 挂载：框架把节点插入原生 `#vinyl-page-container`，铺满整个容器（`z-index:0`，位于原生页头/页脚下方），隐藏原生播放页内容 `#page_pc_songplay`，并自动维护节点几何；原生展开/收起动画直接带动自绘页，无需自己追踪 region，也没有原生内容露出或内容重排。
+- 整页背景统一：`fullBleed` 下框架临时把原生页头、页脚与 `#page_pc_mini_bar` 的背景设为透明（内联 `!important`），并在节点上写入 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom`（页头/页脚高度，全屏/隐藏时为 0）；自绘 `.pt-shell` 用这两个变量加 padding，内容仍避开原生 chrome，而渐变与光晕从页头到页脚连续铺满，不再出现上下截断。插件不查询原生选择器，也不改原生页头/页脚结构；卸载时框架恢复原生背景。
 - 原生页头/页脚与主页面保留：展开/收起时自绘页、原生页头/页脚一起随原生容器上下移动；主页面在滑入/滑出时自然露出。
-- 全屏切换：框架在每次几何更新时重新查询原生页头/页脚；全屏时自绘页铺满窗口，退出全屏后恢复页头/页脚之间。
+- 全屏切换：框架在每次几何更新时重新查询原生页头/页脚；全屏时原生页头隐藏，inset 变量归零，自绘页铺满整个窗口；退出全屏后恢复 `72/93` 的 inset。
 - 旧式 / FM / 语音回退页没有黑胶容器，自动回退到 `ctx.pages.mount(root, { area:'content', layer:'takeover', isolate:true })` 并沿用 region 几何与 200×120 可用性检查。
 - 保留响应式：宽 `< 680` 或高 `< 440` 加 `is-compact`，宽 `< 560` 加 `is-narrow`（等 `opened` 后按 region 计算，避免动画中重排）。
 
@@ -56,7 +57,7 @@
 
 - 调用 `ctx.pages.onChange` / `watchRegion` 返回的 unsubscribe（框架也会自动清理，插件仍显式调用）；
 - 退订 `ctx.events`，移除按钮 / 进度 / 封面监听器，清理 180ms 刷新定时器；
-- 调用 `player-content` 插槽或回退 `takeover` 层的卸载函数，移除自绘 root 与注入的 `<style>`；
+- 调用 `player-content` 插槽或回退 `takeover` 层的卸载函数，移除自绘 root 与注入的 `<style>`；框架同时移除 inset 变量、恢复被临时透明化的原生页头/页脚背景；
 - 插件不直接修改原生 DOM；插槽挂载时由框架隐藏原生播放页内容并在卸载时恢复，takeover 回退时由框架隔离/恢复底层页面。
 
 禁用（含 `enabled=false`）、卸载、更新重载都会触发清理；页面关闭由隐藏自绘页完成。
@@ -80,7 +81,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 ## 验证状态与已知风险
 
 - **当前实现验证（0.14，3.1.44，真实鼠标）**：
-  - 原生播放页内容插槽：opened 时 root 父节点为 `vinyl-page-container`，`(0,72) 1059×587`，`#page_pc_songplay` 为 `visibility:hidden/inert/aria-hidden`；打开/收起全程 `root.y = vinylY + 72`，原生页头/页脚与自绘页一起滑动；窗口全屏 `(0,0) 1707×1067`，Esc 后恢复 `(0,72) 1059×587`；关闭后 root 卸载、原生内容恢复 visible。
+  - 原生播放页内容插槽（0.14 fullBleed）：opened 时 root 父节点为 `vinyl-page-container`，铺满 `(0,0) 1059×752`、`z-index:0`；原生页头/页脚 `z-index:1` 保持可交互，`background-color` 临时透明；inset 变量 `72px/93px`，`.pt-shell` padding `105.9px 33.9px 126.9px`；`#page_pc_songplay` 为 `visibility:hidden/inert/aria-hidden`；打开/收起随原生容器滑动；窗口全屏 `(0,0) 1707×1067`、inset `0/0`，Esc 后恢复 `(0,0) 1059×752`、inset `72/93`；退出播放页后 root 卸载、`page-footer` / `#page_pc_mini_bar` 的 inline style 恢复为空、原生内容恢复 visible；关闭主题（去掉主题根类）时整页背景仍统一、原生页头/页脚白字可见，底部进度条回到原生动态取色。
   - 进度同步（真实鼠标）：原生拖动 35%→65% 后自绘 `147.8`（2:27）/原生 `02:27`，随后 `149.4`/`02:29` 继续前进、无 loading；暂停中拖动后恢复播放、自绘 seek 后原生拖动、自绘暂停/播放均同步。详见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 - **0.13 时期静态/模拟验证（历史记录，当时为 takeover 方案）**：`node --check` 通过；v2 manifest 校验通过；在临时模拟 DOM 中运行 `main.js` 冒烟通过（启动只挂载 `takeover` 层且关闭态隐藏 → `opening` 保持隐藏 → `opened` 显示并读取 `region` 矩形 → 页头隐藏/全屏/displayType 更新 → 内容区变化驱动 `is-compact`/`is-narrow` → 异常区域隐藏与恢复 → 歌曲/进度/状态事件 → 点击与键盘 seek、只读降级 → 控制/错误提示 → 配置热更新/禁用/启用 → `ctx.pages.back()` 成功/失败/拒绝/重复点击 → 原生关闭由 `onChange` 隐藏 → dispose 取消订阅、卸载层、移除样式）。未启动客户端，未运行 `npm run build:examples`。
 - **0.13 时期真机验证（2026-12-14，历史记录，当时为 takeover 整层方案）**：进入黑胶页后自绘页显示在 `extrancm-layer-takeover`（z-index 1500），rect (0,72) 1058x587；原生 `.page-header`/`.page-footer` 保留，框架隔离底层原生内容（visibility/inert），header/footer 保持可见；自绘“退出播放页”与原生返回按钮均关闭页面；截图确认主题配色、封面、标题、进度与控制正常。
@@ -90,13 +91,13 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
   3. **封面临时失败**：封面直接使用歌曲数据中的 URL；同一 URL 加载失败后仅降级为占位图、不会自动重试，需切换歌曲或重新进入；`orpheus://` / 防盗链场景需真机确认。
   4. **不同布局**：3.1.44 已核对黑胶、FM（经黑胶）、窗口全屏；一起听（需房间）、语音播放页、3.1.41、评论 tab、macOS 等未逐项真机核对；`ctx.pages` 黑胶页来自 store `page:vinylPage`，旧式/FM/语音页由框架检测可见的 `#page_pc_songplay` / `#page_pc_voiceplay` / `#page_pc_userfm_songplay`（`source:'page'`），`region` 由框架统一计算。FM/语音页面的 `back()` 只能尝试 Esc，可能返回 unsupported，需使用原生返回/导航。
   5. **takeover 与原生弹层层级**：`takeover`（1500）高于原生黑胶页（1000），但原生弹窗/菜单/Toast 或未来更高层级、Portal 的叠放关系未验证；框架的 `floating`/`overlay`/`modal`/`toast` 层级可覆盖 `takeover`。
-  6. **原生内容隔离**：黑胶页走 `player-content` 插槽，框架隐藏 `#page_pc_songplay` 并保留页头/页脚；回退页走 `takeover` 整层隔离（`visibility:hidden` + `inert` + `aria-hidden`）。真机已验证原生内容隐藏、头/尾栏不受影响及卸载恢复。
+  6. **原生内容隔离与 fullBleed 假设**：黑胶页走 `player-content` 插槽，框架隐藏 `#page_pc_songplay` 并保留页头/页脚；回退页走 `takeover` 整层隔离（`visibility:hidden` + `inert` + `aria-hidden`）。`fullBleed` 依赖原生页头/页脚 `z-index:1` 与 `#vinyl-page-container` 的固定层叠；真机已验证原生内容隐藏、头/尾栏可交互、背景透明与卸载恢复；客户端若改动 chrome 层级/结构需回归（未 fullBleed 时仍可回退到内容区插槽路径）。
   7. **返回结果时序**：`ctx.pages.back()` 依赖框架的关闭控件适配与状态轮询；成功时可能先隐藏自绘页再 resolve，成功提示不一定可见（会写 logger）；失败时显示错误并可用原生顶部栏返回。
   8. **状态/进度时序**：0.14 起播放/暂停由原生 `playstate` 即时同步、进度由 `playprogress` 驱动；仍保留 1Hz `getPlayedTime` 回读与 180ms 单次刷新作为回退/兜底。`ctx.ncm` 同步/Promise 语义与进度 `current`/`position` 两套命名仍不统一，示例保留兼容归一化。
   9. **配置生效延迟**：0.13.1 起配置通过 SSE 推送（实测约 140–170ms），EventSource 不可用时回退 1.5s 轮询。
   10. 自绘页未实现歌词、音量、播放模式、队列、收藏/评论等完整播放器功能；这是示例范围的刻意取舍，原生顶栏/底栏保持原生行为。
 
-更完整的 3.1.44 布局验证（漫游/FM、回退页合成验证、未覆盖项）见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
+0.14 `fullBleed` 整页背景的真机验证（浅色主题/关闭主题/全屏/退出恢复）见 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)；更早的 0.13.2 布局验证（漫游/FM、回退页合成验证、未覆盖项）见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 
 ## 仍存在的框架缺口 / 文档不一致（未改核心）
 

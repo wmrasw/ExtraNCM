@@ -344,6 +344,7 @@ const result = await ctx.pages.back();
   - `source:'page'`、`closed` 及普通页面使用主页面模式（避让 `#page_pc_main_tab`、`#page_pc_main_nav` 与底部播放栏）。
 - **watchRegion** 首次订阅立即回调一次，之后在矩形变化或页面切换时更新；不必自己监听 resize。`opening`/`closing` 期间框架约每 16ms 刷新一次 region 以跟随原生动画，`opened` 后稳定；`closed` 回到主页面模式。
 - **mount(node, { slot: 'player-content' })**（0.14 新增）：原生播放页内容插槽。把节点插入 `#vinyl-page-container` 的原生页头/页脚之间，隐藏原生播放页内容（`#page_pc_songplay`），并自动维护节点在容器内的几何；节点随原生容器一起展开/收起（原生 `translateY` 动画），原生页头/页脚与主页面保持可见/可动画。仅黑胶页可用；回退页会抛错，可回退到 `takeover` + `region`。卸载时移除节点并恢复原生内容。
+  - **`fullBleed: true`**（可选）：让节点铺满整个 `#vinyl-page-container`（`z-index: 0`，位于原生页头/页脚下方），适合需要统一整页背景的接管页；节点上会写入 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom`（页头/页脚高度，全屏/隐藏时为 0）供内容避让。挂载期间框架临时将原生页头、页脚与 `#page_pc_mini_bar` 的背景设为透明（内联 `!important`），卸载或元素重建时恢复；原生页头/页脚的控件与层级保持不变。
 - **mount(node, { area, layer, isolate })**：把元素挂到受控层并自动应用 `region('content')` 几何；`layer` 为 `'content'`（默认）或 `'takeover'`；`isolate` 仅对 `takeover` 生效：`true`（默认）隔离底层原生内容，`'player'` 只隐藏原生播放页内容（`#vinyl-page-container #page_pc_songplay`）并保留原生页头/页脚与主页面（适合跟随原生动画的播放页接管），`false` 不隔离。随 region 变化自动更新，返回卸载函数（卸载时恢复原 inline style）；插件卸载时框架也会自动清理。`watchRegion` 已足够时可不使用。
 - **back()**：仅在播放页打开时有效。`source:'vinyl'` 走框架原生关闭适配（页头被鼠标空闲隐藏时先模拟 mousemove 再重试，最后 Esc 兜底）；`source:'page'` 没有统一关闭命令，只尝试 Esc 并观察页面是否消失，失败返回 `{ok:false, method:'unsupported'}`。返回 `ok:true` 表示已观察到页面关闭。
 - `onChange` / `watchRegion` 返回取消函数；插件卸载/禁用时框架也会自动清理。
