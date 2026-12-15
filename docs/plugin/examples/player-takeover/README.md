@@ -33,8 +33,8 @@
 ### 3. 自绘播放页与退出
 
 - 展示与控件：封面（失败/无封面降级为渐变 + ♪）、歌名、歌手、专辑、状态徽标、进度条与时间、上一首 / 播放暂停 / 下一首、提示行、右上角“退出播放页”；保留 `aria-label` / `role="slider"` / `data-testid`。
-- 打开播放页时：`opening` 阶段全窗口从下向上滑入（`extrancm-pt-slide`，约 480ms，贴近原生 `translateY(752→0)` 动画），`opened` 后平滑收缩到原生顶/底栏之间；
-- 退出播放页时：原生关闭是立即移出屏幕（无收起动画）+ 约 420ms 清理，因此本示例在 `closing` 立即隐藏接管层并露出原页面；退出后 overlay 点击盾继续拦截约到 `closed` 后 400ms，避免清理期间连点穿透；
+- 打开/收起：接管层使用 `ctx.pages.mount(..., { isolate: 'player' })`，只隐藏原生播放页内容（`#page_pc_songplay`），保留原生页头/页脚与主页面；`opening`/`opened`/`closing` 期间逐帧跟随 `region('content')`，与原生页头/页脚一起滑入/滑出（原生约 450ms `translateY` 动画），原生播放页内容不露出、主页面在滑入/滑出时可见；
+- 退出：保留 overlay 点击盾约到 `closed` 后 400ms，避免关闭动画期间连点穿透；
 - 进度可点击或按 ←/→（±5 秒）跳转，调用 `ctx.ncm.seek(seconds)`；无 `seek` 时降级只读（`aria-disabled="true"`、隐藏可点击样式、提示只读）。0.13.2 已修复 seek 后进度回读滞后问题。
 - 退出按钮直接 `await ctx.pages.back()`：请求期间禁用按钮并提示“正在退出播放页…”，完成后显示成功方式或错误原因并记录 logger；不再查找/点击原生关闭控件，也不再模拟鼠标唤回或 Esc。
 - 原生顶部栏仍可退出播放页；`onChange` 收到 `closing` / `closed` 后立即隐藏自绘页，无需插件恢复 DOM。

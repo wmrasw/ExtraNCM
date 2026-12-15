@@ -62,7 +62,7 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.deepEqual(playerManifest.slots, ['player']);
   assert.equal(playerManifest.permissions, undefined);
   const player = readFileSync(join(examples, 'player-takeover', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  assert.match(player, /ctx\.pages\.mount\(root, \{ area: 'content', layer: 'takeover' \}\)/);
+  assert.match(player, /ctx\.pages\.mount\(root, \{ area: 'content', layer: 'takeover', isolate: 'player' \}\)/);
   assert.doesNotMatch(player, /ctx\.layers\.mount\('takeover'/);
   assert.match(player, /ctx\.layers\.mount\('overlay', shield\)/);
   assert.match(player, /ctx\.pages\.current/);
@@ -73,9 +73,8 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(player, /getPlaybackState/);
   assert.match(player, /seekToRatio/);
   assert.match(player, /state === 'opening'/);
-  assert.doesNotMatch(player, /state === 'closing'/);
-  assert.match(player, /is-opening/);
-  assert.match(player, /extrancm-pt-slide/);
+  assert.match(player, /state === 'closing'/);
+  assert.doesNotMatch(player, /extrancm-pt-slide|is-opening/);
   assert.match(player, /armExitShield/);
   assert.match(player, /pt-exit-shield/);
   assert.match(player, /ctx\.ncm\.seek/);

@@ -198,6 +198,25 @@ function copySnapshot(value) {
   };
 }
 
+let transitionTimer = null;
+
+function playerTransitioning() {
+  return !!(snapshot && snapshot.player && (snapshot.player.state === 'opening' || snapshot.player.state === 'closing'));
+}
+
+function syncTransitionTicker() {
+  const active = playerTransitioning();
+  if (active && !transitionTimer) {
+    transitionTimer = setInterval(function () {
+      try { refreshSnapshot(); } catch (e) {}
+      try { if (regionListeners.size) refreshRegion(); } catch (e) {}
+    }, 16);
+  } else if (!active && transitionTimer) {
+    clearInterval(transitionTimer);
+    transitionTimer = null;
+  }
+}
+
 function emitPageChange(next) {
   Array.from(listeners).forEach(function (fn) {
     try { fn(copySnapshot(next)); } catch (e) { log('页面变化回调失败:', e); }
@@ -212,9 +231,11 @@ function refreshSnapshot() {
     snapshotSignature = signature;
     emitPageChange(next);
     if (regionListeners.size) refreshRegion();
+    syncTransitionTicker();
     return true;
   }
   if (!snapshot) snapshot = next;
+  syncTransitionTicker();
   return false;
 }
 
@@ -230,24 +251,10 @@ function measureRegion() {
   const playerMode = !!(snap && snap.player && snap.player.open && snap.player.source === 'vinyl');
   const vinyl = typeof document !== 'undefined' ? document.getElementById('vinyl-page-container') : null;
   if (playerMode) {
-    // opening 动画期间原生页头/页脚位置在变化；先按整个视口返回稳定区域，opened 后再收缩到原生栏位，
-    // 避免接管层跟着动画抖动，也避免先露出原生播放页。
-    if (snap && snap.player && snap.player.state === 'opening') {
-      return computeContentRegion({ mode: 'player', viewport: viewport, header: null, footer: null });
-    }
+    // 展开/收起动画期间跟随原生页头/页脚的真实位置；配合 transition ticker 逐帧更新，
+    // 接管层可贴合原生内容区一起滑入/滑出。
     const header = visibleElement('.page-header', vinyl || document);
     const footer = visibleElement('.page-footer', vinyl || document);
-    if (snap && snap.player && snap.player.state === 'closing') {
-      // closing 时原生 header/footer 会滑动/收起；用栏高度而不是动画位置，保持接管层稳定，避免被挤到右侧或跟着抖动。
-      const hh = header ? (header.getBoundingClientRect().height || 0) : 0;
-      const fh = footer ? (footer.getBoundingClientRect().height || 0) : 0;
-      return computeContentRegion({
-        mode: 'player',
-        viewport: viewport,
-        header: hh > 0 ? { top: 0, bottom: hh, width: viewport.width, height: hh } : null,
-        footer: fh > 0 ? { top: viewport.height - fh, bottom: viewport.height, width: viewport.width, height: fh } : null
-      });
-    }
     return computeContentRegion({
       mode: 'player',
       viewport: viewport,
@@ -393,7 +400,7 @@ export function mountContent(node, options) {
   ['position', 'left', 'top', 'width', 'height', 'boxSizing'].forEach(function (key) { prev[key] = node.style[key]; });
   node.style.position = 'fixed';
   node.style.boxSizing = 'border-box';
-  const offLayer = mountLayer(layerName, node);
+  const offLayer = mountLayer(layerName, node, { isolate: opts.isolate === undefined ? true : opts.isolate });
   let stopped = false;
   function applyRect(rect) {
     if (stopped || !rect) return;
@@ -462,5 +469,6 @@ export function startPagesMonitor() {
 
 export function stopPagesMonitor() {
   if (timer) { clearInterval(timer); timer = null; }
+  if (transitionTimer) { clearInterval(transitionTimer); transitionTimer = null; }
   started = false;
 }

@@ -17,6 +17,64 @@ let takeoverObserver = null;
 let applyingIsolation = false;
 const isolatedNodes = new Map();
 
+// isolate:'player'：只隐藏原生播放页内容（#vinyl-page-container #page_pc_songplay），
+// 保留原生页头/页脚与主页面，让接管层跟随原生展开/收起动画且不露出原生内容。
+let playerContentCount = 0;
+let playerContentObserver = null;
+let playerContentEl = null;
+let playerContentSaved = null;
+
+function restorePlayerContentIsolation() {
+  if (!playerContentEl || !playerContentSaved) { playerContentEl = null; playerContentSaved = null; return; }
+  try {
+    const el = playerContentEl;
+    const saved = playerContentSaved;
+    if (saved.visibility) el.style.setProperty('visibility', saved.visibility, saved.visibilityPriority || '');
+    else el.style.removeProperty('visibility');
+    if (saved.ariaHidden === null) el.removeAttribute('aria-hidden');
+    else el.setAttribute('aria-hidden', saved.ariaHidden);
+    if (saved.inert === null) el.removeAttribute('inert');
+    else el.setAttribute('inert', saved.inert);
+  } catch (e) {}
+  playerContentEl = null;
+  playerContentSaved = null;
+}
+
+function applyPlayerContentIsolation() {
+  try {
+    if (typeof document === 'undefined') return;
+    const el = document.querySelector('#vinyl-page-container #page_pc_songplay');
+    if (!el) return;
+    if (el !== playerContentEl) {
+      restorePlayerContentIsolation();
+      playerContentEl = el;
+      playerContentSaved = {
+        visibility: el.style.getPropertyValue('visibility'),
+        visibilityPriority: el.style.getPropertyPriority('visibility'),
+        ariaHidden: el.getAttribute('aria-hidden'),
+        inert: el.hasAttribute('inert') ? (el.getAttribute('inert') || '') : null
+      };
+    }
+    el.style.setProperty('visibility', 'hidden', 'important');
+    el.setAttribute('aria-hidden', 'true');
+    el.setAttribute('inert', '');
+  } catch (e) {}
+}
+
+function startPlayerContentIsolation() {
+  applyPlayerContentIsolation();
+  if (playerContentObserver || typeof MutationObserver === 'undefined') return;
+  try {
+    playerContentObserver = new MutationObserver(function () { applyPlayerContentIsolation(); });
+    if (document.body) playerContentObserver.observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+}
+
+function stopPlayerContentIsolation() {
+  if (playerContentObserver) { try { playerContentObserver.disconnect(); } catch (e) {} playerContentObserver = null; }
+  restorePlayerContentIsolation();
+}
+
 function collectTakeoverNodes() {
   if (typeof document === 'undefined') return [];
   const nodes = [];
@@ -135,26 +193,35 @@ export function ensureLayerRoots() {
   return roots;
 }
 
-export function mountLayer(name, node) {
+export function mountLayer(name, node, options) {
   var key = String(name || '');
+  var isolate = !options || options.isolate !== false;
+  var isolateMode = key === 'takeover' ? (options && options.isolate === 'player' ? 'player' : (options && options.isolate === false ? 'none' : 'full')) : 'none';
   var root = ensureLayerRoots()[key];
   if (!root) throw new Error('未知 UI 层级: ' + key);
   if (!node || node.nodeType !== 1) throw new Error('layer.mount 需要 DOM 元素');
   if (node.parentNode) node.parentNode.removeChild(node);
   node.style.pointerEvents = key === 'underlay' ? 'none' : 'auto';
   root.appendChild(node);
-  if (key === 'takeover') {
+  var isolated = key === 'takeover' && isolate;
+  if (isolateMode === 'full') {
     takeoverCount += 1;
     if (takeoverCount === 1) startTakeoverIsolation();
+  } else if (isolateMode === 'player') {
+    playerContentCount += 1;
+    if (playerContentCount === 1) startPlayerContentIsolation();
   }
   var removed = false;
   return function () {
     if (removed) return;
     removed = true;
     try { if (node.parentNode) node.parentNode.removeChild(node); } catch (e) {}
-    if (key === 'takeover') {
+    if (isolateMode === 'full') {
       takeoverCount = Math.max(0, takeoverCount - 1);
       if (takeoverCount === 0) stopTakeoverIsolation();
+    } else if (isolateMode === 'player') {
+      playerContentCount = Math.max(0, playerContentCount - 1);
+      if (playerContentCount === 0) stopPlayerContentIsolation();
     }
   };
 }

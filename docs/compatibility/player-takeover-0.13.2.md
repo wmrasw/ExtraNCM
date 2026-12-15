@@ -51,12 +51,34 @@
 - 首页打开播放页 → 点击退出 → 300ms 后可见 `page=closing`、接管层保留、点击盾存在；600ms 时第二次点击被盾拦截；最终 `closed`、`home` 可见、body 无 `vinyl-mode`、未重新打开。
 - 原生返回、全屏 Esc、连续正常开关仍通过。
 
-**追加修复：打开/收起动画（2026-12-15）**：
+**追加修复：与原生展开/收起同步（2026-12-15）**：
 
-- **原生打开动画**：`#vinyl-page-container` 用 `transform: translateY(752px → 0)` 从下方滑入，约 450ms 到位（采样 35ms y≈752、302ms y≈165、444ms y≈0）；随后进入 `opened`。
-- **原生关闭**：点击关闭后容器 `transform` **立即变成 `translateY(752px)`（直接移出屏幕）**，状态停留在 `closing` 约 420ms 做清理，然后切到 `closed`；**原生没有可见的收起/下滑动画**。
-- **修复**：`opening` 时 `region('content')` 返回整个视口，player-takeover 以全窗口从下向上滑入（`extrancm-pt-slide .48s cubic-bezier(.76,0,.24,1)`，方向/时长贴近原生；因页面状态 100ms 轮询，比原生晚约 40–70ms 起步），`opened` 后平滑收缩到 `0,72 1059×587`；`closing` 时接管层立即隐藏（与原生立即移出同步），露出原页面，overlay 点击盾继续拦截清理期间的连点（约到 `closed` 后 400ms）。
-- 框架仍将 `closing` 视为 `open:true/source:'vinyl'` 并返回稳定 region，供选择在 closing 保留视图的插件使用；player-takeover 为匹配原生立即隐藏，不在 closing 保留画面。
-- 采样：打开 80ms 时 root 已从 y=752 开始滑入（原生 y≈751.8），302ms root y≈445（原生 y≈165，轻微滞后），约 570ms `opened` 后收缩；关闭 36ms 时 root 已隐藏、首页可见、点击盾存在，`closed` 与盾随后按预期结束。
+- **纠正早先判断**：原生有收起动画。`#vinyl-page-container` 打开时 `translateY(752px → 0)`，关闭时 `translateY(0 → 752px)`，两者都约 450ms（关闭前约 60ms 起步延迟）；早先采样得到“关闭立即 752”是错误观测，已废弃。
+- **原生结构**：`#vinyl-page-container` 固定 z-index 1000，内部为 `.page-header`、`#page_pc_songplay`（播放页内容）、`.page-footer`；打开/关闭时整个容器平移，页头/页脚与内容一起滑入/滑出。
+- **框架改动**：
+  - `closing` 纳入 `PLAYER_OPEN_STATES`（`open:true`、`source:'vinyl'`）；`region('content')` 在 opening/closing 期间按原生页头/页脚真实位置返回，并以约 16ms 的过渡 ticker 刷新，接管层可贴合原生动画；
+  - `ctx.pages.mount(..., { isolate: 'player' })`：只隐藏 `#vinyl-page-container #page_pc_songplay`（原生播放页内容），保留原生页头/页脚与主页面；因此原生页头/页脚可与接管内容一起滑入/滑出，主页面在滑入/滑出时自然露出，原生播放页内容始终不可见；
+  - 默认 `isolate:true` 的整层隔离行为保持不变。
+- **示例改动**：`player-takeover` 使用 `isolate:'player'`，opening/opened/closing 都显示接管层、跟随 region 几何；去掉全窗口滑入/立即隐藏逻辑；保留退出点击盾与残留 `vinyl-mode` 自愈。
+- **真机验证（3.1.44，0.13.2 后 master）**：
+  - 打开采样：原生 y=752→0 约 450ms；接管层 region/几何逐帧跟随（约 171ms 起出现并增长，265ms 544×208，412ms 600@73，558ms opened 1059×587@0,72）；原生页头/页脚与接管内容一起上滑；`#page_pc_songplay` 全程 `visibility:hidden/inert/aria-hidden`，原生播放页内容未露出；主页面在页头之上可见。
+  - 关闭采样：原生 y=0→752 约 450ms；接管层跟随 region 下移（95ms 587 高、304ms 476@276、328ms 259@493、407ms 卸载），主页面在上方露出，点击盾一直存在到 closed 后约 400ms；无右侧挤压、无原生内容露出。
+  - 录屏帧检查：打开可见“原生页头/页脚 + 插件内容”一起滑入；关闭可见二者一起滑下并露出原页面；`#page_pc_songplay` 未出现在画面中。
+
+## 其他插件如何让原生播放页“完全不露面”（调研）
+
+| 插件 | 做法 | 与 v2 的关系 |
+| --- | --- | --- |
+| **RefinedNowPlayingNext** | 通过 hijack 暴露 redux dispatch 钩子；把 `#rnp-view` 注入原生播放页，隐藏原生 `.n-single` 内容，直接用原生播放页容器与原生展开/收起动画； | v1 信任模式，依赖客户端内部 DOM/hijack，不属于 v2 受控 overlay |
+| **Apple-Music-like-lyrics 2.0** | `MutationObserver` 监听原生播放页出现；把自己的节点 prepend 到 `.n-single` 父节点，并给 `.n-single` 设置 `display:none`，让原生容器动画带着自己的内容移动； | 同上；还使用 hijack 调整 CSP 以加载 worker |
+| **AppleNowPlaying** | 直接改写原生 `page:vinylPage` 状态流：拦截 `opening/opened` 不转发，阻止原生页打开；给 body 加类使 `#vinyl-page-container{display:none!important}`；渲染自己的 `position:fixed;inset:0;z-index:2147483600` 全屏页，自己实现打开/关闭动画（约 360/380ms）与窗口控制； | 完全替换方案；需要状态流 hack、隐藏原生容器、自绘全屏与窗口控制 |
+
+共同点：
+
+- **要么在原生页内部替换内容**（原生容器动画天然驱动插件 UI，原生内容被隐藏）；
+- **要么完全接管并隐藏原生容器**（自建全屏页与动画）；
+- 都需要访问客户端内部 DOM / store / hijack，属于 v1 能力；v2 当前只提供受控层和 region，无法在原生页内部插槽，也无法重写播放页组件。
+
+v2 下的折中方案（本示例采用）：保留原生页头/页脚，只隐藏原生播放页内容，接管层逐帧跟随原生 region 动画；视觉上与原生页头/页脚一起滑入/滑出，原生播放页内容不露面。若要求连原生页头/页脚也完全不出现，需要框架增加“隐藏整个原生播放页 + 自绘窗口控制”的全屏接管模式（类似 AppleNowPlaying），或提供原生页内内容插槽；这属于更大的 API 设计。
 
 **发布状态**：修复位于 `master`（0.13.2 之后）；0.13.2 安装版仍包含旧运行时与旧示例，需下个补丁版或手动替换示例插件。

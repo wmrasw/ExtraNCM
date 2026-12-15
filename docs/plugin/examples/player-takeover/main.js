@@ -1,7 +1,8 @@
 // 播放页接管示例（player-takeover，v2 / slots: ["player"]）
 // 完全基于 v2 正式能力接管网易云音乐播放页：
-//   1. ctx.pages.current/onChange 检测播放页；仅 player.state === 'opened' 时显示；
-//   2. 激活时 ctx.pages.mount(root, { area:'content', layer:'takeover' })：自动 takeover 层/隔离/内容区几何，隐藏时卸载恢复；
+//   1. ctx.pages.current/onChange 检测播放页；opening/opened/closing 时显示，closed 时卸载；
+//   2. 激活时 ctx.pages.mount(root, { area:'content', layer:'takeover', isolate:false })：跟随原生内容区动画；
+//      不隔离底层主页面，让原生页头/页脚与接管内容一起滑入/滑出（原生内容区始终被接管层覆盖）；
 //   3. ctx.pages.region/watchRegion 提供安全内容区矩形，不读取/计算原生栏几何；
 //   4. ctx.pages.back() 退出播放页，原生顶部栏仍可退出并由 onChange 驱动隐藏；
 //   5. 数据来自 ctx.ncm.getPlayingSong/getPlayingProgress/getPlaybackState 与 ctx.events；
@@ -174,13 +175,10 @@ plugin.onLoad(function (ctx) {
 
   var CSS_TEXT = [
     '#' + ROOT_ID + '{position:fixed;display:none;box-sizing:border-box;overflow:hidden;margin:0;padding:0;color:#f4f6fb;',
-    '  transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease;',
     '  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;',
     '  background:#0c0e16;background-image:linear-gradient(160deg,#0d1020 0%,#0b0d16 55%,#080a12 100%);',
     '  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:auto;isolation:isolate;}',
     '#' + ROOT_ID + ' *{box-sizing:border-box;}',
-    '@keyframes extrancm-pt-slide{from{transform:translateY(100%);}to{transform:translateY(0);}}',
-    '#' + ROOT_ID + '.is-opening{animation:extrancm-pt-slide .48s cubic-bezier(.76,0,.24,1) both;}',
     '#' + ROOT_ID + ' .pt-glow{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;opacity:.26;',
     '  background:radial-gradient(120% 100% at 12% 0%,var(--pt-accent,#6ea8fe) 0%,transparent 56%),radial-gradient(90% 90% at 100% 100%,var(--pt-accent,#6ea8fe) 0%,transparent 58%);}',
     '#' + ROOT_ID + ' .pt-shell{position:relative;z-index:1;display:flex;flex-direction:column;width:100%;height:100%;',
@@ -865,7 +863,10 @@ plugin.onLoad(function (ctx) {
   }
 
   function isUsableRegion(rect) {
-    return !!(rect && rect.width >= 200 && rect.height >= 120);
+    if (!(rect && rect.width >= 200)) return false;
+    var st = page && page.player && page.player.state;
+    // 展开/收起动画从很小的内容区开始，允许低阈值以便贴合原生动画；静止时需要完整内容区。
+    return rect.height >= (st === 'opening' || st === 'closing' ? 0 : 120);
   }
 
   function readRegion() {
@@ -878,8 +879,8 @@ plugin.onLoad(function (ctx) {
   }
 
   function isPlayerOpened() {
-    // opening：跟随原生展开动画滑入；opened：稳定接管；closing：原生是立即移出，插件同步立即隐藏（点击盾负责防穿透）。
-    return !!(page && page.player && (page.player.state === 'opening' || page.player.state === 'opened'));
+    // opening/opened/closing 都由接管层跟随原生内容区动画；closed 后卸载。
+    return !!(page && page.player && (page.player.state === 'opening' || page.player.state === 'opened' || page.player.state === 'closing'));
   }
 
   function syncActive() {
@@ -943,8 +944,9 @@ plugin.onLoad(function (ctx) {
     if (!root || pageMount || mounting) return;
     mounting = true;
     try {
-      // takeover 只有在真正接管时挂载；ctx.pages.mount 负责层、隔离与内容区几何。
-      pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover' });
+      // takeover 只有在真正接管时挂载；isolate:'player' 只隐藏原生播放页内容，保留原生页头/页脚与主页面，
+      // 接管层跟随原生内容区动画，既不露出原生内容，也让主页面在滑入/滑出时可见。
+      pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: 'player' });
     } catch (e) {
       ctx.logger.warn('playback takeover: ctx.pages.mount(takeover) 失败', e);
       pageMount = null;
@@ -960,7 +962,6 @@ plugin.onLoad(function (ctx) {
     if (!root) return;
     root.style.display = 'none';
     root.classList.remove('is-active');
-    root.classList.remove('is-opening');
     if (pageMount) {
       try { pageMount(); } catch (e) {}
       pageMount = null;
@@ -969,7 +970,6 @@ plugin.onLoad(function (ctx) {
 
   function applyRegion(rect) {
     if (!root || !rect) return;
-    root.classList.toggle('is-opening', !!(page && page.player && page.player.state === 'opening'));
     // 几何由 ctx.pages.mount 自动应用；这里只维护响应式布局类。
     root.classList.toggle('is-compact', rect.width < 680 || rect.height < 440);
     root.classList.toggle('is-narrow', rect.width < 560);
