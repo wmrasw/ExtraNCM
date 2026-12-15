@@ -175,15 +175,37 @@ ExtraNCM 不支持 `native_plugin`：
 - 插件自己的代码/资源：由插件作者决定，但必须在 README 或仓库中声明；
 - 不要把来源不明的 BetterNCM 插件源码直接重新发布。
 
+## 8.1 自建市场源与本地分发
+
+不想进入官方源时，有两种方式：
+
+- **本地 `.plugin`**：直接分发打包后的文件；用户通过管理器「安装本地插件」安装。适合早期测试和小范围分享，不提供自动更新。
+- **自建市场源**：在 HTTPS 上托管索引与 `.plugin` 文件；索引兼容 BetterNCM PluginMarket 的 `plugins.json` 格式（条目字段见第 4 节）。用户在管理器「市场 → 管理插件源」添加基址后，即可浏览、安装与更新；源必须是 HTTPS，管理器不信任 HTTP / 本地源。
+
+官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`，由 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 Pages workflow 从 `plugins/` 构建；`examples/` 不进入市场索引。
+
 ## 9. 提交到 ExtraNCM 官方源
 
-1. Fork 官方插件仓库；
-2. 在 `plugins/<slug>/` 放入源码（不是 `.plugin`）；
-3. 准备 `previews/<slug>.png`；
-4. 运行构建，确认 `plugins.json` 条目正确；
+1. Fork [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)；
+2. 在 `plugins/<slug>/` 放入源码（不是 `.plugin`），附 `README.md` 说明功能、权限、依赖、兼容客户端版本与测试方式；
+3. 准备 `previews/<slug>.png`（建议 16:9）；
+4. 运行 `npm ci && npm run build` 与 `npm run check`，确认 `plugins.json` 条目与包内容正确；
 5. 提交 PR，说明功能、权限、依赖、兼容客户端版本；
-6. 维护者检查 manifest、权限、打包结果和兼容性；
-7. 合并后由 CI/Pages 更新市场索引。
+6. 维护者检查 manifest、权限、打包结果、清理逻辑和兼容性；
+7. 合并后由 GitHub Pages workflow 构建并更新市场索引；官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`。
+
+提交前自检：
+
+```text
+[ ] 只改 plugins/<slug>/ 与 previews/<slug>.png（不要改 scripts/build.mjs）
+[ ] manifest_version=2，injects.Main 存在，入口文件在包内
+[ ] permissions 与实际调用一致，无未声明能力
+[ ] 主题/播放页正确声明 slots；不与既有槽位冲突
+[ ] 有 ctx.dispose 清理；无全局 localStorage 持久化
+[ ] 无 native DLL、无客户端本体修改/降级、无 taskkill/替换启动器
+[ ] 本地 npm run build / npm run check 通过
+[ ] README 写清配置项、权限用途、兼容客户端版本
+```
 
 ## 10. 常见拒绝原因
 
