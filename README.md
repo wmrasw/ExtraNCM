@@ -270,7 +270,7 @@ types/                v2 插件 TypeScript 类型声明
 | --- | --- |
 | 最新发布 | **0.14.0**（2026-12-15） |
 | 当前开发 | `master`：1.0 前契约/文档冻结与兼容矩阵 |
-| 验证 | `npm run check` 128 文件 0 失败；`npm test` 115 通过；3.1.44 真机验证示例全流程与 0.13.2 → 0.14.0 更新 |
+| 验证 | `npm run check` 128 文件 0 失败；`npm test` 115 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 安装器升级与示例真机验证通过 |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。

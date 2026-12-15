@@ -11,7 +11,7 @@
 - 同步 `package.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本；
 - Git tag 使用 `vX.Y.Z`。
 
-0.14.0 为当前发布版本。
+0.14.0 为当前发布版本（2026-12-15 发布，tag `v0.14.0`，Release workflow run 49533862376）。
 
 ## 产物
 
