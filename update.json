@@ -1,16 +1,16 @@
 {
-  "version": "0.13.2",
+  "version": "0.14.0",
   "channel": "stable",
-  "releasedAt": "2026-12-14",
-  "notes": "ExtraNCM 0.13.2",
+  "releasedAt": "2026-12-15",
+  "notes": "ExtraNCM 0.14.0",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.13.2/ExtraNCM-Setup-0.13.2.exe",
-    "sha256": "b1e59ead08dcfc524be5e659cb5170986a596ef38a79f0853e866099538b78af",
-    "size": 27391517
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.14.0/ExtraNCM-Setup-0.14.0.exe",
+    "sha256": "c45595bdc5596ed448bd2fcc34d8942133bc9a79b67a090cb1af301fcd6e7ef0",
+    "size": 28025303
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.13.2/ExtraNCM-0.13.2-win-x64.zip",
-    "sha256": "66673c8810cb2b7857e5f677c56b25c9fd48c63ae7bee59f20146a7f6e30c3b6",
-    "size": 36428385
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v0.14.0/ExtraNCM-0.14.0-win-x64.zip",
+    "sha256": "6cde459dd7042e16b27c333f9528ca12c96c66fba43fb547f27c2a51ef40f234",
+    "size": 37069774
   }
 }
