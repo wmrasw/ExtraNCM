@@ -114,6 +114,8 @@ test('theme-accent: 默认浅色主题桥接全部强调色族并规避旧版显
   assert.match(css, /#page_pc_main_nav \.listening, html\.extrancm-theme-accent #page_pc_main_nav \.listening\.colorful \{ background-color: var\(--et-accent-soft\) !important; background-image: none !important; \}/);
   // 搜索框 ::after 原生 8px 圆角需跟随胶囊，避免方套圆
   assert.match(css, /#page_pc_main_nav \.cmd-input-wrapper::after \{ border-radius: var\(--et-radius-pill\) !important; \}/);
+  // 播放页底栏 wrapper 的 backdrop-filter: blur(120px) 会造成悬停时背景采样不稳定，主题下关闭
+  assert.match(css, /\[class\*="VinylPageBarWrapper"\] \{ background-color: transparent !important; background-image: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; \}/);
   // 播放页底栏进度条动态封面色统一为强调色
   assert.match(css, /\.slider-vinyl \.track \{ background-image: linear-gradient\(90deg, var\(--et-accent-glow\), var\(--et-accent\)\) !important; \}/);
   // 原生封面暖色背景层替换成强调色微光，避免粉橘色残留

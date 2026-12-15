@@ -84,6 +84,9 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /--extrancm-player-inset-top/);
   assert.match(pagesSrc, /--extrancm-player-inset-bottom/);
   assert.match(pagesSrc, /el\.style\.setProperty\('background-color', 'transparent', 'important'\)/);
+  assert.match(pagesSrc, /backdrop-filter/);
+  assert.match(pagesSrc, /VinylPageBarWrapper/);
+  assert.match(pagesSrc, /el\.style\.setProperty\('backdrop-filter', 'none', 'important'\)/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /isolateMode === 'player'/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /options\.isolate === false/);
   assert.match(pagesSrc, /PLAYER_OPEN_STATES = \{ opening: true, opened: true, closing: true \}/);

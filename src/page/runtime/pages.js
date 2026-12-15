@@ -421,7 +421,7 @@ export function mountPlayerContent(node, options) {
   // fullBleed：节点铺满整个原生播放页容器（z-index 0，位于原生页头/页脚下方），
   // 原生页头/页脚仍可交互，但临时透明化其背景，让节点背景从页头到页脚连续；卸载时恢复。
   const chromeSaved = new Map();
-  const CHROME_PROPS = ['background-color', 'background-image'];
+  const CHROME_PROPS = ['background-color', 'background-image', 'backdrop-filter', '-webkit-backdrop-filter'];
   function saveChrome(el) {
     return CHROME_PROPS.map(function (prop) {
       return { prop: prop, value: el.style.getPropertyValue(prop), priority: el.style.getPropertyPriority(prop) };
@@ -441,6 +441,10 @@ export function mountPlayerContent(node, options) {
         wanted.push(footerEl);
         const miniBar = footerEl.querySelector('#page_pc_mini_bar');
         if (miniBar) wanted.push(miniBar);
+        // 原生底栏 wrapper 带 backdrop-filter: blur(120px) 和 3% 白底；
+        // 整页背景下透明化后，它会在悬停/重绘时对背后的渐变/光晕做不确定采样（底部左侧偶发变亮），一并关闭。
+        const barWrapper = footerEl.querySelector('[class*="VinylPageBarWrapper"]');
+        if (barWrapper) wanted.push(barWrapper);
       }
     }
     Array.from(chromeSaved.keys()).forEach(function (el) {
@@ -453,6 +457,8 @@ export function mountPlayerContent(node, options) {
       if (!chromeSaved.has(el)) chromeSaved.set(el, saveChrome(el));
       el.style.setProperty('background-color', 'transparent', 'important');
       el.style.setProperty('background-image', 'none', 'important');
+      el.style.setProperty('backdrop-filter', 'none', 'important');
+      el.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
     });
   }
   function isShown(el) {

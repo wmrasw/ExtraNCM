@@ -26,7 +26,7 @@
 ### 2. 原生播放页内容插槽（首选）与回退
 
 - 自绘页通过 `ctx.pages.mount(root, { slot:'player-content', fullBleed:true })` 挂载：框架把节点插入原生 `#vinyl-page-container`，铺满整个容器（`z-index:0`，位于原生页头/页脚下方），隐藏原生播放页内容 `#page_pc_songplay`，并自动维护节点几何；原生展开/收起动画直接带动自绘页，无需自己追踪 region，也没有原生内容露出或内容重排。
-- 整页背景统一：`fullBleed` 下框架临时把原生页头、页脚与 `#page_pc_mini_bar` 的背景设为透明（内联 `!important`），并在节点上写入 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom`（页头/页脚高度，全屏/隐藏时为 0）；自绘 `.pt-shell` 用这两个变量加 padding，内容仍避开原生 chrome，而渐变与光晕从页头到页脚连续铺满，不再出现上下截断。插件不查询原生选择器，也不改原生页头/页脚结构；卸载时框架恢复原生背景。
+- 整页背景统一：`fullBleed` 下框架临时把原生页头、页脚、`#page_pc_mini_bar` 与底栏 `VinylPageBarWrapper` 的背景设为透明、关闭其 `backdrop-filter`（底栏原生 `blur(120px)` 会在悬停/重绘时对整页背景做不确定采样，导致左侧偶发变亮；内联 `!important`），并在节点上写入 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom`（页头/页脚高度，全屏/隐藏时为 0）；自绘 `.pt-shell` 用这两个变量加 padding，内容仍避开原生 chrome，而渐变与光晕从页头到页脚连续铺满，不再出现上下截断。插件不查询原生选择器，也不改原生页头/页脚结构；卸载时框架恢复原生背景。
 - 原生页头/页脚与主页面保留：展开/收起时自绘页、原生页头/页脚一起随原生容器上下移动；主页面在滑入/滑出时自然露出。
 - 全屏切换：框架在每次几何更新时重新查询原生页头/页脚；全屏时原生页头隐藏，inset 变量归零，自绘页铺满整个窗口；退出全屏后恢复 `72/93` 的 inset。
 - 旧式 / FM / 语音回退页没有黑胶容器，自动回退到 `ctx.pages.mount(root, { area:'content', layer:'takeover', isolate:true })` 并沿用 region 几何与 200×120 可用性检查。
