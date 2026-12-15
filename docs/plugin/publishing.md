@@ -1,6 +1,8 @@
 # 插件打包与上架
 
-> 面向准备把插件发布到 ExtraNCM 官方插件源的作者。
+> 面向准备把插件发布到 ExtraNCM 官方插件源或自建源的作者。
+>
+> 官方源保持轻量，欢迎社区提交；`docs/plugin/examples/` 中的示例仅用于教学与验证，不会自动上架，也不计划批量提升为官方插件。
 > 开发流程见 [plugin-dev-guide.md](./development-guide.md)；v2 API 见 [api-reference-v2.md](./api-reference-v2.md)。
 
 ## 1. 产物结构
