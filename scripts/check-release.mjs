@@ -10,6 +10,29 @@ function readJSON(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
+// 文档事实源中的当前版本必须与 package.json 一致：避免发版后 STATUS/README/兼容文档仍停在旧版本。
+const DOC_VERSION_MARKERS = [
+  { file: 'README.md', re: /当前最新发布 \*\*(\d+\.\d+\.\d+)\*\*/, label: 'README 当前最新发布' },
+  { file: 'README.md', re: /\| 最新发布 \| \*\*(\d+\.\d+\.\d+)\*\*/, label: 'README 最新发布表' },
+  { file: 'docs/STATUS.md', re: /\| 框架版本 \| \*\*(\d+\.\d+\.\d+)\*\* \|/, label: 'STATUS 框架版本' },
+  { file: 'docs/framework/release.md', re: /(\d+\.\d+\.\d+) 为当前发布版本/, label: 'release.md 当前发布版本' },
+  { file: 'COMPATIBILITY.md', re: /框架版本：ExtraNCM \*\*(\d+\.\d+\.\d+)\*\*/, label: 'COMPATIBILITY 框架版本' }
+];
+
+function checkDocsVersion(rootDir, version, errors) {
+  const cache = new Map();
+  for (const marker of DOC_VERSION_MARKERS) {
+    let text = cache.get(marker.file);
+    if (text === undefined) {
+      try { text = readFileSync(join(rootDir, marker.file), 'utf8'); } catch (e) { errors.push(marker.file + ' 读取失败: ' + e.message); cache.set(marker.file, ''); continue; }
+      cache.set(marker.file, text);
+    }
+    const m = marker.re.exec(text);
+    if (!m) { errors.push(marker.label + ' 版本标记缺失'); continue; }
+    if (m[1] !== version) errors.push(marker.label + ' 版本不一致: ' + m[1] + ' != ' + version);
+  }
+}
+
 export function checkRelease(rootDir = DEFAULT_ROOT, options = {}) {
   const errors = [];
   const mode = options.mode === 'source' ? 'source' : 'full';
@@ -30,6 +53,7 @@ export function checkRelease(rootDir = DEFAULT_ROOT, options = {}) {
   if (lockVersion !== version) errors.push('package-lock version 不一致: ' + lockVersion + ' != ' + version);
   const issMatch = iss.match(/#define\s+AppVersion\s+"([^"]+)"/);
   if (!issMatch || issMatch[1] !== version) errors.push('Inno AppVersion 不一致: ' + (issMatch ? issMatch[1] : 'missing'));
+  checkDocsVersion(rootDir, version, errors);
   if (mode === 'source') return { ok: errors.length === 0, version, mode, errors };
   if (String(update.version || '') !== version) errors.push('update.json version 不一致: ' + (update.version || 'missing'));
 

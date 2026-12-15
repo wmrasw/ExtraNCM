@@ -36,7 +36,7 @@
 - 快捷方式：独立“网易云音乐（ExtraNCM）”入口 + 可选网易云图标 + 管理器桌面入口；不修改公共桌面原快捷方式；
 - 网易云位置：安装器自动检测/浏览选择 `cloudmusic.exe`；便携版首次启动向导；设置页可修改保存；
 - 分发：便携 ZIP + per-user 安装器；均未签名；
-- 文档：Apache-2.0 代码、CC BY 4.0 文档。
+- 文档：Apache-2.0 代码、CC BY 4.0 文档；`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致（进入 CI）。
 
 ## 已知限制
 
