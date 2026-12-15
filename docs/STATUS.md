@@ -19,6 +19,7 @@
 |---|---|
 | `npm run check` | 0 failed |
 | `npm test` | 121 pass / 0 fail |
+| helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | `npm run smoke` | 0.14.0 示例环境（2 插件）：16/17 通过；host/attach/page/runtime/api-surface/v2/diagnostics 全过，唯一失败为 `hijack` 0 规则（未安装带 hijack 的 v1 插件，非回归）；10 插件 17/17 为 0.13.2 记录 |
 | CI / Windows build | v0.14.0 发布构建 success（Release workflow run 49533862376；tag v0.14.0） |
@@ -33,6 +34,7 @@
 - 播放页插槽：`ctx.pages.mount(node, { slot:'player-content' })` 只保留“插入原生容器 + 隔离原生内容 + 卸载清理”，随原生动画展开/收起；布局、原生 chrome 透明化/隐藏与安全区 padding 由 `player-takeover` 示例用 DOM/CSS 自行处理；`theme-accent` 2.0 重写（完整 `--color*` 桥接、浅色默认/深色可选、纯主题播放页协调）；历史 0.14 记录见 [player-takeover-0.14.md](compatibility/player-takeover-0.14.md)；
 - v2 边界（1.0 前清理）：明确 v2 是 v1 的扩展；安全/通用 v1 能力（`ncm`、`services`、`utils`、`app` 只读信息、`dom` 等）继续放行；**v2 词法兼容桥守卫**拦截 `app.exec`/任意路径 `fs`/原始 `host.*`/`plugin.*`/`betterncmFetch`/`native.fs`，对 `ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用给插件开发者控制台提醒；直接访问 `window.betterncm` 等仍可绕过，不是沙箱；v1 插件不受影响；`ctx.ncm` / `ctx.services` 是原始对象别名；`ctx.host.netFetch` 重复封装已移除；旧版 `onConfig` 配置页对 v2 忽略并提醒、渲染器拒绝，v1 保留；详见 [v2-compat-guard.md](plugin/v2-compat-guard.md) 与 [boundary.md](framework/boundary.md) 第 8 节；0.14 的 v2 属内部实验期，不保留旧选项/旧框架兼容分支；
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；宿主每 4 秒拉取 `/api/snapshot` 并通过 WebView2 消息静默更新；插件详情支持主页/源码与包内更新日志；本地安装改为二进制流式上传；市场安装流式下载；关于页含检查更新、下载进度/取消、SHA256 校验和安装更新；
+- helper：可选伴生进程，提供悬浮窗、系统输出 FFT、主屏截图、NCM 窗口外框、文件选择框、资源管理器定位、管理器全局热键；v2 单实例独占、`helper.overlay` 仅 overlay.*；详见 [helper.md](framework/helper.md)；
 - 工具：插件脚手架（extension/theme/player/combo/page/pickfile/library）、打包器、隔离兼容工具、便携版构建（M2.0）、per-user 安装器（M2.1）、WebView2 Runtime 检查/自动安装下载页；
 - 性能：事件循环监控、异步进程探测、SSE FFT；host 常驻日志（5MB 轮转、脱敏、诊断页读取）；
 - 生命周期：客户端退出且管理器关闭后 host 静默退出；管理器通过 5 秒心跳保活；

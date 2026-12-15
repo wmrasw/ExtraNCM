@@ -46,9 +46,12 @@ export function createHelperManager({ rootDir }) {
       state.child.on('exit', () => {
         state.running = false;
         state.child = null;
+        state.capabilities = null;
         for (const [, p] of state.pending) { clearTimeout(p.timer); p.reject(new Error('helper exited')); }
         state.pending.clear();
       });
+      // 启动后主动探测一次能力/版本，供 /api/helper/status、管理器与诊断展示；失败不阻塞调用。
+      request('capabilities', {}, 1500).then((caps) => { state.capabilities = caps || null; }).catch(() => {});
       return true;
     } catch (e) {
       state.lastError = String((e && e.message) || e);

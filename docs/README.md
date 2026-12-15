@@ -10,7 +10,8 @@
 | 项目总览 / 安装 / 运行 | [README](../README.md) |
 | 当前版本与验证状态 | [STATUS.md](STATUS.md) |
 | 版本变更 | [CHANGELOG](../CHANGELOG.md) |
-| 发版与升级 | [framework/release.md](framework/release.md) |
+| 发版与升级 | [framework/helper.md](framework/helper.md) | 伴生 helper：能力、协议、权限范围与单实例归属 |
+| [framework/release.md](framework/release.md) |
 | 贡献与 DCO | [CONTRIBUTING](../CONTRIBUTING.md) |
 | 安全上报 | [SECURITY](../SECURITY.md) |
 | 兼容矩阵 | [COMPATIBILITY](../COMPATIBILITY.md) |

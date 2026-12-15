@@ -385,6 +385,9 @@ let audioFftLatest = null;
 let audioFftBusy = false;
 let audioFftSeq = 0;
 let audioFftId = 0;
+// helper 的悬浮窗与 FFT 都是全局单实例：记录 v2 占用方，其它插件不能覆盖/抢占。
+let helperOverlayOwner = null;
+let helperAudioFftOwner = null;
 
 function stopAudioFftLoop(reason) {
   if (audioFftTimer) { clearInterval(audioFftTimer); audioFftTimer = null; }
@@ -393,9 +396,15 @@ function stopAudioFftLoop(reason) {
   if (reason) log('audio.fft stop:', reason, 'id=' + audioFftId);
 }
 
-async function audioFft(action, params) {
+function fftBusyResult() {
+  return { available: false, busy: true, owner: helperAudioFftOwner, error: 'audio.fft 正被插件 ' + helperAudioFftOwner + ' 占用；请等待其停止或卸载' };
+}
+
+async function audioFft(action, params, context) {
   const p = params || {};
+  const slug = context && context.slug ? String(context.slug) : '';
   if (action === 'start') {
+    if (helperAudioFftOwner && helperAudioFftOwner !== slug) return fftBusyResult();
     stopAudioFftLoop('restart');
     const seq = ++audioFftSeq;
     const bins = Math.max(8, Math.min(256, Number(p.bins) || 64));
@@ -403,6 +412,7 @@ async function audioFft(action, params) {
     try {
       const started = await helper.request('audio.fft.start', { bins: bins, fps: fps, source: p.source || 'netease' }, 10000);
       if (!started || started.available === false) return started || { available: false, error: 'helper 音频采集不可用' };
+      if (slug) helperAudioFftOwner = slug;
       audioFftId = seq;
       audioFftLatest = Object.assign({}, started, { bins: new Array(bins).fill(0), at: Date.now() });
       const intervalMs = Math.max(20, Math.floor(1000 / fps));
@@ -425,15 +435,40 @@ async function audioFft(action, params) {
     }
   }
   if (action === 'read') {
+    if (slug) {
+      if (helperAudioFftOwner !== slug) return helperAudioFftOwner ? fftBusyResult() : { available: false, busy: false, error: 'audio.fft 未由当前插件启动' };
+    } else if (helperAudioFftOwner) {
+      return fftBusyResult();
+    }
     return audioFftLatest || { available: false, error: 'audio.fft 未启动' };
   }
   if (action === 'stop') {
+    if (helperAudioFftOwner && helperAudioFftOwner !== slug) return fftBusyResult();
     if (p.streamId != null && Number(p.streamId) !== audioFftId) return { stopped: false, stale: true };
+    if (slug) helperAudioFftOwner = null;
     stopAudioFftLoop('client stop:' + p.streamId);
     try { return await helper.request('audio.fft.stop', {}, 4000); }
     catch (e) { return { stopped: false, error: String((e && e.message) || e) }; }
   }
   return { available: false, error: 'unknown action: ' + action };
+}
+
+// 插件页面卸载/禁用/更新后，释放它占用的 helper 单例资源；页面运行时每次上报 loaded 时调用。
+function releaseHelperResources(loaded) {
+  const list = Array.isArray(loaded) ? loaded.map(String) : [];
+  if (helperOverlayOwner && list.indexOf(helperOverlayOwner) < 0) {
+    const owner = helperOverlayOwner;
+    helperOverlayOwner = null;
+    log('helper.overlay owner released:', owner);
+    helper.request('overlay.close', {}, 2500).catch(function () {});
+  }
+  if (helperAudioFftOwner && list.indexOf(helperAudioFftOwner) < 0) {
+    const owner = helperAudioFftOwner;
+    helperAudioFftOwner = null;
+    log('audio.fft owner released:', owner);
+    stopAudioFftLoop('owner unloaded');
+    helper.request('audio.fft.stop', {}, 2500).catch(function () {});
+  }
 }
 
 function enforceSlotConflicts(reason) {
@@ -1278,7 +1313,12 @@ host = await startHost({
   getSnapshot: snapshotPayload,
   getDiagnostics: diagnosticsReport,
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
-  setPluginRuntimeStatus: (payload) => { pluginRuntimeStatus = { loaded: Array.isArray(payload && payload.loaded) ? payload.loaded : [], statuses: (payload && payload.statuses) || {}, at: Date.now() }; return true; },
+  setPluginRuntimeStatus: (payload) => {
+    const loaded = Array.isArray(payload && payload.loaded) ? payload.loaded : [];
+    pluginRuntimeStatus = { loaded: loaded, statuses: (payload && payload.statuses) || {}, at: Date.now() };
+    releaseHelperResources(loaded);
+    return true;
+  },
   getPluginSource: (slug, file) => file ? readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, slug, file) : readPluginCode(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
   getPluginChangelog: (slug) => readPluginChangelog(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
   getClientPath: () => clientPathState(),
@@ -1342,7 +1382,7 @@ host = await startHost({
   addMarketSource: (baseUrl, name) => market.addSource(baseUrl, name),
   removeMarketSource: (id) => market.removeSource(id),
   audioFft: audioFft,
-  audioFftStatus: () => ({ seq: audioFftSeq, id: audioFftId, timer: !!audioFftTimer, busy: audioFftBusy, latestAt: audioFftLatest && audioFftLatest.at || null, latestAge: audioFftLatest && audioFftLatest.at ? Date.now() - audioFftLatest.at : null }),
+  audioFftStatus: () => ({ seq: audioFftSeq, id: audioFftId, timer: !!audioFftTimer, busy: audioFftBusy, owner: helperAudioFftOwner, latestAt: audioFftLatest && audioFftLatest.at || null, latestAge: audioFftLatest && audioFftLatest.at ? Date.now() - audioFftLatest.at : null }),
   pluginMarketSource: (slug, body) => {
     const action = String((body && body.action) || 'list');
     if (action === 'add') return market.addSource(body.url || body.baseUrl, body.name, { ownerSlug: slug });
@@ -1435,7 +1475,7 @@ host = await startHost({
   getUpdateDownload: () => updateDownloads.status(),
   cancelUpdateDownload: () => updateDownloads.cancel(),
   mountResolve: mountResolve,
-  getHelperStatus: () => helper.status(),
+  getHelperStatus: () => Object.assign({}, helper.status(), { owners: { overlay: helperOverlayOwner, audioFft: helperAudioFftOwner } }),
   getPageReloadReason: () => pageReloadReason(),
   setWindowRoundedCorner: (enable) => setWindowRoundedCorner(!!enable),
   openFolder: (kind) => openFolder(kind),
@@ -1443,8 +1483,15 @@ host = await startHost({
   exportDiagnostics: () => exportDiagnosticsFile(),
   installLocalPlugin: async (buffer, fileName) => { const check = inspectPackage(buffer, ''); const slug = String((check.manifest && check.manifest.slug) || ''); if (slug) { stopPluginProcesses(slug); try { await storageAudit.capture(slug); } catch (e) {} } const r = market.installLocal(buffer, fileName); schedulePluginReload('local-install:' + r.slug); return r; },
   showClientConsole: () => openClientDevTools(),
-  helperCall: (method, params) => {
+  helperCall: (method, params, context) => {
     const p = Object.assign({}, params || {});
+    const ctx = context || {};
+    const slug = ctx.slug ? String(ctx.slug) : '';
+    if (method.indexOf('overlay.') === 0) {
+      if (helperOverlayOwner && helperOverlayOwner !== slug) throw new Error('helper.overlay 正被插件 ' + helperOverlayOwner + ' 占用；请等待其关闭或卸载');
+      if (method === 'overlay.close') helperOverlayOwner = null;
+      else if (slug) helperOverlayOwner = slug;
+    }
     if (method.indexOf('app.window') === 0 || method === 'app.setRoundedCorner' || method === 'app.openFileDialog') p.clientPids = listClientPids();
     return helper.request(method, p, method === 'app.openFileDialog' ? 120000 : (method === 'app.captureScreen' ? 20000 : 4000));
   },

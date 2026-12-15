@@ -74,8 +74,8 @@
 | `betterncm.services` | ✅ | 托盘、通知、全局热键、打开管理器（基于 `legacyNativeCmder`） |
 | `betterncm.host.net.fetch` | ✅ | host HTTPS 代理：公网 IP/DNS 校验、逐跳重定向校验、超时/大小上限 |
 | `betterncm.host.secrets.*` | ✅ | 敏感字段存 `secrets.json` |
-| `betterncm.host.overlay.*` | ✅ | 伴生 helper 透明置顶悬浮窗 |
-| `betterncm.host.helperStatus / rpc / capabilities` | ✅ | 伴生 helper 状态与 JSON-RPC |
+| `betterncm.host.overlay.*` | ✅ | 伴生 helper 透明置顶悬浮窗；v2 走 `ctx.host.overlay` 且全局单实例独占 |
+| `betterncm.host.helperStatus / rpc / capabilities` | ✅ | 伴生 helper 状态与 JSON-RPC；v2 被识别插件只允许 `overlay.*`；v1 原始通道保持兼容；见 [helper.md](../framework/helper.md) |
 | `betterncm.plugin.getAll / get` | ✅ | 已加载插件上下文 |
 | `betterncmFetch` + `BETTERNCM_FILES_PATH` / `API_PATH` / `API_KEY` / `API_PORT` | ✅ | 旧插件兼容全局，host token 自动带上 |
 | `window.h` / `window.f` | ✅ | React createElement / Fragment 桥，等 React 注入后挂载 |
@@ -138,10 +138,10 @@
 | `ctx.fs` / `ctx.assets.url` | ✅ | `ctx.fs` 限定插件数据目录，需 `files` 权限；含 read/write/rename/unzip，二进制写入流式上传 |
 | `ctx.fs.pickFile` | ✅ | 0.11：系统选择单个文件后复制到 `plugin-data/<slug>/imports/`；`accept` 必填 |
 | `ctx.secrets` | ✅ | 插件级密钥存储，需 `secrets` 权限 |
-| `ctx.audio` | ✅ | 音频/FFT 能力，`audio.fft` 需 helper |
+| `ctx.audio` | ✅ | 音频/FFT 能力，`audio.fft` 需 helper；系统输出 loopback、单实例独占 owner |
 | `ctx.market` | ✅ | 市场源管理，需 `market.sources` 权限 |
 | `ctx.hasPermission` | ✅ | 权限判定 |
-| `ctx.host.overlay` | ✅ | helper 悬浮窗，需 `helper.overlay` 权限 |
+| `ctx.host.overlay` | ✅ | helper 悬浮窗，需 `helper.overlay` 权限；仅 `overlay.*`、单实例独占 owner |
 | `ctx.layers` | ✅ | 受控 UI 层级：underlay/content/floating/overlay/modal/toast |
 | `ctx.events` | ✅ | song-changed / playback-state / progress 语义播放事件 |
 | `ctx.library` / `ctx.libraries` | ✅ | library.apiVersion、导出/依赖方 require/get |

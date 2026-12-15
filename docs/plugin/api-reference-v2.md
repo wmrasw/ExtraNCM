@@ -262,6 +262,10 @@ await ctx.process.kill(proc.pid);
 
 需要权限：`helper.overlay`。依赖可选伴生 helper；缺失时调用会失败，插件应降级。
 
+- helper 悬浮窗是**全局单实例**：第一个使用 `overlay.*` 的 v2 插件成为 owner；其它插件调用会报 `helper.overlay 正被插件 <slug> 占用`；owner 调用 `close()` 或插件卸载/禁用/页面重载后释放并关闭悬浮窗；
+- 被识别的插件（能力票据/带 slug）只能调用 `overlay.*`；`helper.overlay` 不再能顺带调用 `app.captureScreen`、`app.openFileDialog`、`app.openFolder`、`hotkey.register` 等方法（这些只由 host 内部或 v1 原始通道使用）；
+- owner 信息与 helper capabilities 可在 `/api/helper/status` 查看；完整能力/限制见 [helper.md](../framework/helper.md)。
+
 | 方法 | 说明 |
 |---|---|
 | `showText(text, options)` | 创建/显示桌面悬浮窗 |
@@ -274,6 +278,10 @@ options 通常包括 `x`、`y`、`width`、`height`、`fontSize`、`opacity`。
 ## `ctx.audio`
 
 需要权限：`audio.fft`。依赖可选 helper；没有 helper 时返回 `available: false`。
+
+- FFT 是**全局单实例**：第一个 `start` 的 v2 插件成为 owner；其它插件 `openFFT` 会得到 `{ available:false, busy:true, error:'audio.fft 正被插件 <slug> 占用…' }`；只有 owner 能接收 SSE 数据；
+- `stream.close()` 或插件卸载/禁用/页面重载后自动停止采集并释放；owner 状态见 `/api/helper/status` 的 `owners.audioFft`；
+- 当前仅支持系统输出 WASAPI loopback、32-bit float、单路；`source` 参数预留未使用；详见 [helper.md](../framework/helper.md)。
 
 ### `ctx.audio.openFFT(options)`
 

@@ -278,10 +278,13 @@ export function startHost(opts) {
     if (route === '/api/helper/rpc' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        requireSlugPermission(req, opts, body, 'helper.overlay');
+        const cap = requestCapability(req, opts);
+        const slug = requireSlugPermission(req, opts, body, 'helper.overlay');
         const method = String(body.method || '');
         if (!method) { sendJSON(res, 200, { ok: false, error: 'missing method' }); return; }
-        const result = await opts.helperCall(method, body.params || {});
+        // 被识别到插件（v2 票据或带 slug）的调用只允许悬浮窗方法：helper.overlay 不等于其它 helper 能力。
+        if (slug && method.indexOf('overlay.') !== 0) throw new Error('helper.overlay 只允许 overlay.* 方法: ' + method);
+        const result = await opts.helperCall(method, body.params || {}, { slug: slug || '', v2: !!cap });
         sendJSON(res, 200, { ok: true, result: result });
       } catch (e) { sendRouteError(res, e); }
       return;
@@ -368,10 +371,10 @@ export function startHost(opts) {
     if (route === '/api/audio/fft' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        requireSlugPermission(req, opts, body, 'audio.fft');
+        const slug = requireSlugPermission(req, opts, body, 'audio.fft');
         const action = String(body.action || '');
         if (['start', 'read', 'stop'].indexOf(action) < 0) throw new Error('unknown action: ' + action);
-        const result = await opts.audioFft(action, body.params || {});
+        const result = await opts.audioFft(action, body.params || {}, { slug: slug || '' });
         sendJSON(res, 200, { ok: true, result: result });
       } catch (e) { sendRouteError(res, e); }
       return;
@@ -383,6 +386,9 @@ export function startHost(opts) {
         const cap = opts.resolveCapability(url.searchParams.get('capability') || '');
         if (!cap) throw new Error('无效的插件能力票据');
         opts.requirePermission(cap.slug, 'audio.fft');
+        // 单实例归属：只允许当前 FFT owner 订阅；未启动或已被其它插件占用时直接拒绝。
+        const pre = await opts.audioFft('read', {}, { slug: cap.slug });
+        if (!pre || pre.available === false || pre.busy) throw new Error((pre && pre.error) || 'audio.fft 未启动');
         res.writeHead(200, Object.assign({}, CORS, {
           'content-type': 'text/event-stream; charset=utf-8',
           'cache-control': 'no-cache, no-transform',
@@ -395,7 +401,7 @@ export function startHost(opts) {
         const send = function () {
           if (closed || busy) return;
           busy = true;
-          Promise.resolve(opts.audioFft('read', {})).then(function (result) {
+          Promise.resolve(opts.audioFft('read', {}, { slug: cap.slug })).then(function (result) {
             if (!closed) res.write('data: ' + JSON.stringify(Object.assign({}, result || {}, { sentAt: Date.now() })) + '\n\n');
           }).catch(function (e) {
             if (!closed) res.write('data: ' + JSON.stringify({ available: false, error: String((e && e.message) || e) }) + '\n\n');

@@ -8,7 +8,7 @@ import { startHost } from '../src/host/server.mjs';
 test('host server: v2 capability 票据和 v1 兼容通道', async () => {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-server-'));
   const token = 'test-token';
-  const permissions = { 'cap-v2': ['files', 'market.sources', 'audio.fft', 'net.fetch'] };
+  const permissions = { 'cap-v2': ['files', 'market.sources', 'audio.fft', 'net.fetch', 'helper.overlay'] };
   const calls = [];
   const host = await startHost({
     token,
@@ -19,10 +19,10 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     resolveCapability: (ticket) => { if (ticket === 'ticket-ok') return { slug: 'cap-v2' }; throw new Error('无效的插件能力票据'); },
     pluginData: { run: (slug, op, body) => { calls.push(['data', slug, op, body.path]); return true; } },
     pluginMarketSource: (slug, body) => { calls.push(['market-source', slug, body.action]); return { source: { ownerSlug: slug } }; },
-    audioFft: (action, params) => { calls.push(['audio-fft', action, params.bins]); return { available: true, bins: [0, 0.5, 1] }; },
+    audioFft: (action, params, ctx) => { calls.push(['audio-fft', action, params.bins, (ctx && ctx.slug) || '']); return { available: true, bins: [0, 0.5, 1] }; },
     netFetch: async (body) => { calls.push(['net', body.url]); return { ok: true }; },
     pickPluginFile: async (slug, body) => { calls.push(['pick', slug, body.accept]); return { path: 'imports/x.png', name: 'x.png', size: 3 }; },
-    helperCall: async () => ({ ok: true }),
+    helperCall: async (method, params, ctx) => { calls.push(['helper', method, (ctx && ctx.slug) || '', !!(ctx && ctx.v2)]); return { ok: true, method: method }; },
     pluginFs: { readFileText: () => 'v1-file' },
     execAppCommand: async () => { calls.push(['exec']); return true; },
     setPluginConfig: (slug, config) => ({ slug, config }),
@@ -55,7 +55,7 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
 
     r = await post('/api/audio/fft', { slug: 'cap-v2', action: 'start', params: { bins: 64, fps: 20 } });
     assert.equal(r.ok, true, JSON.stringify(r));
-    assert.deepEqual(calls.pop(), ['audio-fft', 'start', 64]);
+    assert.deepEqual(calls.pop(), ['audio-fft', 'start', 64, 'cap-v2']);
 
     r = await post('/api/plugin/market-sources', { slug: 'cap-v2', action: 'add', url: 'https://example.com/' });
     assert.equal(r.ok, true, JSON.stringify(r));
@@ -100,6 +100,20 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     r = await post('/api/plugin-data', { slug: 'cap-v2', op: 'readFileText' }, { 'x-extrancm-capability': 'bad' });
     assert.equal(r.ok, false);
     assert.match(r.error, /票据/);
+
+    // helper RPC：被识别的插件只能调用 overlay.*；v1 原始 token 通道保持兼容。
+    r = await post('/api/helper/rpc', { slug: 'cap-v2', method: 'overlay.create', params: { text: 'hi' } });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(calls.pop(), ['helper', 'overlay.create', 'cap-v2', true]);
+
+    r = await post('/api/helper/rpc', { slug: 'cap-v2', method: 'app.captureScreen', params: {} });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /helper\.overlay 只允许 overlay\.\*/);
+    assert.ok(!calls.some((c) => c[0] === 'helper' && c[1] === 'app.captureScreen'), '被拒绝的 helper 方法不应触达 helper');
+
+    r = await post('/api/helper/rpc', { method: 'app.captureScreen', params: {} }, { 'x-extrancm-capability': '' });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(calls.pop(), ['helper', 'app.captureScreen', '', false]);
 
     r = await post('/api/plugin-config', { slug: 'other', config: {} });
     assert.equal(r.ok, false);
