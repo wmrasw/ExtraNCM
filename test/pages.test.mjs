@@ -88,6 +88,15 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(storeSrc, /function noteSeek/);
   assert.match(storeSrc, /bindNativeSeekEvents/);
   assert.match(storeSrc, /appendRegisterCall\('Seek', 'audioplayer'/);
+  assert.match(storeSrc, /appendRegisterCall\('PlayProgress', 'audioplayer'/);
+  assert.match(storeSrc, /function findAudioPlayer/);
+  assert.match(storeSrc, /AudioPlayer\.subscribePlayStatus/);
+  assert.match(storeSrc, /type: 'playprogress'/);
+  assert.match(storeSrc, /type: 'seek'/);
+  assert.match(storeSrc, /type: 'playstate'/);
+  assert.match(storeSrc, /function onNativePlayState/);
+  assert.match(storeSrc, /function onNativeProgress/);
+  assert.match(storeSrc, /eventPlayId/);
   assert.match(storeSrc, /lastRawProgress/);
   assert.match(storeSrc, /pendingSeek/);
   assert.match(storeSrc, /progressOffset = target - raw/);

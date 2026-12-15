@@ -96,15 +96,19 @@ v2 的初版折中方案（已升级）：保留原生页头/页脚，只隐藏�
 **进度同步修复：原生进度条拖动 / 暂停中 seek / 恢复播放（2026-12-15）**：
 
 - **现象**：拖动自绘进度条，原生进度条会变；拖动原生进度条，自绘进度条不变；随后开始播放，自绘进度仍停在旧位置。
-- **根因**：`getPlayedTime` 在 seek 后返回旧时间轴，框架靠 `progressOffset` 校正；但 offset 只在 `ctx.ncm.seek` 时更新，用户直接拖原生进度条不经过该路径；恢复播放后旧时间轴继续前进，offset 仍是旧值。
+- **根因**：`getPlayedTime` 在 seek 后返回旧时间轴，框架靠 `progressOffset` 校正；但 offset 只在 `ctx.ncm.seek` 时更新，用户直接拖原生进度条不经过该路径；恢复播放后旧时间轴继续前进，offset 仍是旧值。另外 `legacyNativeCmder` 事件桥在新版客户端中可能收不到回调，`onSeek` 在部分路径缺失，playId 也可能先于 store 快照切换。
 - **修复**（`src/page/runtime/store.js`）：
-  - `startStorePolling`/`refreshProgress` 注册原生 `audioplayer.onSeek`（`legacyNativeCmder.appendRegisterCall('Seek', 'audioplayer', ...)`，参数 `[playId, eventId, code, seconds]`）；原生拖动、点击与 `ctx.ncm.seek` 都会触发；
-  - 记录最近一次 `getPlayedTime` 原始时间轴基线（`lastRawProgress`），收到 Seek 目标秒数时重算 `progressOffset = target - rawAtSeek`；原始基线缺失时记录 pending target，在下次回读时校准；
-  - `ctx.ncm.seek` 已做乐观更新，随后原生回传同一目标的 Seek 事件按时间/目标去重，避免重复调整 offset；
-  - 原有 `progress` 事件与 `getPlayingProgress()` 接口不变，示例插件无需修改。
-- **真机验证（3.1.44）**：
-  - 播放中拖原生条到 40%（目标 90.4s）：自绘 `91.1`（1:31），原生显示 01:30；1.5s 后自绘 `93.1` 继续前进；
-  - 原生暂停：状态 `paused`/按钮“播放”；暂停中拖原生条到 20%（45.2s）：自绘 `45.3`（0:45），原生 00:45；恢复播放后自绘 `46.4 → 47.4` 前进，状态 `playing`/按钮“暂停”；
-  - 自绘进度条点到 60%（135.6s）：自绘 `136.4`（2:16）→ `137.4` 前进；自绘暂停/播放按钮切换后，原生状态与自绘按钮均同步为 paused/playing。
+  - 优先在客户端 webpack 模块缓存中定位 `AudioPlayer`，调用 `AudioPlayer.subscribePlayStatus` 订阅 `playprogress`（`{playId,current,cacheProgress}`）、`seek`（`{playId,position,seekId,code}`）、`playstate`（`{playId,resumeOrPauseId,state}`）——这是客户端原生 footer 使用的同一套进度/状态来源；找不到 `AudioPlayer` 时回退旧 `legacyNativeCmder` 的 `Seek`/`PlayProgress` 事件桥；
+  - 记录最近一次 `getPlayedTime` 原始时间轴基线（`lastRawProgress`），收到 seek 位置时重算 `progressOffset = target - rawAtSeek`；原始基线缺失或事件 playId 先于快照切换时记录 pending target，待回读/快照追上后校准；
+  - `ctx.ncm.seek` 已做乐观更新，随后原生回传同一目标的 seek 事件按时间/目标去重；
+  - 播放中约每 250ms 用原生 playprogress 的真实位置对齐 offset 并发出 `progress` 事件，即使 seek 事件漏掉或恢复播放也能追平；`playstate` 即时更新快照并发出 `playback-state`；暂停时 playprogress 可能停在旧值，暂停中的 seek 只信 `seek` 事件与回读，恢复播放后再由 playprogress 对齐；
+  - 原有 `progress` 事件与 `getPlayingProgress()` 接口不变，示例插件无需修改（示例仅在原生位置变化时自动清除“已跳转到 …”提示）。
+- **验证方式更正**：此前我们使用 CDP `Input.dispatchMouseEvent` 合成拖动原生进度条，会让原生进入 inSeek/loading 卡住（进度不再前进、顶部出现加载提示），并污染后续观察——用户截图中的 `自绘 0:49 / 原生 2:19` 以及“拖动后卡住”均与这种合成输入有关。以下结果改为**重启干净客户端 + Windows 真实鼠标输入（SetCursorPos + mouse_event）**验证；不再用 CDP 合成拖动原生条。
+- **真机验证（3.1.44，真实鼠标）**：
+  - 播放中拖原生条 35%→65%：自绘 `147.7`（2:27）/ 原生 `02:27`（aria 146.9），`loading` 为空、原生继续前进；2.2s 后自绘 `149.2` / 原生 `02:29`，3.7s 后 `150.7` / `02:30`；
+  - 原生暂停：自绘 `156.6` / 原生 `02:36`，状态 paused/按钮“播放”；暂停中拖原生条到 25%（目标 57s）：自绘 `57.0`（0:56）；恢复播放后自绘 `58.2` / 原生 `00:58`，1.5s 后 `59.7` / `00:59`，状态 playing/按钮“暂停”，`loading` 为空；
+  - 自绘点进度到 0:33：自绘 `34.8`（0:34）/ 原生 `00:34`；随后真实拖动原生条到 35%：自绘 `80.1`（1:20）/ 原生 `01:20`（aria 80.0），1.5s 后 `81.6` / `01:21`；提示从“已跳转到 0:33”自动恢复为默认提示；
+  - 暂停中从 thumb 拖到 60%：自绘 `135.4`（2:15）；恢复播放后自绘 `136.8` / 原生 `02:16`；原生暂停时的预览显示可能短暂停在另一值，恢复后与实际一致；
+  - 播放中拖原生条到 40%（目标 90.4s）：自绘 `91.1`（1:31），原生显示 01:30；1.5s 后自绘 `93.1` 继续前进。
 
 **发布状态**：修复位于 `master`（0.13.2 之后）；0.13.2 安装版仍包含旧运行时与旧示例，需下个补丁版或手动替换示例插件。

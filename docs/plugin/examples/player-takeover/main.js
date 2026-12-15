@@ -73,6 +73,7 @@ plugin.onLoad(function (ctx) {
   var pageOff = null;
   var regionOff = null;
   var refreshTimer = null;
+  var lastSeekTarget = null;
 
   // ---------- 工具 ----------
 
@@ -605,6 +606,7 @@ plugin.onLoad(function (ctx) {
       if (ret && typeof ret.then === 'function') ret.then(function () { scheduleDataRefresh(); }, function (err) { failControl('seek', err); });
       else scheduleDataRefresh();
       setHint('已跳转到 ' + formatTime(seconds), false);
+      lastSeekTarget = seconds;
       ctx.logger.info('playback takeover: seek ' + Math.round(seconds) + 's');
     } catch (e) { failControl('seek', e); }
   }
@@ -648,6 +650,17 @@ plugin.onLoad(function (ctx) {
     if (timesLabelEl) timesLabelEl.textContent = seekable ? '点击跳转' : '只读进度';
   }
 
+  // 原生进度条/其它入口改变了位置时，清掉上一次自绘 seek 留下的“已跳转到 …”提示。
+  function clearSeekHintIfMoved(position) {
+    if (lastSeekTarget == null || !hintEl || hintIsError) return;
+    var pos = Number(position);
+    if (!isFinite(pos)) return;
+    if (Math.abs(pos - lastSeekTarget) > 1.5) {
+      lastSeekTarget = null;
+      setHint('', false);
+    }
+  }
+
   function handleProgressSnapshot(p) {
     var normalized = normalizeProgress(p);
     if (normalized && isStaleProgress(normalized)) normalized = null;
@@ -658,6 +671,7 @@ plugin.onLoad(function (ctx) {
     }
     currentProgress = normalized;
     renderProgress(currentProgress);
+    clearSeekHintIfMoved(currentProgress.current);
   }
 
   function handleProgressEvent(payload) {
@@ -667,6 +681,7 @@ plugin.onLoad(function (ctx) {
     if (isStaleProgress(normalized)) return;
     currentProgress = normalized;
     renderProgress(currentProgress);
+    clearSeekHintIfMoved(currentProgress.current);
   }
 
   function renderPlaybackState() {
@@ -703,6 +718,7 @@ plugin.onLoad(function (ctx) {
     }
     if (nextKey !== prevKey) {
       currentProgress = null;
+      lastSeekTarget = null;
       renderProgress(null);
     }
   }

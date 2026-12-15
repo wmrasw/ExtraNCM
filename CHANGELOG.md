@@ -8,7 +8,7 @@
 
 ### Fixed
 
-- 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值。框架现在监听原生 `audioplayer.onSeek`，按目标秒数用最近 `getPlayedTime` 基线重算 offset（首次采样前用 pending target），`ctx.ncm.seek` 与原生 Seek 事件的重复回传做去重；真机验证原生 seek、暂停中 seek、恢复播放、自绘 seek 与自绘暂停/播放均同步。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
+- 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值。框架现在优先通过客户端 `AudioPlayer.subscribePlayStatus` 订阅 `seek` / `playprogress` / `playstate`（webpack 模块缓存查找，旧版事件桥 `legacyNativeCmder` 仅作回退）：按 Seek 目标秒数校准 offset，播放中持续对齐真实位置、恢复播放后追平，状态事件即时同步按钮；`playId` 先于 store 快照切换时用 pending target 等快照追上，`ctx.ncm.seek` 与原生 Seek 的重复回传做去重。真机用 Windows 真实鼠标验证：原生拖动（播放中/暂停中）、自绘 seek 后原生拖动、暂停/恢复、自绘 seek 与自绘暂停/播放均同步，原生进度继续前进且无 loading 卡住。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
 
 ### Added
 

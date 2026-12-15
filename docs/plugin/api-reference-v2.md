@@ -469,7 +469,7 @@ ctx.events.on('progress', (p) => {
 | `seek(seconds)` | 0.13 新增；按秒跳转，自动钳制到 `[0, duration]`；同步返回 dispatch 结果（非法参数返回 Promise(false)）。0.13.2 修复 seek 后进度回读偏移（`noteSeek`）；0.14 起同时监听原生 `audioplayer.onSeek`，原生进度条拖动/点击也会校准回读，实测连续 seek 与恢复播放正常 |
 | `dispatch(type, payload)` | 底层逃生口，不保证跨版本语义 |
 
-`seek` 通过客户端 action `playing/setPlayingPosition` 实现。原生 `audioplayer.seek` 生效后，`getPlayedTime` 仍返回旧时间轴；框架记录 offset 校正 `getPlayingProgress()`/`progress` 事件。0.14 起监听原生 `audioplayer.onSeek` 事件（`legacyNativeCmder.appendRegisterCall('Seek', 'audioplayer', ...)`），无论 seek 来自 `ctx.ncm.seek` 还是用户直接拖动客户端原生进度条/页脚进度条，都会按原生目标秒数校准 offset；恢复播放后回读继续同步。若原始时间轴尚未采样，会先记录 pending target，待下次 `getPlayedTime` 回读时校准。
+`seek` 通过客户端 action `playing/setPlayingPosition` 实现。原生 `audioplayer.seek` 生效后，`getPlayedTime` 仍返回旧时间轴；框架记录 offset 校正 `getPlayingProgress()`/`progress` 事件。0.14 起优先通过客户端 `AudioPlayer.subscribePlayStatus` 订阅原生 `seek` / `playprogress` / `playstate`（在 webpack 模块缓存中查找 `AudioPlayer`；找不到时回退旧 `legacyNativeCmder` 事件桥）：seek 来自 `ctx.ncm.seek` 或用户直接拖动客户端原生进度条/页脚进度条时，按原生目标秒数校准 offset；播放中约每 250ms 用原生 playprogress 对齐真实位置并发出 `progress`，恢复播放后也能追平；`playstate` 即时同步暂停/播放状态；若原始时间轴尚未采样或原生事件 playId 先于 store 快照切换，会记录 pending target，待回读/快照追上后校准。
 
 ## `ctx.hasPermission(name)`
 
