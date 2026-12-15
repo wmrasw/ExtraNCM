@@ -76,6 +76,6 @@ build/examples/player-takeover-1.0.0.plugin
 
 ### 0.14 主题重写与播放页插槽（2026-12-15）
 
-- `theme-accent` 2.0.0：默认浅色；完整桥接 Primary/Secondary1/2/3、Sidebar9-12、Function11/12 等强调色变量，修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、主页搜索框与听歌识曲按钮粉紫渐变残留、搜索框“方套圆”、歌单页粉橘背景残留、搜索/收藏列表每行被误染成白色卡片、右下角原生弹层热区白块、心形仍为原生红等问题；播放页固定深色底以匹配原生白色 chrome；`ctx.theme.isActive/onOwnerChange` 管理归属；原生右键菜单不可由页面 CSS 覆盖，默认浅色与其一致，深色背景的限制记录在 [v2-gaps.md](../v2-gaps.md)。
+- `theme-accent` 2.0.0：默认浅色；完整桥接 Primary/Secondary1/2/3、Sidebar9-12、Function11/12 等强调色变量，修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、主页搜索框与听歌识曲按钮粉紫渐变残留、搜索框“方套圆”、歌单页粉橘背景残留、搜索/收藏列表每行被误染成白色卡片、右下角原生弹层热区白块、心形仍为原生红等问题；主题生效时隐藏原生换肤入口并在禁用后恢复；播放页固定深色底以匹配原生白色 chrome；`ctx.theme.isActive/onOwnerChange` 管理归属；原生右键菜单不可由页面 CSS 覆盖，默认浅色与其一致，深色背景的限制记录在 [v2-gaps.md](../v2-gaps.md)。
 - `player-takeover`：改用 `player-content` 原生内容插槽跟随展开/收起动画；进度/状态由 `AudioPlayer.subscribePlayStatus` 同步，真实鼠标验证原生拖动、暂停中拖动、恢复播放与自绘 seek 均同步。
 - 回归：`test/theme-accent.test.mjs`（manifest、变量桥接、热更新、禁用/启用、owner/清理、对比度）与 `test/examples-guard.test.mjs` 更新；`npm test` 115 项通过。

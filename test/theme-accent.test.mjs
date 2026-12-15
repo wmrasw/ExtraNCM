@@ -116,8 +116,11 @@ test('theme-accent: 默认浅色主题桥接全部强调色族并规避旧版显
   assert.match(css, /#page_pc_main_nav \.cmd-input-wrapper::after \{ border-radius: var\(--et-radius-pill\) !important; \}/);
   // 原生封面暖色背景层替换成强调色微光，避免粉橘色残留
   assert.match(css, /\[class\*="StyledBackground_"\] \{ background-color: var\(--et-bg\) !important; background-image: linear-gradient\(180deg, var\(--et-page-glow\) 0%, transparent 480px\) !important; \}/);
-  // 主题只做外观，不改布局/交互
-  assert.doesNotMatch(css, /(?:^|[;{\s])(?:position|z-index|display|overflow|pointer-events|width|height|margin|padding):/);
+  // 按需求隐藏原生换肤入口（主题生效时），禁用/卸载后自动恢复
+  const skinRule = /html\.extrancm-theme-accent #page_pc_main_nav \[data-testid="tid_header_skin_btn"\] \{ display: none !important; \}/;
+  assert.match(css, skinRule);
+  // 除隐藏换肤按钮外，主题只做外观，不改布局/交互
+  assert.doesNotMatch(css.replace(skinRule, ''), /(?:^|[;{\s])(?:position|z-index|display|overflow|pointer-events|width|height|margin|padding):/);
   app.disposeFn();
   assert.ok(!app.classes.has('extrancm-theme-accent'));
   assert.ok(!app.handle.visible);

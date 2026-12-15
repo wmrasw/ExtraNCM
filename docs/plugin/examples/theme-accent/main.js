@@ -295,7 +295,9 @@ function navCss(s) {
     s + ' #page_pc_main_nav input::placeholder { color: var(--et-input-muted) !important; opacity: 1 !important; }',
     s + ' #page_pc_main_nav .cmd-input-prefix, ' + s + ' #page_pc_main_nav .cmd-icon { color: var(--et-fg) !important; }',
     '/* 听歌识曲按钮原生也是粉紫彩色渐变，统一成强调色柔和底 */',
-    s + ' #page_pc_main_nav .listening, ' + s + ' #page_pc_main_nav .listening.colorful { background-color: var(--et-accent-soft) !important; background-image: none !important; }'
+    s + ' #page_pc_main_nav .listening, ' + s + ' #page_pc_main_nav .listening.colorful { background-color: var(--et-accent-soft) !important; background-image: none !important; }',
+    '/* 原生“换肤”入口会打开客户端皮肤面板，与主题冲突；主题生效时隐藏，禁用/卸载后自动恢复 */',
+    s + ' #page_pc_main_nav [data-testid="tid_header_skin_btn"] { display: none !important; }'
   ].join('\n');
 }
 
