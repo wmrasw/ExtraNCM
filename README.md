@@ -159,7 +159,7 @@ plugin.onLoad(function (ctx) {
 });
 ```
 
-v2 是 **v1 的扩展**：插件仍可直接使用 DOM 与 `betterncm.*` / `betterncm_native.*` / `betterncmFetch` 等兼容全局，用得上就用，不必事事等框架加封装；框架只把高频、需要生命周期/权限/宿主协作或兼容集中修复的能力做成 `ctx` 便利接口。关键约束：严格 manifest 校验、`injects.Main`、托管能力权限声明、按插件隔离的 `ctx.fs`、`ctx.dispose` 清理；主题 / 播放页槽位互斥；不要在插件里使用全局 `localStorage` 持久化。权限是声明与托管路径检查，**不是安全沙箱**。完整规范见 [spec-v2](docs/plugin/spec-v2.md) 与 [边界定义](docs/framework/boundary.md)。
+v2 是 **v1 的扩展**：安全/通用的 v1 能力仍可直接使用（`betterncm.ncm`、`services`、`utils`、`app` 只读信息、`dom` 等），用得上就用，不必事事等框架加封装；但**不能只把 `manifest_version` 改成 2 就继承高风险 v1 能力**：v2 兼容桥会拦截 `app.exec`、任意路径 `fs`、原始 `host.*`、`plugin.*`、`betterncmFetch`、`native.fs`，对 `ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用给插件开发者控制台提醒（详见 [v2-compat-guard.md](docs/plugin/v2-compat-guard.md)）。框架只把高频、需要生命周期/权限/宿主协作或兼容集中修复的能力做成 `ctx` 便利接口。关键约束：严格 manifest 校验、`injects.Main`、托管能力权限声明、按插件隔离的 `ctx.fs`、`ctx.dispose` 清理；主题 / 播放页槽位互斥；不要在插件里使用全局 `localStorage` 持久化。权限是声明与托管路径检查，**不是安全沙箱**；守卫也不拦截直接访问 `window.*`/DOM 的刻意绕过。完整规范见 [spec-v2](docs/plugin/spec-v2.md) 与 [边界定义](docs/framework/boundary.md)。
 
 ### 常用 API
 
@@ -271,12 +271,12 @@ types/                v2 插件 TypeScript 类型声明
 | --- | --- |
 | 最新发布 | **0.14.0**（2026-12-15） |
 | 当前开发 | `master`：1.0 前契约/文档冻结与兼容矩阵（含 v2 边界澄清、player chrome 去耦合） |
-| 验证 | `npm run check` 128 文件 0 失败；`npm test` 117 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 升级、便携版启动、示例真机验证通过；player chrome 去耦合在旧 0.14 框架与新框架真机验证通过；2 插件示例环境 smoke 16/17（hijack 0 规则，非回归） |
+| 验证 | `npm run check` 129 文件 0 失败；`npm test` 121 通过；Release v0.14.0 构建/发布成功；本机 0.13.2 → 0.14.0 升级、便携版启动、示例真机验证通过；player chrome 去耦合在旧 0.14 框架与新框架真机验证通过；v2 兼容桥守卫真机探针（拦截/提醒/v1 不变）通过；2 插件示例环境 smoke 16/17（hijack 0 规则，非回归） |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
 - **0.14.0 已完成**：`player-content` 插槽、`AudioPlayer` 原生进度/状态同步、重载后首次播放修复、`theme-accent` 2.0 重写与纯主题播放页协调、`player-takeover` 整页背景与底栏收尾；`page` / `pickfile` 模板与社区提交文档；**官方只长期维护频谱插件 `spectrum-overlay`**，不把示例提升为官方插件。
-- **1.0 前清理（未发布）**：澄清 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留最小插槽，`fullBleed`/`hideFooter`/原生 chrome 样式移回 `player-takeover` 示例；权限继续保留但明确不是沙箱、保留必要放权；`ctx.host.netFetch` 去重；补全 v1 兼容全局类型。
+- **1.0 前清理（未发布）**：澄清 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留最小插槽，`fullBleed`/`hideFooter`/原生 chrome 样式移回 `player-takeover` 示例；新增 v2 v1 兼容桥守卫（高风险 v1 能力拦截、中等风险首次提醒，防止只改 manifest 就继承 v1 能力）；权限继续保留但明确不是沙箱、保留必要放权；`ctx.host.netFetch` 去重；补全 v1 兼容全局类型。
 - **1.0 目标**：冻结 v1 / v2 契约、权限与生命周期；版本 / 文档 / 兼容矩阵一致进入 CI。
 - 路线详情：[roadmap](docs/framework/roadmap.md) · 历史变更：[CHANGELOG](CHANGELOG.md) · 兼容矩阵：[COMPATIBILITY](COMPATIBILITY.md)。
 
@@ -284,7 +284,7 @@ types/                v2 插件 TypeScript 类型声明
 
 - 仅 Windows；仅网易云音乐 3.1.x；不支持 2.x、native DLL 插件、客户端本体修改 / 降级 / 替换。
 - 安装包与便携包**未签名**；自动更新信任 GitHub 发布源，不做独立清单签名，也不提供自动回滚。
-- 权限模型是透明展示 + 托管路径检查，**不是安全沙箱**；v1 兼容全局、DOM 与页面 token 不受其约束（v2 保留必要放权），插件是可执行本地代码，请只安装可信插件。
+- 权限模型是透明展示 + 托管路径检查，**不是安全沙箱**；v2 兼容桥会拦截/提醒词法作用域内的部分高风险 v1 能力，但 `window.betterncm`、DOM 与页面 token 仍可绕过（v2 保留必要放权），插件是可执行本地代码，请只安装可信插件。
 - `player-takeover` 的整页背景、原生 chrome 透明化与隐藏底栏由示例自己用 DOM/CSS 处理，直接依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper`；客户端升级改动 chrome 结构时需随示例更新，框架不再代管这些界面样式。
 - 官方插件源保持轻量：官方长期维护的只有频谱插件 `spectrum-overlay`，后续按需优化；其他插件来自社区提交、BetterNCM 源或本地安装；`docs/plugin/examples/` 仅用于教学与验证，不自动上架。
 - `config.page` 为基础 sandbox iframe + postMessage 能力，复杂交互有限；helper 与音频 FFT 为可选组件，缺失时返回 `available: false`。

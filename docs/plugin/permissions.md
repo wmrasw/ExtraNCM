@@ -120,10 +120,10 @@ v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显�
 ## 8. 限制与必要的放权
 
 - 权限检查发生在按插件提供的 host API 入口；插件与 v1 兼容运行时共享页面上下文和 host token，仍可通过 v1 兼容 API 或直接调用宿主接口绕过部分检查；
-- **v2 明确保留必要放权**：`betterncm.*`、`betterncm_native.*`、DOM、`betterncmFetch`、`require('betterncm')` 与页面内 host token 都是 v2 插件可直接使用的能力，不纳入 v2 权限检查；`ctx.ncm` / `ctx.services` 只是同一对象的别名；
-- 不做 v2 沙箱、不拦截 v1 兼容路由：注入网易云的项目从根本上依赖同页面上下文与客户端能力，强行“锁死”会破坏存量插件与真实需求，也会让框架为了堵漏而不断膨胀；
+- **v2 对 v1 兼容桥做词法守卫**：通过 v2 词法参数拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` / `require('betterncm')` 中，安全/通用能力继续直接放行（`ncm` 播放、`services`、`utils`、`app` 只读信息、`dom` 等）；高风险 v1 能力被拦截（`app.exec`、`app.openFileDialog`、`betterncm.fs.*`、`betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`）；中等风险能力首次调用给插件开发者控制台提醒（`ncm.dispatch/call`、`app.readConfig/writeConfig` 等）。完整表见 [v2-compat-guard.md](v2-compat-guard.md)。这样 v1 插件不能只改 `manifest_version` 就继承高风险能力；
+- **v2 仍保留必要放权，但守卫不是沙箱**：`window.betterncm`、`window.betterncm_native`、`window.betterncmFetch`、`window.__EXTRANCM_CONFIG__`（页面 token）、DOM、`legacyNativeCmder` 等原始入口仍可绕过；`ctx.ncm` / `ctx.services` 是原始对象别名，不经过守卫。v1 插件不受守卫影响。
+- 不做 v2 沙箱、不改写 v1 兼容层/原始全局：注入网易云的项目从根本上依赖同页面上下文与客户端能力，强行“锁死”会破坏存量插件与真实需求；v2 的拦截只发生在词法兼容桥与托管入口，刻意绕过原始全局的插件由来源审查/静态检查兜底；
 - 因此权限模型的正确定位是：**透明声明 + 托管路径调用检查 + 安装/更新确认**，用于减少误用、明确能力边界，而不是安全沙箱；真正的信任边界是来源与“只安装可信插件”；
-- 这是调用检查，不是沙箱；
 - 插件仍可通过其他未带 slug 的兼容通道或页面全局对象绕过部分检查；
 - 不要把权限模型当作安全边界；
 - **v2 的 files 权限只到 plugin-data/<slug>/，即使有 files 也不允许写客户端安装目录；客户端本体始终视为只读。**

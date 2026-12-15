@@ -531,16 +531,19 @@ await ctx.pages.back()                 // 关闭播放页（播放页打开时�
 - `back()` 是框架维护的原生关闭适配，客户端更新时集中修复；
 - 无需声明权限；`onChange` / `watchRegion` 订阅随插件卸载自动清理。
 
-### 5.7.3 v1 兼容全局（v2 可直接使用）
+### 5.7.3 v1 兼容全局与 v2 守卫
 
-v2 插件运行在同一页面上下文，可直接访问 v1 兼容层暴露的全局；它们属于 v2 可用能力的一部分：
+v2 是 v1 的扩展：v2 插件运行在同一页面上下文，安全的 v1 能力仍可直接使用；但**不能靠把 manifest_version 改成 2 就自动继承 v1 的高风险能力**。
 
-- `betterncm`：`app` / `fs` / `ncm` / `services` / `host` / `plugin` / `utils` 等；`ctx.ncm` 与 `ctx.services` 是 `betterncm.ncm` 与 `betterncm.services` 的同一对象；
-- `betterncm_native`：同步 fs / app 桥；
-- `betterncmFetch`、`dom`、`require('betterncm')`、`loadedPlugins`、`h` / `f`（React 就绪后）、`APP_CONF`、`BETTERNCM_*`；
-- 完整行为与限制以 [api-coverage.md](./api-coverage.md) 为准。
+v2 插件通过词法作用域拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` 与 `require('betterncm')` 由兼容桥守卫提供（v1 插件不走守卫，行为不变）：
 
-原则：**用得上就直接用**，不要为了“统一”给 `betterncm.*` 再包一层 `ctx` 接口；`ctx.*` 只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力。新增框架 API 需满足“多个插件共性需求 + 无法合理用现有 DOM/betterncm.* 解决 + 值得长期兼容维护”，不为单个示例加界面开关（`player-content` 的 chrome 选项即因此移除）。
+- **放行**：`betterncm.ncm` 播放/歌词/控制、`services`、`utils`、`app` 信息/只读方法、`dom`、`h`/`f`（React 就绪后）、`require('betterncm')`；
+- **拦截**（调用抛 `EXTRANCM_V2_COMPAT_BLOCKED`）：`betterncm.app.exec`、`openFileDialog`、`betterncm.fs.*`、`betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`；
+- **提醒**（可用，首次调用向插件开发者控制台输出 `[v2-compat]` 警告，不进用户界面）：`app.readConfig/writeConfig/restart/reloadPlugins/takeBackgroundScreenshot`、`ncm.dispatch/call/findApiFunction/searchApiFunction/findNativeFunction/searchForData`、`betterncm_native.app.restart/reloadIgnoreCache`。
+
+完整表、替代写法与绕过边界见 [v2-compat-guard.md](./v2-compat-guard.md)。**守卫不是沙箱**：直接访问 `window.betterncm`、`window.__EXTRANCM_CONFIG__`、DOM、`legacyNativeCmder` 等仍可绕过，由安装信任、来源审查与静态检查兜底；`ctx.ncm` / `ctx.services` 是原始对象的直接别名，不经过这层守卫。
+
+原则：**安全的 v1 能力用得上就直接用**，不要为了统一再包一层；`ctx.*` 只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力。新增框架 API 需满足“多个插件共性需求 + 无法合理用现有 DOM/betterncm.* 解决 + 值得长期兼容维护”，不为单个示例加界面开关（`player-content` 的 chrome 选项即因此移除）。
 
 ## 5.8 不兼容声明
 

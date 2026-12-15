@@ -40,6 +40,7 @@ docs/
 | [plugin/api-coverage.md](plugin/api-coverage.md) | BetterNCM API 覆盖状态 |
 | [plugin/config.md](plugin/config.md) | schema / config.page 配置 |
 | [plugin/permissions.md](plugin/permissions.md) | 权限模型 |
+| [plugin/v2-compat-guard.md](plugin/v2-compat-guard.md) | v2 对 v1 兼容桥的 allow/block/warn 守卫 |
 | [plugin/lifecycle.md](plugin/lifecycle.md) | 生命周期与清理 |
 | [plugin/v2-gaps.md](plugin/v2-gaps.md) | 真实示例暴露的 v2 能力缺口与修复建议 |
 | [plugin/categories.md](plugin/categories.md) | 主题/播放页槽位、library |

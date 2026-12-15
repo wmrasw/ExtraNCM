@@ -480,18 +480,17 @@ ctx.events.on('progress', (p) => {
 
 返回 `Promise<boolean>`；v2 检查 manifest 声明，v1 恒为 true。
 
-## v1 兼容全局（v2 可直接使用）
+## v1 兼容全局与 v2 守卫
 
-v2 是 v1 的扩展：v2 插件运行在同一页面上下文，**可以直接访问 DOM 与 v1 兼容全局**，这些全局也是 v2 可用能力的一部分，不必事事等框架包一层 `ctx`：
+v2 是 v1 的扩展：安全/通用的 v1 能力仍可直接使用；但 v2 插件通过词法作用域拿到的 `betterncm` / `betterncm_native` / `betterncmFetch` / `require('betterncm')` 经过兼容桥守卫，**不能只改 manifest_version 就继承高风险 v1 能力**（v1 插件不走守卫，行为不变）。完整规则见 [v2-compat-guard.md](./v2-compat-guard.md)。
 
-- `betterncm`：`app` / `fs` / `ncm` / `services` / `host` / `plugin` / `utils`；
-- `betterncm_native`：同步 fs / app 桥；
-- `betterncmFetch`、`dom`、`require('betterncm')`、`loadedPlugins`、`h` / `f`（React 就绪后）、`APP_CONF`、`BETTERNCM_*`；
-- `ctx.ncm` / `ctx.services` 与 `betterncm.ncm` / `betterncm.services` 是同一对象，可任选；`ctx.http.fetch` 是 `betterncm.host.net.fetch` 的 v2 托管封装（带 slug/权限检查）；重复的 `ctx.host.netFetch` 已移除。
+- **放行**：`betterncm.ncm`（播放/歌词/控制）、`services`、`utils`、`app` 信息/只读方法、`dom`、`h`/`f`（React 就绪后）、`require('betterncm')`；
+- **拦截**（抛 `EXTRANCM_V2_COMPAT_BLOCKED`）：`app.exec`、`app.openFileDialog`、`fs.*`、`host.*`、`plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`；替换为 `ctx.process.spawn`、`ctx.fs`/`pickFile`/`ctx.assets.url`、`ctx.http.fetch`/`ctx.secrets`/`ctx.host.overlay`、`ctx.library`；
+- **提醒**（首次调用输出 `[v2-compat]` 到插件开发者控制台，不进用户界面）：`app.readConfig/writeConfig/restart/reloadPlugins/takeBackgroundScreenshot`、`ncm.dispatch/call/findApiFunction/searchApiFunction/findNativeFunction/searchForData`、`native.app.restart/reloadIgnoreCache`。
 
-使用原则：**用得上就直接用**，不要为了“统一”再包一层；`ctx.*` 只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力。
+`ctx.ncm` / `ctx.services` 与 `betterncm.ncm` / `betterncm.services` 仍是同一原始对象（不经过守卫）；`ctx.http.fetch` 是 `betterncm.host.net.fetch` 的 v2 托管封装（带 slug/权限检查），重复的 `ctx.host.netFetch` 已移除。
 
-权限说明：v2 权限声明与检查只约束 `ctx.*` / host 托管路径，**不是安全沙箱**；v1 兼容全局与 DOM 不受这些检查约束。注入客户端本身依赖同页面上下文与宿主 token，安全最终依赖只安装可信插件；v2 保留必要的放权。行为与限制以 [api-coverage.md](./api-coverage.md) 与 [permissions.md](./permissions.md) 为准。
+**边界**：守卫只覆盖 v2 词法参数，直接访问 `window.betterncm`、`window.betterncm_native`、`window.betterncmFetch`、`window.__EXTRANCM_CONFIG__`、DOM、`legacyNativeCmder` 等仍可绕过；这不是安全沙箱，安全最终依赖只安装可信插件与来源/静态审查。行为与限制以 [api-coverage.md](./api-coverage.md) 与 [permissions.md](./permissions.md) 为准。
 
 ## 错误与降级
 

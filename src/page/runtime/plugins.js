@@ -8,6 +8,7 @@ import { mountLayer, layerZ } from './layers.js';
 import { current as pagesCurrent, onChange as pagesOnChange, region as pagesRegion, watchRegion as pagesWatchRegion, back as pagesBack, mountContent as pagesMount } from './pages.js';
 import { installThemeApi } from './theme.js';
 import { releaseBootMask, setBootMaskLabel } from './boot-mask.js';
+import { createV2CompatGuard } from './v2-compat-guard.js';
 
 var initialLoadPromises = [];
 var libraryExports = new Map();
@@ -456,8 +457,15 @@ function libraryTarget(libSlug) {
       var tracker = createCleanupTracker(rec.slug);
       ctx.__cleanup = tracker;
       try {
+        // v2 走兼容桥守卫：安全/通用 v1 能力照常可用，高风险或已有托管替代的 v1 能力被拦截/提醒；
+        // v1 保持原始全局对象与旧调用方式不变。
+        var v2Guard = rec.apiVersion === 2 ? createV2CompatGuard({
+          rawBetterncm: window.betterncm,
+          rawNative: window.betterncm_native,
+          logger: ctx.logger
+        }) : null;
         var requireFn = function (name) {
-          if (name === 'betterncm') return window.betterncm;
+          if (name === 'betterncm') return v2Guard ? v2Guard.betterncm : window.betterncm;
           throw new Error('require 只支持 betterncm: ' + name);
         };
         tracker.begin();
@@ -465,6 +473,11 @@ function libraryTarget(libSlug) {
         var chain = Promise.resolve();
         sources.forEach(function (src) {
           chain = chain.then(function () {
+            if (v2Guard) {
+              // 词法遮蔽 v2 的 v1 兼容入口；直接访问 window.betterncm 仍属绕过（审查兜底）。
+              var v2Fn = new AsyncFunction('plugin', 'require', 'betterncm', 'betterncm_native', 'betterncmFetch', src.code);
+              return v2Fn(ctx, requireFn, v2Guard.betterncm, v2Guard.betterncm_native, v2Guard.betterncmFetch);
+            }
             var fn = new AsyncFunction('plugin', 'require', 'betterncm', src.code);
             return fn(ctx, requireFn, window.betterncm);
           });

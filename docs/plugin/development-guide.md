@@ -157,9 +157,9 @@ plugin.onAllPluginsLoaded(function (ctx) {
 | `ctx.audio.openFFT` | 实时 FFT bins | `audio.fft` |
 | `ctx.market.addSource` 等 | 插件源管理 | `market.sources` |
 | `ctx.ncm` / `ctx.services` | v1 兼容能力（与 `betterncm.*` 同一对象） | 视调用而定 |
-| `betterncm.*` / `betterncm_native.*` / DOM / `betterncmFetch` / `dom` / `require` | v1 兼容全局；v2 可直接使用 | 不走托管权限检查（v1 语义） |
+| v1 兼容全局（`betterncm.*` / `betterncm_native.*` / `betterncmFetch` / `dom` / `require`） | v2 走兼容桥守卫：安全能力直接用，高风险拦截/提醒 | 见 [v2-compat-guard.md](v2-compat-guard.md)；不经过托管权限检查 |
 
-权限说明：v2 未声明的托管能力（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.host.overlay` 等）会在 host 侧被拒绝；但 v2 与 v1 兼容层、页面 DOM 共享上下文，**v1 兼容全局与 DOM 不受权限检查约束**。权限是声明与托管路径检查，不是安全沙箱；注入客户端项目从根本上依赖同页面上下文，安全边界是只安装可信插件。v2 保留必要的放权：能直接用 `betterncm.*` / DOM 解决的事情，不必等框架新增封装。
+权限说明：v2 未声明的托管能力（`ctx.fs` / `ctx.http.fetch` / `ctx.secrets` / `ctx.host.overlay` 等）会在 host 侧被拒绝。v2 兼容桥对高风险 v1 能力做了词法守卫：`app.exec`、任意路径 `fs`、原始 `host.*`、`plugin.*`、`betterncmFetch`、`native.fs` 会被拦截；`ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用会给插件开发者控制台提醒。**但守卫不是安全沙箱**：直接访问 `window.betterncm` / `window.__EXTRANCM_CONFIG__` / DOM 仍可绕过；v1 插件不受此守卫影响。安全边界是只安装可信插件；v2 保留必要的放权，但不再允许“改个 manifest 就继承 v1 高风险能力”。
 
 ## 5. 配置
 

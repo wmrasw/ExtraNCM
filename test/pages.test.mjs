@@ -87,6 +87,12 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.doesNotMatch(pagesSrc, /playerSlotMounts|updatePlayerSlots|syncChrome|chromeSaved|applyGeometry/);
   assert.doesNotMatch(pagesSrc, /footerEl\.style|headerEl\.style|el\.style\.setProperty/);
   assert.match(pagesSrc, /player-content 插槽不再支持 fullBleed\/hideFooter/);
+  // v2 词法守卫：v2 走 guarded 兼容桥，v1 保持原始全局与旧包装。
+  assert.match(plugins, /import \{ createV2CompatGuard \} from '\.\/v2-compat-guard\.js'/);
+  assert.match(plugins, /createV2CompatGuard\(\{/);
+  assert.match(plugins, /v2Guard \? v2Guard\.betterncm : window\.betterncm/);
+  assert.match(plugins, /new AsyncFunction\('plugin', 'require', 'betterncm', 'betterncm_native', 'betterncmFetch', src\.code\)/);
+  assert.match(plugins, /new AsyncFunction\('plugin', 'require', 'betterncm', src\.code\)/);
   // ctx.host.netFetch 与 ctx.http 重复，只保留托管封装 ctx.http.fetch。
   assert.doesNotMatch(plugins, /netFetch: function/);
   assert.match(plugins, /ctx\.http = \{ fetch: function \(url, opts\) \{ return ctxPost\('\/api\/net\/fetch'/);

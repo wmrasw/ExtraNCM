@@ -312,31 +312,41 @@ export interface ExtraNCMPluginGlobal {
   onDisable(fn: () => void | Promise<void>): void;
 }
 
-// ---------- v1 兼容全局（v2 也可以直接使用） ----------
-// v2 API 是 v1 的扩展：v2 插件仍运行在页面上下文，可直接访问 DOM 与 v1 兼容桥；
-// 这些全局是 v2 可用能力的一部分，不必事事等待框架提供 ctx 封装。
-// 注意：权限声明只约束 ctx/host 托管路径（ctx.fs / ctx.http / ctx.secrets 等），不是安全沙箱；
-// 直接调用 betterncm.* / betterncm_native.* / DOM 时按 v1 兼容语义执行。
+// ---------- v1 兼容全局（v2 词法入口经兼容桥守卫） ----------
+// v2 是 v1 的扩展：安全/通用的 v1 能力可直接使用；但 v2 插件参数里的 betterncm /
+// betterncm_native / betterncmFetch 由守卫包装：高风险能力抛 EXTRANCM_V2_COMPAT_BLOCKED，
+// 中等风险能力首次调用输出 [v2-compat] 开发者提醒。完整规则见 docs/plugin/v2-compat-guard.md。
+// 下面保留完整 v1 兼容面类型；标有“v2 拦截/提醒”的成员在 v2 词法入口不可用或会提醒。
+// 直接访问 window.betterncm 等原始全局可绕过（守卫不是沙箱）；v1 插件不受影响。
+// 权限声明只约束 ctx/host 托管路径，不是安全沙箱。
 
 export interface ExtraNCMBetterncmApp {
   getBetterNCMVersion(): Promise<string>;
   getDataPath(): Promise<string>;
   getNCMPath(): Promise<string>;
   getNCMWinPos(): Promise<{ x: number; y: number; width?: number; height?: number }>;
+  /** v2 提醒：建议由用户/管理器触发整页重载 */
   reloadPlugins(): Promise<boolean>;
+  /** v2 提醒：建议由用户/管理器触发重启 */
   restart(): boolean;
   crash(): boolean;
+  /** v2 提醒：请使用 ctx.config / ctx.storage */
   readConfig(key: string, defaultValue?: unknown): Promise<unknown>;
+  /** v2 提醒：请使用 ctx.saveConfig / ctx.storage */
   writeConfig(key: string, value: unknown): Promise<unknown>;
+  /** v2 拦截：请使用 ctx.process.spawn + manifest binaries */
   exec(command: string, elevate?: boolean, showWindow?: boolean): Promise<boolean>;
   setRoundedCorner(enable?: boolean): Promise<boolean>;
+  /** v2 提醒：敏感能力，确认用户知情并清理 */
   takeBackgroundScreenshot(): Promise<Blob | null>;
   showConsole(show?: boolean): Promise<boolean>;
+  /** v2 拦截：请使用 ctx.fs.pickFile */
   openFileDialog(filter?: string, initialDir?: string): Promise<string>;
   isLightTheme(): boolean;
   getSucceededHijacks(): Promise<string[]>;
 }
 
+/** v2 拦截：旧版任意路径文件 API；请使用 ctx.fs / ctx.fs.pickFile / ctx.assets.url（v1 或直接 window 绕过不受守卫） */
 export interface ExtraNCMBetterncmFs {
   readDir(path: string): Promise<string[]>;
   readFileText(path: string): Promise<string>;
@@ -352,6 +362,7 @@ export interface ExtraNCMBetterncmFs {
   mountDir(path: string): string;
 }
 
+/** v2 拦截：原始 host 通道（会绕过托管权限）；请使用 ctx.http.fetch / ctx.secrets / ctx.host.overlay */
 export interface ExtraNCMBetterncmHost {
   helperStatus(): Promise<unknown>;
   rpc(method: string, params?: Record<string, unknown>): Promise<unknown>;
@@ -380,11 +391,13 @@ export interface ExtraNCMBetterncmCompat {
   services: Record<string, unknown>;
   host: ExtraNCMBetterncmHost;
   utils: Record<string, unknown>;
+  /** v2 拦截：不提供直接读取其他插件上下文；请使用 ctx.library / libraries 与事件 */
   plugin: Record<string, unknown>;
   reload(): void;
 }
 
 export interface ExtraNCMBetterncmNative {
+  /** v2 拦截：请使用 ctx.fs（plugin-data/<slug>） */
   fs: {
     readFileText(path: string): string;
     readFileTextAsync(path: string, callback: (value: string | undefined) => void): void;
@@ -400,7 +413,9 @@ export interface ExtraNCMBetterncmNative {
     version(): string;
     datapath(): string;
     ncmpath(): string;
+    /** v2 提醒：整页重载建议由用户触发 */
     reloadIgnoreCache(): boolean;
+    /** v2 提醒：重启建议由用户/管理器触发 */
     restart(): boolean;
     crash(): boolean;
   };
@@ -408,11 +423,11 @@ export interface ExtraNCMBetterncmNative {
 
 declare global {
   const plugin: ExtraNCMPluginGlobal;
-  /** v1 兼容桥：v2 插件可直接使用（与 ctx.ncm / ctx.services 等为同一对象或同一能力）。 */
+  /** v1 兼容桥：v2 词法入口经兼容桥守卫（allow/block/warn，见 docs/plugin/v2-compat-guard.md）。 */
   const betterncm: ExtraNCMBetterncmCompat;
-  /** v1 原生同步桥：v2 插件可直接使用。 */
+  /** v1 原生同步桥：v2 下 `fs` 被拦截，`app` 重启/重载会提醒；其余只读方法可用。 */
   const betterncm_native: ExtraNCMBetterncmNative;
-  /** host 相对路径 fetch 包装，自动带 x-extrancm-token。 */
+  /** v2 拦截：带 host token 的原始 fetch；请使用 ctx.http.fetch / ctx.assets.url / ctx.fs。 */
   const betterncmFetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** v1 DOM 创建助手：dom(tag, attrs, ...children)。 */
   const dom: (tag: string, settings?: Record<string, unknown>, ...children: unknown[]) => HTMLElement;

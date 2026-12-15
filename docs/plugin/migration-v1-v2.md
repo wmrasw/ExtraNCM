@@ -67,7 +67,7 @@ v2 不提供正式 API：
 - 未经权限的 `app.exec`；
 - native DLL 插件。
 
-这些能力只保留在 v1 兼容语义里。
+这些能力只保留在 v1 兼容语义里。**v2 兼容桥守卫**会对 v2 词法参数中的高风险 v1 能力直接拦截（`app.exec`、`app.openFileDialog`、`betterncm.fs.*`、`betterncm.host.*`、`betterncm.plugin.*`、`betterncm_native.fs.*`、`betterncmFetch`），对 `ncm.dispatch/call`、`app.readConfig/writeConfig` 等首次调用给插件开发者控制台提醒；因此不能只改 `manifest_version` 就继续跑旧写法。安全/通用的 v1 能力（`ncm` 播放、`services`、`utils`、`app` 只读信息、`dom`）仍可直接使用。完整规则与替代写法见 [v2-compat-guard.md](v2-compat-guard.md)。
 
 ## 5. 检查清单
 
@@ -77,3 +77,4 @@ v2 不提供正式 API：
 - [ ] 补 config.schema
 - [ ] 需要清理的资源改用 ctx.dispose
 - [ ] 不再依赖旧版配置页
+- [ ] 不依赖被拦截的 v1 能力（`app.exec`、任意路径 `fs`、原始 `host.*`、`betterncmFetch` 等）；需要这些能力时，改用 `ctx.*` 或保持 v1 manifest

@@ -134,7 +134,7 @@
 | `plugin.onLoad(ctx)` / `onAllPluginsLoaded` / `onUnload` / `onDisable` | ✅ | v2 回调传入 `ctx` |
 | `ctx.*` 基础 | ✅ | slug / apiVersion / manifest / target / logger / storage / config / saveConfig / dispose |
 | `ctx.http.fetch` / `ctx.services` / `ctx.ncm` | ✅ | `ctx.http.fetch` 需 `net.fetch` 权限；`ctx.services`/`ctx.ncm` 是 `betterncm` 同名对象的直接别名（重复的 `ctx.host.netFetch` 已移除） |
-| v1 兼容全局（`betterncm.*` / `betterncm_native.*` / `betterncmFetch` / `dom` / `require` / DOM） | ✅ | v2 可直接使用，是 v2 能力的一部分；不经过 v2 托管权限检查、不是沙箱；类型见 `types/extrancm-plugin.d.ts` |
+| v1 兼容全局（`betterncm.*` / `betterncm_native.*` / `betterncmFetch` / `dom` / `require` / DOM） | ✅ | v2 词法入口经兼容桥守卫：安全能力放行、高风险拦截、中等风险首次提醒；直接 `window.*` 仍可绕过；v1 不变；见 [v2-compat-guard.md](v2-compat-guard.md)；类型见 `types/extrancm-plugin.d.ts` |
 | `ctx.fs` / `ctx.assets.url` | ✅ | `ctx.fs` 限定插件数据目录，需 `files` 权限；含 read/write/rename/unzip，二进制写入流式上传 |
 | `ctx.fs.pickFile` | ✅ | 0.11：系统选择单个文件后复制到 `plugin-data/<slug>/imports/`；`accept` 必填 |
 | `ctx.secrets` | ✅ | 插件级密钥存储，需 `secrets` 权限 |

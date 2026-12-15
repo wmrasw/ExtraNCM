@@ -103,6 +103,7 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(player, /ctx\.ncm\.seek/);
   assert.doesNotMatch(player, /MutationObserver|ResizeObserver|tid_vinyl|localStorage|hijack/);
   assert.doesNotMatch(player, /localStorage|hijack/);
+  assert.doesNotMatch(theme + player, /betterncm\.app\.exec|betterncm\.fs|betterncm\.host|betterncmFetch|betterncm_native|window\.betterncm|__EXTRANCM_CONFIG__/);
   const ncm = readFileSync(join(root, 'src', 'page', 'runtime', 'betterncm.js'), 'utf8');
   assert.match(ncm, /getPlaybackState: function/);
   assert.match(ncm, /seek: function/);
