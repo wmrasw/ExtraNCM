@@ -146,6 +146,7 @@ function buildPalette(cfg) {
   var accentInk = ensureContrast(accent, bg, READABLE_MIN);
   var accentSoft = light ? mix(white, accent, 0.10) : mix(bg, accent, 0.22);
   var accentGlow = rgba(accent, light ? 0.20 : 0.30);
+  var pageGlow = rgba(accent, light ? 0.10 : 0.18);
   var onAccent = white;
   var accentAdjusted = toHex(accent) !== toHex(requestedAccent);
 
@@ -181,7 +182,7 @@ function buildPalette(cfg) {
 
   return {
     light: light, bg: bg, fg: fg, fgMuted: fgMuted,
-    accent: accent, accentDeep: accentDeep, accentInk: accentInk, accentSoft: accentSoft, accentGlow: accentGlow,
+    accent: accent, accentDeep: accentDeep, accentInk: accentInk, accentSoft: accentSoft, accentGlow: accentGlow, pageGlow: pageGlow,
     onAccent: onAccent, accentAdjusted: accentAdjusted,
     surface: surface, surface2: surface2, sidebarBg: sidebarBg, topbarBg: topbarBg, inputBg: inputBg,
     inputFg: inputFg, inputMuted: inputMuted,
@@ -203,7 +204,7 @@ function buildRootBlock(s, cfg, p) {
   var tokens = [
     ['--et-bg', toHex(p.bg)], ['--et-fg', toHex(p.fg)], ['--et-fg-muted', toHex(p.fgMuted)],
     ['--et-accent', toHex(p.accent)], ['--et-accent-deep', toHex(p.accentDeep)], ['--et-accent-ink', toHex(p.accentInk)],
-    ['--et-on-accent', toHex(p.onAccent)], ['--et-accent-soft', toHex(p.accentSoft)], ['--et-accent-glow', p.accentGlow],
+    ['--et-on-accent', toHex(p.onAccent)], ['--et-accent-soft', toHex(p.accentSoft)], ['--et-accent-glow', p.accentGlow], ['--et-page-glow', p.pageGlow],
     ['--et-surface', toHex(p.surface)], ['--et-surface-2', toHex(p.surface2)], ['--et-sidebar-bg', toHex(p.sidebarBg)],
     ['--et-topbar-bg', p.topbarBg], ['--et-input-bg', toHex(p.inputBg)], ['--et-input-fg', toHex(p.inputFg)], ['--et-input-muted', toHex(p.inputMuted)],
     ['--et-line', toHex(p.line)], ['--et-line-soft', toHex(p.lineSoft)], ['--et-nav-hover', toHex(p.navHover)], ['--et-row-hover', toHex(p.rowHover)],
@@ -235,7 +236,8 @@ function buildRootBlock(s, cfg, p) {
   baseAlpha.forEach(function (a, i) { add('--colorBlack' + (i + 1), rgba(p.fg, a)); });
   baseAlpha.forEach(function (a, i) { add('--colorWhite' + (i + 1), rgba(PURE_WHITE, a)); });
   var sidebarInk = p.light ? p.fg : mix(p.fg, p.bg, 0.08);
-  [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4].forEach(function (a, i) { add('--colorSidebar' + (i + 1), rgba(sidebarInk, a)); });
+  // 原生 Sidebar 透明度阶梯是 [1,.7,.6,.4,.1,.06,.03]；旧版错用 Black 阶梯，会让搜索框 ::after 的 10% 叠加变成 60%。
+  [1, 0.7, 0.6, 0.4, 0.1, 0.06, 0.03].forEach(function (a, i) { add('--colorSidebar' + (i + 1), rgba(sidebarInk, a)); });
   add('--colorSidebar8', toHex(p.surface));
   [toHex(p.accentDeep), toHex(p.accent), toHex(p.accent), toHex(p.accentDeep)].forEach(function (v, i) { add('--colorSidebar' + (9 + i), v); });
   add('--colorSidebar13', rgba(PURE_WHITE, 1));
@@ -265,6 +267,8 @@ function pageCss(s) {
     '/* 页面与主要表面 */',
     s + ', ' + s + ' body { background-color: var(--et-bg) !important; color: var(--et-fg) !important; }',
     s + ' #homepage-gray, ' + s + ' .KeepAliveWrapper, ' + s + ' [class*="right-container-mask"], ' + s + ' .scrollCss { background-color: transparent !important; background-image: none !important; }',
+    '/* 原生页面背景层会根据歌单封面叠一层暖色渐变（如橙/粉），在主题里统一换成强调色顶部微光，避免页签/头部残留粉橘色 */',
+    s + ' [class*="StyledBackground_"] { background-color: var(--et-bg) !important; background-image: linear-gradient(180deg, var(--et-page-glow) 0%, transparent 480px) !important; }',
     s + ' #page_pc_main_tab { background-color: var(--et-sidebar-bg) !important; border-right: 1px solid var(--et-line-soft) !important; color: var(--et-fg) !important; }',
     s + ' #page_pc_main_nav { background-color: var(--et-topbar-bg) !important; color: var(--et-fg) !important; }'
   ].join('\n');
@@ -283,6 +287,8 @@ function navCss(s) {
   return [
     '/* 顶栏搜索：中性输入表面 + 强调色焦点环，不再整块填充强调色 */',
     s + ' #page_pc_main_nav .cmd-input-wrapper { background-color: var(--et-input-bg) !important; border: 1px solid var(--et-line) !important; border-radius: var(--et-radius-pill) !important; color: var(--et-input-fg) !important; }',
+    '/* 搜索框原生 ::after 是 8px 圆角的内部叠加层，会从胶囊四角露出来形成“方套圆”；圆角同步成胶囊 */',
+    s + ' #page_pc_main_nav .cmd-input-wrapper::after { border-radius: var(--et-radius-pill) !important; }',
     s + ' #page_pc_main_nav .cmd-input-wrapper:focus-within { border-color: var(--et-accent-ink) !important; box-shadow: 0 0 0 3px var(--et-ring) !important; }',
     s + ' #page_pc_main_nav input { background-color: transparent !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--et-input-fg) !important; caret-color: var(--et-accent-ink) !important; }',
     s + ' #page_pc_main_nav input::placeholder { color: var(--et-input-muted) !important; opacity: 1 !important; }',
