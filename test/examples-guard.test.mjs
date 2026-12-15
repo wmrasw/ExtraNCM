@@ -69,8 +69,11 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   const playerManifest = JSON.parse(readFileSync(join(examples, 'player-takeover', 'manifest.json'), 'utf8'));
   assert.deepEqual(playerManifest.slots, ['player']);
   assert.equal(playerManifest.permissions, undefined);
+  assert.equal(playerManifest.config.schema.properties.hideFooter.default, true);
   const player = readFileSync(join(examples, 'player-takeover', 'main.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-  assert.match(player, /ctx\.pages\.mount\(root, \{ slot: 'player-content', fullBleed: true \}\)/);
+  assert.match(player, /ctx\.pages\.mount\(root, \{ slot: 'player-content', fullBleed: true, hideFooter: config\.hideFooter \}\)/);
+  assert.match(player, /hideFooter: raw\.hideFooter !== false/);
+  assert.match(player, /remountForChrome/);
   assert.match(player, /--extrancm-player-inset-top/);
   assert.match(player, /--extrancm-player-inset-bottom/);
   assert.match(player, /clearSeekHintIfMoved/);

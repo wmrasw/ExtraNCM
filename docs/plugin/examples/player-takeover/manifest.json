@@ -37,6 +37,12 @@
           "title": "显示专辑名",
           "default": true
         },
+        "hideFooter": {
+          "type": "boolean",
+          "title": "隐藏播放页底栏",
+          "description": "接管黑胶播放页时隐藏原生底栏（进度条与迷你播放条），由自绘页提供进度与播放控制；关闭后恢复原生底栏。",
+          "default": true
+        },
         "accent": {
           "type": "string",
           "title": "强调色",

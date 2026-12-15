@@ -29,6 +29,17 @@
 - `.pt-shell` 的 padding 改为 `calc(var(--extrancm-player-inset-top,0px) + var(--pt-pad)) var(--pt-pad) calc(var(--extrancm-player-inset-bottom,0px) + var(--pt-pad))`，其中 `--pt-pad` 在紧凑模式下切换；内容避让页头/页脚，背景与光晕铺满整页。
 - 不新增原生选择器、不直接改原生 DOM；chrome 透明化与 inset 由框架负责。
 
+### 隐藏播放页底栏（`hideFooter`，默认开启）
+
+- 需求：接管播放页时隐藏原生底栏（进度条 + 迷你播放条），由自绘页提供进度与播放控制；管理器配置默认开启，可关闭恢复原生底栏。
+- 实现：`player-content` 插槽新增 `hideFooter:true` 选项；框架在 chrome 同步中保存/恢复 footer 的 inline 样式，挂载期间设 `display:none !important`；geometry 把不可见 footer 的 `inset-bottom` 算为 0；卸载/重建/切回 `false` 时恢复。`player-takeover` 配置新增 `hideFooter`（默认 `true`），切换时重挂载插槽。
+- 真机验证（3.1.44）：
+  - 默认 `true`：open 后 `.page-footer` 计算 `display:none`，root `(0,0) 1059×752`，inset `72px/0px`，`.pt-shell` padding `105.9px 33.9px 33.9px`；截图无底栏，背景与内容延伸到底。
+  - 管理器热更新 `hideFooter=false`：底栏恢复 `display:block`，inset `72/93`，padding 底部 `126.9px`；再切回 `true` 再次隐藏。
+  - 退出播放页：底栏 `display:block`、inline style 恢复为空；重新进入后再次隐藏。
+  - 重载页面后首次点击插件播放：仍能生成 playId 并开始播放（前项修复不受影响）。
+- 取舍：隐藏后原生底栏的音量/播放列表/歌词/音质入口不可用；示例的进度、上一首/播放/下一首仍在；可在管理器关闭开关。
+
 ### 底栏左侧偶发变亮（透明底栏上的 backdrop-filter 采样）
 
 - 现象：鼠标划过播放页底栏时，底栏左侧偶发出现一片更亮的蓝灰区域（约 +13,+17,+43 RGB），右侧正常；离开/重绘后可能恢复，表现为概率触发。

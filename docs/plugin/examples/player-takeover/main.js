@@ -14,7 +14,7 @@ plugin.onLoad(function (ctx) {
 
   var ROOT_ID = 'extrancm-player-takeover';
   var STYLE_ID = 'extrancm-player-takeover-style';
-  var DEFAULTS = { enabled: true, showProgress: true, showAlbum: true, accent: '#6ea8fe' };
+  var DEFAULTS = { enabled: true, showProgress: true, showAlbum: true, hideFooter: true, accent: '#6ea8fe' };
   var REFRESH_DELAY_MS = 180;
   var STATE_LABELS = { playing: '播放中', paused: '已暂停', stopped: '已停止', ended: '已结束', unknown: '状态未知' };
 
@@ -35,6 +35,7 @@ plugin.onLoad(function (ctx) {
   var root = null;
   var styleEl = null;
   var pageMount = null;
+  var mountedHideFooter = null;
   var mounting = false;
   var exitShieldOff = null;
   var exitShieldTimer = null;
@@ -83,6 +84,7 @@ plugin.onLoad(function (ctx) {
       enabled: raw.enabled !== false,
       showProgress: raw.showProgress !== false,
       showAlbum: raw.showAlbum !== false,
+      hideFooter: raw.hideFooter !== false,
       accent: normalizeAccent(raw.accent)
     };
   }
@@ -967,9 +969,11 @@ plugin.onLoad(function (ctx) {
       // 首选原生播放页内容插槽：节点进入原生容器，原生动画直接带动；
       // 旧式/FM/语音回退页没有黑胶容器，退回受控 takeover 层。
       var useSlot = !!(page && page.player && page.player.source === 'vinyl');
+      var slotMounted = false;
       if (useSlot) {
         try {
-          pageMount = ctx.pages.mount(root, { slot: 'player-content', fullBleed: true });
+          pageMount = ctx.pages.mount(root, { slot: 'player-content', fullBleed: true, hideFooter: config.hideFooter });
+          slotMounted = true;
         } catch (slotErr) {
           ctx.logger.warn('playback takeover: player-content 插槽不可用，回退 takeover 层', slotErr);
           pageMount = ctx.pages.mount(root, { area: 'content', layer: 'takeover', isolate: true });
@@ -984,6 +988,7 @@ plugin.onLoad(function (ctx) {
       mounting = false;
     }
     if (!pageMount) return;
+    mountedHideFooter = slotMounted ? config.hideFooter : null;
     root.style.display = 'flex';
     root.classList.add('is-active');
   }
@@ -995,6 +1000,23 @@ plugin.onLoad(function (ctx) {
     if (pageMount) {
       try { pageMount(); } catch (e) {}
       pageMount = null;
+    }
+    mountedHideFooter = null;
+  }
+
+  // hideFooter 是挂载期选项：切换时先卸载再按新配置重新挂载，框架会恢复/重新隐藏原生底栏并重算 inset。
+  function remountForChrome() {
+    if (!root || !pageMount) { syncActive(); return; }
+    var oldMount = pageMount;
+    pageMount = null;
+    mountedHideFooter = null;
+    try { oldMount(); } catch (e) {}
+    root.style.display = 'none';
+    root.classList.remove('is-active');
+    showRoot();
+    if (root && root.style.display !== 'none') {
+      if (region) applyRegion(region);
+      updateUiForState();
     }
   }
 
@@ -1143,6 +1165,7 @@ plugin.onLoad(function (ctx) {
   }
 
   function applyConfig(raw) {
+    var prevHideFooter = config.hideFooter;
     config = normalizeConfig(raw);
     if (root) {
       root.style.setProperty('--pt-accent', config.accent);
@@ -1150,7 +1173,11 @@ plugin.onLoad(function (ctx) {
       if (progressBlockEl) progressBlockEl.classList.toggle('is-hidden', !config.showProgress);
       renderSong(currentSong);
     }
-    syncActive();
+    if (active && pageMount && mountedHideFooter !== null && prevHideFooter !== config.hideFooter && page && page.player && page.player.source === 'vinyl') {
+      remountForChrome();
+    } else {
+      syncActive();
+    }
   }
 
   function cleanup() {

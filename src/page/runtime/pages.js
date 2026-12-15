@@ -405,6 +405,7 @@ export function mountPlayerContent(node, options) {
   if (!container) throw new Error('当前没有原生播放页容器（slot: player-content 仅支持黑胶播放页）');
   const footer = container.querySelector('.page-footer');
   const fullBleed = !!(options && options.fullBleed === true);
+  const hideFooter = !!(options && options.hideFooter === true);
   const prev = {};
   ['position', 'left', 'top', 'width', 'height', 'boxSizing', 'zIndex', 'pointerEvents'].forEach(function (key) { prev[key] = node.style[key]; });
   acquirePlayerContentIsolation();
@@ -421,7 +422,7 @@ export function mountPlayerContent(node, options) {
   // fullBleed：节点铺满整个原生播放页容器（z-index 0，位于原生页头/页脚下方），
   // 原生页头/页脚仍可交互，但临时透明化其背景，让节点背景从页头到页脚连续；卸载时恢复。
   const chromeSaved = new Map();
-  const CHROME_PROPS = ['background-color', 'background-image', 'backdrop-filter', '-webkit-backdrop-filter'];
+  const CHROME_PROPS = ['background-color', 'background-image', 'backdrop-filter', '-webkit-backdrop-filter', 'display'];
   function saveChrome(el) {
     return CHROME_PROPS.map(function (prop) {
       return { prop: prop, value: el.style.getPropertyValue(prop), priority: el.style.getPropertyPriority(prop) };
@@ -460,6 +461,10 @@ export function mountPlayerContent(node, options) {
       el.style.setProperty('backdrop-filter', 'none', 'important');
       el.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
     });
+    // hideFooter：隐藏原生底栏（进度条 + 迷你播放条）；隐藏后 geometry 的 footer 视为不可见，inset-bottom 归零。
+    if (hideFooter && footerEl && chromeSaved.has(footerEl)) {
+      footerEl.style.setProperty('display', 'none', 'important');
+    }
   }
   function isShown(el) {
     if (!el || !el.isConnected) return false;

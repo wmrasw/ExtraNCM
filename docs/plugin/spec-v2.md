@@ -524,7 +524,7 @@ await ctx.pages.back()                 // 关闭播放页（播放页打开时�
 
 - 播放页状态优先取客户端 store `page:vinylPage`（`opening/opened/closing`，`closing` 仍为 `open:true`、`source:'vinyl'`）；黑胶页 closed 时检测可见的旧式/FM/语音页面容器作为回退（`source:'page'`，`state:'opened'`）；
 - `source` 区分 `'vinyl'|'page'|null`；`footerHidden` 表示当前原生底栏不可见；
-- 原生播放页内容插槽：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生播放页容器（页头/页脚之间），隐藏原生内容，由原生展开/收起动画直接带动；可选 `fullBleed:true` 让节点铺满整个容器（位于原生页头/页脚下方），通过节点上的 `--extrancm-player-inset-top/bottom` 避让 chrome，框架同时临时透明化原生页头/页脚背景并关闭其 backdrop-filter 并在卸载时恢复；
+- 原生播放页内容插槽：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生播放页容器（页头/页脚之间），隐藏原生内容，由原生展开/收起动画直接带动；可选 `fullBleed:true` 让节点铺满整个容器（位于原生页头/页脚下方），通过节点上的 `--extrancm-player-inset-top/bottom` 避让 chrome，框架同时临时透明化原生页头/页脚背景并关闭其 backdrop-filter 并在卸载时恢复；可选 `hideFooter:true` 在挂载期间隐藏原生底栏（`display:none`），`inset-bottom` 归零，卸载恢复；
 - `region('content')` 自动区分播放页/主页面并避让原生栏；`opening`/`closing` 跟随原生页头/页脚真实位置（约 16ms 刷新，匹配原生滑入/滑出），`opened` 为安全内容区；
 - `back()` 是框架维护的原生关闭适配，客户端更新时集中修复；
 - 无需声明权限；`onChange` / `watchRegion` 订阅随插件卸载自动清理。

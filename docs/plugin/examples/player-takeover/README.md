@@ -11,8 +11,8 @@
 
 | 文件 | 说明 |
 |---|---|
-| `manifest.json` | manifest_version 2；`slots: ["player"]`；`config.schema`（启用 / 显示进度与跳转 / 显示专辑名 / 强调色）；无额外权限 |
-| `main.js` | `ctx.pages` 状态、`player-content` 插槽（`fullBleed` 整页背景）与回退 `takeover` 挂载、自绘播放页、事件与控制、`ctx.pages.back()` 退出、清理 |
+| `manifest.json` | manifest_version 2；`slots: ["player"]`；`config.schema`（启用 / 显示进度与跳转 / 显示专辑名 / 隐藏播放页底栏（默认开）/ 强调色）；无额外权限 |
+| `main.js` | `ctx.pages` 状态、`player-content` 插槽（`fullBleed` 整页背景 + `hideFooter` 隐藏原生底栏）与回退 `takeover` 挂载、自绘播放页、事件与控制、`ctx.pages.back()` 退出、清理 |
 | `README.md` | 本说明（行为、验证状态、仍存在的风险与框架缺口） |
 
 ## 行为
@@ -26,6 +26,7 @@
 ### 2. 原生播放页内容插槽（首选）与回退
 
 - 自绘页通过 `ctx.pages.mount(root, { slot:'player-content', fullBleed:true })` 挂载：框架把节点插入原生 `#vinyl-page-container`，铺满整个容器（`z-index:0`，位于原生页头/页脚下方），隐藏原生播放页内容 `#page_pc_songplay`，并自动维护节点几何；原生展开/收起动画直接带动自绘页，无需自己追踪 region，也没有原生内容露出或内容重排。
+- 隐藏原生底栏（`hideFooter`，默认 `true`）：框架在挂载期间把原生 `.page-footer`（底栏进度条 + 迷你播放条）设为 `display:none !important`，`inset-bottom` 归零，自绘页内容改用底部 padding 收尾；关闭配置项后框架恢复底栏并把 `inset-bottom` 恢复为 93px。自绘页不提供音量、播放列表、歌词、音质等原生底栏按钮，隐藏后这些入口不可用；需要时可在管理器关闭“隐藏播放页底栏”。
 - 整页背景统一：`fullBleed` 下框架临时把原生页头、页脚、`#page_pc_mini_bar` 与底栏 `VinylPageBarWrapper` 的背景设为透明、关闭其 `backdrop-filter`（底栏原生 `blur(120px)` 会在悬停/重绘时对整页背景做不确定采样，导致左侧偶发变亮；内联 `!important`），并在节点上写入 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom`（页头/页脚高度，全屏/隐藏时为 0）；自绘 `.pt-shell` 用这两个变量加 padding，内容仍避开原生 chrome，而渐变与光晕从页头到页脚连续铺满，不再出现上下截断。插件不查询原生选择器，也不改原生页头/页脚结构；卸载时框架恢复原生背景。
 - 原生页头/页脚与主页面保留：展开/收起时自绘页、原生页头/页脚一起随原生容器上下移动；主页面在滑入/滑出时自然露出。
 - 全屏切换：框架在每次几何更新时重新查询原生页头/页脚；全屏时原生页头隐藏，inset 变量归零，自绘页铺满整个窗口；退出全屏后恢复 `72/93` 的 inset。
@@ -81,7 +82,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
 ## 验证状态与已知风险
 
 - **当前实现验证（0.14，3.1.44，真实鼠标）**：
-  - 原生播放页内容插槽（0.14 fullBleed）：opened 时 root 父节点为 `vinyl-page-container`，铺满 `(0,0) 1059×752`、`z-index:0`；原生页头/页脚 `z-index:1` 保持可交互，`background-color` 临时透明；inset 变量 `72px/93px`，`.pt-shell` padding `105.9px 33.9px 126.9px`；`#page_pc_songplay` 为 `visibility:hidden/inert/aria-hidden`；打开/收起随原生容器滑动；窗口全屏 `(0,0) 1707×1067`、inset `0/0`，Esc 后恢复 `(0,0) 1059×752`、inset `72/93`；退出播放页后 root 卸载、`page-footer` / `#page_pc_mini_bar` 的 inline style 恢复为空、原生内容恢复 visible；关闭主题（去掉主题根类）时整页背景仍统一、原生页头/页脚白字可见，底部进度条回到原生动态取色。
+  - 原生播放页内容插槽（0.14 fullBleed + hideFooter）：默认 `hideFooter=true`，opened 时 root 铺满 `(0,0) 1059×752`、`z-index:0`；原生 `.page-footer` 为 `display:none`，`inset` 为 `72px/0px`，`.pt-shell` padding `105.9px 33.9px 33.9px`；切到 `hideFooter=false` 后底栏恢复 `display:block`、`inset=72/93`、padding 恢复 `126.9px` 底部，再切回 `true` 重新隐藏；exit 后底栏 `display:block` 且 inline style 恢复为空，重新进入后再次隐藏。原生页头仍为 `z-index:1` 可交互；`#page_pc_songplay` 为 `visibility:hidden/inert/aria-hidden`；窗口全屏 `(0,0) 1707×1067`、inset `0/0`，Esc 后恢复；关闭主题时整页背景仍统一。
   - 进度同步（真实鼠标）：原生拖动 35%→65% 后自绘 `147.8`（2:27）/原生 `02:27`，随后 `149.4`/`02:29` 继续前进、无 loading；暂停中拖动后恢复播放、自绘 seek 后原生拖动、自绘暂停/播放均同步。详见 [player-takeover-0.13.2.md](../../../compatibility/player-takeover-0.13.2.md)。
 - **0.13 时期静态/模拟验证（历史记录，当时为 takeover 方案）**：`node --check` 通过；v2 manifest 校验通过；在临时模拟 DOM 中运行 `main.js` 冒烟通过（启动只挂载 `takeover` 层且关闭态隐藏 → `opening` 保持隐藏 → `opened` 显示并读取 `region` 矩形 → 页头隐藏/全屏/displayType 更新 → 内容区变化驱动 `is-compact`/`is-narrow` → 异常区域隐藏与恢复 → 歌曲/进度/状态事件 → 点击与键盘 seek、只读降级 → 控制/错误提示 → 配置热更新/禁用/启用 → `ctx.pages.back()` 成功/失败/拒绝/重复点击 → 原生关闭由 `onChange` 隐藏 → dispose 取消订阅、卸载层、移除样式）。未启动客户端，未运行 `npm run build:examples`。
 - **0.13 时期真机验证（2026-12-14，历史记录，当时为 takeover 整层方案）**：进入黑胶页后自绘页显示在 `extrancm-layer-takeover`（z-index 1500），rect (0,72) 1058x587；原生 `.page-header`/`.page-footer` 保留，框架隔离底层原生内容（visibility/inert），header/footer 保持可见；自绘“退出播放页”与原生返回按钮均关闭页面；截图确认主题配色、封面、标题、进度与控制正常。
@@ -95,7 +96,7 @@ npm run pack:plugin -- docs/plugin/examples/player-takeover
   7. **返回结果时序**：`ctx.pages.back()` 依赖框架的关闭控件适配与状态轮询；成功时可能先隐藏自绘页再 resolve，成功提示不一定可见（会写 logger）；失败时显示错误并可用原生顶部栏返回。
   8. **状态/进度时序**：0.14 起播放/暂停由原生 `playstate` 即时同步、进度由 `playprogress` 驱动；仍保留 1Hz `getPlayedTime` 回读与 180ms 单次刷新作为回退/兜底。`ctx.ncm` 同步/Promise 语义与进度 `current`/`position` 两套命名仍不统一，示例保留兼容归一化。
   9. **配置生效延迟**：0.13.1 起配置通过 SSE 推送（实测约 140–170ms），EventSource 不可用时回退 1.5s 轮询。
-  10. 自绘页未实现歌词、音量、播放模式、队列、收藏/评论等完整播放器功能；这是示例范围的刻意取舍，原生顶栏/底栏保持原生行为。
+  10. 自绘页未实现歌词、音量、播放模式、队列、收藏/评论等完整播放器功能；这是示例范围的刻意取舍。底栏默认隐藏（`hideFooter=true`），因此音量、播放列表、歌词、音质等原生底栏入口默认不可用；需要时在管理器关闭“隐藏播放页底栏”，恢复原生底栏；顶部栏仍保持原生行为。
 
 重载页面后首次播放的修复（`playing/resume` 带 `triggerScene` payload）同样记录在 [player-takeover-0.14.md](../../../compatibility/player-takeover-0.14.md)。
 

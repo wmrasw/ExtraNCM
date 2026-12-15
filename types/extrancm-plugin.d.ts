@@ -232,7 +232,8 @@ export interface ExtraNCMPages {
   watchRegion(kind: 'content', fn: (rect: ExtraNCMRect) => void): () => void;
   // slot:'player-content' 可选 fullBleed:true：节点铺满整个原生播放页容器（位于原生页头/页脚下方），
   // 节点上提供 --extrancm-player-inset-top / --extrancm-player-inset-bottom；原生页头/页脚背景临时透明，卸载时恢复。
-  mount(node: Element, options?: { area?: 'content'; layer?: 'content' | 'takeover'; isolate?: boolean | 'player'; slot?: 'player-content'; fullBleed?: boolean }): () => void;
+  // slot:'player-content' 另可选 hideFooter:true：挂载期间隐藏原生底栏（display:none），inset-bottom 归零；卸载/重建时恢复。
+  mount(node: Element, options?: { area?: 'content'; layer?: 'content' | 'takeover'; isolate?: boolean | 'player'; slot?: 'player-content'; fullBleed?: boolean; hideFooter?: boolean }): () => void;
   back(): Promise<{ ok: boolean; method?: string; error?: string }>; // source:'vinyl' 原生关闭；source:'page' 尝试 Esc
 }
 

@@ -81,6 +81,8 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(pagesSrc, /insertBefore\(node, footer\)/);
   assert.match(pagesSrc, /mountPlayerContent\(node, opts\)/);
   assert.match(pagesSrc, /fullBleed/);
+  assert.match(pagesSrc, /hideFooter/);
+  assert.match(pagesSrc, /footerEl\.style\.setProperty\('display', 'none', 'important'\)/);
   assert.match(pagesSrc, /--extrancm-player-inset-top/);
   assert.match(pagesSrc, /--extrancm-player-inset-bottom/);
   assert.match(pagesSrc, /el\.style\.setProperty\('background-color', 'transparent', 'important'\)/);
