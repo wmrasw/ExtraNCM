@@ -98,6 +98,8 @@ test('theme-accent: 默认浅色主题桥接全部强调色族并规避旧版显
   assert.match(css, /#vinyl-page-container \{ background-color: #0f1420 !important;/);
   // 旧版 bug：把 .cmd-button-surfacePri 全刷成强调色，导致行内图标/按钮出现异常色块
   assert.doesNotMatch(css, /\.cmd-button-surfacePri\s*\{/);
+  // 回归：泛匹配 [class*="CardWrapper_"] 会误伤 MetaCardWrapper_，把搜索/收藏列表每行标题单元格变成白色卡片
+  assert.doesNotMatch(css, /\[class\*="CardWrapper_"\]/);
   assert.doesNotMatch(css, /--et-input-bg: #4263eb/);
   // 主题只做外观，不改布局/交互
   assert.doesNotMatch(css, /(?:^|[;{\s])(?:position|z-index|display|overflow|pointer-events|width|height|margin|padding):/);

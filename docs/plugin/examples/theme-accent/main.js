@@ -332,7 +332,7 @@ function listCss(s) {
     s + ' [class*="StyledTableViewer_"] [class*="styledIndexCellCls"] .playing, ' + s + ' [class*="StyledTableViewer_"] .tbody .tr:hover [class*="styledIndexCellCls"] { color: var(--et-accent-ink) !important; }',
     s + ' [class*="StyledTableViewer_"] .tbody .tr a { color: inherit !important; }',
     s + ' [class*="StyledTableViewer_"] .tbody .tr a:hover { color: var(--et-accent-ink) !important; }',
-    s + ' :is([class*="CardWrapper_"], [class*="StyledCard_"], [class*="TrackCardWrapper_"], .cmd-card) { background-color: var(--et-surface) !important; border: 1px solid var(--et-line-soft) !important; border-radius: var(--et-radius-card) !important; box-shadow: 0 6px 18px var(--et-shadow-soft) !important; color: var(--et-fg) !important; }'
+    // 不对 [class*="CardWrapper_"] 做泛匹配：会误伤 MetaCardWrapper_（歌曲行标题单元格），把每首歌变成大白卡片；原生卡片由表面变量处理。
   ].join('\n');
 }
 
