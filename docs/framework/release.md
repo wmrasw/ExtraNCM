@@ -25,6 +25,8 @@ dist/portable/ExtraNCM-<version>-win-x64/   便携版解压目录
 dist/installer/ExtraNCM-Setup-<version>.exe  per-user 安装器
 ~~~
 
+图标资产位于 `assets/`（`extrancm.svg` 源、`extrancm-256.png` 预览、`extrancm.ico` 九尺寸图标，维护说明见 `assets/README.md`）；管理器宿主 `win32icon`、便携版启动器、安装器/卸载器与快捷方式统一使用 `assets/extrancm.ico`。
+
 CI 的 Windows build 会上传：`extrancm-portable`、`extrancm-installer`。Release 构建额外上传候选 artifact（ZIP、Setup、`update.json`、`release-notes.md`、`SHA256SUMS.txt`，保留 7 天），并把 `SHA256SUMS.txt` 一并附带在 GitHub Release 资产中。
 
 本地构建会复制本机 Node 与使用本机 Inno Setup 版本；Release 固定 Node 24.21.0 / Inno Setup 6.7.1，**本地构建产物不得用于发布**，只用于流程验证。最终升级/便携/更新验证优先使用 Release workflow 候选产物。

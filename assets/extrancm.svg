@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">ENCM app icon</title>
+  <desc id="desc">A rounded-square icon with a diagonal gradient from #FEB692 to #EA5455, a subtle flat puzzle-piece motif, and a centered white geometric ENCM wordmark.</desc>
+  <defs>
+    <linearGradient id="backgroundGradient" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#FEB692"/>
+      <stop offset="1" stop-color="#EA5455"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded-square base -->
+  <rect x="48" y="48" width="928" height="928" rx="232" ry="232" fill="url(#backgroundGradient)"/>
+
+  <!-- Subtle, flat puzzle motif -->
+  <path d="
+    M 280,300
+    H 432
+    C 432,240 472,200 512,200
+    C 552,200 592,240 592,300
+    H 728
+    Q 760,300 760,332
+    V 456
+    C 804,456 834,486 834,530
+    C 834,574 804,604 760,604
+    V 788
+    Q 760,820 728,820
+    H 592
+    C 592,760 552,730 512,730
+    C 472,730 432,760 432,820
+    H 292
+    Q 260,820 260,788
+    V 604
+    C 216,604 186,574 186,530
+    C 186,486 216,456 260,456
+    V 332
+    Q 260,300 292,300
+    Z"
+    fill="#FFFFFF" fill-opacity="0.08"/>
+
+  <!-- Custom geometric lettering: every character uses the same 165×200 cell and 40-unit stroke. -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linecap="square" stroke-linejoin="round">
+    <!-- E -->
+    <path d="M 178,425 H 303 M 178,425 V 585 M 178,505 H 288 M 178,585 H 303"/>
+    <!-- N -->
+    <path d="M 359,585 V 425 L 484,585 V 425"/>
+    <!-- C -->
+    <path d="M 665,425 H 601 C 565,425 541,449 541,485 V 525 C 541,561 565,585 601,585 H 665"/>
+    <!-- M -->
+    <path d="M 722,585 V 425 L 784.5,505 L 847,425 V 585"/>
+  </g>
+</svg>

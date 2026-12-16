@@ -6,6 +6,10 @@
 
 - 关于页：新增“构建提交”行（Actions 构建注入 `EXTRANCM_BUILD_COMMIT=github.sha`，本地构建回退 `git HEAD`；显示短 hash，可点击跳转 GitHub commit）；按钮区新增“开发者B站主页”（`https://space.bilibili.com/384790552`）；版权行改为 `© 2026 wmrasw · Apache License 2.0`，`NOTICE` 同步。
 
+### Changed
+
+- 软件图标：替换临时占位 `assets/extrancm.ico` 为正式 ENCM 图标（源 `assets/extrancm.svg`，含 16/20/24/32/40/48/64/128/256 九尺寸 ICO）；管理器窗口/宿主 exe、便携版启动器、安装器/安装与卸载图标、快捷方式、管理器 favicon 与关于页标题、README 顶部展示均接入新图标；旧占位图标已清理。
+
 ### Fixed
 
 - 更新简介：`update.json` 的 `notes` 改为从 CHANGELOG 当前版本段摘要生成（`buildUpdateNotes`），不再写死 `ExtraNCM x.y.z`；已回填 1.0.2 的更新简介，管理器“软件更新”卡片在提示新版本时展示实际摘要；完整说明仍写入 GitHub Release。

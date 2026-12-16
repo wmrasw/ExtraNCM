@@ -300,6 +300,7 @@ namespace ExtraNCMManagerHost {
         SendPresence();
         FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } try { if (snapshotTimer != null) snapshotTimer.Stop(); } catch (Exception) { } };
         Text = Title;
+        try { this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) {}
         float scale = 1f;
         try { uint dpi = GetDpiForSystem(); if (dpi > 0) scale = dpi / 96f; } catch (Exception) {}
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;

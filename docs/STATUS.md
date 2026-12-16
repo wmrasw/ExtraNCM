@@ -8,7 +8,7 @@
 | 项 | 值 |
 |---|---|
 | 框架版本 | **1.0.2** |
-| 当前维护 | 1.0.2 已发布（2026-12-16）：管理器输入卡死修复（Alt 隐藏菜单循环）+ 主状态同步统一（snapshot 唯一主路径、移除重复页面心跳）；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16）；1.0.2 管理器内更新已验证；更新简介生成修复（`buildUpdateNotes`）与 1.0.2 简介回填；master 小功能批次（[Unreleased]）：关于页构建提交/开发者B站主页/版权调整（wmrasw），测试通过待随下一版发布 |
+| 当前维护 | 1.0.2 已发布（2026-12-16）：管理器输入卡死修复（Alt 隐藏菜单循环）+ 主状态同步统一（snapshot 唯一主路径、移除重复页面心跳）；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16）；1.0.2 管理器内更新已验证；更新简介生成修复（`buildUpdateNotes`）与 1.0.2 简介回填；master 小功能批次（[Unreleased]）：正式 ENCM 软件图标、关于页构建提交/开发者B站主页/版权调整（wmrasw），测试通过待随下一版发布 |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论；1.0.2 无运行时变更） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -17,8 +17,8 @@
 
 | 项 | 状态 |
 |---|---|
-| `npm run check` | 137 文件 0 失败 |
-| `npm test` | 149 pass / 0 fail |
+| `npm run check` | 138 文件 0 失败 |
+| `npm test` | 151 pass / 0 fail |
 | helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容；owner 状态机在 `src/host/helper-ownership.mjs`，5 条单测覆盖首占/busy/close/stop/卸载释放/v1 抢占/互不干扰 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | 官方市场插件 | 1.0.0 安装版从官方源安装 `spectrum-overlay 1.1.1`（权限 `audio.fft`）：FFT 正常运行（streamId 1/2，播放中 bins 非零 max≈0.085）、HUD canvas 1588×144、调试浮窗与 Ctrl+Alt+Shift+S 切换正常；禁用后 `audioFft` owner 释放、HUD 移除，重新启用重新占用；卸载后文件/数据/owner 清理，管理器检测到插件遗留 localStorage key；测试用插件与残留已清理，安装版恢复仅 player-takeover 2.0.0 / theme-accent 2.0.0 |
@@ -28,7 +28,7 @@
 | 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 7 个 `.plugin` 下载；实测全部下载且 size/sha256 与清单一致，在安装版 1.0.0 中逐个安装/加载（player-takeover 2.0.0 开合布局/hideFooter/退出恢复与 theme-accent 2.0.0 通过；6 插件环境 smoke 16/17）；测试用额外示例已清理，保留 player-takeover 2.0.0 / theme-accent 2.0.0（文件哈希与 Pages 包一致）；不进入市场索引 |
 | 1.0.2 发布 | Release workflow run `49769874377`（build + publish success；dry-run `49769190367` success；head/`tag v1.0.2` → `8c24497`）；发布于 2026-12-16T10:01:49Z；Release 资产 Setup `a4fee649…`（28,135,195 B）/ ZIP `0f393d43…`（37,230,784 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `ade6b90` 推回；`npm run check:release` full 通过；候选便携版 1.0.2 隔离验证：管理器菜单 flags 全程 `0x0`、状态同步 E2E 通过（首次仅 `/api/snapshot`、空闲页面 API 0 请求、禁用/启用插件由快照推送更新、刷新发出 `/api/snapshot`、页面 presence 0）、安装器 VersionInfo=1.0.2；安装版 1.0.1 `update/check?refresh=1` 返回 current=1.0.1 / latest=1.0.2 / updateAvailable=true；本机 1.0.1→1.0.2 管理器内更新验证通过（见下行） |
 | 1.0.2 升级（管理器内） | 用户管理器内更新成功：`update-state.json` kind=installer、version=1.0.2、previousVersion=1.0.1、at=2026-12-16T10:13:09Z；`current.txt`/`app`/卸载注册表=`1.0.2`；插件 `player-takeover 2.0.0` / `theme-accent 2.0.0` 与配置保留；host runtimeVersion=1.0.2、health OK、客户端 3.1.44 注入且插件 loaded、安装版 smoke 16/17（hijack 0 规则，非回归）；安装版管理器打开后 UI 线程 flags 全程 `0x0`（无隐藏菜单循环）；`update/check` current=latest=1.0.2、updateAvailable=false |
-| 小功能批次（[Unreleased]） | 关于页：构建提交行（Actions 注入 `EXTRANCM_BUILD_COMMIT=github.sha`，本地回退 `git HEAD`；`build/build-info.json` 随便携版打包；短 hash 可跳转 GitHub commit）、开发者B站主页按钮（`space.bilibili.com/384790552`）、版权与 `NOTICE` 改为 wmrasw；隔离真机 About 页显示构建提交 `8f734d0` 与 commit 链接、B站按钮、版权 `© 2026 wmrasw`；便携版打包确认包含 `build-info.json`；`test/build-info.test.mjs` 5 项与 `release-notes` 通过；待随下一版发布 |
+| 小功能批次（[Unreleased]） | 软件图标：正式 ENCM 图标替换旧占位 `assets/extrancm.ico`（SVG 源 + 16–256 九尺寸 ICO）；管理器宿主/窗口、便携版启动器、安装器/卸载器/快捷方式、favicon、关于页标题、README 接入；已抽取 exe 图标确认管理器/启动器/安装器均为新图标，About 页与 favicon 加载正常。关于页：构建提交行（Actions 注入 `EXTRANCM_BUILD_COMMIT=github.sha`，本地回退 `git HEAD`；`build/build-info.json` 随便携版打包；短 hash 可跳转 GitHub commit）、开发者B站主页按钮（`space.bilibili.com/384790552`）、版权与 `NOTICE` 改为 wmrasw；隔离真机 About 页显示构建提交 `8f734d0` 与 commit 链接、B站按钮、版权 `© 2026 wmrasw`；便携版打包确认包含 `build-info.json`；`test/build-info.test.mjs` 5 项与 `release-notes` 通过；待随下一版发布 |
 | 更新简介（元数据修复） | `prepare-release` 的 `update.json` `notes` 改为 CHANGELOG 当前版本段摘要（新增 `buildUpdateNotes`），不再写死 `ExtraNCM x.y.z`；已回填 1.0.2 简介（`update.json` 资产哈希不变）；`test/release-notes.test.mjs` 覆盖摘要/首条/截断；管理器仅在发现新版本时显示简介框（1.0.2 已是最新时不显示），后续版本更新提示将显示实际摘要 |
 | 1.0.1 发布 | Release workflow run `49748041816`（build + publish success；dry-run `49747390457` success；head/`tag v1.0.1` → `e6a252f`）；发布于 2026-12-16T07:56:47Z；Release 资产 Setup `4ade4b37…`（28,126,899 B）/ ZIP `9d64e1d0…`（37,223,098 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `2a7c937` 推回；`npm run check:release` full 通过；安装版 1.0.0 `update/check?refresh=1` 返回 current=1.0.0 / latest=1.0.1 / updateAvailable=true；1.0.1 安装器 VersionInfo=1.0.1、候选便携版隔离启动（runtimeVersion=1.0.1、health OK、manager HTTP 200）通过 |
 | 管理器输入卡死（1.0.2） | 旧管理器打开 5s 后 UI 线程 `flags=0xC`（`GUI_INMENUMODE|GUI_SYSTEMMENUMODE`，`menuOwner=ExtraNCMManager`）且 WebView2 CDP 挂起；新构建启动/重开/聚焦脚本/`focus-client` 全程 `0x0`；OS 级鼠标移动与滚轮送达 WebView2（`mousemove`/`wheel` 事件与 `:hover` 命中）、OS 点击可切换市场页；直接投递 `WM_SYSCOMMAND/SC_KEYMENU` 与真实 Alt 敲击后 `flags` 仍为 0；`test/manager-focus-guard.test.mjs` 通过；详见 [incidents.md](quality/incidents.md) 2026-12-16 条与 [manager-ui.md](framework/manager-ui.md) |

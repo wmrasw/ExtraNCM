@@ -1357,7 +1357,7 @@ export default function App() {
 
   const aboutView = (
     <>
-      <Card title="ExtraNCM">
+      <Card title={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><img src="./icon.png" alt="ExtraNCM" width={28} height={28} style={{ borderRadius: 7 }} />ExtraNCM</span>}>
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 14 }}>
           Windows 网易云音乐 3.1.x 插件框架 / 注入器 / 管理器。Clean-room 实现，不修改客户端文件。
         </div>

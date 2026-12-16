@@ -41,6 +41,7 @@ extract('build/native/x64/WebView2Loader.dll', 'WebView2Loader.dll');
 
 const args = [
   '/nologo', '/target:winexe', '/platform:x64',
+  '/win32icon:' + join(ROOT, 'assets', 'extrancm.ico'),
   '/win32manifest:' + join(ROOT, 'manager-host', 'app.manifest'),
   '/out:' + join(OUT, 'ExtraNCMManager.exe'),
   '/reference:System.dll', '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll',
