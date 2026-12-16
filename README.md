@@ -278,7 +278,7 @@ types/                v2 插件 TypeScript 类型声明
 | 项 | 当前值 |
 | --- | --- |
 | 最新发布 | **1.0.6**（2026-12-16） |
-| 待发功能（[Unreleased]） | v2 新增 `local.net` 权限与 `ctx.local.fetch`：访问本机/局域网 HTTP(S) 服务（localhost、私网 IP、`.local`/`.lan` 等）；仅私网目标，无逐主机白名单；`npm test` 196 通过、`npm run check` 147 文件 |
+| 待发功能（[Unreleased]） | v2 新增 `local.net` 权限与 `ctx.local.fetch`：访问本机/局域网 HTTP(S) 服务（localhost、私网 IP、`.local`/`.lan` 等）；仅私网目标，无逐主机白名单；隔离真机 E2E 通过（local fetch 127.0.0.1 成功；公网/无权限被拒）；`npm test` 196 通过、`npm run check` 147 文件 |
 | 当前维护 | `1.0` 稳定维护：v1/v2 契约冻结，后续只做安全与兼容修复；helper 原生增强按真实需求在后续版本评估 |
 | 1.0.5 验证 | Release v1.0.5 发布成功（run `49828471288`，dry-run `49827342439`，tag `v1.0.5` → `a6aa8ff`，`update.json` 由 `b130a61` 推回，发布于 2026-12-16T15:10:23Z；最终资产 Setup `2e559aa4…`（28,231,466 B）/ ZIP `8122a81b…`（37,342,494 B）与 `update.json` digest 一致；候选便携版隔离 smoke：1.0.5 / buildCommit a6aa8ff / snapshot OK / About 页正常；本机 1.0.4→1.0.5 管理器内更新成功；但 fake-IP 代理下 `update/check` 误报 `private address not allowed`，1.0.6 修复） | 1.0.4 后 6 路只读审计修复：安全边界（外链注入、secrets 隔离/包络、IPv6/市场路径、WebView2 导航）、状态同步顺序、engines 全链路拦截、构建/发布门禁与插件文档/类型/示例一致性；`npm test` 191 通过、`npm run check` 146 文件、`check:links` 71 文件；详见 [STATUS](docs/STATUS.md) |
 | 1.0.6 验证 | Release v1.0.6 发布成功（run `49831559708`，dry-run `49830251313`，tag `v1.0.6` → `3aa6880`，`update.json` 由 `0a3c070` 推回，发布于 2026-12-16T15:24:05Z；最终资产 Setup `56db755a…`（28,234,023 B）/ ZIP `0e486c13…`（37,344,407 B）与 `update.json` digest 一致；候选 1.0.6 隔离宿主 `update/check` 已恢复 ok（当前最新 1.0.5 时 no update）；最终资产 buildCommit=3aa6880、Setup VersionInfo=1.0.6；本机 1.0.5→1.0.6 管理器内更新验证通过（1.0.5 自身 fake-IP 校验回归导致 check/download 失败，先临时放宽本机 1.0.5 校验以完成更新；安装后的 1.0.6 net.mjs 为正式修复版，`update/check` 返回 current=latest=1.0.6、available=false；current/app/注册表=1.0.6、旧 app 清理）；`npm run check:release` full 通过） |
