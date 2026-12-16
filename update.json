@@ -1,16 +1,16 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "channel": "stable",
   "releasedAt": "2026-12-16",
-  "notes": "补丁版本：修正 ENCM 图标因四周 48px 透明留白导致显示偏小的问题：用 viewBox 裁到圆角底板边界，图形等比铺满 1024 画布，重导全部 PNG/ICO/favicon；32px 实测可见范围 100%、实色覆盖约 93.8%，与网易云（95.3%）/B站（94.5%）一致；运行时、插件 API、helper、安装器与更新逻辑未变，1.0.0–1.0.3 兼容结论沿用。",
+  "notes": "安全与健壮性版本：修复外链/DevTools 命令注入、插件 secrets 跨命名空间访问与响应包络、engines 未覆盖 startup/hijack/launchArgs、IPv6 私网绕过、市场依赖路径穿越与 WebView2 导航边界；修复状态同步乱序，补齐构建/发布门禁并同步插件文档、类型与示例；插件 API 与权限契约语义不变。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.4/ExtraNCM-Setup-1.0.4.exe",
-    "sha256": "6376ad5fd19323b54af991ebdd851653f7b08433769e6d61fbb8125806a265d4",
-    "size": 28225755
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.5/ExtraNCM-Setup-1.0.5.exe",
+    "sha256": "2e559aa4ec3314460d85542e3336b327585c7f24849677d160c88e47272103cd",
+    "size": 28231466
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.4/ExtraNCM-1.0.4-win-x64.zip",
-    "sha256": "49b917770c90e69bd7d6144ac65d62ba5bae88f9e9fd6d2f4455fe7452402fe0",
-    "size": 37329429
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.5/ExtraNCM-1.0.5-win-x64.zip",
+    "sha256": "8122a81bd4e3c2239fa4e504ed2b7b1f39e7d64d7555cd82455f2f1d7935552d",
+    "size": 37342494
   }
 }
