@@ -1,16 +1,16 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "channel": "stable",
   "releasedAt": "2026-12-16",
-  "notes": "补丁版本：修复管理器输入卡死，并统一管理器状态刷新；框架运行时、插件 API、helper、安装器与更新逻辑未变，1.0.0/1.0.1 的插件兼容矩阵结论沿用。",
+  "notes": "补丁版本：关于页新增构建提交（可跳转对应 commit）与开发者B站主页，版权改为 wmrasw；替换为正式 ENCM 软件图标（安装器仅向导右上角使用新图标）；更新简介改由 CHANGELOG 当前版本段摘要生成；框架运行时、插件 API、helper 与更新流程未变，1.0.0–1.0.2 的插件兼容矩阵结论沿用。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.2/ExtraNCM-Setup-1.0.2.exe",
-    "sha256": "a4fee6490e6a1e45f7d8631069efc7af622c9cfd3aa9cfac163df282d2750347",
-    "size": 28135195
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.3/ExtraNCM-Setup-1.0.3.exe",
+    "sha256": "3cb9bff24356416ecedd73a242021b2f8ca3bb21d6354e1933dd35f6efa1282a",
+    "size": 28220418
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.2/ExtraNCM-1.0.2-win-x64.zip",
-    "sha256": "0f393d435d889dc4a2e18c02e6ffa3856221765cd80190cf4b63c725725405ec",
-    "size": 37230784
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.3/ExtraNCM-1.0.3-win-x64.zip",
+    "sha256": "c1add398bc0134fc8c301c4b6f55d723f0fb73dfd966828eb7d98c10b3f45fce",
+    "size": 37323379
   }
 }
