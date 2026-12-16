@@ -11,7 +11,7 @@
 - 同步 `package.json`、`package-lock.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本（README / STATUS / COMPATIBILITY / 本页）；`npm run check:release:source` 会校验这些事实源版本一致与 CHANGELOG 当前版本段存在，CI 已执行；
 - Git tag 使用 `vX.Y.Z`。
 
-1.0.1 为当前发布版本（2026-12-16 发布；tag `v1.0.1`、Release workflow run 与 `update.json` 发布提交在发布后回填）。
+1.0.1 为当前发布版本（2026-12-16 发布，tag `v1.0.1` → `e6a252f`，Release workflow run 49748041816（dry-run 49747390457）；`update.json` 由发布提交 `2a7c937` 推回）。
 
 历史发布：1.0.0（2026-12-15，tag `v1.0.0` → `5d5ba06`，Release workflow run 49571273017；`update.json` 由发布提交 `de29d8b` 推回）；0.14.0（2026-12-15，tag `v0.14.0`，Release workflow run 49533862376）；更早记录见 `CHANGELOG.md` 与 GitHub Releases。
 
@@ -84,7 +84,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.
 
 ### 手动
 
-- 用 Release 候选 Setup 在本机验证 1.0.0 → 1.0.1 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；历史 0.14.0 → 1.0.0 已于 2026-12-16 手工验证；
+- 用 Release 候选 Setup 在本机验证 1.0.0 → 1.0.1 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；1.0.1 候选安装器 VersionInfo=1.0.1、候选便携版隔离启动已验，本机安装升级待普通桌面会话；历史 0.14.0 → 1.0.0 已于 2026-12-16 手工验证；
 - 干净 Windows 上安装/注入/插件/卸载一次（1.0.0 已于 2026-12-16 干净 VM 验收通过）；
 - 测试 WebView2 缺失时的下载页、进度和取消，以及卸载时保留/删除用户数据分支（历史 0.8.0 干净 VM 验收；1.0.0 未单独重跑）；
 - 从“网易云音乐（ExtraNCM）”快捷方式启动，确认注入和插件加载；
@@ -108,7 +108,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.
 发布记录：
 
 - 0.1.1（2026-12-10）：早期脚手架；1.0.0 未发布到 npm；
-- 1.0.1（2026-12-16）：`theme`/`player`/`combo` 模板现代化；tarball `create-extrancm-plugin-1.0.1.tgz`（21.5 kB，8 文件），shasum `395f1fa8103c3478638a69976c07039d237774ea`，`npm view` latest=`1.0.1`；registry 解包确认新模板 API；框架侧 1.0.1 待发。
+- 1.0.1（2026-12-16）：`theme`/`player`/`combo` 模板现代化；tarball `create-extrancm-plugin-1.0.1.tgz`（21.5 kB，8 文件），shasum `395f1fa8103c3478638a69976c07039d237774ea`，`npm view` latest=`1.0.1`；registry 解包确认新模板 API；框架 1.0.1 已于 2026-12-16 发布（tag `v1.0.1`，Release run 49748041816）。
 
 ## 无代码签名
 
