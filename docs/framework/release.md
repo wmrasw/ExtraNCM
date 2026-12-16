@@ -166,5 +166,5 @@ ExtraNCM-plugins 是官方插件仓库与 Pages 市场源：`plugins/` 进入市
 
 - 示例源在本仓库 `docs/plugin/examples/`；示例变化时同步到 ExtraNCM-plugins 的 `examples/`（源内相对链接改为主仓库绝对 GitHub/raw 地址），本地 `npm run check && npm run build` 验证后提交推送；
 - 主仓库 README / 示例文档必须保留 ExtraNCM-plugins 仓库、市场源与 `examples.json` 入口，避免示例只在框架仓库、用户找不到安装包；
-- 1.0.0 同步记录：ExtraNCM-plugins commit `98a16e3`（`theme-accent` 2.0.0、`player-takeover` 2.0.0、`background-picker` 1.0.0 等 7 个示例；移除早期脚手架生成的 `theme-example`/`player-example`）；Pages workflow run `49576121736` success；
+- 1.0.0 同步记录：ExtraNCM-plugins commit `98a16e3`（`theme-accent` 2.0.0、`player-takeover` 2.0.0、`background-picker` 1.0.0 等 7 个示例；移除早期脚手架生成的 `theme-example`/`player-example`）；Pages workflow run `49576121736` success；已从 Pages 实测下载 7 个 `.plugin`（sha256/size 与 `examples.json` 一致）并在安装版 1.0.0 中逐个安装/加载验证；
 - 下载：[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)；市场源：[https://wmrasw.github.io/ExtraNCM-plugins/](https://wmrasw.github.io/ExtraNCM-plugins/)；仓库：[wmrasw/ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)。
