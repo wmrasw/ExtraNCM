@@ -8,7 +8,7 @@
 
 ### Changed
 
-- 软件图标：替换临时占位 `assets/extrancm.ico` 为正式 ENCM 图标（源 `assets/extrancm.svg`，含 16/20/24/32/40/48/64/128/256 九尺寸 ICO）；管理器窗口/宿主 exe、便携版启动器、安装器/安装与卸载图标、快捷方式、管理器 favicon 与关于页标题、README 顶部展示均接入新图标；旧占位图标已清理。
+- 软件图标：替换临时占位 `assets/extrancm.ico` 为正式 ENCM 图标（源 `assets/extrancm.svg`，含 16/20/24/32/40/48/64/128/256 九尺寸 ICO）；管理器窗口/宿主 exe、便携版启动器、应用快捷方式、管理器 favicon 与 README 顶部展示接入新图标，关于页标题不显示图标；安装器仅向导右上角用新图标（`WizardSmallImageFile`），Setup 程序图标保持 Inno 默认；旧占位图标已清理。
 
 ### Fixed
 

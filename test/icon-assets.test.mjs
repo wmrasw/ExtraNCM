@@ -44,14 +44,17 @@ test('icon: 正式 ENCM 图标源与多尺寸 ICO 就位，旧占位已替换', 
   assert.deepEqual(pngSize(join(assets, 'extrancm-256.png')), { width: 256, height: 256 });
 });
 
-test('icon: 管理器/UI/favicon/README/安装器均接入新图标', () => {
-  assert.deepEqual(pngSize(join(root, 'ui', 'public', 'icon.png')), { width: 256, height: 256 });
+test('icon: 管理器/UI/favicon/README/安装向导均按要求接入图标', () => {
+  assert.ok(existsSync(join(root, 'ui', 'public', 'favicon.png')));
+  assert.equal(existsSync(join(root, 'ui', 'public', 'icon.png')), false, '关于页标题图标已按要求移除');
   assert.deepEqual(pngSize(join(root, 'ui', 'public', 'favicon.png')), { width: 64, height: 64 });
   const index = readFileSync(join(root, 'ui', 'index.html'), 'utf8');
   assert.match(index, /rel="icon"/);
   assert.match(index, /favicon\.png/);
   const app = readFileSync(join(root, 'ui', 'src', 'App.jsx'), 'utf8');
-  assert.match(app, /src="\.\/icon\.png"/);
+  assert.doesNotMatch(app, /src="\.\/icon\.png"/);
+  assert.match(app, /<Card title="ExtraNCM">/);
+  assert.match(app, /© 2026 wmrasw · Apache License 2\.0/);
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
   assert.match(readme, /assets\/extrancm-256\.png/);
   const mhBuild = readFileSync(join(root, 'scripts', 'build-manager-host.mjs'), 'utf8');
@@ -61,5 +64,7 @@ test('icon: 管理器/UI/favicon/README/安装器均接入新图标', () => {
   const portable = readFileSync(join(root, 'scripts', 'build-portable.mjs'), 'utf8');
   assert.match(portable, /'\/win32icon:'/);
   const iss = readFileSync(join(root, 'packaging', 'ExtraNCM.iss'), 'utf8');
-  assert.match(iss, /SetupIconFile=\.\.\\assets\\extrancm\.ico/);
+  assert.doesNotMatch(iss, /SetupIconFile=/); // setup 程序图标保持 Inno 默认
+  assert.match(iss, /WizardSmallImageFile=\.\.\\assets\\extrancm-256\.png/); // 仅向导右上角使用新图标
+  assert.match(iss, /AppCopyright=Copyright \(c\) wmrasw\./);
 });

@@ -25,7 +25,7 @@ dist/portable/ExtraNCM-<version>-win-x64/   便携版解压目录
 dist/installer/ExtraNCM-Setup-<version>.exe  per-user 安装器
 ~~~
 
-图标资产位于 `assets/`（`extrancm.svg` 源、`extrancm-256.png` 预览、`extrancm.ico` 九尺寸图标，维护说明见 `assets/README.md`）；管理器宿主 `win32icon`、便携版启动器、安装器/卸载器与快捷方式统一使用 `assets/extrancm.ico`。
+图标资产位于 `assets/`（`extrancm.svg` 源、`extrancm-256.png` 预览、`extrancm.ico` 九尺寸图标，维护说明见 `assets/README.md`）；管理器宿主 `win32icon`、便携版启动器与应用快捷方式使用 `assets/extrancm.ico`；安装器不设 `SetupIconFile`（Setup 程序图标保持 Inno 默认），仅向导右上角 `WizardSmallImageFile=..\assets\extrancm-256.png` 使用新图标。
 
 CI 的 Windows build 会上传：`extrancm-portable`、`extrancm-installer`。Release 构建额外上传候选 artifact（ZIP、Setup、`update.json`、`release-notes.md`、`SHA256SUMS.txt`，保留 7 天），并把 `SHA256SUMS.txt` 一并附带在 GitHub Release 资产中。
 
