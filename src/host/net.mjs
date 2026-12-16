@@ -25,7 +25,7 @@ function ipv4IsPrivate(p) {
   if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true;
   if (p[0] === 192 && p[1] === 0 && p[2] === 0) return true;
   if (p[0] === 192 && p[1] === 0 && p[2] === 2) return true;
-  if (p[0] === 198 && p[1] >= 18 && p[1] <= 19) return true;
+  // 注意：198.18.0.0/15 虽为基准测试保留段，但 Clash 等 fake-IP/TUN 代理常用；放行以免更新检查/市场在代理环境被误杀（1.0.5 回归，1.0.6 恢复）。
   if (p[0] === 198 && p[1] === 51 && p[2] === 100) return true;
   if (p[0] === 203 && p[1] === 0 && p[2] === 113) return true;
   if (p[0] === 192 && p[1] === 88 && p[2] === 99) return true;

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.6] - 2026-12-16
+
+> 紧急修复 1.0.5 的网络地址校验误伤 fake-IP/TUN 代理：恢复放行 198.18.0.0/15（Clash 等本地代理常用解析段），修复更新检查、市场访问等报 “private address not allowed”；其余 1.0.5 安全与健壮性修复保留；插件 API 与权限契约不变。
+
+### Fixed
+
+- 1.0.5 将基准测试保留段 198.18.0.0/15 当私网拦截，导致 Clash 等 fake-IP/TUN 代理下域名解析到 198.18.x 时 `net.fetch`/更新检查/市场访问报 `private address not allowed`；恢复放行该段，其余 IPv6/私网/映射地址校验不变；新增 `test/net.test.mjs` 回归用例。
+
 ## [1.0.5] - 2026-12-16
 
 > 安全与健壮性版本：修复外链/DevTools 命令注入、插件 secrets 跨命名空间访问与响应包络、engines 未覆盖 startup/hijack/launchArgs、IPv6 私网绕过、市场依赖路径穿越与 WebView2 导航边界；修复状态同步乱序，补齐构建/发布门禁并同步插件文档、类型与示例；插件 API 与权限契约语义不变。

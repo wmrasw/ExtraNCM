@@ -1,6 +1,6 @@
 # BetterNCM API 覆盖情况
 
-> 最后核对：2026-12-16（1.0.5 复核；对照 `src/`、`ui/src/` 当前实现逐项核对；API 基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
+> 最后核对：2026-12-16（1.0.6 复核；对照 `src/`、`ui/src/` 当前实现逐项核对；API 基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
 > 稳定性分级与 1.x 兼容承诺见 [stability.md](./stability.md)；v2 规范见 [spec-v2.md](./spec-v2.md)，v2 API 见 [api-reference-v2.md](./api-reference-v2.md)；v1 存量插件见 [spec-v1.md](./spec-v1.md)；迁移见 [migration-v1-v2.md](./migration-v1-v2.md)。
 
 对照上游：

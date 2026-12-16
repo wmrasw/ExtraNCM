@@ -11,6 +11,8 @@ test('net: 只允许 https 公网目标', () => {
   assert.equal(validateTargetUrl('https://169.254.1.1/x').ok, false);
   assert.equal(validateTargetUrl('https://localhost/x').ok, false);
   assert.equal(validateTargetUrl('https://foo.local/x').ok, false);
+  // fake-IP/TUN 代理（Clash 等）常把外网域名解析到 198.18.0.0/15，必须放行，不能当私网拦截。
+  assert.equal(validateTargetUrl('https://198.18.2.190/x').ok, true);
   assert.equal(validateTargetUrl('ftp://example.com').ok, false);
   assert.equal(validateTargetUrl('not a url').ok, false);
 });
@@ -62,4 +64,8 @@ test('net: assertPublicHost 对 IPv6 字面量同样拒绝私网并放行公网'
   }
   assert.equal(await assertPublicHost('2606:4700:4700::1111'), undefined);
   assert.equal(await assertPublicHost('8.8.8.8'), undefined);
+});
+
+test('net: 198.18 fake-IP 代理地址可访问（1.0.5 回归）', async () => {
+  assert.equal(await assertPublicHost('198.18.2.190'), undefined);
 });
