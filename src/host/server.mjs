@@ -545,6 +545,19 @@ export function startHost(opts) {
       } catch (e) { sendRouteError(res, e); }
       return;
     }
+    if (route === '/api/local/fetch' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const cap = requestCapability(req, opts);
+        if (!cap) throw new Error('local.net 需要 v2 插件能力票据');
+        if (body && body.slug && String(body.slug) !== cap.slug) throw new Error('插件能力票据与 slug 不匹配');
+        opts.requirePermission(cap.slug, 'local.net');
+        if (body && (body.savePath || body.allowSavePath)) throw new Error('savePath 不允许由插件指定');
+        const result = await opts.localNetFetch(body);
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendRouteError(res, e); }
+      return;
+    }
     if (route === '/api/secrets/list') {
       try {
         const slug = requireSlugPermission(req, opts, { slug: url.searchParams.get('slug') || '' }, 'secrets');

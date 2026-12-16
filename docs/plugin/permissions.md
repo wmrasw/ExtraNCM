@@ -87,6 +87,7 @@ if (await ctx.hasPermission('files')) {
 |---|---|---|
 | `files` | 插件数据目录读写 | `/api/plugin-data` + `/api/plugin-data/pick-file` + `ctx.fs` / `pickFile` |
 | `net.fetch` | HTTPS 外网请求 | `/api/net/fetch` + `ctx.http.fetch` |
+| `local.net` | 本机 / 局域网 HTTP(S) 访问（仅 v2；无逐主机白名单，声明式权限） | `/api/local/fetch` + `ctx.local.fetch`，仅允许私网/回环目标；公网仍需 `net.fetch` |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
 | `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*` 方法，单实例独占 owner | `/api/helper/rpc`（被识别的插件只允许 `overlay.*`）+ `ctx.host.overlay` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
@@ -98,6 +99,7 @@ if (await ctx.hasPermission('files')) {
 
 > v1 插件继续使用历史 `hijacks` 字段，权限仅提示；v2 插件必须同时声明 `permissions: ["client.hijack"]` 与 `hijacks`，否则校验失败/规则被忽略。
 > `storage` 是基线能力（不需要声明）；`permissions` 里写 `storage` 虽会被接受，但不要依赖它表达任何约束。
+> `local.net` 是声明式网络权限：声明后可用 `ctx.local.fetch` 访问本机/局域网 HTTP(S)（如本地模型、音乐库、NAS）；不做逐主机/端口白名单。仅 v2 capability 可调用，v1 `betterncm.host.net.fetch` 仍只允许 HTTPS 公网。详见 [api-reference-v2.md](api-reference-v2.md)。
 
 helper 的悬浮窗/FFT 都是全局单实例：v2 按**独占 owner** 管理，第二个插件会收到“正被插件 X 占用”的错误（FFT 返回 `available:false, busy:true, owner`）；owner 调用 close/stop 或插件卸载/禁用/页面重载后释放。owner 状态见 `/api/helper/status` 的 `owners`；完整 helper 能力、协议、DPI/多屏/设备等限制见 [helper.md](../framework/helper.md)。
 

@@ -178,6 +178,7 @@ function libraryTarget(libSlug) {
       // ctx.http 是 v1 兼容桥 betterncm.host.net.fetch 的 v2 托管封装（带 slug/权限检查）；
       // 不再额外暴露重复的 ctx.host.netFetch。
       ctx.http = { fetch: function (url, opts) { return ctxPost('/api/net/fetch', Object.assign({}, opts || {}, { url: url, slug: rec.slug })); } };
+      ctx.local = { fetch: function (url, opts) { return ctxPost('/api/local/fetch', Object.assign({}, opts || {}, { url: url, slug: rec.slug })); } };
       ctx.ncm = window.betterncm && window.betterncm.ncm ? window.betterncm.ncm : null;
       ctx.services = window.betterncm && window.betterncm.services ? window.betterncm.services : null;
     } catch (e) {}

@@ -15,6 +15,7 @@
 | `betterncm.host.helperStatus` / `rpc` / `capabilities` | 插件 → host/helper 的通用调用通道 | ✅ 已有：`/api/helper/status` 返回 `capabilities` / `owners`；v2 只开放 `ctx.host.overlay`（`helper.overlay`，仅 `overlay.*`），v1 原始通道保留；helper 可选，缺失时插件应降级 |
 | 播放状态与事件 | 插件不需要轮询/扫 store | ✅ 已有：`ctx.ncm` 同步读取 + `ctx.events`（`song-changed` / `playback-state` / `progress`，`progress` 约 250ms 节流，播放中由 `AudioPlayer.subscribePlayStatus` 驱动）；详见 [playback-state.md](./playback-state.md) 顶部当前实现说明 |
 | `ctx.http.fetch`（v1 `betterncm.host.net.fetch`） | 绕开页面 CSP/CORS；HTTPS 公网目标校验、逐跳重定向校验、超时/大小上限 | ✅ 已有：v2 需 `net.fetch` 权限；**无域名白名单**，不做按域名声明；v1 原始通道保留 |
+| `ctx.local.fetch`（仅 v2） | 访问本机/局域网 HTTP(S) 服务（本地模型、音乐库、NAS 等）；声明式 `local.net` 权限，无逐主机白名单 | ✅ 新增：仅私网/回环目标；公网仍走 `ctx.http.fetch`/`net.fetch` |
 | `ctx.secrets`（v1 `betterncm.host.secrets`） | Steam token、Discord app id 等安全存储，**不存 localStorage** | ✅ 已有：`secrets.json`，按插件命名空间；v2 需 `secrets` 权限；无沙箱，属信任模型 |
 | 托盘 / 通知 / 热键 | 插件系统交互 | ✅ 已有：v1 `betterncm.services` 调用客户端托管能力（托盘/通知/热键）；v2 可直接用放行的 `ctx.services`；管理器全局热键由 helper 提供；插件热键仍走客户端 `winhelper` |
 | helper 能力协商 | 需要本机能力时（overlay、FFT、截图、窗口、文件选择、目录、管理器热键） | ✅ 基础已有：overlay/FFT 单实例独占 owner；`ctx.host.overlay`、`ctx.audio.openFFT`；**不提供 Discord IPC**，纯 HTTP/Node 集成无需 helper |

@@ -6,7 +6,7 @@
 
 ## 约定
 
-- **异步（返回 Promise）**：`ctx.fs.*`、`ctx.fs.pickFile`、`ctx.http.fetch`、`ctx.secrets.*`、`ctx.process.spawn` / `kill`、`ctx.host.overlay.*`、`ctx.audio.openFFT`、`ctx.market.*`、`ctx.hasPermission`、`ctx.pages.back`、`ctx.libraries.require`；`ctx.pages.watchRegion` / `onChange` 的订阅回调是同步调用。
+- **异步（返回 Promise）**：`ctx.fs.*`、`ctx.fs.pickFile`、`ctx.http.fetch`、`ctx.local.fetch`、`ctx.secrets.*`、`ctx.process.spawn` / `kill`、`ctx.host.overlay.*`、`ctx.audio.openFFT`、`ctx.market.*`、`ctx.hasPermission`、`ctx.pages.back`、`ctx.libraries.require`；`ctx.pages.watchRegion` / `onChange` 的订阅回调是同步调用。
 - **同步**：`ctx` 身份/属性与 `ctx.logger`、`ctx.storage.*`、`ctx.config` / `getConfig` / `setConfig` / `saveConfig`、`ctx.assets.url`、`ctx.dispose` / 生命周期注册函数、`ctx.events.on` / `once`（返回取消函数）、`ctx.layers.mount` / `z`、`ctx.pages.current` / `onChange` / `region` / `watchRegion` / `mount`、`ctx.theme.*`、`ctx.library.export`、`ctx.libraries.get`（未加载/未声明依赖会**抛错**）。
 - **`ctx.ncm`**：读取与控制方法同步返回（控制方法返回 boolean；`seek` 非法参数返回 `Promise(false)`），调用方仍建议兼容 thenable；详见后文。
 - v2 未在 manifest 声明的托管能力会在 host 侧被拒绝；权限检查只覆盖框架托管路径，不是安全沙箱。
@@ -229,6 +229,27 @@ const blob = await ctx.fs.readFile(picked.path);
 
 ~~~js
 const res = await ctx.http.fetch('https://api.example.com/data', { responseType: 'json' });
+if (res.ok) console.log(res.json);
+~~~
+
+## `ctx.local`
+
+需要权限：`local.net`（仅 v2）。
+
+### `ctx.local.fetch(url, options)`
+
+走 host 的本机/局域网代理，用来访问本地模型、本地音乐库、NAS 等 HTTP(S) 服务：
+
+- 只接受本机/私网目标：`localhost`、`127.0.0.1`、`::1`、`10/8`、`172.16/12`、`192.168/16`、`100.64/10`、`169.254/16`、IPv6 ULA/link-local/IPv4-mapped 等；
+- 公网目标必须用 `ctx.http.fetch` + `net.fetch`；本接口会拒绝公网目标；
+- 目标为域名时按 DNS 解析结果校验，必须全部解析为本地/私网地址；
+- **没有逐主机/端口白名单**：`local.net` 是声明式权限，安装/更新时的权限确认会展示（“访问本机 / 局域网服务”）；只安装可信插件；
+- 仅 v2 capability + `local.net` 可调用；v1 `betterncm.host.net.fetch` 仍然只走公网 HTTPS；
+- 请求 options、header 白名单、超时/大小限制、返回对象与 `ctx.http.fetch` 相同；可同时声明 `net.fetch` 与 `local.net`，分别使用 `ctx.http.fetch` 与 `ctx.local.fetch`；
+- 重定向最多 3 跳且每一跳都必须是本地目标；不支持 `savePath`。
+
+~~~js
+const res = await ctx.local.fetch('http://127.0.0.1:11434/api/tags', { responseType: 'json' });
 if (res.ok) console.log(res.json);
 ~~~
 

@@ -120,6 +120,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.fs` | ✅ | Stable | 数据目录读写/rename/unzip；`writeFile` 流式；需 `files` |
 | `ctx.fs.pickFile` | ✅ 0.11 | Stable | 系统选择单文件 → `plugin-data/<slug>/imports/`；`accept` 必填数组；需 `files` |
 | `ctx.http.fetch` | ✅ | Stable | host HTTPS 公网代理；需 `net.fetch` |
+| `ctx.local.fetch` | ✅ | Stable | host 本机/局域网 HTTP(S) 代理；需 `local.net`（仅 v2）；拒绝公网目标 |
 | `ctx.secrets` | ✅ | Stable | 插件命名空间密钥；需 `secrets` |
 | `ctx.process.spawn` / `kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启、生命周期；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ 未实现 | 不支持 | `exec` 权限仅 manifest/安装确认 |
@@ -181,6 +182,7 @@ plugin.onUnload(function (ctx) {
 |---|---|---|
 | `files` | 插件数据目录读写 | `/api/plugin-data` + `/api/plugin-data/pick-file` + `ctx.fs` / `pickFile` |
 | `net.fetch` | HTTPS 公网请求 | `/api/net/fetch` + `ctx.http.fetch` |
+| `local.net` | 本机/局域网 HTTP(S) 请求（声明式；无逐主机白名单） | `/api/local/fetch` + `ctx.local.fetch`，只允许私网/回环/本地目标；仅 v2 |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
 | `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*`，单实例独占 | `/api/helper/rpc` + `ctx.host.overlay` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行） | 宿主启动器（见 §5.1） |

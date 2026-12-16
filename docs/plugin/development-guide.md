@@ -154,6 +154,7 @@ plugin.onAllPluginsLoaded(function (ctx) {
 | `ctx.assets.url(file)` | 插件包内只读资源 URL | - |
 | `ctx.fs` | 插件数据目录读写 | `files` |
 | `ctx.http.fetch` | HTTPS 公网请求 | `net.fetch` |
+| `ctx.local.fetch` | 本机/局域网 HTTP(S) 请求（localhost、私网 IP、`.local`/`.lan` 等） | `local.net` |
 | `ctx.secrets` | 插件命名空间密钥 | `secrets` |
 | `ctx.fs.pickFile` | 用户选择单文件副本到 imports/（accept 必填数组） | `files` |
 | `ctx.host.overlay` | 桌面悬浮窗（仅 showText/update/hide/close，单实例独占） | `helper.overlay` |

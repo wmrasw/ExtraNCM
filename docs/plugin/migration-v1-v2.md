@@ -90,6 +90,7 @@ v2 不提供正式 API：
 | 任意路径 `fs` | `ctx.fs`（`plugin-data/<slug>/`）、`ctx.fs.pickFile`、`ctx.assets.url` |
 | `app.openFileDialog` | `ctx.fs.pickFile`（`accept` 必填数组；返回 imports 副本路径） |
 | `betterncm.host.net.fetch` | `ctx.http.fetch`（需 `net.fetch`） |
+| 本机/局域网服务（v1 无托管通道） | `ctx.local.fetch`（需 `local.net`；仅 v2；可用 HTTP） |
 | `betterncm.host.secrets.*` | `ctx.secrets`（需 `secrets`） |
 | `betterncm.host.overlay.*` | `ctx.host.overlay`（仅 showText/update/hide/close；需 `helper.overlay`；单实例独占） |
 | `betterncm.plugin.get/getAll` | `ctx.library` / `ctx.libraries` 与 `ctx.events` |

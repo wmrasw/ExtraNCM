@@ -14,6 +14,7 @@ const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', upda
 const PERM_INFO = {
   'files': { title: '读写插件数据目录', scope: '仅允许访问 plugin-data/<slug>/' },
   'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
+  'local.net': { title: '访问本机 / 局域网服务', scope: '声明后可用 ctx.local.fetch 访问 localhost、局域网 IP 与本机域名（HTTP/HTTPS）；不做逐主机白名单，请确认插件可信' },
   'secrets': { title: '读写密钥存储', scope: '只允许读写本插件的密钥命名空间' },
   'helper.overlay': { title: '使用伴生助手', scope: '桌面悬浮窗等客户端伴生能力' },
   'client.launch': { title: '申请客户端启动参数', scope: '仅白名单参数，由宿主启动客户端时应用；不接触进程/快捷方式' },

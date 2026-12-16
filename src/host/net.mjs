@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { finished } from 'node:stream/promises';
 
 const BLOCKED_HOST_RE = /^(localhost|.*\.local|.*\.internal|.*\.lan)$/i;
+const LOCAL_HOST_RE = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan)$/i;
 
 function parseIpv4(ip) {
   const parts = String(ip).split('.');
@@ -141,6 +142,37 @@ export function validateTargetUrl(input) {
   return { ok: true, url };
 }
 
+
+// local.net：允许 v2 插件通过受控代理访问本机/局域网 HTTP(S) 服务（声明式权限，不做逐主机白名单）。
+// 只接受私网/回环/链路本地目标；公网目标仍走 ctx.http.fetch + net.fetch。
+export function validateLocalTargetUrl(input) {
+  let url;
+  try { url = new URL(String(input || '')); } catch { return { ok: false, error: 'invalid url' }; }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return { ok: false, error: 'only http/https allowed' };
+  if (url.username || url.password) return { ok: false, error: 'credentials in url not allowed' };
+  const host = normalizeHost(url.hostname);
+  if (!host) return { ok: false, error: 'host not allowed' };
+  const kind = isIP(host);
+  if (kind === 4) return isPrivateIpv4(host) ? { ok: true, url } : { ok: false, error: 'not a local/private address' };
+  if (kind === 6) return isPrivateIpv6(host) ? { ok: true, url } : { ok: false, error: 'not a local/private address' };
+  return { ok: true, url }; // 域名由 assertLocalHost 检查最终解析结果
+}
+
+export async function assertLocalHost(hostname) {
+  const host = normalizeHost(hostname);
+  const kind = isIP(host);
+  if (kind === 4) { if (!isPrivateIpv4(host)) throw new Error('not a local address'); return; }
+  if (kind === 6) { if (!isPrivateIpv6(host)) throw new Error('not a local address'); return; }
+  const bare = host.replace(/\.$/, '');
+  let addrs = [];
+  try { addrs = await dns.lookup(bare, { all: true }); } catch (e) {
+    if (LOCAL_HOST_RE.test(bare)) return; // localhost/.local 等解析失败时交给 fetch 报连接错误
+    throw e;
+  }
+  if (!addrs.length) { if (LOCAL_HOST_RE.test(bare)) return; throw new Error('dns lookup failed'); }
+  for (const a of addrs) { if (!isPrivateIp(a.address)) throw new Error('not a local address'); }
+}
+
 export async function assertPublicHost(hostname) {
   const host = normalizeHost(hostname);
   const kind = isIP(host);
@@ -157,7 +189,10 @@ export async function assertPublicHost(hostname) {
   for (const a of addrs) { if (isPrivateIp(a.address)) throw new Error('private address not allowed'); }
 }
 
+export function createLocalNetProxy(opts) { return createNetProxy(Object.assign({}, opts || {}, { localOnly: true })); }
+
 export function createNetProxy(opts) {
+  const localOnly = !!(opts && opts.localOnly);
   const timeoutMs = (opts && opts.timeoutMs) || 12000;
   const maxBytes = (opts && opts.maxBytes) || 2 * 1024 * 1024;
   const SAFE_HEADERS = ['content-type', 'authorization', 'accept', 'user-agent', 'x-api-key'];
@@ -166,9 +201,9 @@ export function createNetProxy(opts) {
     if (['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].indexOf(method) < 0) throw new Error('method not allowed');
     let current = String((input && input.url) || '');
     for (let hop = 0; hop <= 3; hop++) {
-      const v = validateTargetUrl(current);
+      const v = localOnly ? validateLocalTargetUrl(current) : validateTargetUrl(current);
       if (!v.ok) throw new Error('blocked: ' + v.error);
-      await assertPublicHost(v.url.hostname);
+      if (localOnly) await assertLocalHost(v.url.hostname); else await assertPublicHost(v.url.hostname);
       const headers = {};
       const src = (input && input.headers) || {};
       Object.keys(src).forEach((k) => {

@@ -21,7 +21,7 @@ import { createHelperManager } from './host/helper.mjs';
 import { createHelperOwnership } from './host/helper-ownership.mjs';
 import { createMountResolver } from './host/mount.mjs';
 import { createSecretStore } from './host/secrets.mjs';
-import { createNetProxy } from './host/net.mjs';
+import { createNetProxy, createLocalNetProxy } from './host/net.mjs';
 import { createMarket, inspectPackage } from './host/market.mjs';
 import { createStorageAudit } from './host/storage-audit.mjs';
 import { createUpdateChecker, DEFAULT_UPDATE_URL } from './host/update.mjs';
@@ -174,6 +174,7 @@ const safety = createSafetyState(DATA_DIR);
 const helper = createHelperManager({ rootDir: ROOT });
 const secrets = createSecretStore(DATA_DIR);
 const netFetch = createNetProxy({});
+const localNetFetch = createLocalNetProxy({});
 const updateChecker = createUpdateChecker({ currentVersion: CORE_VERSION, url: UPDATE_URL, file: UPDATE_FILE, netFetch: netFetch });
 const updateDownloads = createUpdateDownloadManager({ dataDir: DATA_DIR, check: (refresh) => updateChecker.check(!!refresh) });
 const market = createMarket({ dataDir: DATA_DIR, pluginsDir: PLUGINS_DIR, netFetch: netFetch, pluginState: pluginState, keepUninstallBackup: () => !!fsApi.configRead('app.keepUninstallBackup', false) });
@@ -1387,6 +1388,7 @@ host = await startHost({
   pushRuntimeAction: (action) => { if (action && action.type === 'config-page') focusClientWindow(); runtimeActions.push(Object.assign({ at: Date.now() }, action)); return runtimeActions.length; },
   takeRuntimeActions: () => { var out = runtimeActions; runtimeActions = []; return out; },
   netFetch: (payload) => netFetch(payload),
+  localNetFetch: (payload) => localNetFetch(payload),
   inspectLocalPlugin: (buffer, fileName) => {
     const check = inspectPackage(buffer, '');
     if (!check.ok) throw new Error('插件包无效: ' + check.error);

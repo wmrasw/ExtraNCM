@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- v2 新增声明式本地网络权限 `local.net` 与 `ctx.local.fetch`：声明后可通过 host 代理用 HTTP/HTTPS 访问本机/局域网服务（localhost、私网 IP、`.local`/`.lan` 等；按 DNS 解析校验，拒绝公网目标）；无逐主机白名单，仅 v2 capability + `local.net` 可调用；复用 `ctx.http.fetch` 的超时/大小/header/重定向限制；v1 `betterncm.host.net.fetch` 仍只走公网 HTTPS。同步权限文档、类型、权限确认 UI 与测试。
+
 ## [1.0.6] - 2026-12-16
 
 > 紧急修复 1.0.5 的网络地址校验误伤 fake-IP/TUN 代理：恢复放行 198.18.0.0/15（Clash 等本地代理常用解析段），修复更新检查、市场访问等报 “private address not allowed”；其余 1.0.5 安全与健壮性修复保留；插件 API 与权限契约不变。

@@ -377,7 +377,10 @@ export interface ExtraNCMPluginContext {
   libraries: ExtraNCMLibraries;
   config: Record<string, unknown>;
   fs: ExtraNCMFs;
+  /** 走 host 的 HTTPS 公网代理（需 net.fetch）。 */
   http: ExtraNCMHttp;
+  /** 访问本机 / 局域网 HTTP(S) 服务（需 local.net；不做逐主机白名单）。 */
+  local: ExtraNCMHttp;
   secrets: ExtraNCMSecrets;
   host: ExtraNCMHost;
   assets: { url(file: string): string };

@@ -158,6 +158,7 @@
 | `ctx.fs` | ✅ | Stable | 限定 `plugin-data/<slug>/`，需 `files`；read/write/rename/unzip；二进制流式上传；越界拒绝 |
 | `ctx.fs.pickFile` | ✅ | Stable | 0.11：系统选择单个文件后复制到 `plugin-data/<slug>/imports/`；`accept` 必填**数组**（MIME/扩展名/`*/*`）；`*/*` 无额外二次提示；默认 64MB/硬上限 256MB；返回 `{path,name,storedName,size}`；需 `files` |
 | `ctx.http.fetch` | ✅ | Stable | 需 `net.fetch`；HTTPS 公网；body 仅 string/JSON 可序列化；timeout 默认 12s/上限 600s；maxBytes 默认 2MB/上限 512MB；返回含 `contentType`；`text` 截断 20 万字符 |
+| `ctx.local.fetch` | ✅ | Stable | 需 `local.net`（仅 v2）；本机/局域网 HTTP(S)（loopback、RFC1918、link-local、ULA、mapped 等，域名按 DNS 校验）；拒绝公网目标；无逐主机白名单；其余选项同 `ctx.http.fetch` |
 | `ctx.secrets` | ✅ | Stable | 插件级密钥存储，需 `secrets`；get string/null；set/remove boolean |
 | `ctx.process.spawn / kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启（无 shell、cwd plugin-data）、参数 32×2048、进程树清理；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ | 不支持 | 未实现；`exec` 仅 manifest/安装确认 |

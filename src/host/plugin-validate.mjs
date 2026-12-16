@@ -8,7 +8,7 @@ const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
 const BINARY_ID_RE = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 const SHA256_RE = /^[a-f0-9]{64}$/i;
 
-const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'secrets', 'helper.overlay', 'client.launch', 'market.sources', 'audio.fft', 'process.spawn', 'exec', 'client.hijack']);
+const KNOWN_PERMISSIONS = new Set(['storage', 'files', 'net.fetch', 'local.net', 'secrets', 'helper.overlay', 'client.launch', 'market.sources', 'audio.fft', 'process.spawn', 'exec', 'client.hijack']);
 
 function safeRel(value, errors, label) {
   const rel = String(value == null ? '' : value).replace(/\\/g, '/');
