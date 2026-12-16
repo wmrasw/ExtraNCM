@@ -1,14 +1,14 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-16（1.0.2 发布准备中：修复管理器输入卡死（孤立 Alt 触发 WinForms 隐藏菜单循环）并统一管理器主状态同步，已复现/修复/真机验证；1.0.1 全量 30 插件隔离 29/30、`create-extrancm-plugin@1.0.1` npm 与 1.0.0 验证记录保留）。
+> 更新于 2026-12-16（1.0.2 已发布：tag `v1.0.2` → `8c24497`，Release workflow run `49769874377`，`update.json` 由 `ade6b90` 推回；修复管理器输入卡死（孤立 Alt 触发 WinForms 隐藏菜单循环）并统一管理器主状态同步，候选便携版隔离验证通过；1.0.1 全量 30 插件隔离 29/30、`create-extrancm-plugin@1.0.1` npm 与 1.0.0 验证记录保留）。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
 | 框架版本 | **1.0.2** |
-| 当前维护 | 1.0.2 发布准备中（2026-12-16）：管理器输入卡死修复（Alt 隐藏菜单循环）+ 主状态同步统一（snapshot 唯一主路径、移除重复页面心跳），均已真机验证；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16） |
+| 当前维护 | 1.0.2 已发布（2026-12-16）：管理器输入卡死修复（Alt 隐藏菜单循环）+ 主状态同步统一（snapshot 唯一主路径、移除重复页面心跳）；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16） |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论；1.0.2 无运行时变更） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -26,10 +26,10 @@
 | `npm run smoke` | 1.0.0 隔离 P0 稳定子集 7 插件环境（advanced-playbar / AppleNowPlaying / ncm-better-mv / md3e-glass-theme / RefinedNowPlayingNext / TinyNCM / daily-recommend-history-30）：**17/17 通过**（hijack 3 规则 0 错误、boot mask、v2、管理器等）；安装版 + ExtraNCM-plugins 示例环境（6 插件）：16/17（hijack 0 规则，非回归）；源码双示例环境 16/17；全量 P0 10 插件同装时 3 个重字体插件使 dev 重载后恢复超过阈值触发客户端自动重启，未作为 smoke 结论 |
 | `npm run build:examples` | 7 个示例包：player-takeover 2.0.0 / theme-accent 2.0.0 / 其余 1.0.0 |
 | 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 7 个 `.plugin` 下载；实测全部下载且 size/sha256 与清单一致，在安装版 1.0.0 中逐个安装/加载（player-takeover 2.0.0 开合布局/hideFooter/退出恢复与 theme-accent 2.0.0 通过；6 插件环境 smoke 16/17）；测试用额外示例已清理，保留 player-takeover 2.0.0 / theme-accent 2.0.0（文件哈希与 Pages 包一致）；不进入市场索引 |
-| 1.0.2 发布 | 发布准备中：管理器输入卡死修复 + 主状态同步统一；dry-run/Release/资产/update 待回填 |
+| 1.0.2 发布 | Release workflow run `49769874377`（build + publish success；dry-run `49769190367` success；head/`tag v1.0.2` → `8c24497`）；发布于 2026-12-16T10:01:49Z；Release 资产 Setup `a4fee649…`（28,135,195 B）/ ZIP `0f393d43…`（37,230,784 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `ade6b90` 推回；`npm run check:release` full 通过；候选便携版 1.0.2 隔离验证：管理器菜单 flags 全程 `0x0`、状态同步 E2E 通过（首次仅 `/api/snapshot`、空闲页面 API 0 请求、禁用/启用插件由快照推送更新、刷新发出 `/api/snapshot`、页面 presence 0）、安装器 VersionInfo=1.0.2；安装版 1.0.1 `update/check?refresh=1` 返回 current=1.0.1 / latest=1.0.2 / updateAvailable=true；本机 1.0.1→1.0.2 管理器内更新待验证 |
 | 1.0.1 发布 | Release workflow run `49748041816`（build + publish success；dry-run `49747390457` success；head/`tag v1.0.1` → `e6a252f`）；发布于 2026-12-16T07:56:47Z；Release 资产 Setup `4ade4b37…`（28,126,899 B）/ ZIP `9d64e1d0…`（37,223,098 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `2a7c937` 推回；`npm run check:release` full 通过；安装版 1.0.0 `update/check?refresh=1` 返回 current=1.0.0 / latest=1.0.1 / updateAvailable=true；1.0.1 安装器 VersionInfo=1.0.1、候选便携版隔离启动（runtimeVersion=1.0.1、health OK、manager HTTP 200）通过 |
-| 管理器输入卡死（1.0.2 待发） | 旧管理器打开 5s 后 UI 线程 `flags=0xC`（`GUI_INMENUMODE|GUI_SYSTEMMENUMODE`，`menuOwner=ExtraNCMManager`）且 WebView2 CDP 挂起；新构建启动/重开/聚焦脚本/`focus-client` 全程 `0x0`；OS 级鼠标移动与滚轮送达 WebView2（`mousemove`/`wheel` 事件与 `:hover` 命中）、OS 点击可切换市场页；直接投递 `WM_SYSCOMMAND/SC_KEYMENU` 与真实 Alt 敲击后 `flags` 仍为 0；`test/manager-focus-guard.test.mjs` 通过；详见 [incidents.md](quality/incidents.md) 2026-12-16 条与 [manager-ui.md](framework/manager-ui.md) |
-| 管理器状态同步（1.0.2 待发） | 主状态首次加载/手动刷新/宿主推送统一走 `/api/snapshot`（`ui/src/state-sync.js` 解析 + revision 去重），移除页面重复 `/api/manager/presence`；隔离真机：首次加载仅 `/api/snapshot`，空闲 10s 页面 API 请求=0，host API 禁用/启用 `theme-accent` 后页面由快照推送更新、期间页面无请求，点击刷新发出 `/api/snapshot`，页面 presence=0；`test/manager-state-sync.test.mjs` 通过 |
+| 管理器输入卡死（1.0.2） | 旧管理器打开 5s 后 UI 线程 `flags=0xC`（`GUI_INMENUMODE|GUI_SYSTEMMENUMODE`，`menuOwner=ExtraNCMManager`）且 WebView2 CDP 挂起；新构建启动/重开/聚焦脚本/`focus-client` 全程 `0x0`；OS 级鼠标移动与滚轮送达 WebView2（`mousemove`/`wheel` 事件与 `:hover` 命中）、OS 点击可切换市场页；直接投递 `WM_SYSCOMMAND/SC_KEYMENU` 与真实 Alt 敲击后 `flags` 仍为 0；`test/manager-focus-guard.test.mjs` 通过；详见 [incidents.md](quality/incidents.md) 2026-12-16 条与 [manager-ui.md](framework/manager-ui.md) |
+| 管理器状态同步（1.0.2） | 主状态首次加载/手动刷新/宿主推送统一走 `/api/snapshot`（`ui/src/state-sync.js` 解析 + revision 去重），移除页面重复 `/api/manager/presence`；隔离真机：首次加载仅 `/api/snapshot`，空闲 10s 页面 API 请求=0，host API 禁用/启用 `theme-accent` 后页面由快照推送更新、期间页面无请求，点击刷新发出 `/api/snapshot`，页面 presence=0；`test/manager-state-sync.test.mjs` 通过 |
 | 1.0.1 升级（管理器内） | 用户管理器内更新成功：`update-state.json` kind=installer、version=1.0.1、previousVersion=1.0.0、at=2026-12-16T08:08:30Z；`update-setup.log` 记录 `Installation process succeeded`；`current.txt`/`app`/卸载注册表=`1.0.1`；插件 `player-takeover 2.0.0` / `theme-accent 2.0.0` 与配置保留；host runtimeVersion=1.0.1、health OK、helper 运行、客户端 3.1.44 注入、`update/check` current=latest=1.0.1、updateAvailable=false；安装版 1.0.1 smoke 16/17（hijack 0 规则，非回归） |
 | CI / Windows build | v1.0.0 发布成功：Release workflow run `49571273017`（build + publish success；tag `v1.0.0` → `5d5ba06`）；dry-run run `49564355427` success；Release 双资产 + `SHA256SUMS.txt` digest 与根 `update.json` 一致，`npm run check:release` full 通过；发布提交 `de29d8b` 由 workflow 最后推回 |
 | API 稳定性 | [stability.md](plugin/stability.md) 已定稿：Stable / Experimental / 高风险不承诺 / 明确不支持；1.0 是 v2 兼容承诺起点，0.x v2 不承诺 |
@@ -56,7 +56,7 @@
 - v1 插件是信任模式；v2 权限是声明 + 托管路径检查，**不是安全沙箱**；v1 兼容全局/DOM/页面 token 不受其约束；v2 兼容桥守卫只约束词法入口，直接 `window.*`/DOM 绕过属审查边界；插件是可信本地代码。
 - helper 可选；`audio.fft` 仅系统输出 WASAPI loopback（32-bit float，单路、8–256 bins、1–30fps）；overlay 为单实例文本 Label；helper 缺失时 FFT 返回 `available:false`、overlay 调用失败；原生能力按 [helper.md](framework/helper.md) 文档范围，不承诺设备级/进程级采集或多屏 DPI 精准。
 - `player-takeover` 2.0.0 要求 ExtraNCM ≥1.0.0，直接依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper`；客户端改动 chrome 结构时需随示例更新。0.14 时期示例 `player-takeover-1.0.0` 不兼容 1.0，请替换；示例不内置在安装包/便携版中。
-- 1.0.1 运行时/API/helper/安装器逻辑未变；1.0.1 已完成全量 30 插件自动隔离（29/30，唯一失败为原生依赖预期项），人工功能全量复测沿用 1.0.0 记录；本机 1.0.0→1.0.1 管理器内更新已验证（安装器/便携版候选另验）；3.1.41 真机、FM/语音/一起听真实回退页未在 1.0.0 重跑；全量十插件同实例 smoke 17/17 未在 1.0.0 重现（P0 10 插件逐个隔离 10/10、7 插件稳定子集 smoke 17/17）；干净 VM 全新安装/注入/插件/卸载已验收（2026-12-16），WebView2 缺失自动安装与数据保留/删除分支未单独重跑；窗口全屏与黑胶/FM（经黑胶）在 3.1.44 验证；`ctx.ncm.seek` 普通播放/原生拖动/暂停恢复已验证，一起听/语音页未覆盖；0.13 回退页 `back()` 仅尝试 Esc，可能返回 unsupported/failed。
+- 1.0.2 无运行时/API/helper/安装器逻辑变更，完整矩阵沿用 1.0.0/1.0.1 记录，未在 1.0.2 重跑；本机 1.0.1→1.0.2 管理器内更新待验证（候选安装器/便携版与隔离真机已验）；1.0.1 运行时/API/helper/安装器逻辑未变；1.0.1 已完成全量 30 插件自动隔离（29/30，唯一失败为原生依赖预期项），人工功能全量复测沿用 1.0.0 记录；本机 1.0.0→1.0.1 管理器内更新已验证（安装器/便携版候选另验）；3.1.41 真机、FM/语音/一起听真实回退页未在 1.0.0 重跑；全量十插件同实例 smoke 17/17 未在 1.0.0 重现（P0 10 插件逐个隔离 10/10、7 插件稳定子集 smoke 17/17）；干净 VM 全新安装/注入/插件/卸载已验收（2026-12-16），WebView2 缺失自动安装与数据保留/删除分支未单独重跑；窗口全屏与黑胶/FM（经黑胶）在 3.1.44 验证；`ctx.ncm.seek` 普通播放/原生拖动/暂停恢复已验证，一起听/语音页未覆盖；0.13 回退页 `back()` 仅尝试 Esc，可能返回 unsupported/failed。
 - 原生右键菜单由原生层绘制，主题 CSS 无法覆盖；`theme-accent` 默认浅色，深色背景时菜单仍为浅色（v2-gaps #17）；`player-takeover` 默认隐藏原生底栏，音量/播放列表/歌词/音质入口不可用，可在管理器关闭 `hideFooter` 恢复。
 - 管理器中“非 P0/30 插件完整功能矩阵”仍继续按版本抽样；0.8.0 起 P0 完成手工复测（5 ✅ / 5 ⚠️）。
 - 安装版更新（M2.2）：安装器静默/进度升级，失败提示；不提供自动回滚；安装器/便携包未签名，自动更新信任 GitHub 发布源，不做独立清单签名（详见 SECURITY.md）。
