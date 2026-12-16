@@ -19,7 +19,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；框架核心不内置任何美化、歌词、播放页功能，所有功能都由标准 `.plugin` 提供。
-> 当前最新发布 **1.0.1**；v1/v2 契约与权限按 1.0 冻结，后续只做安全与兼容修复。安装包尚未代码签名。
+> 当前最新发布 **1.0.2**；v1/v2 契约与权限按 1.0 冻结，后续只做安全与兼容修复。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -272,14 +272,15 @@ types/                v2 插件 TypeScript 类型声明
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **1.0.1**（2026-12-16） |
+| 最新发布 | **1.0.2**（2026-12-16） |
 | 当前维护 | `1.0` 稳定维护：v1/v2 契约冻结，后续只做安全与兼容修复；helper 原生增强按真实需求在后续版本评估 |
-| 验证 | Release v1.0.1 发布成功（run `49748041816`，dry-run `49747390457`，tag `v1.0.1` → `e6a252f`，`update.json` 由 `2a7c937` 推回；资产与 `update.json` digest 一致；本机 1.0.0 `update/check?refresh=1` 已见 latest=1.0.1；1.0.1 安装器 VersionInfo 与便携版候选隔离启动验证通过；本机 1.0.0→1.0.1 管理器内更新验证通过）；`npm run check` 133 文件 0 失败；`npm test` 134 通过；Release v1.0.0 发布成功（run `49571273017`，tag `v1.0.0`，资产与 `update.json` digest 一致）；7 个示例包已同步到 ExtraNCM-plugins 并实测下载/安装（[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场）；本机 0.14.0→1.0.0 升级验证通过（运行时 1.0.0、update current=latest、客户端注入、安装版 6 插件 smoke 16/17，hijack 0 规则非回归）；`onAllPluginsLoaded` 传 ctx、v2 兼容桥守卫、helper 权限/owner、player-takeover 开合布局真机探针通过；便携版候选隔离启动通过；干净 VM 全新安装、启动注入、插件安装/运行与卸载验收通过（2026-12-16）；官方市场插件 `spectrum-overlay 1.1.1` 市场安装、FFT/HUD、禁用/启用与卸载清理实测通过；1.0.1 全量 30 插件隔离兼容 29/30 通过（唯一失败为 `amll-ws-connector` 原生依赖，与 0.11.1 基线一致）、P0 稳定子集 7 插件 smoke 17/17；3.1.41/FM/语音/一起听与人工功能全量矩阵未重跑（见 [STATUS](docs/STATUS.md)） |
+| 验证 | Release v1.0.2 发布准备中（管理器输入卡死修复 + 状态同步统一，dry-run/Release 结果发布后回填）；Release v1.0.1 发布成功（run `49748041816`，dry-run `49747390457`，tag `v1.0.1` → `e6a252f`，`update.json` 由 `2a7c937` 推回；资产与 `update.json` digest 一致；本机 1.0.0 `update/check?refresh=1` 已见 latest=1.0.1；1.0.1 安装器 VersionInfo 与便携版候选隔离启动验证通过；本机 1.0.0→1.0.1 管理器内更新验证通过）；`npm run check` 135 文件 0 失败；`npm test` 141 通过；Release v1.0.0 发布成功（run `49571273017`，tag `v1.0.0`，资产与 `update.json` digest 一致）；7 个示例包已同步到 ExtraNCM-plugins 并实测下载/安装（[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场）；本机 0.14.0→1.0.0 升级验证通过（运行时 1.0.0、update current=latest、客户端注入、安装版 6 插件 smoke 16/17，hijack 0 规则非回归）；`onAllPluginsLoaded` 传 ctx、v2 兼容桥守卫、helper 权限/owner、player-takeover 开合布局真机探针通过；便携版候选隔离启动通过；干净 VM 全新安装、启动注入、插件安装/运行与卸载验收通过（2026-12-16）；官方市场插件 `spectrum-overlay 1.1.1` 市场安装、FFT/HUD、禁用/启用与卸载清理实测通过；1.0.1 全量 30 插件隔离兼容 29/30 通过（唯一失败为 `amll-ws-connector` 原生依赖，与 0.11.1 基线一致）、P0 稳定子集 7 插件 smoke 17/17；3.1.41/FM/语音/一起听与人工功能全量矩阵未重跑（见 [STATUS](docs/STATUS.md)） |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
 
 - **0.13.x 已完成**：v2 `ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.ncm` 播放状态与 seek、SSE 配置推送、`pages.mount`、owner 信号、真实示例迁移；seek 回读偏移根因修复。
 - **0.14.0 已完成**：`player-content` 插槽、`AudioPlayer` 原生进度/状态同步、重载后首次播放修复、`theme-accent` 2.0 重写与纯主题播放页协调、`player-takeover` 整页背景与底栏收尾；`page` / `pickfile` 模板与社区提交文档；**官方只长期维护频谱插件 `spectrum-overlay`**，不把示例提升为官方插件。
 - **1.0.0 已完成**：v2 是 v1 的扩展、框架只做便利/集成；`player-content` 精简为最小插槽（布局/原生 chrome/底栏由 `player-takeover` 2.0 自管）；v2 兼容桥守卫（高风险拦截、中等风险首次提醒）与 v2 旧版 `onConfig` 拒绝；权限保留但非沙箱；helper 权限范围与单实例独占 owner；`onAllPluginsLoaded` 传 `ctx`、`manifest_version` 校验、运行时版本与框架一致；[1.0 稳定性约定](docs/plugin/stability.md)；`player-takeover` 2.0 / `create-extrancm-plugin` 1.0；0.14 的 v2 内部实验期兼容分支与迁移垫片不保留。
+- **1.0.2 已完成**：修复管理器打开片刻后触屏/滚轮/悬浮失效（孤立 Alt 触发 WinForms 隐藏菜单循环，点击恢复；旧构建 `GUI_INMENUMODE`/CDP 挂起，新构建全程 `0x0`、OS 输入正常）；统一管理器主状态同步（`/api/snapshot` 单一路径 + revision 去重，移除页面重复 presence 心跳）；`test/manager-focus-guard.test.mjs` / `test/manager-state-sync.test.mjs` 与隔离真机验证通过。
 - **1.0.1 已完成**：补丁版本，框架运行时/v2 API/helper/安装器与更新逻辑未变；脚手架 `theme`/`player`/`combo` 模板现代化并发布 `create-extrancm-plugin@1.0.1`；`tag v1.0.1`、Release run `49748041816`、`update.json` 由 `2a7c937` 推回；1.0.0 兼容矩阵沿用；本机 1.0.0→1.0.1 管理器内更新验证通过（current/注册表=1.0.1、插件/配置保留、注入与 update/check 正常、安装版 smoke 16/17，hijack 0 规则非回归）。
 - **1.x 维护策略**：以 [稳定性约定](docs/plugin/stability.md) 为准；不新增通用 mount/exec、native DLL、自动回滚；新增 helper 原生能力需真实插件需求与验证。
 - 路线详情：[roadmap](docs/framework/roadmap.md) · 历史变更：[CHANGELOG](CHANGELOG.md) · 兼容矩阵：[COMPATIBILITY](COMPATIBILITY.md)。

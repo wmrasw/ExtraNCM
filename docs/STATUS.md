@@ -1,15 +1,15 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-16（1.0.1 已发布；master 待发 1.0.2：修复管理器打开片刻后输入卡死（孤立 Alt 触发 WinForms 隐藏菜单循环），已复现、修复并真机验证；1.0.1 全量 30 插件隔离 29/30 通过；`create-extrancm-plugin@1.0.1` 已发布 npm；1.0.0 的升级、干净 VM、示例包、官方市场插件与 P0 隔离/smoke 实测记录保留）。
+> 更新于 2026-12-16（1.0.2 发布准备中：修复管理器输入卡死（孤立 Alt 触发 WinForms 隐藏菜单循环）并统一管理器主状态同步，已复现/修复/真机验证；1.0.1 全量 30 插件隔离 29/30、`create-extrancm-plugin@1.0.1` npm 与 1.0.0 验证记录保留）。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **1.0.1** |
-| 当前维护 | 1.0.1 已发布（2026-12-16）；master 待发 **1.0.2**：管理器输入卡死修复（Alt 隐藏菜单循环）与管理器主状态同步统一（snapshot 唯一主路径、移除重复页面心跳），均已真机验证；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16） |
-| 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论） |
+| 框架版本 | **1.0.2** |
+| 当前维护 | 1.0.2 发布准备中（2026-12-16）：管理器输入卡死修复（Alt 隐藏菜单循环）+ 主状态同步统一（snapshot 唯一主路径、移除重复页面心跳），均已真机验证；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16） |
+| 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论；1.0.2 无运行时变更） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
 
@@ -17,8 +17,8 @@
 
 | 项 | 状态 |
 |---|---|
-| `npm run check` | 133 文件 0 失败 |
-| `npm test` | 134 pass / 0 fail |
+| `npm run check` | 135 文件 0 失败 |
+| `npm test` | 141 pass / 0 fail |
 | helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容；owner 状态机在 `src/host/helper-ownership.mjs`，5 条单测覆盖首占/busy/close/stop/卸载释放/v1 抢占/互不干扰 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | 官方市场插件 | 1.0.0 安装版从官方源安装 `spectrum-overlay 1.1.1`（权限 `audio.fft`）：FFT 正常运行（streamId 1/2，播放中 bins 非零 max≈0.085）、HUD canvas 1588×144、调试浮窗与 Ctrl+Alt+Shift+S 切换正常；禁用后 `audioFft` owner 释放、HUD 移除，重新启用重新占用；卸载后文件/数据/owner 清理，管理器检测到插件遗留 localStorage key；测试用插件与残留已清理，安装版恢复仅 player-takeover 2.0.0 / theme-accent 2.0.0 |
@@ -26,6 +26,7 @@
 | `npm run smoke` | 1.0.0 隔离 P0 稳定子集 7 插件环境（advanced-playbar / AppleNowPlaying / ncm-better-mv / md3e-glass-theme / RefinedNowPlayingNext / TinyNCM / daily-recommend-history-30）：**17/17 通过**（hijack 3 规则 0 错误、boot mask、v2、管理器等）；安装版 + ExtraNCM-plugins 示例环境（6 插件）：16/17（hijack 0 规则，非回归）；源码双示例环境 16/17；全量 P0 10 插件同装时 3 个重字体插件使 dev 重载后恢复超过阈值触发客户端自动重启，未作为 smoke 结论 |
 | `npm run build:examples` | 7 个示例包：player-takeover 2.0.0 / theme-accent 2.0.0 / 其余 1.0.0 |
 | 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 7 个 `.plugin` 下载；实测全部下载且 size/sha256 与清单一致，在安装版 1.0.0 中逐个安装/加载（player-takeover 2.0.0 开合布局/hideFooter/退出恢复与 theme-accent 2.0.0 通过；6 插件环境 smoke 16/17）；测试用额外示例已清理，保留 player-takeover 2.0.0 / theme-accent 2.0.0（文件哈希与 Pages 包一致）；不进入市场索引 |
+| 1.0.2 发布 | 发布准备中：管理器输入卡死修复 + 主状态同步统一；dry-run/Release/资产/update 待回填 |
 | 1.0.1 发布 | Release workflow run `49748041816`（build + publish success；dry-run `49747390457` success；head/`tag v1.0.1` → `e6a252f`）；发布于 2026-12-16T07:56:47Z；Release 资产 Setup `4ade4b37…`（28,126,899 B）/ ZIP `9d64e1d0…`（37,223,098 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `2a7c937` 推回；`npm run check:release` full 通过；安装版 1.0.0 `update/check?refresh=1` 返回 current=1.0.0 / latest=1.0.1 / updateAvailable=true；1.0.1 安装器 VersionInfo=1.0.1、候选便携版隔离启动（runtimeVersion=1.0.1、health OK、manager HTTP 200）通过 |
 | 管理器输入卡死（1.0.2 待发） | 旧管理器打开 5s 后 UI 线程 `flags=0xC`（`GUI_INMENUMODE|GUI_SYSTEMMENUMODE`，`menuOwner=ExtraNCMManager`）且 WebView2 CDP 挂起；新构建启动/重开/聚焦脚本/`focus-client` 全程 `0x0`；OS 级鼠标移动与滚轮送达 WebView2（`mousemove`/`wheel` 事件与 `:hover` 命中）、OS 点击可切换市场页；直接投递 `WM_SYSCOMMAND/SC_KEYMENU` 与真实 Alt 敲击后 `flags` 仍为 0；`test/manager-focus-guard.test.mjs` 通过；详见 [incidents.md](quality/incidents.md) 2026-12-16 条与 [manager-ui.md](framework/manager-ui.md) |
 | 管理器状态同步（1.0.2 待发） | 主状态首次加载/手动刷新/宿主推送统一走 `/api/snapshot`（`ui/src/state-sync.js` 解析 + revision 去重），移除页面重复 `/api/manager/presence`；隔离真机：首次加载仅 `/api/snapshot`，空闲 10s 页面 API 请求=0，host API 禁用/启用 `theme-accent` 后页面由快照推送更新、期间页面无请求，点击刷新发出 `/api/snapshot`，页面 presence=0；`test/manager-state-sync.test.mjs` 通过 |
