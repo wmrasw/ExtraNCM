@@ -38,6 +38,11 @@ import { findClientPath, isClientRunning, refreshClientProcess, killClient, list
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
+function readBuildInfo() {
+  try { return JSON.parse(readFileSync(join(ROOT, 'build', 'build-info.json'), 'utf8')) || {}; }
+  catch (e) { return {}; }
+}
+
 const CORE_VERSION = (function () {
   try { return String(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version || '0.0.0'); }
   catch (e) { return '0.0.0'; }
@@ -1446,6 +1451,7 @@ host = await startHost({
   },
   getAppInfo: () => ({
     runtimeVersion: CORE_VERSION,
+    buildCommit: String(readBuildInfo().commit || ''),
     dataPath: DATA_DIR,
     pluginsDir: PLUGINS_DIR,
     ncmPath: NCM_PATH,

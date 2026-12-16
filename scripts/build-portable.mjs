@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, cpSync, cop
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { resolveBuildCommit } from './build-info.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
@@ -24,7 +25,13 @@ function runNode(rel) {
   if (r.status !== 0) throw new Error('构建失败: ' + rel);
 }
 function ensureBuild() {
-  if (!existsSync(join(ROOT, 'build', 'runtime.js')) || !existsSync(join(ROOT, 'ui', 'dist', 'index.html'))) runNode('scripts/build.mjs');
+  const infoPath = join(ROOT, 'build', 'build-info.json');
+  const wanted = resolveBuildCommit(process.env, ROOT);
+  let needRuntime = !existsSync(join(ROOT, 'build', 'runtime.js')) || !existsSync(join(ROOT, 'ui', 'dist', 'index.html')) || !existsSync(infoPath);
+  if (!needRuntime && wanted) {
+    try { const cur = JSON.parse(readFileSync(infoPath, 'utf8')); if (cur.commit !== wanted) needRuntime = true; } catch (e) { needRuntime = true; }
+  }
+  if (needRuntime) runNode('scripts/build.mjs');
   if (!existsSync(join(ROOT, 'build', 'manager-host', 'ExtraNCMManager.exe'))) runNode('scripts/build-manager-host.mjs');
   if (!existsSync(join(ROOT, 'helper', 'bin', 'extrancm-helper.exe'))) runNode('scripts/build-helper.mjs');
 }
@@ -89,6 +96,7 @@ copyDir(join(ROOT, 'build', 'manager-host'), join(APP, 'build', 'manager-host'))
 copyDir(join(ROOT, 'helper', 'bin'), join(APP, 'helper', 'bin'));
 copyDir(join(ROOT, 'ui', 'dist'), join(APP, 'ui', 'dist'));
 copyFile(join(ROOT, 'build', 'runtime.js'), join(APP, 'build', 'runtime.js'));
+copyFile(join(ROOT, 'build', 'build-info.json'), join(APP, 'build', 'build-info.json'));
 for (const f of ['README.md', 'CHANGELOG.md', 'COMPATIBILITY.md', 'LICENSE', 'LICENSE-DOCS', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'package.json']) {
   copyFile(join(ROOT, f), join(APP, f));
 }

@@ -10,6 +10,7 @@
 - 发版时把 `[Unreleased]` 改为 `[x.y.z] - YYYY-MM-DD`，并保留该版本段供 `release-notes` 生成说明；
 - 同步 `package.json`、`package-lock.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本（README / STATUS / COMPATIBILITY / 本页）；`npm run check:release:source` 会校验这些事实源版本一致与 CHANGELOG 当前版本段存在，CI 已执行；
 - Git tag 使用 `vX.Y.Z`；
+- 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
 1.0.2 为当前发布版本（2026-12-16 发布，tag `v1.0.2` → `8c24497`，Release workflow run 49769874377（dry-run 49769190367）；`update.json` 由发布提交 `ade6b90` 推回）。

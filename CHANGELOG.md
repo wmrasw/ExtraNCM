@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 关于页：新增“构建提交”行（Actions 构建注入 `EXTRANCM_BUILD_COMMIT=github.sha`，本地构建回退 `git HEAD`；显示短 hash，可点击跳转 GitHub commit）；按钮区新增“开发者B站主页”（`https://space.bilibili.com/384790552`）；版权行改为 `© 2026 wmrasw · Apache License 2.0`，`NOTICE` 同步。
+
 ### Fixed
 
 - 更新简介：`update.json` 的 `notes` 改为从 CHANGELOG 当前版本段摘要生成（`buildUpdateNotes`），不再写死 `ExtraNCM x.y.z`；已回填 1.0.2 的更新简介，管理器“软件更新”卡片在提示新版本时展示实际摘要；完整说明仍写入 GitHub Release。

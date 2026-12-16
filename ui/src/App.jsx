@@ -1347,6 +1347,14 @@ export default function App() {
     </>
   );
 
+  const buildCommitRaw = appInfo && appInfo.buildCommit ? String(appInfo.buildCommit) : '';
+  const buildCommitUrl = /^[0-9a-f]{7,40}$/i.test(buildCommitRaw) ? 'https://github.com/wmrasw/ExtraNCM/commit/' + buildCommitRaw : '';
+  const buildCommitNode = buildCommitRaw ? (
+    buildCommitUrl
+      ? <a href={buildCommitUrl} onClick={(e) => { e.preventDefault(); openUrl(buildCommitUrl); }} title={'查看提交 ' + buildCommitRaw} style={{ color: '#6ea8fe', textDecoration: 'underline', cursor: 'pointer' }}>{buildCommitRaw.slice(0, 7)}</a>
+      : <span title={buildCommitRaw}>{buildCommitRaw.slice(0, 7)}</span>
+  ) : '-';
+
   const aboutView = (
     <>
       <Card title="ExtraNCM">
@@ -1354,20 +1362,22 @@ export default function App() {
           Windows 网易云音乐 3.1.x 插件框架 / 注入器 / 管理器。Clean-room 实现，不修改客户端文件。
         </div>
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 14 }}>
-          © 2026 ExtraNCM contributors · Apache License 2.0
+          © 2026 wmrasw · Apache License 2.0
         </div>
         <div className="ncm-detail-grid">
           {[
             ['版本', (appInfo && appInfo.runtimeVersion) || (ctx && ctx.runtimeVersion) || '-'],
+            ['构建提交', buildCommitNode],
             ['客户端版本', (appInfo && appInfo.clientVersion) || (ctx && ctx.clientVersion) || '未知'],
             ['Node.js', (appInfo && appInfo.node) || '-'],
             ['数据目录', (appInfo && appInfo.dataPath) || (ctx && ctx.dataPath) || '-']
-          ].map(([k, v]) => <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value" style={{ wordBreak: 'break-all' }}>{String(v)}</span></div>)}
+          ].map(([k, v]) => <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value" style={{ wordBreak: 'break-all' }}>{v === null || v === undefined || v === '' ? '-' : v}</span></div>)}
         </div>
         <Space style={{ marginTop: 16 }} wrap>
           <Button type="primary" onClick={() => openUrl('https://github.com/wmrasw/ExtraNCM')}>GitHub 仓库</Button>
           <Button onClick={() => openUrl('https://github.com/wmrasw/ExtraNCM/releases')}>Releases</Button>
           <Button onClick={() => openFolder('data')}>打开数据目录</Button>
+          <Button onClick={() => openUrl('https://space.bilibili.com/384790552')}>开发者B站主页</Button>
         </Space>
       </Card>
       <Card style={{ marginTop: 16 }} title="软件更新">
