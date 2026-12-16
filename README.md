@@ -19,7 +19,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；框架核心不内置任何美化、歌词、播放页功能，所有功能都由标准 `.plugin` 提供。
-> 当前最新发布 **1.0.0**；v1/v2 契约与权限按 1.0 冻结，后续只做安全与兼容修复。安装包尚未代码签名。
+> 当前最新发布 **1.0.1**；v1/v2 契约与权限按 1.0 冻结，后续只做安全与兼容修复。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -29,7 +29,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 | **插件市场** | **配置中心** |
 | ![市场](docs/assets/screenshots/manager-market.png) | ![配置](docs/assets/screenshots/manager-config.png) |
 
-> 截图来自 0.14.0 验证环境（1.0.0 沿用），插件为 [docs/plugin/examples](docs/plugin/examples/README.md) 中的示例，不代表内置功能。
+> 截图来自 0.14.0 验证环境（1.0.1 沿用），插件为 [docs/plugin/examples](docs/plugin/examples/README.md) 中的示例，不代表内置功能。
 
 ## 这是什么
 
@@ -272,7 +272,7 @@ types/                v2 插件 TypeScript 类型声明
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **1.0.0**（2026-12-15） |
+| 最新发布 | **1.0.1**（2026-12-16） |
 | 当前维护 | `1.0` 稳定维护：v1/v2 契约冻结，后续只做安全与兼容修复；helper 原生增强按真实需求在后续版本评估 |
 | 验证 | `npm run check` 133 文件 0 失败；`npm test` 134 通过；Release v1.0.0 发布成功（run `49571273017`，tag `v1.0.0`，资产与 `update.json` digest 一致）；7 个示例包已同步到 ExtraNCM-plugins 并实测下载/安装（[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场）；本机 0.14.0→1.0.0 升级验证通过（运行时 1.0.0、update current=latest、客户端注入、安装版 6 插件 smoke 16/17，hijack 0 规则非回归）；`onAllPluginsLoaded` 传 ctx、v2 兼容桥守卫、helper 权限/owner、player-takeover 开合布局真机探针通过；便携版候选隔离启动通过；干净 VM 全新安装、启动注入、插件安装/运行与卸载验收通过（2026-12-16）；官方市场插件 `spectrum-overlay 1.1.1` 市场安装、FFT/HUD、禁用/启用与卸载清理实测通过；P0 10 插件隔离兼容 10/10、P0 稳定子集 7 插件 smoke 17/17；3.1.41/FM/语音/一起听与完整 30 项矩阵未重跑（见 [STATUS](docs/STATUS.md)） |
 | 完整状态 | 以 [docs/STATUS.md](docs/STATUS.md) 为唯一事实源 |
