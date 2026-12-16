@@ -13,5 +13,6 @@
 > 历史记录不作为当前兼容结论；当前结论以根目录 `COMPATIBILITY.md` 为准。
 
 - [isolated-1.0.0.md](isolated-1.0.0.md)：1.0.0 × 3.1.44 P0 10 插件隔离兼容复测（10/10 加载/页面健康）。
+- [isolated-1.0.1.md](isolated-1.0.1.md)：1.0.1 × 3.1.44 全量 30 插件隔离兼容复测（29/30，唯一失败为原生依赖预期项）。
 - [player-takeover-0.13.2.md](player-takeover-0.13.2.md)：真实播放页接管示例的 3.1.44 布局验证与未覆盖项（0.13.2 开发期）。
 - [player-takeover-0.14.md](player-takeover-0.14.md)：`player-content` `fullBleed` 整页背景、原生 chrome 透明化、inset 变量与全屏/退出恢复的 3.1.44 验证（0.14 开发期）。

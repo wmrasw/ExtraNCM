@@ -1,7 +1,7 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-16（1.0.1 已发布：tag `v1.0.1` → `e6a252f`，Release workflow run `49748041816`，`update.json` 由 `2a7c937` 推回；脚手架模板现代化与 `create-extrancm-plugin@1.0.1` 已发布 npm；1.0.0 的升级、干净 VM、示例包、官方市场插件与 P0 隔离/smoke 实测记录保留）。
+> 更新于 2026-12-16（1.0.1 已发布：tag `v1.0.1` → `e6a252f`，Release workflow run `49748041816`，`update.json` 由 `2a7c937` 推回；1.0.1 全量 30 插件隔离 29/30 通过；脚手架模板现代化与 `create-extrancm-plugin@1.0.1` 已发布 npm；1.0.0 的升级、干净 VM、示例包、官方市场插件与 P0 隔离/smoke 实测记录保留）。
 
 ## 版本
 
@@ -30,8 +30,8 @@
 | 1.0.1 升级（管理器内） | 用户管理器内更新成功：`update-state.json` kind=installer、version=1.0.1、previousVersion=1.0.0、at=2026-12-16T08:08:30Z；`update-setup.log` 记录 `Installation process succeeded`；`current.txt`/`app`/卸载注册表=`1.0.1`；插件 `player-takeover 2.0.0` / `theme-accent 2.0.0` 与配置保留；host runtimeVersion=1.0.1、health OK、helper 运行、客户端 3.1.44 注入、`update/check` current=latest=1.0.1、updateAvailable=false；安装版 1.0.1 smoke 16/17（hijack 0 规则，非回归） |
 | CI / Windows build | v1.0.0 发布成功：Release workflow run `49571273017`（build + publish success；tag `v1.0.0` → `5d5ba06`）；dry-run run `49564355427` success；Release 双资产 + `SHA256SUMS.txt` digest 与根 `update.json` 一致，`npm run check:release` full 通过；发布提交 `de29d8b` 由 workflow 最后推回 |
 | API 稳定性 | [stability.md](plugin/stability.md) 已定稿：Stable / Experimental / 高风险不承诺 / 明确不支持；1.0 是 v2 兼容承诺起点，0.x v2 不承诺 |
-| 隔离兼容 | **1.0.0 × 3.1.44 P0 10 插件隔离 10/10 通过**（2026-12-16，`npm run compat:isolated --strict`；报告见 [isolated-1.0.0.md](compatibility/isolated-1.0.0.md)）；0.11.1 全量 29/30 历史记录保留，完整 30 项 1.0.0 未重跑 |
-| 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，0.13.2 smoke 17/17；0.8.0 + 3.1.44 P0 自动隔离 10/10 通过；P0 功能/配置手工复测 10/10 完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录兼容限制），清单见 [matrix-0.8.0.md](compatibility/matrix-0.8.0.md)；**1.0.0：P0 10 插件隔离 10/10、稳定子集 7 插件 smoke 17/17**；完整 30 项/人工功能复测沿用历史，未在 1.0.0 重跑 |
+| 隔离兼容 | **1.0.1 × 3.1.44 全量 30 插件隔离 29/30 通过**（2026-12-16，`npm run compat:isolated --strict --timeout 70000`；报告见 [isolated-1.0.1.md](compatibility/isolated-1.0.1.md)）；唯一失败 `amll-ws-connector` 为原生插件依赖（`InfLinkrs`），与 0.11.1 基线一致；含 P0 10/10；1.0.0 P0 10 插件隔离 10/10（[isolated-1.0.0.md](compatibility/isolated-1.0.0.md)）保留 |
+| 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，0.13.2 smoke 17/17；0.8.0 + 3.1.44 P0 自动隔离 10/10 通过；P0 功能/配置手工复测 10/10 完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录兼容限制），清单见 [matrix-0.8.0.md](compatibility/matrix-0.8.0.md)；**1.0.0：P0 10 插件隔离 10/10、稳定子集 7 插件 smoke 17/17；1.0.1：全量 30 插件隔离 29/30（唯一失败为原生依赖预期项）**；人工功能全量复测沿用历史，未在 1.0.0/1.0.1 重跑 |
 | 干净环境安装 | 历史：Windows 10 22H2 + WebView2 + 3.1.44 干净 VM 完成 0.8.0 验收（更新/卸载/插件保留/客户端运行中更新/下载取消/全局热键/WebView2 缺失自动安装）；0.9/0.10 未在干净 VM 重跑；本机已记录 0.8.4→0.9.0、0.9.1→0.10.0、0.11.1→0.12.0、0.12.0→0.13.0、0.13.0→0.13.1、0.13.1→0.13.2、0.13.2→0.14.0 升级。**1.0.0：CI 候选与 Release 构建/哈希校验通过；本机 0.14.0→1.0.0 桌面升级验证通过（current.txt/app=1.0.0、卸载项 `ExtraNCM 1.0.0`、插件与配置保留）；安装版 runtimeVersion=1.0.0、客户端 3.1.44 注入、`update/check` current=latest=1.0.0、updateAvailable=false；7 个 ExtraNCM-plugins 示例包下载校验并实测安装；便携版候选在隔离 `LOCALAPPDATA` 下启动 host（runtimeVersion=1.0.0、health OK、管理器可用）通过；**2026-12-16 干净 VM 验收（用户）：1.0.0 全新安装、启动注入、插件安装/运行、卸载正常；WebView2 缺失自动安装与“保留/删除用户数据”分支未单独记录（0.8.0 历史验收）** |
 
 ## 已实现能力
@@ -53,7 +53,7 @@
 - v1 插件是信任模式；v2 权限是声明 + 托管路径检查，**不是安全沙箱**；v1 兼容全局/DOM/页面 token 不受其约束；v2 兼容桥守卫只约束词法入口，直接 `window.*`/DOM 绕过属审查边界；插件是可信本地代码。
 - helper 可选；`audio.fft` 仅系统输出 WASAPI loopback（32-bit float，单路、8–256 bins、1–30fps）；overlay 为单实例文本 Label；helper 缺失时 FFT 返回 `available:false`、overlay 调用失败；原生能力按 [helper.md](framework/helper.md) 文档范围，不承诺设备级/进程级采集或多屏 DPI 精准。
 - `player-takeover` 2.0.0 要求 ExtraNCM ≥1.0.0，直接依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper`；客户端改动 chrome 结构时需随示例更新。0.14 时期示例 `player-takeover-1.0.0` 不兼容 1.0，请替换；示例不内置在安装包/便携版中。
-- 1.0.1 运行时/API/helper/安装器逻辑未变，完整矩阵沿用 1.0.0 记录，未在 1.0.1 重跑；本机 1.0.0→1.0.1 管理器内更新已验证（安装器/便携版候选另验）；3.1.41 真机、FM/语音/一起听真实回退页未在 1.0.0 重跑；全量十插件同实例 smoke 17/17 未在 1.0.0 重现（P0 10 插件逐个隔离 10/10、7 插件稳定子集 smoke 17/17）；干净 VM 全新安装/注入/插件/卸载已验收（2026-12-16），WebView2 缺失自动安装与数据保留/删除分支未单独重跑；窗口全屏与黑胶/FM（经黑胶）在 3.1.44 验证；`ctx.ncm.seek` 普通播放/原生拖动/暂停恢复已验证，一起听/语音页未覆盖；0.13 回退页 `back()` 仅尝试 Esc，可能返回 unsupported/failed。
+- 1.0.1 运行时/API/helper/安装器逻辑未变；1.0.1 已完成全量 30 插件自动隔离（29/30，唯一失败为原生依赖预期项），人工功能全量复测沿用 1.0.0 记录；本机 1.0.0→1.0.1 管理器内更新已验证（安装器/便携版候选另验）；3.1.41 真机、FM/语音/一起听真实回退页未在 1.0.0 重跑；全量十插件同实例 smoke 17/17 未在 1.0.0 重现（P0 10 插件逐个隔离 10/10、7 插件稳定子集 smoke 17/17）；干净 VM 全新安装/注入/插件/卸载已验收（2026-12-16），WebView2 缺失自动安装与数据保留/删除分支未单独重跑；窗口全屏与黑胶/FM（经黑胶）在 3.1.44 验证；`ctx.ncm.seek` 普通播放/原生拖动/暂停恢复已验证，一起听/语音页未覆盖；0.13 回退页 `back()` 仅尝试 Esc，可能返回 unsupported/failed。
 - 原生右键菜单由原生层绘制，主题 CSS 无法覆盖；`theme-accent` 默认浅色，深色背景时菜单仍为浅色（v2-gaps #17）；`player-takeover` 默认隐藏原生底栏，音量/播放列表/歌词/音质入口不可用，可在管理器关闭 `hideFooter` 恢复。
 - 管理器中“非 P0/30 插件完整功能矩阵”仍继续按版本抽样；0.8.0 起 P0 完成手工复测（5 ✅ / 5 ⚠️）。
 - 安装版更新（M2.2）：安装器静默/进度升级，失败提示；不提供自动回滚；安装器/便携包未签名，自动更新信任 GitHub 发布源，不做独立清单签名（详见 SECURITY.md）。

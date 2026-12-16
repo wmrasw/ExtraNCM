@@ -102,10 +102,10 @@
 
 ### 1.0 后
 
-- [x] 1.0.1 候选：脚手架 `theme` / `player` / `combo` 模板改用 1.0 稳定 API（`ctx.theme.registerStyle` + `onOwnerChange` / `ctx.pages` + `takeover` + `ctx.ncm`/`ctx.events` + `ctx.pages.back()`），移除固定几何/超大 z-index/原生关闭选择器；静态回归与 1.0.0 隔离真机验证通过；**`create-extrancm-plugin@1.0.1` 已发布到 npm（2026-12-16，latest）**；**框架 1.0.1 已发布（2026-12-16，tag `v1.0.1` → `e6a252f`，Release run `49748041816`）**；本机 1.0.0→1.0.1 管理器内更新验证通过（current/注册表=1.0.1、插件/配置保留、注入与 update/check 正常、安装版 smoke 16/17）。
+- [x] 1.0.1 候选：脚手架 `theme` / `player` / `combo` 模板改用 1.0 稳定 API（`ctx.theme.registerStyle` + `onOwnerChange` / `ctx.pages` + `takeover` + `ctx.ncm`/`ctx.events` + `ctx.pages.back()`），移除固定几何/超大 z-index/原生关闭选择器；静态回归与 1.0.0 隔离真机验证通过；**`create-extrancm-plugin@1.0.1` 已发布到 npm（2026-12-16，latest）**；**框架 1.0.1 已发布（2026-12-16，tag `v1.0.1` → `e6a252f`，Release run `49748041816`）**；本机 1.0.0→1.0.1 管理器内更新验证通过（current/注册表=1.0.1、插件/配置保留、注入与 update/check 正常、安装版 smoke 16/17）；1.0.1 全量 30 插件自动隔离 29/30（唯一失败为原生依赖预期项，与 0.11.1 基线一致）。
 - 只做安全/兼容修复与文档/验证补齐；不新增 v2 通用能力。
 - helper 原生增强（overlay 富样式/多实例、FFT 设备/进程采集、多屏/DPI、单窗口截图）留到 1.x 按真实插件需求评估，不提前堆参数。
-- 补跑 3.1.41、全量十插件同实例 smoke、FM/语音/一起听、WebView2 缺失/数据保留分支与完整 30 项 `compat:isolated` 矩阵，作为后续兼容结论更新。
+- 补跑 3.1.41、全量十插件同实例 smoke、FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测，作为后续兼容结论更新。
 
 ## 明确不做
 
