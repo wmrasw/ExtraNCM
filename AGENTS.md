@@ -17,6 +17,7 @@
 - 发版/安装器构建需 Inno Setup 6；`npm run build:installer` 会联网下载 WebView2 Bootstrapper fallback 到 `dist/webview2/`。
 - 客户端调试启动：`powershell -File poc/restart-debug.ps1`（CDP 9223），然后 `npm start`。
 - host 单实例；端口/token 从 `runtime/runtime.json` 读取，禁止硬编码或提交。
+- **安装器手工验证注意**：把安装包**复制到桌面**后再运行（正常资源管理器/桌面方式）。不要从仓库 `runtime/` / `dist/` 路径或自动化终端直接启动 Setup——在当前工具环境会因权限报“无法创建临时目录 / 拒绝访问 unins000.exe”。管理器内更新流程（宿主拉起 Setup）不受此限制；不要在终端里反复重试直接 Setup。
 - C# 构建使用 .NET Framework 自带 `csc.exe`，**不需要 dotnet SDK**：
   - `npm run build:helper`
   - `npm run build:manager-host`
