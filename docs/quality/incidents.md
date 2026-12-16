@@ -62,3 +62,23 @@
 9. **app.exec 启动的后台 daemon 被 30 秒超时杀掉**
    HideLyric 等插件用 app.exec 启动长期运行的 Rust daemon。旧实现使用带 30 秒 timeout 的 exec，daemon 被 hide 后又被杀，之后无法再 show，表现为桌面歌词永久消失。
    现在改为无 timeout 的隐藏 exec，并 drain stdout/stderr；既不会弹出 cmd，也不会在 30 秒后杀掉 daemon。
+
+## 2026-12-16 · 管理器打开片刻后触屏/滚轮/悬浮全部失效（隐藏 WinForms 菜单循环）
+
+**现象**：打开管理器约一小会后，界面仍正常渲染，但触屏点击、滚轮滚动、鼠标悬浮全部无响应；在管理器任意位置用鼠标点击一下后恢复。
+
+**根因**：管理器宿主和聚焦脚本为绕过 Windows 前台限制，在 `ForceForeground` / `Focus` 中无条件注入孤立 Alt（`keybd_event(0x12, ...)` down/up）。管理器是无菜单栏的 WinForms 窗口；当它已经是前台时，孤立 Alt 被 WinForms 解释为 `WM_SYSCOMMAND / SC_KEYMENU (lParam=0)`，进入隐藏的模态菜单循环（`GUI_INMENUMODE | GUI_SYSTEMMENUMODE`）。此时 WebView2 收不到 hover/wheel/touch 输入，但画面保持正常；鼠标点击、Esc 或 Alt 结束菜单循环后恢复。
+
+**触发链**：页面导航完成后 100/500/1500ms 的 repaint 定时器、350ms focus 定时器、宿主启动后 900ms 的 `manager-window.ps1 -Action focus` 都会调用聚焦；旧管理器打开 5 秒后实测 UI 线程 `flags=0xC`（`menuOwner=ExtraNCMManager`），旧构建的 WebView2 CDP 端点也挂起；同条件下新管理器全程 `flags=0x0`。
+
+**修复**：
+- `manager-host/ManagerHost.cs`：移除 `keybd_event` Alt 注入；`ForceForeground` 在目标已前台时直接返回，仅对最小化窗口 `SW_RESTORE`，`SetForegroundWindow` 失败时才用 topmost 兜底；移除 repaint/focus 定时器中的重复聚焦；`WndProc` 吞掉所有 `SC_KEYMENU`，即使真实用户按 Alt/F10 也不再进入菜单循环。
+- `scripts/manager-window.ps1`、`scripts/focus-client.ps1`：移除 Alt 注入，聚焦前检查 `GetForegroundWindow() == h`；仅最小化/隐藏时恢复窗口，失败才 topmost 兜底。
+- 回归测试：`test/manager-focus-guard.test.mjs` 禁止焦点脚本出现 `keybd_event`/VK_MENU；要求管理器宿主存在 `SC_KEYMENU` 守卫、已前台短路，且 repaint/focus 定时器不得再调用 `ForceForeground`。
+
+**验证**：
+- 旧构建打开 5s：`flags=0xC`（`GUI_INMENUMODE|GUI_SYSTEMMENUMODE`）；新构建启动、重开、聚焦脚本与 `focus-client` 全程 `0x0`。
+- 新构建真实 OS 输入：鼠标移动/滚轮事件送达 WebView2（`mousemove`/`wheel` 计数与 `:hover` 命中正常），OS 点击可切换到市场页；旧构建 CDP 在菜单循环中不可用。
+- `SC_KEYMENU` 守卫验证：直接投递 `WM_SYSCOMMAND/SC_KEYMENU` 与真实 Alt 敲击后 `flags` 仍为 0；聚焦脚本可正常在管理器与客户端之间切换前台。
+
+**规则**：任何聚焦/置顶逻辑**禁止**合成 Alt 或其它按键；聚焦函数必须先判断是否已前台，只对最小化窗口恢复；无菜单栏的 WinForms + WebView2 宿主必须拦截 `SC_KEYMENU`。

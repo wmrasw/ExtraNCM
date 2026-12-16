@@ -161,3 +161,10 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 客户端未注入、安装前无快照、插件主动保留数据（`keepData`）时不会执行自动对比；
 - 该功能只覆盖 v1 插件自定义 localStorage；v2 优先 `ctx.storage` / `ctx.fs` / `ctx.secrets`；
 - **实验性限制**：只按安装前全局 key 快照做差异对比，无法证明 key 归属；多插件安装/非逆序卸载时可能把其他插件的 key 误判为残留。管理器会显示警告，清理必须由用户确认。
+
+## 输入卡死修复（1.0.2）
+
+- 管理器宿主与 `scripts/manager-window.ps1` / `scripts/focus-client.ps1` 不再注入孤立 Alt（`keybd_event(0x12)`）来抢前台；聚焦前先判断 `GetForegroundWindow()`，目标已在前台直接返回，仅最小化/隐藏时恢复。
+- `ManagerForm.WndProc` 拦截 `WM_SYSCOMMAND/SC_KEYMENU`：无菜单栏的管理器即使收到 Alt/F10 也不会进入隐藏菜单循环。
+- 移除导航后 repaint/focus 定时器中的重复 `ForceForeground` 调用；`/api/manager/open` 的 900ms focus 仍保留，但已前台时为 no-op。
+- 回归测试见 `test/manager-focus-guard.test.mjs`；根因、A/B 证据与规则见 [incidents.md](../quality/incidents.md) 的 2026-12-16 条目。

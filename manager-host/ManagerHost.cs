@@ -27,7 +27,6 @@ namespace ExtraNCMManagerHost {
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
-    [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
     [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
     [DllImport("dwmapi.dll")] private static extern int DwmFlush();
@@ -35,6 +34,8 @@ namespace ExtraNCMManagerHost {
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, ref COPYDATASTRUCT lParam);
     [StructLayout(LayoutKind.Sequential)] private struct COPYDATASTRUCT { public IntPtr dwData; public int cbData; public IntPtr lpData; }
     private const uint WM_COPYDATA = 0x004A;
+    private const uint WM_SYSCOMMAND = 0x0112;
+    private const int SC_KEYMENU = 0xF100;
 
     private const string Title = "ExtraNCM 管理器";
 
@@ -57,24 +58,29 @@ namespace ExtraNCMManagerHost {
       }
     }
 
+    // 不使用 keybd_event 模拟 Alt：在已前台的无菜单 WinForms 窗口上注入孤立 Alt 会触发
+    // WM_SYSCOMMAND/SC_KEYMENU 隐藏菜单循环（GUI_INMENUMODE），WebView2 输入全部失效直到点击/Esc。
     private static void ForceForeground(IntPtr h) {
       if (h == IntPtr.Zero) return;
       try {
+        if (GetForegroundWindow() == h) return;
         if (IsIconic(h)) ShowWindow(h, 9);
+        IntPtr fg = GetForegroundWindow();
         uint fgPid;
-        uint fgThread = GetWindowThreadProcessId(GetForegroundWindow(), out fgPid);
+        uint fgThread = GetWindowThreadProcessId(fg, out fgPid);
         uint current = GetCurrentThreadId();
-        AttachThreadInput(fgThread, current, true);
+        bool attached = false;
+        if (fgThread != 0 && fgThread != current) attached = AttachThreadInput(fgThread, current, true);
         try {
-          keybd_event(0x12, 0, 0, UIntPtr.Zero);
-          keybd_event(0x12, 0, 2, UIntPtr.Zero);
-          SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
-          SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
           BringWindowToTop(h);
-          ShowWindow(h, 9);
-          SetForegroundWindow(h);
+          if (!SetForegroundWindow(h)) {
+            SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+            SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+            BringWindowToTop(h);
+            SetForegroundWindow(h);
+          }
         } finally {
-          AttachThreadInput(fgThread, current, false);
+          if (attached) AttachThreadInput(fgThread, current, false);
         }
       } catch (Exception) {}
     }
@@ -163,6 +169,11 @@ namespace ExtraNCMManagerHost {
             m.Result = new IntPtr(1);
             return;
           } catch (Exception) { }
+        }
+        // 无原生菜单：禁止孤立 Alt/F10 进入 WinForms 隐藏菜单循环；任何 SC_KEYMENU 都直接吞掉。
+        if (m.Msg == WM_SYSCOMMAND && ((m.WParam.ToInt64() & 0xFFF0) == SC_KEYMENU)) {
+          m.Result = IntPtr.Zero;
+          return;
         }
         base.WndProc(ref m);
       }
@@ -357,7 +368,7 @@ namespace ExtraNCMManagerHost {
                 StartSnapshotPolling();
                 foreach (int delay in new int[] { 100, 500, 1500 }) {
                   var repaintTimer = new System.Windows.Forms.Timer { Interval = delay };
-                  repaintTimer.Tick += delegate { try { repaintTimer.Stop(); repaintTimer.Dispose(); } catch (Exception) {} ForceWebViewRepaint(); ForceForeground(Handle); };
+                  repaintTimer.Tick += delegate { try { repaintTimer.Stop(); repaintTimer.Dispose(); } catch (Exception) {} ForceWebViewRepaint(); };
                   repaintTimer.Start();
                 }
                 return;
@@ -367,9 +378,6 @@ namespace ExtraNCMManagerHost {
             webView.Source = new Uri(pendingUrl != null ? pendingUrl : url);
             ForceForeground(Handle);
 
-            var focusTimer = new System.Windows.Forms.Timer { Interval = 350 };
-            focusTimer.Tick += delegate { try { focusTimer.Stop(); ForceForeground(Handle); } catch (Exception) {} };
-            focusTimer.Start();
           } catch (Exception ex) {
             MessageBox.Show(this, "WebView2 初始化失败：\n" + ex.Message + "\n\n数据目录: " + dataFolder + "\n请安装 Microsoft Edge WebView2 Runtime。", Title);
             Close();

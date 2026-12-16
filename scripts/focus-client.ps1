@@ -17,21 +17,27 @@ public class WinFocus {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
   [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
-  [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   public static bool Focus(IntPtr h) {
     if (h == IntPtr.Zero) return false;
+    if (GetForegroundWindow() == h) return true;
     if (IsIconic(h) || !IsWindowVisible(h)) ShowWindow(h, 9);
-    keybd_event(0x12, 0, 0, UIntPtr.Zero);
-    keybd_event(0x12, 0, 2, UIntPtr.Zero);
     IntPtr fg = GetForegroundWindow();
     uint fgPid; uint fgThread = GetWindowThreadProcessId(fg, out fgPid);
     uint cur = GetCurrentThreadId();
-    AttachThreadInput(fgThread, cur, true);
-    SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x1 | 0x2 | 0x40);
-    BringWindowToTop(h);
-    SetForegroundWindow(h);
-    AttachThreadInput(fgThread, cur, false);
+    bool attached = fgThread != 0 && fgThread != cur && AttachThreadInput(fgThread, cur, true);
+    try {
+      SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x1 | 0x2 | 0x40);
+      BringWindowToTop(h);
+      if (!SetForegroundWindow(h)) {
+        SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x40);
+        SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x1 | 0x2 | 0x40);
+        BringWindowToTop(h);
+        SetForegroundWindow(h);
+      }
+    } finally {
+      if (attached) AttachThreadInput(fgThread, cur, false);
+    }
     return true;
   }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 修复管理器打开片刻后触屏点击、滚轮滑动、鼠标悬浮全部失效、需鼠标点击才恢复的问题：管理器宿主与聚焦脚本在窗口已前台时仍注入孤立 Alt，触发 WinForms 隐藏菜单循环（`WM_SYSCOMMAND/SC_KEYMENU`，`GUI_INMENUMODE`）；移除 Alt 注入，聚焦前检查前台/仅恢复最小化，`ManagerForm.WndProc` 吞掉 `SC_KEYMENU`，并移除 repaint/focus 定时器中的重复聚焦；新增 `test/manager-focus-guard.test.mjs`。记录见 [incidents.md](docs/quality/incidents.md) 与 [manager-ui.md](docs/framework/manager-ui.md)。
+
 ## [1.0.1] - 2026-12-16
 
 > 补丁版本：框架运行时、v2 API、helper、安装器与更新逻辑未改变，仅版本号与打包产物更新；主要变更是脚手架模板现代化，并已作为 `create-extrancm-plugin@1.0.1` 发布到 npm。
