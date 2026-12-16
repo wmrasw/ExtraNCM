@@ -1,6 +1,6 @@
 # ExtraNCM 路线图
 
-> 快照：2026-12-16，基线 1.0.6（初稿 2026-12-15 基于 1.0.0）。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
+> 快照：2026-12-16，基线 1.1.0（初稿 2026-12-15 基于 1.0.0）。当前状态以 [STATUS.md](../STATUS.md) 为准；本页只记录方向和验收标准。
 
 ## 原则
 
@@ -106,11 +106,12 @@
 - [x] 1.0.2 候选：修复管理器打开片刻后触屏/滚轮/悬浮全部失效（`ManagerHost.cs` 与 `manager-window.ps1` / `focus-client.ps1` 的孤立 Alt 注入触发 WinForms 隐藏菜单循环）；移除 Alt 注入、聚焦前检查前台/仅恢复最小化、`WndProc` 拦截 `SC_KEYMENU`、移除 repaint/focus 定时器重复聚焦；A/B 真机验证与 `test/manager-focus-guard.test.mjs` 通过，随 1.0.2 发布（2026-12-16，tag `v1.0.2` → `8c24497`，Release run `49769874377`）。
 - [x] 1.0.2 候选（状态同步）：管理器主状态统一走 `/api/snapshot`（首次/手动/宿主推送共用解析与 revision 去重，新增 `ui/src/state-sync.js`），移除页面重复 presence 心跳；隔离真机验证空闲页面 0 请求、快照推送更新与手动刷新正常，`test/manager-state-sync.test.mjs` 通过；随 1.0.2 发布。
 - [x] 1.0.2 发布后：本机 1.0.1→1.0.2 管理器内更新验证通过（current/app/注册表=1.0.2、插件保留、host 1.0.2、注入与安装版 smoke 16/17、管理器 flags 0x0）；更新简介改由 `buildUpdateNotes` 从 CHANGELOG 摘要生成并回填 1.0.2 `update.json`，后续更新提示显示实际摘要。
+- [x] 1.1.0 候选：v2 声明式 `local.net` 权限 + `ctx.local.fetch`（本机/局域网 HTTP(S)，无逐主机白名单，拒绝公网目标；隔离真机 E2E：local 127.0.0.1 ok/200、公网/无权限被拒）；修复安装版遗漏 `scripts/*.ps1` 导致「打开目录」Explorer 窗口在管理器后面的 bug（`open-folder.ps1` 等待并置前，`focus-client`/`manager-window` 恢复打包）；`npm test` 198 通过、`npm run check` 147 文件；随 1.1.0 发布（2026-12-16，待回填）。
 - [x] 1.0.6 候选（1.0.5 回归修复）：恢复放行 198.18.0.0/15（Clash 等 fake-IP/TUN 代理），修复 `update/check`/市场报 `private address not allowed`；新增 net 回归测试，`npm test` 192 通过、`npm run check` 146 文件；随 1.0.6 发布（2026-12-16，tag `v1.0.6` → `3aa6880`，Release run `49831559708`，dry-run `49830251313`，`update.json` 由 `0a3c070` 推回；候选宿主 update/check 与安装版 1.0.5→1.0.6 更新验证通过）。
 - [x] 1.0.5 候选（1.0.4 后审计修复）：文档/核心后端/UI·宿主/测试发布/插件 API/安全 6 路只读审计，修复外部链接注入、secrets 命名空间与 result 包络、engines 全链路、IPv6 SSRF、市场路径穿越、WebView2 导航边界、状态同步乱序、构建/发布门禁与插件文档/类型/示例一致性；`npm test` 191 通过、`npm run check` 146 文件、`check:links` 71 文件；随 1.0.5 发布（2026-12-16，tag `v1.0.5` → `a6aa8ff`，Release run `49828471288`，dry-run `49827342439`，`update.json` 由 `b130a61` 推回）。
 - [x] 1.0.4 候选：修复 ENCM 图标透明留白导致的显示偏小：SVG `viewBox="48 48 928 928"` 裁到圆角底板边界（原 1024 画布四周 48px 透明边距），图形等比铺满画布；重导九尺寸 ICO、256 PNG、favicon；32px 实测与网易云/B站同铺满（可见范围 32×32、实色覆盖 93.8%）；`test/icon-assets.test.mjs` 增补全铺满断言，`npm test` 151 通过、`npm run check` 138 文件；随 1.0.4 发布（2026-12-16，tag `v1.0.4` → `aa5fdce`，Release run `49810642998`，dry-run `49809820973`，`update.json` 由 `935407a` 推回；候选便携版隔离 About/图标验证与安装版 1.0.3→1.0.4 管理器内更新通过）。
 - [x] 1.0.3 候选：正式 ENCM 软件图标（`assets/extrancm.svg` + 九尺寸 `extrancm.ico`；管理器宿主/启动器/应用快捷方式/favicon/README 接入，关于页标题不显示；安装器仅向导右上角用新图标、Setup 程序图标保持 Inno 默认；旧占位清理）；关于页构建提交行/commit 跳转、开发者B站主页按钮、版权与 `NOTICE` 改为 wmrasw；更新简介改由 `buildUpdateNotes` 生成并回填 1.0.2；隔离 About 页与便携版打包验证通过，测试 151 项；随 1.0.3 发布（2026-12-16，tag `v1.0.3` → `a7d6acd`，Release run `49805075355`，dry-run `49804430426`，`update.json` 由 `9dc5fbc` 推回；候选便携版隔离 About/图标验证与安装版 1.0.2→1.0.3 管理器内更新通过）。
-- 只做安全/兼容修复与文档/验证补齐；不新增 v2 通用能力。
+- 以安全/兼容修复与文档/验证补齐为主；1.1.0 按真实需求新增声明式 `local.net` / `ctx.local.fetch`，其余 v2 通用能力仍按需评估。
 - helper 原生增强（overlay 富样式/多实例、FFT 设备/进程采集、多屏/DPI、单窗口截图）留到 1.x 按真实插件需求评估，不提前堆参数。
 - 补跑 3.1.41、全量十插件同实例 smoke、FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测，作为后续兼容结论更新。
 

@@ -13,6 +13,8 @@ const NAME = 'ExtraNCM-' + VERSION + '-win-x64';
 const OUT = join(DIST, NAME);
 const APP = join(OUT, 'app', VERSION);
 const CSC = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe';
+// host 运行时直接调用的 PowerShell 脚本；便携/安装包必须与 src 一起打包。
+export const RUNTIME_SCRIPTS = ['focus-client.ps1', 'manager-window.ps1', 'open-folder.ps1'];
 
 function must(rel, hint) {
   const p = join(ROOT, rel);
@@ -163,6 +165,7 @@ function main() {
   console.log('打包', NAME);
 
   copyDir(join(ROOT, 'src'), join(APP, 'src'));
+  for (const f of RUNTIME_SCRIPTS) copyFile(join(ROOT, 'scripts', f), join(APP, 'scripts', f));
   copyDir(join(ROOT, 'data'), join(APP, 'data'));
   copyDir(join(ROOT, 'types'), join(APP, 'types'));
   copyDir(join(ROOT, 'docs'), join(APP, 'docs'));

@@ -82,3 +82,17 @@
 - `SC_KEYMENU` 守卫验证：直接投递 `WM_SYSCOMMAND/SC_KEYMENU` 与真实 Alt 敲击后 `flags` 仍为 0；聚焦脚本可正常在管理器与客户端之间切换前台。
 
 **规则**：任何聚焦/置顶逻辑**禁止**合成 Alt 或其它按键；聚焦函数必须先判断是否已前台，只对最小化窗口恢复；无菜单栏的 WinForms + WebView2 宿主必须拦截 `SC_KEYMENU`。
+
+
+## 2026-12-17 · 管理器「打开目录」Explorer 窗口总在管理器后面
+
+**现象**：管理器点「打开数据目录 / 插件目录」后，Explorer 窗口出现在管理器后面，不主动抢焦点。
+
+**原因**：
+1. `scripts/build-portable.mjs` 打包时从未复制 `scripts/*.ps1`，安装版 `app/<version>/scripts/` 不存在；`main.mjs` 的 `openFolder` 跑 `open-folder.ps1` 时直接报找不到脚本，只能回退到 helper 的 `app.openFolder`（`SHOpenFolderAndSelectItems`，不负责置前）。同因 `focus-client.ps1` / `manager-window.ps1` 也都没打包。
+2. `open-folder.ps1` 用 `Shell.Application.Open` 后只等 600ms，并用同一个 `Shell.Application.Windows()` 集合找窗口；冷启动或懒枚举时找不到就返回 `ok:false`，host 再次回退 helper，窗口依然在管理器后面。
+
+**修复**：
+- `build-portable.mjs` 导出 `RUNTIME_SCRIPTS`，把 `focus-client.ps1` / `manager-window.ps1` / `open-folder.ps1` 一起复制到 `app/<version>/scripts/`（便携/安装包共用）；新增 packaging guard 测试防回归；
+- `open-folder.ps1` 先按路径找已有窗口；找不到则记录现有 `CabinetWClass` HWND 快照 → `Start-Process explorer.exe` → 轮询新窗口 HWND（EnumWindows）+ Shell.Windows 兜底，最长 6s；找到后 `ShowWindow(SW_RESTORE)` + AttachThreadInput + SetForegroundWindow，失败则 HWND_TOPMOST→HWND_NOTOPMOST 再置前，最后带 `focused` 返回；脚本保留 UTF-8 BOM（PS 5.1）。
+- 真机探针：新目录冷开约 1.0s，`via:newwindow` / `focused:true` / 前台窗口为该 Explorer `CabinetWClass`；已有窗口走 `via:existing` 并聚焦。

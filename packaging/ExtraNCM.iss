@@ -6,10 +6,10 @@
 #define AppName "ExtraNCM"
 #endif
 #ifndef AppVersion
-#define AppVersion "1.0.6"
+#define AppVersion "1.1.0"
 #endif
 #ifndef VersionInfoVersion
-#define VersionInfoVersion "1.0.6.0"
+#define VersionInfoVersion "1.1.0.0"
 #endif
 #ifndef AppPublisher
 #define AppPublisher "ExtraNCM"

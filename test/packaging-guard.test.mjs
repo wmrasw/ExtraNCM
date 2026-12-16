@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RUNTIME_SCRIPTS } from '../scripts/build-portable.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,4 +31,24 @@ test('host 大请求体有 413 与 sendRouteError', () => {
   assert.match(src, /function sendRouteError/);
   assert.match(src, /statusCode = 413/);
   assert.doesNotMatch(src, /raw \+= c/);
+});
+
+
+test('便携/安装包包含 host 运行时 PowerShell 脚本', () => {
+  const main = readFileSync(join(root, 'src', 'main.mjs'), 'utf8');
+  const refs = [...new Set([...main.matchAll(/join\(ROOT, 'scripts', '([^']+\.ps1)'\)/g)].map((m) => m[1]))].sort();
+  assert.ok(refs.length >= 3, '应至少有 focus-client / manager-window / open-folder 三个运行时脚本');
+  assert.deepEqual([...RUNTIME_SCRIPTS].sort(), refs);
+  const bp = readFileSync(join(root, 'scripts', 'build-portable.mjs'), 'utf8');
+  assert.match(bp, /for \(const f of RUNTIME_SCRIPTS\) copyFile/);
+});
+
+
+test('打开目录脚本等待新 Explorer 窗口并置前（含 UTF-8 BOM）', () => {
+  const ps = readFileSync(join(root, 'scripts', 'open-folder.ps1'), 'utf8');
+  assert.equal(ps.charCodeAt(0), 0xFEFF, 'Windows PowerShell 5.1 需要 BOM 才能正确读取中文注释/字符串');
+  assert.match(ps, /Cabinets\(\)/);
+  assert.match(ps, /\$via = 'newwindow'/);
+  assert.match(ps, /GetForegroundWindow\(\) == found/);
+  assert.match(ps, /AddMilliseconds\(6000\)/);
 });

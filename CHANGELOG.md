@@ -1,10 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 2026-12-16
+
+> 新增 v2 声明式本地网络权限 `local.net` 与 `ctx.local.fetch`：声明后可经 host 代理用 HTTP/HTTPS 访问 localhost、私网 IP 与本地域名（拒绝公网目标，无逐主机白名单）；修复安装版遗漏 `scripts/*.ps1` 导致「打开目录」的 Explorer 窗口落在管理器后面。
 
 ### Added
 
 - v2 新增声明式本地网络权限 `local.net` 与 `ctx.local.fetch`：声明后可通过 host 代理用 HTTP/HTTPS 访问本机/局域网服务（localhost、私网 IP、`.local`/`.lan` 等；按 DNS 解析校验，拒绝公网目标）；无逐主机白名单，仅 v2 capability + `local.net` 可调用；复用 `ctx.http.fetch` 的超时/大小/header/重定向限制；v1 `betterncm.host.net.fetch` 仍只走公网 HTTPS。同步权限文档、类型、权限确认 UI 与测试。
+
+### Fixed
+
+- 便携/安装包遗漏 host 运行时 PowerShell 脚本（`open-folder.ps1`、`focus-client.ps1`、`manager-window.ps1`）：安装版点击「打开目录」只能回退到 helper，Explorer 窗口可能压在管理器后面。现随 `app/scripts/` 打包；`open-folder.ps1` 改为等待新 `CabinetWClass` 窗口（EnumWindows + Shell.Windows 兜底，最长 6s）、逐级置顶并激活后返回；客户端聚焦与管理器窗口脚本也恢复可用。新增 `test/packaging-guard.test.mjs` 覆盖。
 
 ## [1.0.6] - 2026-12-16
 

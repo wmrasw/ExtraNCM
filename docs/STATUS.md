@@ -1,15 +1,15 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-16（1.0.6 已发布：tag `v1.0.6` → `3aa6880`，Release workflow run `49831559708`，dry-run `49830251313`，`update.json` 由 `0a3c070` 推回；紧急修复 1.0.5 在 fake-IP/TUN 代理下将 198.18.0.0/15 误判私网导致 update/check 报 private address not allowed；1.0.5 安全与健壮性修复保留；候选宿主 update/check 与安装版 1.0.5→1.0.6 更新验证通过）。
+> 更新于 2026-12-16（1.1.0 已发布：新增 v2 声明式 `local.net` 权限与 `ctx.local.fetch`，并修复安装包遗漏 `scripts/*.ps1` 导致「打开目录」Explorer 窗口落在管理器后面；1.0.6 的 fake-IP/TUN 修复与 1.0.5 安全修复保留）。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **1.0.6** |
-| 当前维护 | 1.0.6 已发布（2026-12-16）：紧急修复 1.0.5 对 fake-IP/TUN 代理段 198.18.0.0/15 的误拦（update/check、市场访问恢复），其余 1.0.5 安全/健壮性修复保留；1.0.5 已发布（2026-12-16）：1.0.4 后 6 路只读审计修复（外链注入、secrets 命名空间/包络、engines 全链路、IPv6、市场路径、WebView2 导航、状态同步乱序、构建/发布门禁与文档/类型对齐）；1.0.4 已发布（2026-12-16）：修正 ENCM 图标 48px 透明留白导致的显示偏小（viewBox 裁到圆角底板边界，重导 16–256 ICO/PNG/favicon）；1.0.3 已发布：关于页构建提交（可跳转 GitHub commit）/开发者B站主页/版权与 NOTICE 改为 wmrasw、正式 ENCM 图标（关于页标题不显示图标；安装器仅向导右上角用新图标、Setup 程序图标为 Inno 默认）、更新简介摘要生成；`create-extrancm-plugin@1.0.1` 已发布 npm |
-| 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论；1.0.2 无运行时变更；1.0.3 无运行时变更；1.0.4 无运行时变更；1.0.5 安全/健壮性修复（插件 API/权限契约未变）；1.0.6 修复 fake-IP 网络校验回归） |
+| 框架版本 | **1.1.0** |
+| 当前维护 | 1.1.0 已发布（2026-12-16）：新增 v2 声明式 `local.net` 权限与 `ctx.local.fetch`（本机/局域网 HTTP(S)，无逐主机白名单）；修复安装包遗漏 `scripts/*.ps1` 导致「打开目录」Explorer 窗口落在管理器后面；1.0.6 已发布（2026-12-16）：紧急修复 1.0.5 对 fake-IP/TUN 代理段 198.18.0.0/15 的误拦（update/check、市场访问恢复），其余 1.0.5 安全/健壮性修复保留；1.0.5 已发布（2026-12-16）：1.0.4 后 6 路只读审计修复（外链注入、secrets 命名空间/包络、engines 全链路、IPv6、市场路径、WebView2 导航、状态同步乱序、构建/发布门禁与文档/类型对齐）；1.0.4 已发布（2026-12-16）：修正 ENCM 图标 48px 透明留白导致的显示偏小（viewBox 裁到圆角底板边界，重导 16–256 ICO/PNG/favicon）；1.0.3 已发布：关于页构建提交（可跳转 GitHub commit）/开发者B站主页/版权与 NOTICE 改为 wmrasw、正式 ENCM 图标（关于页标题不显示图标；安装器仅向导右上角用新图标、Setup 程序图标为 Inno 默认）、更新简介摘要生成；`create-extrancm-plugin@1.0.1` 已发布 npm |
+| 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论；1.0.2 无运行时变更；1.0.3 无运行时变更；1.0.4 无运行时变更；1.0.5 安全/健壮性修复（插件 API/权限契约未变）；1.0.6 修复 fake-IP 网络校验回归；1.1.0 新增 v2 `local.net` / `ctx.local.fetch` 并修复 open-folder 窗口置前） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
 
@@ -18,7 +18,7 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 147 文件 0 失败 |
-| `npm test` | 196 pass / 0 fail |
+| `npm test` | 198 pass / 0 fail |
 | helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容；owner 状态机在 `src/host/helper-ownership.mjs`，5 条单测覆盖首占/busy/close/stop/卸载释放/v1 抢占/互不干扰 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | 官方市场插件 | 1.0.0 安装版从官方源安装 `spectrum-overlay 1.1.1`（权限 `audio.fft`）：FFT 正常运行（streamId 1/2，播放中 bins 非零 max≈0.085）、HUD canvas 1588×144、调试浮窗与 Ctrl+Alt+Shift+S 切换正常；禁用后 `audioFft` owner 释放、HUD 移除，重新启用重新占用；卸载后文件/数据/owner 清理，管理器检测到插件遗留 localStorage key；测试用插件与残留已清理，安装版恢复仅 player-takeover 2.0.0 / theme-accent 2.0.0 |
@@ -27,7 +27,9 @@
 | `npm run build:examples` | 7 个示例包：player-takeover 2.0.0 / theme-accent 2.0.0 / 其余 1.0.0 |
 | 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 7 个 `.plugin` 下载；实测全部下载且 size/sha256 与清单一致，在安装版 1.0.0 中逐个安装/加载（player-takeover 2.0.0 开合布局/hideFooter/退出恢复与 theme-accent 2.0.0 通过；6 插件环境 smoke 16/17）；测试用额外示例已清理，保留 player-takeover 2.0.0 / theme-accent 2.0.0（文件哈希与 Pages 包一致）；不进入市场索引 |
 | 1.0.2 发布 | Release workflow run `49769874377`（build + publish success；dry-run `49769190367` success；head/`tag v1.0.2` → `8c24497`）；发布于 2026-12-16T10:01:49Z；Release 资产 Setup `a4fee649…`（28,135,195 B）/ ZIP `0f393d43…`（37,230,784 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `ade6b90` 推回；`npm run check:release` full 通过；候选便携版 1.0.2 隔离验证：管理器菜单 flags 全程 `0x0`、状态同步 E2E 通过（首次仅 `/api/snapshot`、空闲页面 API 0 请求、禁用/启用插件由快照推送更新、刷新发出 `/api/snapshot`、页面 presence 0）、安装器 VersionInfo=1.0.2；安装版 1.0.1 `update/check?refresh=1` 返回 current=1.0.1 / latest=1.0.2 / updateAvailable=true；本机 1.0.1→1.0.2 管理器内更新验证通过（见下行） |
-| 1.0.6 后新增（[Unreleased]） | v2 声明式本地网络权限 `local.net` + `ctx.local.fetch`：允许访问 localhost/私网/本地域名的 HTTP(S) 服务（拒绝公网目标），复用 `ctx.http.fetch` 选项与限制，无逐主机白名单；仅 v2 capability + 权限可调用；UI 权限确认增加“访问本机 / 局域网服务”；文档/类型/测试同步；`npm test` 196 通过、`npm run check` 147 文件；隔离真机 E2E（source host + 客户端，隔离 LOCALAPPDATA）：声明 `local.net` 的 v2 插件 `ctx.local.fetch` 访问 `http://127.0.0.1:18765/api/tags` 返回 ok/200 与 JSON，`ctx.local.fetch` 公网目标报 `not a local address`，无 `net.fetch` 的 `ctx.http.fetch` 报未声明权限，未声明 `local.net` 的插件被拒；plugins loaded: 2 |
+| 1.1.0 内容 | v2 声明式本地网络权限 `local.net` + `ctx.local.fetch`：允许访问 localhost/私网/本地域名的 HTTP(S) 服务（拒绝公网目标），复用 `ctx.http.fetch` 选项与限制，无逐主机白名单；仅 v2 capability + 权限可调用；UI 权限确认增加“访问本机 / 局域网服务”；文档/类型/测试同步；隔离真机 E2E（source host + 客户端，隔离 LOCALAPPDATA）：声明 `local.net` 的 v2 插件 `ctx.local.fetch` 访问 `http://127.0.0.1:18765/api/tags` 返回 ok/200 与 JSON，`ctx.local.fetch` 公网目标报 `not a local address`，无 `net.fetch` 的 `ctx.http.fetch` 报未声明权限，未声明 `local.net` 的插件被拒；plugins loaded: 2；另修复安装包遗漏 `scripts/*.ps1`（open-folder/focus-client/manager-window）：`open-folder.ps1` 等待新 `CabinetWClass` 窗口（EnumWindows + Shell 兜底，6s）、逐级置顶聚焦后返回，不再回退 helper 开在管理器后面；新增 packaging guard 2 项；`npm test` 198 通过、`npm run check` 147 文件 |
+| 1.1.0 发布 | 待回填 |
+| 1.1.0 升级（管理器内） | 待回填 |
 | 1.0.6 发布 | Release workflow run `49831559708`（guard + build + publish success；dry-run `49830251313` success；head/tag `v1.0.6` → `3aa6880`）；发布于 2026-12-16T15:24:05Z；Release 资产 Setup `56db755a…`（28,234,023 B）/ ZIP `0e486c13…`（37,344,407 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `0a3c070` 推回；`npm run check:release` full 通过；候选 1.0.6 隔离宿主 `update/check` 已恢复 ok（当时 latest=1.0.5）；最终资产 buildCommit=3aa6880、Setup VersionInfo=1.0.6 |
 | 1.0.6 升级（管理器内） | 本机 1.0.5→1.0.6 管理器内更新成功：`update-state.json` at=2026-12-16T15:28:58.736Z、version=1.0.6、previousVersion=1.0.5；下载包 SHA256 `56db755a…`、28,234,023 B 与 Release/update.json 一致；`current.txt`/app/卸载注册表=1.0.6，旧 `app/1.0.5` 已清理；host 1.0.6 + buildCommit 3aa6880；`update/check` 恢复 ok（current=latest=1.0.6、available=false）；因 1.0.5 自身 fake-IP 校验回归不能 check/download，更新前临时放宽了本机 1.0.5 的 net 校验；安装后的 1.0.6 net.mjs 为正式修复版 |
 | 1.0.5 发布 | Release workflow run `49828471288`（guard + build + publish success；dry-run `49827342439` success；head/tag `v1.0.5` → `a6aa8ff`）；发布于 2026-12-16T15:10:23Z；Release 资产 Setup `2e559aa4…`（28,231,466 B）/ ZIP `8122a81b…`（37,342,494 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `b130a61` 推回；`npm run check:release` full 通过；候选便携版隔离 smoke：1.0.5 / buildCommit a6aa8ff / snapshot OK / About 页正常；**发布后发现 fake-IP 代理 DNS（198.18.2.190）下 `update/check` 报 `private address not allowed`，1.0.6 修复** |
