@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, readFileSync, existsSync, mkdirSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
+import vm from 'node:vm';
 import { createPlugin } from '../packages/create-extrancm-plugin/index.mjs';
 import { packPlugin } from '../packages/create-extrancm-plugin/pack.mjs';
 import { validateV2Manifest } from '../src/host/plugin-validate.mjs';
@@ -20,13 +21,40 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
       assert.equal(manifest.engines.extrancm, '>=1.0.0');
       assert.deepEqual(validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel))), []);
       const main = readFileSync(join(dir, 'main.js'), 'utf8');
+      assert.doesNotThrow(() => new vm.Script(main), template + ' 模板 main.js 语法有效');
       const readme = readFileSync(join(dir, 'README.md'), 'utf8');
       assert.match(readme, /最小骨架/);
       assert.match(readFileSync(join(dir, 'types', 'extrancm-plugin.d.ts'), 'utf8'), /pickFile/);
       if (template === 'library') assert.match(readme, /ctx\.library\.export/);
-      if (template === 'theme') { assert.deepEqual(manifest.slots, ['theme']); assert.match(main, /extrancm-template-theme-tint/); assert.ok(manifest.config.schema.properties.accent); assert.ok(manifest.config.schema.properties.intensity); }
-      if (template === 'player') { assert.deepEqual(manifest.slots, ['player']); assert.match(main, /extrancm-template-player-page/); assert.match(main, /dismissed/); assert.match(main, /ctx\.events\.on/); assert.ok(manifest.config.schema.properties.showAlbum); assert.ok(manifest.config.schema.properties.accent); }
-      if (template === 'combo') { assert.deepEqual(manifest.slots, ['theme', 'player']); assert.match(main, /extrancm-template-theme-tint/); assert.match(main, /extrancm-template-player-page/); }
+      if (template === 'theme') {
+        assert.deepEqual(manifest.slots, ['theme']);
+        assert.match(main, /ctx\.theme\.registerStyle/);
+        assert.match(main, /ctx\.theme\.onOwnerChange/);
+        assert.match(main, /handle\.update\(css\)/);
+        assert.doesNotMatch(main, /extrancm-template-theme-tint|214748364/);
+        assert.match(readme, /ctx\.theme\.registerStyle/);
+        assert.ok(manifest.config.schema.properties.accent);
+        assert.ok(manifest.config.schema.properties.intensity);
+      }
+      if (template === 'player') {
+        assert.deepEqual(manifest.slots, ['player']);
+        assert.match(main, /extrancm-template-player-page/);
+        assert.match(main, /ctx\.pages\.mount\(root, \{ area: 'content', layer: 'takeover' \}\)/);
+        assert.match(main, /ctx\.pages\.back\(\)/);
+        assert.match(main, /ctx\.events\.on/);
+        assert.match(main, /ctx\.onConfigChange/);
+        assert.doesNotMatch(main, /vinyl-page-container|close-btn|214748364|dismissed|position:fixed;left:0;top:0/);
+        assert.match(readme, /ctx\.pages\.mount/);
+        assert.ok(manifest.config.schema.properties.showAlbum);
+        assert.ok(manifest.config.schema.properties.accent);
+      }
+      if (template === 'combo') {
+        assert.deepEqual(manifest.slots, ['theme', 'player']);
+        assert.match(main, /ctx\.theme\.registerStyle/);
+        assert.match(main, /ctx\.pages\.mount/);
+        assert.match(main, /ctx\.pages\.back\(\)/);
+        assert.doesNotMatch(main, /extrancm-template-theme-tint|vinyl-page-container|214748364/);
+      }
       if (template === 'library') assert.equal(manifest.type, 'library');
       if (template === 'page') {
         assert.equal(manifest.config.page, 'settings.html');

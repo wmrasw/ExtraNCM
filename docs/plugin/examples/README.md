@@ -74,7 +74,7 @@ build/examples/player-takeover-2.0.0.plugin
 - 2026-12-14 回退页/隔离验证：注入 #page_pc_voiceplay 后 ctx.pages 返回 source=page、region 主模式；takeover 挂载时原生内容被隐藏/inert，header/footer 保留；移除回退页后自动恢复。
 - 2026-12-14 示例已迁移到新 API：theme-accent 改用 `ctx.theme.registerStyle`；player-takeover 改用 `ctx.pages` + `takeover` + `region`/`back`（进度只读，seek experimental 未启用）；迁移后重新真机复测（见下方）。
 
-> theme/player 脚手架模板仍是最小骨架；真实实现以本目录两个示例为准。
+> 1.0.1 起 theme/player/combo 脚手架模板已改用 1.0 稳定 API（`ctx.theme.registerStyle` + `onOwnerChange` / `ctx.pages` + `takeover` + `ctx.ncm`/`ctx.events` + `ctx.pages.back()`），不再是手写固定几何/超大 z-index/原生关闭选择器；完整主题与整页 chrome 自管仍以本目录 theme-accent / player-takeover 为准。
 
 ### 0.14 主题重写与播放页插槽（2026-12-15；1.0.0 清理为最小插槽并升 player-takeover 2.0.0）
 

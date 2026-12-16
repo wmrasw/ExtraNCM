@@ -19,9 +19,9 @@ npm create extrancm-plugin@latest my-plugin -- --template theme
 模板：
 
 - `extension`：普通扩展；
-- `theme`：主题槽位 + schema 配置；
-- `player`：播放页接管 + schema 配置；
-- `combo`：主题 + 播放页；
+- `theme`：主题槽位 + schema 配置；`ctx.theme.registerStyle` 托管样式，`onOwnerChange` 管理根类；
+- `player`：播放页接管 + schema 配置；`ctx.pages` + `takeover` 自动内容区，`ctx.events`/`ctx.ncm`，`ctx.pages.back()` 退出；
+- `combo`：主题托管样式 + 播放页接管；
 - `page`：自定义配置页（`config.page` + postMessage 协议）；
 - `pickfile`：`ctx.fs.pickFile` 本地图片选择（`files` 权限 + 清理）；
 - `library`：依赖库。

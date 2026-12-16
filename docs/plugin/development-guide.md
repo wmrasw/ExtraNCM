@@ -39,9 +39,9 @@ npx create-extrancm-plugin@latest my-plugin --template theme
 | 模板 | 用途 | manifest 特征 |
 |---|---|---|
 | `extension` | 普通功能插件 | `type: extension` + `config.schema` 示例 |
-| `theme` | 主题：schema 表单（启用/强调色/强度）+ tint 层 | `type: theme`, `slots: ["theme"]` |
-| `player` | 播放页接管：schema 表单（启用/进度/专辑名/强调色）+ 歌曲/封面/进度/控制 | `slots: ["player"]` |
-| `combo` | 主题 tint + 播放页接管组合 | `slots: ["theme", "player"]` |
+| `theme` | 主题：schema 表单（启用/强调色/强度）；`ctx.theme.registerStyle` 托管 CSS、`onOwnerChange` 根类、`onConfigChange` 热更新 | `type: theme`, `slots: ["theme"]` |
+| `player` | 播放页接管：schema 表单（启用/进度/专辑名/强调色）；`ctx.pages.onChange` + `mount(layer:'takeover')` 自动内容区、`ctx.ncm`/`ctx.events`、`ctx.pages.back()` 退出 | `slots: ["player"]` |
+| `combo` | 主题托管样式 + 播放页接管组合 | `slots: ["theme", "player"]` |
 | `page` | 自定义配置页（`config.page` 全屏 iframe + postMessage） | `config.page: "settings.html"`；含 `settings.html` |
 | `pickfile` | `ctx.fs.pickFile` 本地图片选择 + `ctx.storage` + 清理 | 权限 `files`；`config.schema`（启用/maxMb） |
 | `library` | 纯共享库 | `type: library`, `userVisible: false`, `slots: []` |
@@ -61,6 +61,8 @@ plugins_src/my-plugin/
 `types/extrancm-plugin.d.ts` 提供 `ctx` 的 TypeScript 类型；即使写 JS，也可以让编辑器获得补全。
 
 > `page` 与 `pickfile` 模板已用 0.13.2 安装版真机加载：自定义页角标与 pickFile 面板正常渲染，`onConfigChange` 热更新生效（`enabled` 切换隐藏）；`config.page` 设置页与 pickFile 系统对话框按协议/宿主能力工作。
+>
+> 1.0.1 起 `theme`/`player`/`combo` 模板改用 1.0 稳定 API：不再手写固定几何、超大 z-index 或原生关闭按钮选择器；已用 1.0.0 隔离环境（3.1.44）真机验证——theme 的样式/根类/热更新，player 的 takeover 内容区（保留原生页头/页脚）、配置开关、禁用卸载与 `back()` 退出，combo 两者兼有。
 
 ## 2. manifest 最小结构
 
