@@ -113,8 +113,9 @@ LOCALAPPDATA=D:/ExtraNCM-test node src/main.mjs
 - 非 HTTPS / 带凭据 / 重复源被拒绝；
 - 每插件最多 8 个。
 
-### audio.fft
+### audio.fft / 官方市场插件
 
+- 官方市场源安装 `spectrum-overlay`（权限 `audio.fft`）：播放中 FFT bins 非零、HUD canvas 与调试浮窗出现、Ctrl+Alt+Shift+S 可切换；禁用后 `audioFft` owner 释放、HUD 移除，启用后重新占用；卸载后文件/数据/owner 清理并提示残留 localStorage key；
 - 构建 helper；
 - v2 插件 `ctx.audio.openFFT({ bins: 64, fps: 20, onData })`；
 - 插件收到 bins 数组；
