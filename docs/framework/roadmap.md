@@ -92,7 +92,7 @@
 
 - [x] 0.14.0 发布与示例冻结；1.0.0 将 `theme-accent` 保持 2.0 / `player-takeover` 升 2.0（最小插槽、要求 ≥1.0.0）；
 - [x] 版本/文档门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 当前版本一致及 CHANGELOG 当前版本段，并进入 CI；
-- [x] 发布前验证与缺口记录：3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）、示例/守卫/helper/开合动画真机探针、CI dry-run 候选构建、便携版候选隔离启动、Release 构建/资产 digest 校验通过；**本机 0.14.0→1.0.0 桌面升级与 ExtraNCM-plugins 7 个示例包下载/安装实测通过**（安装版 6 插件 smoke 16/17；update current=latest）；**干净 VM 全新安装、启动注入、插件安装/运行与卸载验收通过（2026-12-16）**；十插件 17/17、3.1.41 基线、FM/语音/一起听真实回退页仍为未重跑项，已在 [STATUS](../STATUS.md) 与 CHANGELOG 明确记录；
+- [x] 发布前验证与缺口记录：3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）、示例/守卫/helper/开合动画真机探针、CI dry-run 候选构建、便携版候选隔离启动、Release 构建/资产 digest 校验通过；**本机 0.14.0→1.0.0 桌面升级与 ExtraNCM-plugins 7 个示例包下载/安装实测通过**（安装版 6 插件 smoke 16/17；update current=latest）；**干净 VM 全新安装、启动注入、插件安装/运行与卸载验收通过（2026-12-16）**；P0 10 插件逐个隔离 10/10、P0 稳定子集 7 插件 smoke 17/17；全量十插件同实例 smoke 17/17 未在 1.0.0 重现，与 3.1.41 基线、FM/语音/一起听真实回退页同列为未重跑/未重现项，已在 [STATUS](../STATUS.md) 与 CHANGELOG 明确记录；
 - [x] v2 边界与去耦合：确认 v2 是 v1 的扩展、框架只做便利与集成；`player-content` 只保留插入/隔离/清理，布局/chrome 由 player-takeover 示例自管（0.14 v2 属内部实验期，不保留旧选项/旧框架兼容分支）；v1 兼容全局类型补全；移除重复 `ctx.host.netFetch`；权限表述改为“托管路径检查、非沙箱、保留必要放权”；
 - [x] v2 兼容桥守卫：v2 词法作用域内的 v1 兼容桥按 allow/block/warn 分级——安全能力直接用，高风险（`app.exec`/任意路径 `fs`/原始 `host.*`/`plugin.*`/`betterncmFetch`/`native.fs`）拦截，中等风险首次给插件开发者控制台提醒；v1 完全不变；旧版 `onConfig` 配置页对 v2 忽略并提醒、渲染器拒绝，v1 保留；直接 `window.*` 绕过仍属审查边界；见 [v2-compat-guard.md](../plugin/v2-compat-guard.md)；
 - [x] API 稳定性盘点：新增 [stability.md](../plugin/stability.md)，在 [api-coverage.md](../plugin/api-coverage.md) / [spec-v2.md](../plugin/spec-v2.md) 标注 Stable/Experimental/高风险不承诺；`player-content` 按黑胶页稳定契约、回退页与 `seek` 特殊场景有明确限制；
@@ -104,7 +104,7 @@
 
 - 只做安全/兼容修复与文档/验证补齐；不新增 v2 通用能力。
 - helper 原生增强（overlay 富样式/多实例、FFT 设备/进程采集、多屏/DPI、单窗口截图）留到 1.x 按真实插件需求评估，不提前堆参数。
-- 补跑 3.1.41、十插件 smoke、FM/语音/一起听、WebView2 缺失/数据保留分支与 `compat:isolated` 矩阵，作为后续兼容结论更新。
+- 补跑 3.1.41、全量十插件同实例 smoke、FM/语音/一起听、WebView2 缺失/数据保留分支与完整 30 项 `compat:isolated` 矩阵，作为后续兼容结论更新。
 
 ## 明确不做
 

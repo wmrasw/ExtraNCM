@@ -81,6 +81,7 @@ docs/
 |---|---|
 | [compatibility/matrix-0.8.0.md](compatibility/matrix-0.8.0.md) | 0.8.0 × 3.1.44 兼容复测清单 |
 | [compatibility/isolated-0.11.1.md](compatibility/isolated-0.11.1.md) | 0.11.1 × 3.1.44 全量自动隔离报告（29/30） |
+| [compatibility/isolated-1.0.0.md](compatibility/isolated-1.0.0.md) | 1.0.0 × 3.1.44 P0 10 插件隔离兼容复测（10/10） |
 | [compatibility/manual-sampling-0.11.1.md](compatibility/manual-sampling-0.11.1.md) | 0.11.1 人工功能抽样记录（5 通过） |
 | [quality/regression.md](quality/regression.md) | 回归清单 |
 | [quality/performance.md](quality/performance.md) | 事件循环与性能规则 |

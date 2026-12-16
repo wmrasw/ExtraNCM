@@ -1,7 +1,7 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-16（1.0.0 已发布并完成本机升级、干净 VM 验收与 ExtraNCM-plugins 示例包实测；tag `v1.0.0`，Release workflow run `49571273017`）。
+> 更新于 2026-12-16（1.0.0 已发布并完成本机升级、干净 VM、示例包、官方市场插件与 P0 隔离/smoke 实测；tag `v1.0.0`，Release workflow run `49571273017`）。
 
 ## 版本
 
@@ -22,13 +22,13 @@
 | helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容；owner 状态机在 `src/host/helper-ownership.mjs`，5 条单测覆盖首占/busy/close/stop/卸载释放/v1 抢占/互不干扰 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | 官方市场插件 | 1.0.0 安装版从官方源安装 `spectrum-overlay 1.1.1`（权限 `audio.fft`）：FFT 正常运行（streamId 1/2，播放中 bins 非零 max≈0.085）、HUD canvas 1588×144、调试浮窗与 Ctrl+Alt+Shift+S 切换正常；禁用后 `audioFft` owner 释放、HUD 移除，重新启用重新占用；卸载后文件/数据/owner 清理，管理器检测到插件遗留 localStorage key；测试用插件与残留已清理，安装版恢复仅 player-takeover 2.0.0 / theme-accent 2.0.0 |
-| `npm run smoke` | 1.0.0 安装版 + ExtraNCM-plugins 示例环境（3.1.44，6 插件）：**16/17 通过**（host/attach/context/page/runtime/api-surface/v2/diagnostics 等全过，唯一失败为 `hijack` 0 规则，非回归）；源码双示例环境同记录 16/17；十插件 17/17 为 0.13.2 历史记录，1.0.0 未重跑 |
+| `npm run smoke` | 1.0.0 隔离 P0 稳定子集 7 插件环境（advanced-playbar / AppleNowPlaying / ncm-better-mv / md3e-glass-theme / RefinedNowPlayingNext / TinyNCM / daily-recommend-history-30）：**17/17 通过**（hijack 3 规则 0 错误、boot mask、v2、管理器等）；安装版 + ExtraNCM-plugins 示例环境（6 插件）：16/17（hijack 0 规则，非回归）；源码双示例环境 16/17；全量 P0 10 插件同装时 3 个重字体插件使 dev 重载后恢复超过阈值触发客户端自动重启，未作为 smoke 结论 |
 | `npm run build:examples` | 7 个示例包：player-takeover 2.0.0 / theme-accent 2.0.0 / 其余 1.0.0 |
 | 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 7 个 `.plugin` 下载；实测全部下载且 size/sha256 与清单一致，在安装版 1.0.0 中逐个安装/加载（player-takeover 2.0.0 开合布局/hideFooter/退出恢复与 theme-accent 2.0.0 通过；6 插件环境 smoke 16/17）；测试用额外示例已清理，保留 player-takeover 2.0.0 / theme-accent 2.0.0（文件哈希与 Pages 包一致）；不进入市场索引 |
 | CI / Windows build | v1.0.0 发布成功：Release workflow run `49571273017`（build + publish success；tag `v1.0.0` → `5d5ba06`）；dry-run run `49564355427` success；Release 双资产 + `SHA256SUMS.txt` digest 与根 `update.json` 一致，`npm run check:release` full 通过；发布提交 `de29d8b` 由 workflow 最后推回 |
 | API 稳定性 | [stability.md](plugin/stability.md) 已定稿：Stable / Experimental / 高风险不承诺 / 明确不支持；1.0 是 v2 兼容承诺起点，0.x v2 不承诺 |
-| 隔离兼容 | 0.11.1 × 3.1.44 全量自动隔离 29/30 通过（1 个为原生依赖预期失败），报告见 docs/compatibility/isolated-0.11.1.md；1.0.0 未重跑 |
-| 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，0.13.2 smoke 17/17；0.8.0 + 3.1.44 P0 自动隔离 10/10 通过；P0 功能/配置手工复测 10/10 完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录兼容限制），清单见 [matrix-0.8.0.md](compatibility/matrix-0.8.0.md)；1.0.0 沿用历史矩阵，未重跑全量 |
+| 隔离兼容 | **1.0.0 × 3.1.44 P0 10 插件隔离 10/10 通过**（2026-12-16，`npm run compat:isolated --strict`；报告见 [isolated-1.0.0.md](compatibility/isolated-1.0.0.md)）；0.11.1 全量 29/30 历史记录保留，完整 30 项 1.0.0 未重跑 |
+| 完整功能矩阵 | 3.1.44：P0 10/10 加载/健康通过，0.13.2 smoke 17/17；0.8.0 + 3.1.44 P0 自动隔离 10/10 通过；P0 功能/配置手工复测 10/10 完成（5 ✅ / 5 ⚠️，⚠️ 均为插件侧或已记录兼容限制），清单见 [matrix-0.8.0.md](compatibility/matrix-0.8.0.md)；**1.0.0：P0 10 插件隔离 10/10、稳定子集 7 插件 smoke 17/17**；完整 30 项/人工功能复测沿用历史，未在 1.0.0 重跑 |
 | 干净环境安装 | 历史：Windows 10 22H2 + WebView2 + 3.1.44 干净 VM 完成 0.8.0 验收（更新/卸载/插件保留/客户端运行中更新/下载取消/全局热键/WebView2 缺失自动安装）；0.9/0.10 未在干净 VM 重跑；本机已记录 0.8.4→0.9.0、0.9.1→0.10.0、0.11.1→0.12.0、0.12.0→0.13.0、0.13.0→0.13.1、0.13.1→0.13.2、0.13.2→0.14.0 升级。**1.0.0：CI 候选与 Release 构建/哈希校验通过；本机 0.14.0→1.0.0 桌面升级验证通过（current.txt/app=1.0.0、卸载项 `ExtraNCM 1.0.0`、插件与配置保留）；安装版 runtimeVersion=1.0.0、客户端 3.1.44 注入、`update/check` current=latest=1.0.0、updateAvailable=false；7 个 ExtraNCM-plugins 示例包下载校验并实测安装；便携版候选在隔离 `LOCALAPPDATA` 下启动 host（runtimeVersion=1.0.0、health OK、管理器可用）通过；**2026-12-16 干净 VM 验收（用户）：1.0.0 全新安装、启动注入、插件安装/运行、卸载正常；WebView2 缺失自动安装与“保留/删除用户数据”分支未单独记录（0.8.0 历史验收）** |
 
 ## 已实现能力
@@ -50,7 +50,7 @@
 - v1 插件是信任模式；v2 权限是声明 + 托管路径检查，**不是安全沙箱**；v1 兼容全局/DOM/页面 token 不受其约束；v2 兼容桥守卫只约束词法入口，直接 `window.*`/DOM 绕过属审查边界；插件是可信本地代码。
 - helper 可选；`audio.fft` 仅系统输出 WASAPI loopback（32-bit float，单路、8–256 bins、1–30fps）；overlay 为单实例文本 Label；helper 缺失时 FFT 返回 `available:false`、overlay 调用失败；原生能力按 [helper.md](framework/helper.md) 文档范围，不承诺设备级/进程级采集或多屏 DPI 精准。
 - `player-takeover` 2.0.0 要求 ExtraNCM ≥1.0.0，直接依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper`；客户端改动 chrome 结构时需随示例更新。0.14 时期示例 `player-takeover-1.0.0` 不兼容 1.0，请替换；示例不内置在安装包/便携版中。
-- 3.1.41 真机、FM/语音/一起听真实回退页、十插件 smoke 17/17 未在 1.0.0 重跑；干净 VM 全新安装/注入/插件/卸载已验收（2026-12-16），WebView2 缺失自动安装与数据保留/删除分支未单独重跑；窗口全屏与黑胶/FM（经黑胶）在 3.1.44 验证；`ctx.ncm.seek` 普通播放/原生拖动/暂停恢复已验证，一起听/语音页未覆盖；0.13 回退页 `back()` 仅尝试 Esc，可能返回 unsupported/failed。
+- 3.1.41 真机、FM/语音/一起听真实回退页未在 1.0.0 重跑；全量十插件同实例 smoke 17/17 未在 1.0.0 重现（P0 10 插件逐个隔离 10/10、7 插件稳定子集 smoke 17/17）；干净 VM 全新安装/注入/插件/卸载已验收（2026-12-16），WebView2 缺失自动安装与数据保留/删除分支未单独重跑；窗口全屏与黑胶/FM（经黑胶）在 3.1.44 验证；`ctx.ncm.seek` 普通播放/原生拖动/暂停恢复已验证，一起听/语音页未覆盖；0.13 回退页 `back()` 仅尝试 Esc，可能返回 unsupported/failed。
 - 原生右键菜单由原生层绘制，主题 CSS 无法覆盖；`theme-accent` 默认浅色，深色背景时菜单仍为浅色（v2-gaps #17）；`player-takeover` 默认隐藏原生底栏，音量/播放列表/歌词/音质入口不可用，可在管理器关闭 `hideFooter` 恢复。
 - 管理器中“非 P0/30 插件完整功能矩阵”仍继续按版本抽样；0.8.0 起 P0 完成手工复测（5 ✅ / 5 ⚠️）。
 - 安装版更新（M2.2）：安装器静默/进度升级，失败提示；不提供自动回滚；安装器/便携包未签名，自动更新信任 GitHub 发布源，不做独立清单签名（详见 SECURITY.md）。

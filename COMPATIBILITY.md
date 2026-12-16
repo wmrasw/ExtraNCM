@@ -36,14 +36,14 @@
 - `npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
 - 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵；0.3.0 已完成 22 个安全插件的隔离加载/页面健康复测；P0 10 个插件已完成功能/配置手工复测（5 ✅ / 5 ⚠️，⚠️ 为插件侧或已记录兼容限制），非 P0 项继续按版本抽样更新。
 - 不要把多个插件（尤其主题/播放页/已声明不兼容插件）同时装入同一实例后页面的结果当作兼容结论；这种批量加载会互相覆盖 DOM、主题和音频/页面能力，只适合冒烟。
-- 发版门槛：基线 smoke + 关键插件抽测；1.0.0 记录为双示例 smoke 16/17（hijack 0 规则，非回归），十插件 17/17 沿用 0.13.2 记录；3.1.41/FM/语音/一起听未重跑；干净 VM 全新安装、启动注入、插件安装/运行与卸载已于 2026-12-16 验收通过（WebView2 缺失/数据保留分支未单独重跑）；官方市场插件 `spectrum-overlay 1.1.1` 在安装版 1.0.0 完成市场安装、FFT/HUD、禁用/启用与卸载清理实测；见 [STATUS](docs/STATUS.md)。
+- 发版门槛：基线 smoke + 关键插件抽测；1.0.0 记录为 P0 10 插件逐个隔离 10/10、P0 稳定子集 7 插件 smoke 17/17（示例环境 16/17，hijack 0 规则），全量十插件同实例 smoke 17/17 沿用 0.13.2 历史记录且未在 1.0.0 重现；3.1.41/FM/语音/一起听与完整 30 项矩阵未重跑；干净 VM 全新安装、启动注入、插件安装/运行与卸载已于 2026-12-16 验收通过（WebView2 缺失/数据保留分支未单独重跑）；官方市场插件 `spectrum-overlay 1.1.1` 在安装版 1.0.0 完成市场安装、FFT/HUD、禁用/启用与卸载清理实测；见 [STATUS](docs/STATUS.md)。
 - 2026-12-10 隔离复测：22 个安全插件全部 **安装 / 加载 / 页面健康 PASS**（使用 `npm run compat:isolated`，每插件独立数据目录 + host/client）：
   - ActionEnhancement, advanced-playbar, AppleNowPlaying, BGEnhanced, DSTrans, daily-recommend-history-30, easy-audio-visualizer, FluentProgressBar-Optimized, FuriganaapifixedJanpaneseFonts, JapaneseFonts, jp-furigana, jp-furigana-plus, LyricBarNext, material-u-theme-ncmv3, md3e-glass-theme, MiniLyrics, ncm-better-mv, ncm-comment-filter, RefinedNowPlayingNext, remove-tracking-attribute, StyleSnippet, TinyNCM
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
 - 2026-12-11 **3.1.44.205670 目标复测（0.7.4）**：P0 10/10 加载/健康通过；smoke 17/17；未进行完整功能矩阵逐项复测。
 - 2026-12-12 **0.8.0 + 3.1.44 P0 自动隔离复测：10/10 安装/加载/页面健康 PASS**（`npm run compat:isolated`，每插件独立数据目录；功能项待手工复测）。
 - 2026-12-12 **0.8.0 发布**：插件运行时兼容行为未改变；0.7.4 的加载/健康结果继续适用，完整功能复测从 0.8.0 + 3.1.44 重新记录，进度见 [0.8.0 复测清单](./docs/compatibility/matrix-0.8.0.md)。
-- 2026-12-15 **1.0.0 发布**：v1 插件行为/权限语义未变；v2 增加 v1 兼容桥守卫（词法高风险拦截/中风险首次提醒）、最小 `player-content` 插槽、v2 旧版 `onConfig` 拒绝、helper 独占 owner 与 `helper.overlay` 仅 `overlay.*`；这些只约束 v2 托管入口，不改变 v1 原始全局。3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；P0 10/10 加载历史结论沿用；3.1.41、FM/语音/一起听与十插件未在 1.0.0 重跑；干净 VM 全新安装/注入/插件/卸载于 2026-12-16 验收通过（WebView2 缺失/数据保留分支未单独重跑）。
+- 2026-12-15 **1.0.0 发布**：v1 插件行为/权限语义未变；v2 增加 v1 兼容桥守卫（词法高风险拦截/中风险首次提醒）、最小 `player-content` 插槽、v2 旧版 `onConfig` 拒绝、helper 独占 owner 与 `helper.overlay` 仅 `overlay.*`；这些只约束 v2 托管入口，不改变 v1 原始全局。3.1.44：P0 10 插件隔离 10/10、稳定子集 7 插件 smoke 17/17、示例环境 smoke 16/17（hijack 0 规则，非回归）；P0 10/10 加载历史结论沿用；3.1.41、FM/语音/一起听与完整 30 项矩阵未在 1.0.0 重跑；干净 VM 全新安装/注入/插件/卸载于 2026-12-16 验收通过（WebView2 缺失/数据保留分支未单独重跑）。
 - 2026-12-10 0.3.1 **P0 隔离复测：10/10 通过**（安装 / 加载 / 页面健康，每插件独立数据目录 + host/client）：
   - advanced-playbar 1.3.0、AppleNowPlaying 0.5.70、ncm-better-mv 1.1.0、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5
   - 报告：`runtime/compat-isolated/2026-12-10T14-20-49-075Z/report.md`
