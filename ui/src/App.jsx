@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { validateConfigValue, toColorPickerValue } from './config-validate.js';
+import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate } from './state-sync.js';
 
 const { Row, Col } = Grid;
 const { Text } = Typography;
@@ -261,7 +262,8 @@ export default function App() {
   const [updateState, setUpdateState] = useState({ loading: false, checked: false, result: null, error: '' });
   const [downloadState, setDownloadState] = useState({ status: 'idle', kind: null, downloaded: 0, total: 0, percent: 0, error: '', verified: false });
   const [applyingUpdate, setApplyingUpdate] = useState(false);
-  const snapshotRevisionRef = useRef('');
+  const snapshotGateRef = useRef(null);
+  if (!snapshotGateRef.current) snapshotGateRef.current = createSnapshotGate();
   const loadEpochRef = useRef(0);
   const [updateMeta, setRollbackState] = useState(null);
   const applyWatchdogRef = useRef(null);
@@ -420,42 +422,42 @@ export default function App() {
     catch (e) { notify.error(e.message); }
   };
 
+  const applySnapshotState = useCallback((snap) => {
+    if (!snap) return;
+    if (snap.context) setCtx(snap.context);
+    if (snap.plugins) setPlugins(snap.plugins);
+    if (snap.runtime) setRuntimeStatus(snap.runtime);
+    if (snap.hijacks) setHijackStatus(snap.hijacks);
+  }, []);
+
+  // 主状态统一走 /api/snapshot：首次加载、手动刷新与宿主推送共享同一 payload 与 revision 去重。
   const load = useCallback(async () => {
     const epoch = loadEpochRef.current;
     setLoading(true); setError('');
     try {
-      const [c, p, h] = await Promise.all([apiGet('/api/context'), apiGet('/api/plugins'), apiGet('/api/hijacks')]);
+      const raw = await apiGet('/api/snapshot');
       if (loadEpochRef.current !== epoch) return;
-      setCtx(c); setPlugins(p.plugins || []); setRuntimeStatus(p.runtime || { loaded: [], statuses: {} }); setHijackStatus(h || { applied: [], errors: [] });
+      const snap = normalizeSnapshot(raw);
+      if (!snap) throw new Error((raw && raw.error) || '加载状态失败');
+      if (snapshotGateRef.current.shouldApply(snap)) applySnapshotState(snap);
     } catch (e) { if (loadEpochRef.current === epoch) setError(String((e && e.message) || e)); }
     finally { setLoading(false); }
-  }, []);
+  }, [applySnapshotState]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     const webview = window.chrome && window.chrome.webview;
     if (!webview || typeof webview.addEventListener !== 'function') return undefined;
     const onSnapshot = function (event) {
-      const raw = typeof event.data === 'string' ? event.data : '';
-      if (raw.indexOf('snapshot:') !== 0) return;
-      try {
-        const payload = JSON.parse(raw.slice('snapshot:'.length));
-        const rev = payload && payload.revision ? String(payload.revision) : '';
-        if (rev && rev === snapshotRevisionRef.current) return;
-        if (rev) snapshotRevisionRef.current = rev;
-        loadEpochRef.current += 1;
-        if (payload && payload.context) setCtx(payload.context);
-        if (payload && payload.plugins) {
-          setPlugins(payload.plugins.plugins || []);
-          setRuntimeStatus(payload.plugins.runtime || { loaded: [], statuses: {} });
-        }
-        if (payload && payload.hijacks) setHijackStatus(payload.hijacks);
-        setError('');
-      } catch (e) {}
+      const snap = parseSnapshotMessage(event.data);
+      if (!snap || !snapshotGateRef.current.shouldApply(snap)) return;
+      loadEpochRef.current += 1;
+      applySnapshotState(snap);
+      setError('');
     };
     webview.addEventListener('message', onSnapshot);
     return function () { webview.removeEventListener('message', onSnapshot); };
-  }, []);
+  }, [applySnapshotState]);
 
 
   useEffect(() => {
@@ -464,12 +466,7 @@ export default function App() {
     return () => clearInterval(t);
   }, [busy]);
 
-  useEffect(() => {
-    const beat = () => { apiPost('/api/manager/presence', {}).catch(() => {}); };
-    beat();
-    const t = setInterval(beat, 5000);
-    return () => clearInterval(t);
-  }, []);
+  // presence 心跳只由 ManagerHost 独立发送，页面不再重复 POST /api/manager/presence。
 
   useEffect(() => {
     if (!previewEntry || !previewEntry.preview) { setPreviewImage({ loading: false, dataUrl: '', error: '' }); return; }

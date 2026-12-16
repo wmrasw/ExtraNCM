@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 管理器主状态同步统一：首次加载、手动刷新与宿主快照推送共用 `/api/snapshot` payload、解析与 revision 去重（新增 `ui/src/state-sync.js`）；不再分别请求 context/plugins/hijacks；移除页面重复的 `/api/manager/presence` 心跳，presence 仅由宿主独立发送；诊断页保留按页 5 秒诊断轮询。新增 `test/manager-state-sync.test.mjs`。
+
 ### Fixed
 
 - 修复管理器打开片刻后触屏点击、滚轮滑动、鼠标悬浮全部失效、需鼠标点击才恢复的问题：管理器宿主与聚焦脚本在窗口已前台时仍注入孤立 Alt，触发 WinForms 隐藏菜单循环（`WM_SYSCOMMAND/SC_KEYMENU`，`GUI_INMENUMODE`）；移除 Alt 注入，聚焦前检查前台/仅恢复最小化，`ManagerForm.WndProc` 吞掉 `SC_KEYMENU`，并移除 repaint/focus 定时器中的重复聚焦；新增 `test/manager-focus-guard.test.mjs`。记录见 [incidents.md](docs/quality/incidents.md) 与 [manager-ui.md](docs/framework/manager-ui.md)。

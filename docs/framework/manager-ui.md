@@ -81,13 +81,19 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 出错可诊断：诊断页一键导出诊断（含兼容报告/日志）；
 - 键盘可操作：管理器全局热键可配置；界面内键盘快捷键仍非重点（后续补）。
 
-## 3.9 状态快照推送
+## 3.9 状态快照推送（1.0.2 统一）
 
-管理器宿主每 4 秒请求 host `/api/snapshot`，通过 WebView2 `PostWebMessageAsString("snapshot:" + JSON)` 推送；页面监听消息后静默更新插件、客户端和 Hijack 状态，不再使用页面 `setInterval` 全量 load。首次打开仍手动/初始化加载一次。
+管理器宿主每 4 秒请求 host `/api/snapshot`，通过 WebView2 `PostWebMessageAsString("snapshot:" + JSON)` 推送；页面监听消息后静默更新插件、客户端和 Hijack 状态。
+
+- 页面首次加载与手动刷新也统一请求 `/api/snapshot`，与宿主推送共用 `ui/src/state-sync.js` 的 payload 解析和 revision 去重；主状态不再分别请求 `/api/context`、`/api/plugins`、`/api/hijacks`；
+- 宿主侧先比较完整文本、页面再按 revision 去重；陈旧 `load()` 仍由 epoch 守卫丢弃；
+- 诊断页保留自身 5 秒 `/api/diagnostics` 轮询（仅该页挂载时）；市场、关于、更新等页面仍各自按需加载。
 
 ## 3.10 后台保活
 
 管理器宿主每 5 秒独立发送 `/api/manager/presence`，不依赖 WebView 页面计时器；WebView2 同时关闭后台计时器节流。窗口后台/最小化时 host 不会因管理器心跳超时退出。
+
+1.0.2 起页面不再重复 POST `/api/manager/presence`，presence 只由宿主发送。
 
 ## 4.0 快捷方式行为
 
@@ -168,3 +174,11 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - `ManagerForm.WndProc` 拦截 `WM_SYSCOMMAND/SC_KEYMENU`：无菜单栏的管理器即使收到 Alt/F10 也不会进入隐藏菜单循环。
 - 移除导航后 repaint/focus 定时器中的重复 `ForceForeground` 调用；`/api/manager/open` 的 900ms focus 仍保留，但已前台时为 no-op。
 - 回归测试见 `test/manager-focus-guard.test.mjs`；根因、A/B 证据与规则见 [incidents.md](../quality/incidents.md) 的 2026-12-16 条目。
+
+## 状态同步统一（1.0.2）
+
+- 新增 `ui/src/state-sync.js`：`normalizeSnapshot` / `parseSnapshotMessage` / `createSnapshotGate` 统一处理 `/api/snapshot` 与宿主 `snapshot:` 消息；主状态首次加载、手动刷新、宿主推送共用同一解析与 revision 去重。
+- 移除页面 5 秒 `/api/manager/presence` 心跳；presence 只由 `ManagerHost.SendPresence` 独立发送。
+- 页面空闲时不再产生轮询请求；诊断页的 5 秒 `/api/diagnostics` 轮询只在诊断页挂载期间运行。
+- 隔离真机验证（源码 host + 2 插件）：首次加载只请求 `/api/snapshot`；空闲 10 秒页面 API 请求数为 0；通过 host API 禁用/启用 `theme-accent` 后页面由宿主快照推送更新为“已禁用”/恢复，期间页面无请求；点击顶部“刷新”发出 `/api/snapshot`；页面 `/api/manager/presence` 请求数为 0。
+- 回归测试：`test/manager-state-sync.test.mjs`（payload 解析、消息前缀、revision 去重、无重复页面心跳）。

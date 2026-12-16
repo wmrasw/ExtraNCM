@@ -8,7 +8,7 @@
 | 项 | 值 |
 |---|---|
 | 框架版本 | **1.0.1** |
-| 当前维护 | 1.0.1 已发布（2026-12-16）；master 待发 **1.0.2**：管理器输入卡死修复（Alt 隐藏菜单循环，已真机验证）；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16） |
+| 当前维护 | 1.0.1 已发布（2026-12-16）；master 待发 **1.0.2**：管理器输入卡死修复（Alt 隐藏菜单循环）与管理器主状态同步统一（snapshot 唯一主路径、移除重复页面心跳），均已真机验证；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16） |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -28,6 +28,7 @@
 | 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 7 个 `.plugin` 下载；实测全部下载且 size/sha256 与清单一致，在安装版 1.0.0 中逐个安装/加载（player-takeover 2.0.0 开合布局/hideFooter/退出恢复与 theme-accent 2.0.0 通过；6 插件环境 smoke 16/17）；测试用额外示例已清理，保留 player-takeover 2.0.0 / theme-accent 2.0.0（文件哈希与 Pages 包一致）；不进入市场索引 |
 | 1.0.1 发布 | Release workflow run `49748041816`（build + publish success；dry-run `49747390457` success；head/`tag v1.0.1` → `e6a252f`）；发布于 2026-12-16T07:56:47Z；Release 资产 Setup `4ade4b37…`（28,126,899 B）/ ZIP `9d64e1d0…`（37,223,098 B）/ `SHA256SUMS.txt` 与根 `update.json` digest 一致；`update.json` 由发布提交 `2a7c937` 推回；`npm run check:release` full 通过；安装版 1.0.0 `update/check?refresh=1` 返回 current=1.0.0 / latest=1.0.1 / updateAvailable=true；1.0.1 安装器 VersionInfo=1.0.1、候选便携版隔离启动（runtimeVersion=1.0.1、health OK、manager HTTP 200）通过 |
 | 管理器输入卡死（1.0.2 待发） | 旧管理器打开 5s 后 UI 线程 `flags=0xC`（`GUI_INMENUMODE|GUI_SYSTEMMENUMODE`，`menuOwner=ExtraNCMManager`）且 WebView2 CDP 挂起；新构建启动/重开/聚焦脚本/`focus-client` 全程 `0x0`；OS 级鼠标移动与滚轮送达 WebView2（`mousemove`/`wheel` 事件与 `:hover` 命中）、OS 点击可切换市场页；直接投递 `WM_SYSCOMMAND/SC_KEYMENU` 与真实 Alt 敲击后 `flags` 仍为 0；`test/manager-focus-guard.test.mjs` 通过；详见 [incidents.md](quality/incidents.md) 2026-12-16 条与 [manager-ui.md](framework/manager-ui.md) |
+| 管理器状态同步（1.0.2 待发） | 主状态首次加载/手动刷新/宿主推送统一走 `/api/snapshot`（`ui/src/state-sync.js` 解析 + revision 去重），移除页面重复 `/api/manager/presence`；隔离真机：首次加载仅 `/api/snapshot`，空闲 10s 页面 API 请求=0，host API 禁用/启用 `theme-accent` 后页面由快照推送更新、期间页面无请求，点击刷新发出 `/api/snapshot`，页面 presence=0；`test/manager-state-sync.test.mjs` 通过 |
 | 1.0.1 升级（管理器内） | 用户管理器内更新成功：`update-state.json` kind=installer、version=1.0.1、previousVersion=1.0.0、at=2026-12-16T08:08:30Z；`update-setup.log` 记录 `Installation process succeeded`；`current.txt`/`app`/卸载注册表=`1.0.1`；插件 `player-takeover 2.0.0` / `theme-accent 2.0.0` 与配置保留；host runtimeVersion=1.0.1、health OK、helper 运行、客户端 3.1.44 注入、`update/check` current=latest=1.0.1、updateAvailable=false；安装版 1.0.1 smoke 16/17（hijack 0 规则，非回归） |
 | CI / Windows build | v1.0.0 发布成功：Release workflow run `49571273017`（build + publish success；tag `v1.0.0` → `5d5ba06`）；dry-run run `49564355427` success；Release 双资产 + `SHA256SUMS.txt` digest 与根 `update.json` 一致，`npm run check:release` full 通过；发布提交 `de29d8b` 由 workflow 最后推回 |
 | API 稳定性 | [stability.md](plugin/stability.md) 已定稿：Stable / Experimental / 高风险不承诺 / 明确不支持；1.0 是 v2 兼容承诺起点，0.x v2 不承诺 |
