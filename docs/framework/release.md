@@ -13,9 +13,9 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.0.3 为当前发布版本（2026-12-16 发布，tag `v1.0.3` → `a7d6acd`，Release workflow run 49805075355（dry-run 49804430426）；`update.json` 由发布提交 `9dc5fbc` 推回）。
+1.0.4 为当前发布版本（2026-12-16 发布，tag `v1.0.4` → 待回填，Release workflow run 待回填（dry-run 待回填）；`update.json` 由发布提交 待回填 推回）。
 
-历史发布：1.0.2（2026-12-16 发布，tag `v1.0.2` → `8c24497`，Release workflow run 49769874377（dry-run 49769190367）；`update.json` 由发布提交 `ade6b90` 推回）；1.0.1（2026-12-16，tag `v1.0.1` → `e6a252f`，Release workflow run 49748041816；`update.json` 由发布提交 `2a7c937` 推回）；1.0.0（2026-12-15，tag `v1.0.0` → `5d5ba06`，Release workflow run 49571273017；`update.json` 由发布提交 `de29d8b` 推回）；0.14.0（2026-12-15，tag `v0.14.0`，Release workflow run 49533862376）；更早记录见 `CHANGELOG.md` 与 GitHub Releases。
+历史发布：1.0.3（2026-12-16 发布，tag `v1.0.3` → `a7d6acd`，Release workflow run 49805075355（dry-run 49804430426）；`update.json` 由发布提交 `9dc5fbc` 推回）；1.0.2（2026-12-16 发布，tag `v1.0.2` → `8c24497`，Release workflow run 49769874377（dry-run 49769190367）；`update.json` 由发布提交 `ade6b90` 推回）；1.0.1（2026-12-16，tag `v1.0.1` → `e6a252f`，Release workflow run 49748041816；`update.json` 由发布提交 `2a7c937` 推回）；1.0.0（2026-12-15，tag `v1.0.0` → `5d5ba06`，Release workflow run 49571273017；`update.json` 由发布提交 `de29d8b` 推回）；0.14.0（2026-12-15，tag `v0.14.0`，Release workflow run 49533862376）；更早记录见 `CHANGELOG.md` 与 GitHub Releases。
 
 ## 产物
 
@@ -75,11 +75,11 @@ npm run check
 npm test
 npm run check:links
 npm run build:examples
-node scripts/check-release.mjs --source --expect-version 1.0.3
-node scripts/release-notes.mjs --version 1.0.3   # 确认不是占位文案
+node scripts/check-release.mjs --source --expect-version 1.0.4
+node scripts/release-notes.mjs --version 1.0.4   # 确认不是占位文案
 npm run build:portable
 npm run build:installer
-node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.3
+node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.4
 ~~~
 
 说明：**发布前不要跑 full 模式 `npm run check:release`**——它要求根 `update.json` 已是新版本，而 `update.json` 按设计由发布 workflow 在 Release 发布后最后提交；发布前用 `--source` 与候选 `--manifest dist/update.json`，发布完成、`update.json` 推回 master 后再运行 `npm run check:release`。
@@ -88,6 +88,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.
 
 ### 手动
 
+- 1.0.4：图标透明留白修复后重导全部资源；候选便携版隔离验证与候选 Setup VersionInfo=1.0.4 待回填；本机 1.0.3→1.0.4 管理器内更新验证待回填；
 - 1.0.3：候选便携版隔离验证通过（版本 1.0.3、构建提交 a7d6acd、可跳转 commit、关于页无标题图标、favicon/版权 wmrasw/B站按钮、build-info 打包）；候选 Setup VersionInfo=1.0.3、Setup 程序图标 Inno 默认/向导右上角新图标/管理器与启动器新 ENCM 图标已抽取确认；**本机 1.0.2→1.0.3 管理器内更新验证通过**（update-state 1.0.3/previous 1.0.2、current/app/注册表=1.0.3、host 1.0.3 + buildCommit a7d6acd、update/check current=latest、旧 app 清理、管理器新图标窗口正常；用户插件目录为空，未做插件保留验证）；
 - 用 Release 候选/正式 Setup 在本机验证 1.0.1 → 1.0.2 升级（管理器输入卡死修复 + 状态同步统一）；候选便携版 1.0.2 隔离验证通过（管理器菜单 flags 全程 0x0、状态同步 E2E、安装器 VersionInfo=1.0.2）；**本机 1.0.1→1.0.2 管理器内更新验证通过**（update-state 1.0.2/previous 1.0.1、current/app/注册表=1.0.2、插件/配置保留、注入与安装版 smoke 16/17、管理器 flags 0x0）；历史 1.0.0 → 1.0.1 管理器内更新已验证；
 - 历史：用 Release 候选/正式 Setup 在本机验证 1.0.0 → 1.0.1 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；**1.0.0→1.0.1 管理器内更新已于 2026-12-16 验证通过**（`update-state.json`、`update-setup.log`、注册表/current=1.0.1、插件与配置保留、update/check current=latest、安装版 smoke 16/17）；1.0.1 候选安装器 VersionInfo=1.0.1、候选便携版隔离启动已验；历史 0.14.0 → 1.0.0 已于 2026-12-16 手工验证；

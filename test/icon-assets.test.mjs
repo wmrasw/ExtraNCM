@@ -37,6 +37,9 @@ test('icon: 正式 ENCM 图标源与多尺寸 ICO 就位，旧占位已替换', 
   assert.match(svg, /#FEB692/);
   assert.match(svg, /#EA5455/);
   assert.match(svg, /ENCM app icon/);
+  assert.match(svg, /viewBox="48 48 928 928"/); // 去透明留白：viewBox 与圆角底板边界一致
+  assert.match(svg, /<rect x="48" y="48" width="928" height="928"/);
+  assert.doesNotMatch(svg, /viewBox="0 0 1024 1024"/);
   const ico = join(assets, 'extrancm.ico');
   assert.ok(existsSync(ico));
   assert.deepEqual(icoSizes(ico), [16, 20, 24, 32, 40, 48, 64, 128, 256]);

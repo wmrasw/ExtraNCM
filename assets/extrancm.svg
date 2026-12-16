@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="48 48 928 928" role="img" aria-labelledby="title desc">
   <title id="title">ENCM app icon</title>
-  <desc id="desc">A rounded-square icon with a diagonal gradient from #FEB692 to #EA5455, a subtle flat puzzle-piece motif, and a centered white geometric ENCM wordmark.</desc>
+  <desc id="desc">A full-bleed rounded-square icon with a diagonal gradient from #FEB692 to #EA5455, a subtle flat puzzle-piece motif, and a centered white geometric ENCM wordmark. The viewBox is cropped to the 928-unit artwork bounds to remove transparent padding.</desc>
+  <!-- viewBox 裁到圆角底板的 928×928 边界：去掉原四周 48px 透明留白，导出时图形铺满画布。 -->
   <defs>
     <linearGradient id="backgroundGradient" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
       <stop offset="0" stop-color="#FEB692"/>
