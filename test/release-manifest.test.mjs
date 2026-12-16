@@ -18,7 +18,7 @@ test('release: 文档事实源当前版本必须与 package 一致', () => {
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ version }));
     writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ version, packages: { '': { version } } }));
     mkdirSync(join(dir, 'packaging'), { recursive: true });
-    writeFileSync(join(dir, 'packaging', 'ExtraNCM.iss'), '#define AppVersion "' + version + '"\n');
+    writeFileSync(join(dir, 'packaging', 'ExtraNCM.iss'), '#define AppVersion "' + version + '"\n#define VersionInfoVersion "' + version + '.0"\n#define SourceDir "..\\dist\\portable\\ExtraNCM-" + AppVersion + "-win-x64"\n');
     mkdirSync(join(dir, 'docs', 'framework'), { recursive: true });
     writeFileSync(join(dir, 'README.md'), '当前最新发布 **' + version + '**\n| 最新发布 | **' + version + '** |\n');
     writeFileSync(join(dir, 'COMPATIBILITY.md'), '框架版本：ExtraNCM **' + version + '**\n');
@@ -50,7 +50,7 @@ function writeReleaseFixture(dir, version, update) {
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ version }));
   writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ version, packages: { '': { version } } }));
   mkdirSync(join(dir, 'packaging'), { recursive: true });
-  writeFileSync(join(dir, 'packaging', 'ExtraNCM.iss'), '#define AppVersion "' + version + '"\n');
+  writeFileSync(join(dir, 'packaging', 'ExtraNCM.iss'), '#define AppVersion "' + version + '"\n#define VersionInfoVersion "' + version + '.0"\n#define SourceDir "..\\dist\\portable\\ExtraNCM-" + AppVersion + "-win-x64"\n');
   writeFileSync(join(dir, 'README.md'), '当前最新发布 **' + version + '**\n| 最新发布 | **' + version + '** |\n');
   writeFileSync(join(dir, 'COMPATIBILITY.md'), '框架版本：ExtraNCM **' + version + '**\n');
   mkdirSync(join(dir, 'docs', 'framework'), { recursive: true });

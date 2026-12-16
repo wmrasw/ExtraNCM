@@ -38,10 +38,10 @@ CI 的 Windows build 会上传：`extrancm-portable`、`extrancm-installer`。Re
 完整发布只由一次手动触发的 workflow 完成：
 
 1. 维护者在 master 完成版本号、CHANGELOG、文档版本同步并推送；
-2. 手动触发 `release.yml`（输入版本号、`dry_run=false`）；workflow 校验输入、`package.json`、Inno AppVersion、CHANGELOG 当前版本段与文档事实源；
+2. 手动触发 `release.yml`（输入版本号、`dry_run=false`）；workflow 先运行 master `guard`（非 master 明确失败），并校验输入、`package.json`、Inno AppVersion/VersionInfoVersion/SourceDir、CHANGELOG 当前版本段与文档事实源；
 3. 固定 Node 24.21.0 / Inno Setup 6.7.1，`npm ci`、`npm run check`、`npm run check:links`、`npm test`、`npm run build:examples`；
 4. 构建 manager-host/helper/portable/installer，生成 `update.json`、`release-notes.md`、`SHA256SUMS.txt`；
-5. publish job 检出与 build 相同的 `github.sha`（仅允许 master、workflow 级并发组串行），校验 tag/候选文件；
+5. publish job 检出与 build 相同的 `github.sha`（仅允许 master；并发组按版本号串行，同版本重跑互斥，不同版本仍可能并行，发布窗口内须冻结 master），校验 tag/候选文件；
 6. 在验证过的 commit 上创建 tag `vX.Y.Z`，创建 draft Release 并上传 ZIP/Setup/`SHA256SUMS.txt`；
 7. 校验 GitHub 资产 digest 与本地哈希一致后发布 Release；
 8. 用候选 `update.json` 作为最后一次提交推回 master（`git commit -s`）；客户端在此之前仍看到旧版本，不会遇到“清单已更新但资产未上传”的 404；
@@ -50,6 +50,7 @@ CI 的 Windows build 会上传：`extrancm-portable`、`extrancm-installer`。Re
 信任与保护现状：
 
 - 当前已启用 **GitHub `release` environment 审批**（reviewer `wmrasw`，允许自审，admin 可绕过）；发布期间仍需人工确认；
+- `release.yml` / `release-dry-run.yml` 先运行 `guard` job（非 `refs/heads/master` 直接失败，不再假绿跳过）；两者共用 `release-<version>` 并发组（同版本互斥，不同版本仍可能并行，发布窗口内须冻结 master）；CI 与 Windows build 显式 `permissions: contents: read`，Windows build 的 Inno Setup 固定 6.7.1；
 - **master 分支保护与 tag protection 目前未启用**（GitHub 实测 404/rulesets 为空），因此发布窗口内必须冻结 master：dry-run 验证后到 publish 完成前不要 push；workflow 已锁定 build/publish 同一 `github.sha`，若 master 前移，update.json 推送会失败而不是发布错位资产；
 - 不签独立更新清单；workflow 的权限与环境审批是核心控制；GitHub Actions token 只授予发布所需最小 `contents: write`；
 - workflow 不使用来自 PR 的代码；只接受已合并到 master 的版本提交；
@@ -88,8 +89,8 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.
 
 ### 手动
 
-- 1.0.4：图标透明留白修复后重导全部资源；候选便携版隔离验证通过（版本 1.0.4、buildCommit aa5fdce、关于页无标题图标、favicon/版权/B站按钮正常）；候选管理器/启动器 exe 32px 图标 bbox 32×32、实色 93.8%（修复前 30×30 / 73.4%，网易云 95.3% / B站 94.5%）；候选 Setup VersionInfo=1.0.4、程序图标保持 Inno 默认；**本机 1.0.3→1.0.4 管理器内更新验证通过**（update-state 1.0.4/previous 1.0.3、current/app/注册表=1.0.4、host 1.0.4 + buildCommit aa5fdce、update/check current=latest、旧 app 清理；安装版 exe 32px 图标 bbox 32×32 / 实色 93.8%；插件目录为空，未做插件保留验证）；
-- 1.0.3：候选便携版隔离验证通过（版本 1.0.3、构建提交 a7d6acd、可跳转 commit、关于页无标题图标、favicon/版权 wmrasw/B站按钮、build-info 打包）；候选 Setup VersionInfo=1.0.3、Setup 程序图标 Inno 默认/向导右上角新图标/管理器与启动器新 ENCM 图标已抽取确认；**本机 1.0.2→1.0.3 管理器内更新验证通过**（update-state 1.0.3/previous 1.0.2、current/app/注册表=1.0.3、host 1.0.3 + buildCommit a7d6acd、update/check current=latest、旧 app 清理、管理器新图标窗口正常；用户插件目录为空，未做插件保留验证）；
+- 1.0.4：图标透明留白修复后重导全部资源；候选便携版隔离验证通过（版本 1.0.4、buildCommit aa5fdce、关于页无标题图标、favicon/版权/B站按钮正常）；候选管理器/启动器 exe 32px 图标 bbox 32×32、实色 93.8%（修复前 30×30 / 73.4%，网易云 95.3% / B站 94.5%）；候选 Setup VersionInfo=1.0.4、程序图标保持 Inno 默认；**本机 1.0.3→1.0.4 管理器内更新验证通过**（update-state 1.0.4/previous 1.0.3、current/app/注册表=1.0.4、host 1.0.4 + buildCommit aa5fdce、update/check current=latest、旧 app 清理；安装版 exe 32px 图标 bbox 32×32 / 实色 93.8%；升级前插件目录已为空（非更新删除），未做插件保留验证）；
+- 1.0.3：候选便携版隔离验证通过（版本 1.0.3、构建提交 a7d6acd、可跳转 commit、关于页无标题图标、favicon/版权 wmrasw/B站按钮、build-info 打包）；候选 Setup VersionInfo=1.0.3、Setup 程序图标 Inno 默认/向导右上角新图标/管理器与启动器新 ENCM 图标已抽取确认；**本机 1.0.2→1.0.3 管理器内更新验证通过**（update-state 1.0.3/previous 1.0.2、current/app/注册表=1.0.3、host 1.0.3 + buildCommit a7d6acd、update/check current=latest、旧 app 清理、管理器新图标窗口正常；升级前用户插件目录已为空（非更新删除），未做插件保留验证）；
 - 用 Release 候选/正式 Setup 在本机验证 1.0.1 → 1.0.2 升级（管理器输入卡死修复 + 状态同步统一）；候选便携版 1.0.2 隔离验证通过（管理器菜单 flags 全程 0x0、状态同步 E2E、安装器 VersionInfo=1.0.2）；**本机 1.0.1→1.0.2 管理器内更新验证通过**（update-state 1.0.2/previous 1.0.1、current/app/注册表=1.0.2、插件/配置保留、注入与安装版 smoke 16/17、管理器 flags 0x0）；历史 1.0.0 → 1.0.1 管理器内更新已验证；
 - 历史：用 Release 候选/正式 Setup 在本机验证 1.0.0 → 1.0.1 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；**1.0.0→1.0.1 管理器内更新已于 2026-12-16 验证通过**（`update-state.json`、`update-setup.log`、注册表/current=1.0.1、插件与配置保留、update/check current=latest、安装版 smoke 16/17）；1.0.1 候选安装器 VersionInfo=1.0.1、候选便携版隔离启动已验；历史 0.14.0 → 1.0.0 已于 2026-12-16 手工验证；
 - 干净 Windows 上安装/注入/插件/卸载一次（1.0.0 已于 2026-12-16 干净 VM 验收通过）；

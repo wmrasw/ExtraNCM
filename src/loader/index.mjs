@@ -269,11 +269,6 @@ export function startLoader(opts) {
       log('cdp closed, will retry attach');
       setTimeout(loop, 1500);
     });
-    setInterval(function () {
-      if (!status.attached) return;
-
-    }, 4000);
-
     return true;
   }
 

@@ -146,6 +146,8 @@ namespace ExtraNCMManagerHost {
       private readonly WebView2 webView;
       private readonly string url;
       private readonly string dataFolder;
+      private Uri managerOrigin = null;
+      private ulong blockedNavigationId = 0;
       private bool wasMinimized;
       private string pendingUrl = null;
       private string presenceUrl = null;
@@ -202,12 +204,58 @@ namespace ExtraNCMManagerHost {
         reloadTimer.Start();
       }
 
+      private static bool SameOrigin(Uri a, Uri b) {
+        if (a == null || b == null) return false;
+        return string.Equals(a.Scheme, b.Scheme, StringComparison.OrdinalIgnoreCase)
+          && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase)
+          && a.Port == b.Port;
+      }
+
+      private static bool IsLoopbackHttpUri(Uri u) {
+        return u != null && u.IsAbsoluteUri && u.IsLoopback
+          && string.Equals(u.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase);
+      }
+
+      // 顶层导航只允许当前管理器 origin（WebView2 初始 about:blank 也放行）。
+      private bool IsAllowedNavigation(string rawUri) {
+        try {
+          var u = new Uri(rawUri, UriKind.Absolute);
+          if (string.Equals(u.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) && SameOrigin(u, managerOrigin)) return true;
+          return string.Equals(u.AbsoluteUri, "about:blank", StringComparison.OrdinalIgnoreCase);
+        } catch (Exception) { return false; }
+      }
+
+      // 新窗口请求永不进入 WebView2；仅 http(s) 经 ShellExecute 交给默认浏览器（不走 cmd.exe）。
+      private static void OpenExternalUrlSafely(string rawUri) {
+        try {
+          var u = new Uri(rawUri, UriKind.Absolute);
+          if (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps) return;
+          if (string.IsNullOrEmpty(u.Host)) return;
+          Process.Start(new ProcessStartInfo { FileName = u.AbsoluteUri, UseShellExecute = true });
+        } catch (Exception) { }
+      }
+
+      private bool IsAllowedWebViewSource() {
+        try {
+          if (webView == null || webView.CoreWebView2 == null) return false;
+          string current = webView.CoreWebView2.Source;
+          if (string.IsNullOrEmpty(current)) return false;
+          return SameOrigin(new Uri(current, UriKind.Absolute), managerOrigin);
+        } catch (Exception) { return false; }
+      }
+
       private void NavigateTo(string next) {
         if (string.IsNullOrEmpty(next)) return;
+        Uri target;
+        try { target = new Uri(next, UriKind.Absolute); } catch (Exception) { return; }
+        // WM_COPYDATA 是主程序同机通道：只接受 loopback HTTP 的管理器 URL，并据此更新允许的 origin
+        //（host 重启后端口可能变化）；外部 origin 一律拒绝。
+        if (!IsLoopbackHttpUri(target)) return;
+        managerOrigin = target;
         navRetries = 0;
         SetPresenceEndpoint(next);
         try {
-          if (webView != null && webView.CoreWebView2 != null) webView.Source = new Uri(next);
+          if (webView != null && webView.CoreWebView2 != null) webView.Source = target;
           else pendingUrl = next;
           ForceForeground(Handle);
         } catch (Exception) { }
@@ -279,6 +327,7 @@ namespace ExtraNCMManagerHost {
               BeginInvoke(new Action(delegate {
                 try {
                   if (text == snapshotLastText) return;
+                  if (!IsAllowedWebViewSource()) return; // 只有当前管理器 origin 的文档才接收 snapshot
                   snapshotLastText = text;
                   if (webView.CoreWebView2 != null) webView.CoreWebView2.PostWebMessageAsString("snapshot:" + text);
                 } catch (Exception) { }
@@ -292,6 +341,7 @@ namespace ExtraNCMManagerHost {
       public ManagerForm(string url, string dataFolder) {
         this.url = url;
         this.dataFolder = dataFolder;
+        try { managerOrigin = new Uri(url); } catch (Exception) { managerOrigin = null; }
         SetPresenceEndpoint(url);
         presenceTimer = new System.Windows.Forms.Timer();
         presenceTimer.Interval = 5000;
@@ -355,13 +405,33 @@ namespace ExtraNCMManagerHost {
             } catch (Exception) {}
             webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            try {
+              webView.CoreWebView2.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs args) {
+                try {
+                  if (IsAllowedNavigation(args.Uri)) { blockedNavigationId = 0; return; }
+                  blockedNavigationId = args.NavigationId;
+                  args.Cancel = true; // 外部/未知顶层导航取消，避免 snapshot 等后续消息发给外部页面
+                } catch (Exception) { try { args.Cancel = true; } catch (Exception) { } }
+              };
+              webView.CoreWebView2.NewWindowRequested += delegate(object sender, CoreWebView2NewWindowRequestedEventArgs args) {
+                try {
+                  args.Handled = true; // 取消 WebView2 新窗口；http(s) 才交给系统默认浏览器
+                  OpenExternalUrlSafely(args.Uri);
+                } catch (Exception) { }
+              };
+            } catch (Exception) { }
             webView.CoreWebView2.WebMessageReceived += delegate(object sender, CoreWebView2WebMessageReceivedEventArgs e) {
               try {
+                if (!string.IsNullOrEmpty(e.Source) && !IsAllowedNavigation(e.Source)) return;
                 string text = e.TryGetWebMessageAsString();
                 if (!string.IsNullOrEmpty(text) && text.IndexOf("focus-client", StringComparison.Ordinal) >= 0) BeginInvoke(new Action(FocusClientWindow));
               } catch (Exception) { }
             };
             webView.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs args) {
+              if (!args.IsSuccess && blockedNavigationId != 0 && args.NavigationId == blockedNavigationId) {
+                blockedNavigationId = 0;
+                return; // 被取消的外部导航不触发 ScheduleReload，避免误重载管理器页面
+              }
               if (args.IsSuccess) {
                 navRetries = 0;
                 webView.Visible = true;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import net from 'node:net';
 import { startHost } from '../src/host/server.mjs';
 
 test('host server: v2 capability 票据和 v1 兼容通道', async () => {
@@ -128,5 +129,200 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
   } finally {
     host.close();
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('host server: readBody 拒绝不再崩 host，超限 413 且断连安全', async () => {
+  const calls = [];
+  const host = await startHost({
+    token: 't',
+    jsonBodyLimitBytes: 80,
+    setSafeMode: (v) => { calls.push(['safe', v]); return { safeMode: v }; },
+    setPluginDisabled: (slug, disabled) => { calls.push(['toggle', slug, disabled]); return { disabled: {} }; },
+    pushRuntimeAction: (a) => { calls.push(['action', a]); return 1; }
+  });
+  const base = 'http://127.0.0.1:' + host.port;
+  const headers = { 'content-type': 'application/json', 'x-extrancm-token': 't' };
+  const post = (path, body) => fetch(base + path, { method: 'POST', headers, body: JSON.stringify(body) });
+  try {
+    const pad = 'x'.repeat(300);
+    const cases = [
+      ['/api/safety/mode', { safeMode: true, pad }],
+      ['/api/plugins/toggle', { slug: 'demo', disabled: true, pad }],
+      ['/api/runtime/config-page', { slug: 'demo', pad }]
+    ];
+    for (const [p, body] of cases) {
+      const res = await post(p, body);
+      assert.equal(res.status, 413, p + ' 应返回 413 而不是断连/崩溃');
+      const j = await res.json();
+      assert.equal(j.ok, false);
+      assert.match(j.error, /请求体过大/);
+    }
+    assert.deepEqual(calls, [], '超限请求不应触达业务回调');
+    // 413 之后 host 仍可正常服务
+    let res = await post('/api/safety/mode', { safeMode: true });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).ok, true);
+    assert.deepEqual(calls.pop(), ['safe', true]);
+
+    // 客户端发半个 body 后断连：旧实现会抛出 unhandled rejection 杀掉 host。
+    await new Promise((resolve) => {
+      const sock = net.connect(host.port, '127.0.0.1', () => {
+        sock.write('POST /api/safety/mode HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 1000\r\nx-extrancm-token: t\r\n\r\n{"safeMode":true');
+        setTimeout(() => { sock.destroy(); resolve(); }, 60);
+      });
+      sock.on('error', () => {});
+    });
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal((await fetch(base + '/api/health')).status, 200, '断连后 host 仍存活');
+    res = await post('/api/safety/mode', { safeMode: false });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).ok, true);
+    assert.deepEqual(calls.pop(), ['safe', false]);
+  } finally {
+    host.close();
+  }
+});
+
+test('host server: 路由内同步异常也有顶层兜底，不产生未处理 rejection', async () => {
+  const host = await startHost({
+    token: 't',
+    setPluginDisabled: () => { throw new Error('disk full'); }
+  });
+  const base = 'http://127.0.0.1:' + host.port;
+  try {
+    const res = await fetch(base + '/api/plugins/toggle', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-extrancm-token': 't' },
+      body: JSON.stringify({ slug: 'demo', disabled: true })
+    });
+    assert.equal(res.status, 200);
+    const j = await res.json();
+    assert.equal(j.ok, false);
+    assert.match(j.error, /disk full/);
+    assert.equal((await fetch(base + '/api/health')).status, 200);
+  } finally {
+    host.close();
+  }
+});
+
+test('host server: secrets 命名空间 + result 包络（v2 capability 与 v1 无 slug 兼容）', async () => {
+  const store = new Map([
+    ['plugin.cap-v2.token', 'SELF'],
+    ['plugin.victim.token', 'VICTIM'],
+    ['legacy.key', 'L']
+  ]);
+  const calls = [];
+  const host = await startHost({
+    token: 't',
+    resolveCapability: (ticket) => (ticket === 'ticket-ok' ? { slug: 'cap-v2' } : null),
+    requirePermission: (slug, perm) => { calls.push(['perm', slug, perm]); },
+    getSecret: (k) => { calls.push(['get', k]); return store.has(k) ? store.get(k) : null; },
+    setSecret: (k, v) => { calls.push(['set', k]); store.set(k, v); return true; },
+    removeSecret: (k) => { calls.push(['remove', k]); return store.delete(k); },
+    listSecrets: (p) => { calls.push(['list', p]); return Array.from(store.keys()).filter((k) => k.indexOf(p) === 0); }
+  });
+  const base = 'http://127.0.0.1:' + host.port;
+  const capHeaders = { 'content-type': 'application/json', 'x-extrancm-token': 't', 'x-extrancm-capability': 'ticket-ok' };
+  const v1Headers = { 'content-type': 'application/json', 'x-extrancm-token': 't' };
+  const postJson = (path, body, headers) => fetch(base + path, { method: 'POST', headers, body: JSON.stringify(body) }).then(async (r) => Object.assign({ status: r.status }, await r.json()));
+  const getJson = (path, headers) => fetch(base + path, { headers }).then(async (r) => Object.assign({ status: r.status }, await r.json()));
+  try {
+    let r = await postJson('/api/secrets/get', { slug: 'cap-v2', key: 'plugin.cap-v2.token' }, capHeaders);
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.value, 'SELF');
+    assert.equal(r.result.value, 'SELF', 'runtime 从 hostPost 的 result 解包后需拿到 value');
+
+    r = await postJson('/api/secrets/get', { slug: 'cap-v2', key: 'plugin.victim.token' }, capHeaders);
+    assert.equal(r.ok, false);
+    assert.match(r.error, /命名空间/);
+    assert.ok(!calls.some((c) => c[0] === 'get' && c[1] === 'plugin.victim.token'), '越界 key 不应触达 getSecret');
+
+    r = await getJson('/api/secrets/list?slug=cap-v2&prefix=' + encodeURIComponent('plugin.victim.'), capHeaders);
+    assert.equal(r.ok, false);
+    assert.match(r.error, /命名空间/);
+
+    r = await getJson('/api/secrets/list?slug=cap-v2&prefix=', capHeaders);
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.deepEqual(r.keys, ['plugin.cap-v2.token'], '空 prefix 时自动收紧为自身命名空间');
+    assert.deepEqual(r.result.keys, ['plugin.cap-v2.token']);
+
+    r = await postJson('/api/secrets/set', { slug: 'cap-v2', key: 'plugin.cap-v2.token', value: 'NEW' }, capHeaders);
+    assert.equal(r.ok, true);
+    assert.equal(r.saved, true);
+    assert.equal(r.result.ok, true);
+    assert.equal(store.get('plugin.cap-v2.token'), 'NEW');
+
+    r = await postJson('/api/secrets/set', { slug: 'cap-v2', key: 'plugin.victim.token', value: 'HACK' }, capHeaders);
+    assert.equal(r.ok, false);
+    assert.equal(store.get('plugin.victim.token'), 'VICTIM');
+
+    r = await postJson('/api/secrets/remove', { slug: 'cap-v2', key: 'plugin.victim.token' }, capHeaders);
+    assert.equal(r.ok, false);
+    assert.ok(store.has('plugin.victim.token'));
+
+    r = await postJson('/api/secrets/remove', { slug: 'cap-v2', key: 'plugin.cap-v2.token' }, capHeaders);
+    assert.equal(r.ok, true);
+    assert.equal(r.removed, true);
+    assert.equal(r.result.ok, true);
+    assert.ok(!store.has('plugin.cap-v2.token'));
+
+    // 无 capability 但带 slug 的调用同样受命名空间约束（旧行为：body.slug 走 requirePermission）
+    r = await postJson('/api/secrets/get', { slug: 'cap-v2', key: 'plugin.victim.token' }, v1Headers);
+    assert.equal(r.ok, false);
+    assert.match(r.error, /命名空间/);
+
+    // v1 无 slug legacy 通道保持既有行为：key/prefix 任意，且也能拿到 result 包络
+    r = await postJson('/api/secrets/get', { key: 'plugin.victim.token' }, v1Headers);
+    assert.equal(r.ok, true);
+    assert.equal(r.value, 'VICTIM');
+    assert.equal(r.result.value, 'VICTIM');
+    r = await postJson('/api/secrets/set', { key: 'legacy.key', value: 'NEWLEG' }, v1Headers);
+    assert.equal(r.ok, true);
+    assert.equal(r.result.ok, true);
+    assert.equal(store.get('legacy.key'), 'NEWLEG');
+    r = await postJson('/api/secrets/remove', { key: 'legacy.key' }, v1Headers);
+    assert.equal(r.ok, true);
+    assert.equal(r.result.ok, true);
+    assert.ok(!store.has('legacy.key'));
+    r = await getJson('/api/secrets/list?prefix=' + encodeURIComponent('plugin.victim.'), v1Headers);
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.keys, ['plugin.victim.token']);
+  } finally {
+    host.close();
+  }
+});
+
+test('e2e: 真实 runtime hostPost/hostPostCap 解包 secrets result 包络', async () => {
+  const store = new Map([['plugin.cap-v2.token', 'SELF'], ['plugin.cap-v2.next', 'SECOND']]);
+  const host = await startHost({
+    token: 't',
+    resolveCapability: (ticket) => (ticket === 'ticket-ok' ? { slug: 'cap-v2' } : null),
+    requirePermission: () => {},
+    getSecret: (k) => (store.has(k) ? store.get(k) : null),
+    setSecret: (k, v) => { store.set(k, v); return true; },
+    removeSecret: (k) => store.delete(k),
+    listSecrets: (p) => Array.from(store.keys()).filter((k) => k.indexOf(p) === 0)
+  });
+  const base = 'http://127.0.0.1:' + host.port;
+  try {
+    globalThis.window = { __EXTRANCM_CONFIG__: { hostUrl: base, token: 't', bootId: 'e2e' }, loadedPlugins: {} };
+    const core = await import('../src/page/runtime/core.js');
+    // v1 betterncm.host.secrets.get 路径：hostPost 固定返回 j.result
+    const v1 = await core.hostPost('/api/secrets/get', { key: 'plugin.cap-v2.token' });
+    assert.deepEqual(v1, { value: 'SELF' });
+    // v2 ctx.secrets.get 路径：hostPostCap 固定返回 j.result
+    const v2 = await core.hostPostCap('/api/secrets/get', { slug: 'cap-v2', key: 'plugin.cap-v2.token' }, 'ticket-ok');
+    assert.equal(v2 && v2.value, 'SELF');
+    // set/remove：ctx.secrets 的 !!(r && r.ok) 必须为 true
+    const set = await core.hostPostCap('/api/secrets/set', { slug: 'cap-v2', key: 'plugin.cap-v2.next', value: 'CHANGED' }, 'ticket-ok');
+    assert.equal(set && set.ok, true);
+    assert.equal(store.get('plugin.cap-v2.next'), 'CHANGED');
+    const rem = await core.hostPostCap('/api/secrets/remove', { slug: 'cap-v2', key: 'plugin.cap-v2.next' }, 'ticket-ok');
+    assert.equal(rem && rem.ok, true);
+    assert.ok(!store.has('plugin.cap-v2.next'));
+  } finally {
+    delete globalThis.window;
+    host.close();
   }
 });

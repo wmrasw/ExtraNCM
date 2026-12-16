@@ -1,6 +1,6 @@
 # BetterNCM API 覆盖情况
 
-> 最后核对：2026-12-15（对照 `src/`、`ui/src/` 当前实现逐项核对；基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
+> 最后核对：2026-12-16（1.0.4 复核；对照 `src/`、`ui/src/` 当前实现逐项核对；API 基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
 > 稳定性分级与 1.x 兼容承诺见 [stability.md](./stability.md)；v2 规范见 [spec-v2.md](./spec-v2.md)，v2 API 见 [api-reference-v2.md](./api-reference-v2.md)；v1 存量插件见 [spec-v1.md](./spec-v1.md)；迁移见 [migration-v1-v2.md](./migration-v1-v2.md)。
 
 对照上游：
@@ -50,12 +50,13 @@
 | `ncm.findNativeFunction(obj, identifiers)` | ✅ | 高风险 | 在对象函数源码中查找标识符；依赖客户端内部实现；v2 首次调用提醒 |
 | `ncm.findApiFunction` / `searchApiFunction` | ✅ | 高风险 | window + webpack 模块缓存扫描，40ms / 2500 次预算；v2 首次调用提醒 |
 | `ncm.searchForData` | ⏸ | 高风险 | 占位返回 null（未实现深层搜索；常用场景用 `findApiFunction`）；v2 首次调用提醒 |
-| `ncm.getPlayingSong` / `getPlaying` / `getPlayingProgress` | ✅ | Stable（读取） | 同步读 dva store 缓存；`getPlaying` 为 v1 别名；`getPlayingProgress` 同时提供 `current` / `position`；进度播放中由原生 playprogress 约 250ms 节流，回退约 1Hz |
+| `ncm.getPlayingSong` / `getPlayingProgress` | ✅ | Stable（读取） | 同步读 dva store 缓存；`getPlayingProgress` 同时提供 `current` / `position`；进度播放中由原生 playprogress 约 250ms 节流，回退约 1Hz |
+| `ncm.getPlaying` | ✅ | v1（高风险 / 不承诺） | v1 别名（返回 `{id,title,type:'normal'}`）；不纳入 v2 Stable 读取契约，见 [stability.md](./stability.md) §11 |
 | `ncm.getPlaybackState` / `ncm.seek` | ✅ | Stable 契约 | 状态快照与按秒 seek；`seek` 优先通过 `AudioPlayer.subscribePlayStatus`（`seek`/`playprogress`/`playstate`，旧 `legacyNativeCmder` 事件桥回退）同步原生拖动、恢复播放与状态，并用 offset 校正 `getPlayedTime` 旧时间轴；3.1.44 验证，一起听/语音/3.1.41 未覆盖 |
 | `ncm.play` / `pause` / `togglePlay` / `next` / `prev` / `dispatch` | ✅ | Stable（play..prev）/ 高风险（dispatch） | play/pause/toggle/next/prev 通过 dva dispatch 控制播放（`play` 带 `triggerScene:'unknown'` 以支持重载后首次播放）；`dispatch` 为低层逃生口，store 未找到返回 false，v2 首次调用提醒 |
 | `ncm.openUrl(url)` | ✅ | v1 | `channel.call('os.navigateExternal', url)` |
 | `ncm.call(name, ...args)` | ✅ | 高风险 | 透传 `window.channel.call`；同步返回底层结果，异常/不存在返回 undefined；v2 首次调用提醒 |
-| `ncm.lyrics.*` | ⚠️ | 高风险 / Experimental | 走 `legacyNativeCmder` 原生命令；大部分命令真机返回 true；`color/font/topMost` 等需要桌面歌词窗口激活（否则返回 false），详见 [lyrics-api.md](../framework/lyrics-api.md) |
+| `ncm.lyrics.*` | ⚠️ | 高风险 / 不承诺 | 走 `legacyNativeCmder` 原生命令；大部分命令真机返回 true；`color/font/topMost` 等需要桌面歌词窗口激活（否则返回 false），详见 [lyrics-api.md](../framework/lyrics-api.md) |
 
 > `ctx.pages` / `ctx.theme` / `ctx.layers` 不是 `ncm` 成员，v2 用法见下方 [v2 ctx 扩展](#v2-ctx-扩展v2-专属)。
 
@@ -112,7 +113,7 @@
 | `requirements` / `loadAfter` / `loadBefore` | ✅ | 加载顺序与硬依赖 |
 | `engines.ncm` / `engines.extrancm` | ✅ | 加载前校验，不满足时不加载，管理器标记“版本不满足”；1.0 起新插件示例/模板使用 `extrancm: ">=1.0.0"` |
 | `engines.api` | ✅ | 当前 API 2.0.0，加载前校验；不满足时管理器标记“版本不满足” |
-| `slots` | ✅ | v2 独占槽位 `theme` / `player`（组合两者都写）；互斥冲突由启用/安装流程处理；v1 `type:"theme"` 兼容映射为 `["theme"]`，v1 播放页不自动推断 |
+| `slots` | ✅ | v2 独占槽位 `theme` / `player`（组合两者都写）；互斥冲突由启用/安装流程处理；仅写 `type:"theme"` 且未写 `slots` 时按兼容映射归一化为 `["theme"]`（v1/v2 一致），播放页接管不自动推断 |
 | `userVisible` | ✅ | 默认 **true**；false 用于纯库/不直接展示，管理器归入依赖/库分组；v2 必须为布尔 |
 | `type` | ✅ | extension / theme / dependency / library；主题互斥与依赖安装按此处理 |
 | `library` | ✅ | v2 仅 `type:"library"` 可用，必须声明 `library.apiVersion`；运行时 `ctx.library.export` 导出、依赖方 `ctx.libraries.require` 获取 |
@@ -180,7 +181,7 @@
 | 能力 | 状态 | 说明 |
 |---|---|---|
 | v2 manifest + `api_version` | ✅ | `manifest_version` 必须为 2；声明 `api_version` 时须为 2.x；未声明不强制升级，非法值拒绝加载 |
-| `injects` 多页面 / `entry.startup` | ✅ | 同 v1 机制；入口/文件/路径存在性与扩展名校验 |
+| `injects` 多页面 / `entry.startup` | ✅ | 入口（`entry.main` / `injects.Main` / `injects["/pub/app.html"]`）与 injects 文件校验 `.js/.mjs` 且存在；`startup` 与 `config.page` 校验包内存在；`startup` 未校验扩展名 |
 | 生命周期与钩子 | ✅ | `onLoad`/`onAllPluginsLoaded`/`onConfigChange`/`onUnload`/`onDisable`/`onUninstall`/`ctx.dispose`；回调传 ctx；仅 onLoad 等待/跟踪 |
 | v2 禁用旧版 `onConfig` | ✅ | 运行时忽略并输出一次 `[v2-compat]` 提醒；管理器不上报旧配置入口；渲染器拒绝 v2；v1 保留 |
 | `engines` 强制拦截 | ✅ | `ncm` / `extrancm` / `api` 均加载前校验（`engineError`） |

@@ -18,7 +18,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `manifest.json` | v2 manifest：`type:"theme"`、`slots:["theme"]`、5 项配置、`permissions: []` |
+| `manifest.json` | v2 manifest：`type:"theme"`、`slots:["theme"]`、5 项配置、`permissions: []`、`engines.extrancm >=1.0.0` |
 | `main.js` | 色板推导、完整 `--color*` 变量桥接、受控 CSS、`ctx.theme` 托管、热更新、归属/清理 |
 | `README.md` | 本说明 |
 

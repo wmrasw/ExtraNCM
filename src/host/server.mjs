@@ -54,8 +54,40 @@ function rejectV2CompatApi(req, opts) {
   if (requestCapability(req, opts)) throw new Error('v2 插件不能调用 v1 兼容 API');
 }
 
+// secrets 的“本插件命名空间”约束：只对带 slug 的调用生效（capability 或 v1 body.slug）；
+// 无 slug 的 v1 legacy 通道保持原样，不破坏既有插件与管理器 UI。
+function secretPrefixFor(slug) {
+  const s = String(slug || '');
+  return s ? 'plugin.' + s + '.' : '';
+}
+
+function assertSecretKeyInNamespace(slug, key) {
+  const raw = String(key == null ? '' : key);
+  const prefix = secretPrefixFor(slug);
+  if (!prefix) return raw;
+  if (raw.indexOf(prefix) !== 0 || raw.length === prefix.length) {
+    throw new Error('密钥不在当前插件命名空间（需要 ' + prefix + ' 前缀）: ' + slug);
+  }
+  return raw;
+}
+
+function secretListPrefixFor(slug, prefix) {
+  const ns = secretPrefixFor(slug);
+  const raw = String(prefix == null ? '' : prefix);
+  if (!ns) return raw;
+  if (!raw) return ns;
+  if (raw.indexOf(ns) !== 0) throw new Error('密钥前缀不在当前插件命名空间（需要 ' + ns + ' 前缀）: ' + slug);
+  return raw;
+}
+
 function sendRouteError(res, e) {
-  sendJSON(res, Number(e && e.statusCode) || 200, { ok: false, error: String((e && e.message) || e) });
+  try {
+    if (!res || res.writableEnded || res.destroyed) return;
+    const status = Number(e && e.statusCode) || 200;
+    // 4xx（尤其 413）响应后关闭连接：请求体可能还没读完，不应复用到下一条请求。
+    if (status >= 400) { try { res.setHeader('connection', 'close'); } catch (e2) {} }
+    sendJSON(res, status, { ok: false, error: String((e && e.message) || e) });
+  } catch (e2) {}
 }
 
 function sendJSON(res, code, obj) {
@@ -72,7 +104,10 @@ function readRawBody(req, limitBytes) {
     function fail(err) {
       if (done) return;
       done = true;
-      try { req.destroy(); } catch (e) {}
+      chunks.length = 0;
+      // 超限时不能先 req.destroy()：调用方还需要在 catch 里回 413；改为丢弃剩余请求体，
+      // 响应由 sendRouteError 的 connection: close 结束后关闭。
+      if (err && err.statusCode === 413) { try { req.resume(); } catch (e) {} }
       reject(err);
     }
     req.on('data', (chunk) => {
@@ -86,21 +121,24 @@ function readRawBody(req, limitBytes) {
   });
 }
 
-function readBody(req) {
+function readBodyWithLimit(req, limitBytes) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     let done = false;
+    const limit = Number(limitBytes) > 0 ? Number(limitBytes) : 256 * 1024 * 1024;
     function fail(err) {
       if (done) return;
       done = true;
-      try { req.destroy(); } catch (e) {}
+      chunks.length = 0;
+      // 同 readRawBody：不要先 destroy，否则 413 无法送达客户端。
+      if (err && err.statusCode === 413) { try { req.resume(); } catch (e) {} }
       reject(err);
     }
     req.on('data', (chunk) => {
       if (done) return;
       size += chunk.length;
-      if (size > 256 * 1024 * 1024) { const e = new Error('请求体过大'); e.statusCode = 413; fail(e); return; }
+      if (size > limit) { const e = new Error('请求体过大'); e.statusCode = 413; fail(e); return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
@@ -114,7 +152,10 @@ function readBody(req) {
 
 export function startHost(opts) {
   const token = opts.token;
-  const server = http.createServer(async (req, res) => {
+  const jsonBodyLimit = Number(opts && opts.jsonBodyLimitBytes) > 0 ? Number(opts.jsonBodyLimitBytes) : 256 * 1024 * 1024;
+  // 局部同名 readBody：默认 256MB 与历史一致；测试用 startHost({ jsonBodyLimitBytes }) 注入小上限。
+  function readBody(req) { return readBodyWithLimit(req, jsonBodyLimit); }
+  async function handleRequest(req, res) {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (req.method === 'OPTIONS') { sendJSON(res, 204, {}); return; }
     const route = url.pathname;
@@ -506,32 +547,41 @@ export function startHost(opts) {
     }
     if (route === '/api/secrets/list') {
       try {
-        requireSlugPermission(req, opts, { slug: url.searchParams.get('slug') || '' }, 'secrets');
-        sendJSON(res, 200, { ok: true, keys: opts.listSecrets(url.searchParams.get('prefix') || '') });
+        const slug = requireSlugPermission(req, opts, { slug: url.searchParams.get('slug') || '' }, 'secrets');
+        const prefix = secretListPrefixFor(slug, url.searchParams.get('prefix') || '');
+        let keys = opts.listSecrets(prefix);
+        if (slug) keys = (keys || []).filter(function (k) { return String(k).indexOf(secretPrefixFor(slug)) === 0; });
+        sendJSON(res, 200, { ok: true, keys: keys, result: { keys: keys } });
       } catch (e) { sendRouteError(res, e); }
       return;
     }
     if (route === '/api/secrets/get' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        requireSlugPermission(req, opts, body, 'secrets');
-        sendJSON(res, 200, { ok: true, value: opts.getSecret(body.key) });
+        const slug = requireSlugPermission(req, opts, body, 'secrets');
+        const key = assertSecretKeyInNamespace(slug, body.key);
+        const value = opts.getSecret(key);
+        sendJSON(res, 200, { ok: true, value: value === undefined ? null : value, result: { value: value === undefined ? null : value } });
       } catch (e) { sendRouteError(res, e); }
       return;
     }
     if (route === '/api/secrets/set' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        requireSlugPermission(req, opts, body, 'secrets');
-        sendJSON(res, 200, { ok: true, saved: opts.setSecret(body.key, body.value) });
+        const slug = requireSlugPermission(req, opts, body, 'secrets');
+        const key = assertSecretKeyInNamespace(slug, body.key);
+        const saved = opts.setSecret(key, body.value);
+        sendJSON(res, 200, { ok: true, saved: saved, result: { ok: saved, saved: saved } });
       } catch (e) { sendRouteError(res, e); }
       return;
     }
     if (route === '/api/secrets/remove' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        requireSlugPermission(req, opts, body, 'secrets');
-        sendJSON(res, 200, { ok: true, removed: opts.removeSecret(body.key) });
+        const slug = requireSlugPermission(req, opts, body, 'secrets');
+        const key = assertSecretKeyInNamespace(slug, body.key);
+        const removed = opts.removeSecret(key);
+        sendJSON(res, 200, { ok: true, removed: removed, result: { ok: removed, removed: removed } });
       } catch (e) { sendRouteError(res, e); }
       return;
     }
@@ -711,6 +761,11 @@ export function startHost(opts) {
     } catch (e) {
       sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) });
     }
+  }
+  const server = http.createServer(function (req, res) {
+    // 兜底：任何 async 路由抛出/拒绝（如 readBody 在断连或超限时 reject）都不能变成
+    // unhandled rejection 杀掉 host；统一转成路由错误响应。
+    handleRequest(req, res).catch(function (e) { sendRouteError(res, e); });
   });
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {

@@ -19,14 +19,15 @@ export interface ExtraNCMStorage {
 export interface ExtraNCMFs {
   readDir(path: string): Promise<string[]>;
   readFileText(path: string): Promise<string>;
-  writeFileText(path: string, text: string): Promise<unknown>;
+  writeFileText(path: string, text: string): Promise<boolean>;
   readFile(path: string): Promise<Blob>;
-  writeFile(path: string, blob: Blob): Promise<unknown>;
+  /** 接受 Blob / ArrayBuffer / 类型化数组；流式上传，不经过 base64。 */
+  writeFile(path: string, data: Blob | ArrayBuffer | ArrayBufferView): Promise<boolean>;
   exists(path: string): Promise<boolean>;
-  mkdir(path: string): Promise<unknown>;
-  remove(path: string): Promise<unknown>;
-  unzip(zip: string, dest: string): Promise<unknown>;
-  rename(path: string, dest: string): Promise<unknown>;
+  mkdir(path: string): Promise<boolean>;
+  remove(path: string): Promise<boolean>;
+  unzip(zip: string, dest: string): Promise<boolean>;
+  rename(path: string, dest: string): Promise<boolean>;
   pickFile(options: { accept: string[]; maxBytes?: number }): Promise<ExtraNCMPickedFile>;
 }
 
@@ -35,6 +36,18 @@ export interface ExtraNCMPickedFile {
   name: string;
   storedName?: string;
   size: number;
+}
+
+export interface ExtraNCMHttpResponse {
+  ok: boolean;
+  status: number;
+  contentType: string;
+  size: number;
+  /** 最多前 200000 字符；responseType: 'base64' 时为空串。 */
+  text: string;
+  bodyBase64: string | null;
+  /** 由完整响应解析；解析失败或 base64 时为 null。 */
+  json: unknown;
 }
 
 export interface ExtraNCMHttp {
@@ -46,7 +59,7 @@ export interface ExtraNCMHttp {
     responseType?: 'text' | 'json' | 'base64';
     maxBytes?: number;
     timeoutMs?: number;
-  }): Promise<unknown>;
+  }): Promise<ExtraNCMHttpResponse>;
 }
 
 export interface ExtraNCMSecrets {
@@ -55,11 +68,23 @@ export interface ExtraNCMSecrets {
   remove(name: string): Promise<boolean>;
 }
 
+export interface ExtraNCMOverlayState {
+  hwnd?: number;
+  visible?: boolean;
+  left?: number;
+  top?: number;
+  width?: number;
+  height?: number;
+  hidden?: boolean;
+  closed?: boolean;
+  [key: string]: unknown;
+}
+
 export interface ExtraNCMOverlay {
-  showText(text: string, options?: Record<string, unknown>): Promise<unknown>;
-  update(text: string, options?: Record<string, unknown>): Promise<unknown>;
-  hide(): Promise<unknown>;
-  close(): Promise<unknown>;
+  showText(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
+  update(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
+  hide(): Promise<ExtraNCMOverlayState>;
+  close(): Promise<ExtraNCMOverlayState>;
 }
 
 export interface ExtraNCMHost {
@@ -68,7 +93,7 @@ export interface ExtraNCMHost {
 
 export interface ExtraNCMProcess {
   spawn(options: { binary: string; args?: string[] }): Promise<{ pid?: number | null; binary?: string; path?: string }>;
-  kill(pid: number): Promise<unknown>;
+  kill(pid: number): Promise<{ killed: boolean }>;
 }
 
 export interface ExtraNCMFftStream {
@@ -105,10 +130,13 @@ export interface ExtraNCMMarketSource {
 
 export interface ExtraNCMMarket {
   /** 返回的 id 由宿主生成；移除时使用返回的 source.id。 */
-  addSource(source: { url: string; name?: string }): Promise<{ source?: ExtraNCMMarketSource; sources?: ExtraNCMMarketSource[]; [key: string]: unknown }>;
-  removeSource(id: string): Promise<unknown>;
-  listOwnSources(): Promise<unknown>;
+  addSource(source: { url: string; name?: string }): Promise<{ source: ExtraNCMMarketSource; sources: ExtraNCMMarketSource[] }>;
+  removeSource(id: string): Promise<{ sources: ExtraNCMMarketSource[] }>;
+  listOwnSources(): Promise<{ sources: ExtraNCMMarketSource[] }>;
 }
+
+/** 原始 manifest 字段（允许插件作者声明的内容；ctx.manifest 为规范化快照，见 ExtraNCMManifestSnapshot）。 */
+export type ExtraNCMInjectEntry = { file: string } | string;
 
 export interface ExtraNCMManifest {
   manifest_version?: 1 | 2;
@@ -122,10 +150,10 @@ export interface ExtraNCMManifest {
   permissions?: string[];
   requirements?: string[];
   incompatibleWith?: string[];
-  library?: { apiVersion: string };
+  library?: { apiVersion: string } | null;
   slots?: Array<'theme' | 'player'>;
   userVisible?: boolean;
-  engines?: Record<string, string>;
+  engines?: Record<string, string> | null;
   entry?: { main?: string; startup?: string };
   client?: Record<string, unknown>;
   binaries?: unknown;
@@ -133,9 +161,32 @@ export interface ExtraNCMManifest {
   loadBefore?: string[];
   startup_script?: string | false;
   config?: Record<string, unknown>;
-  injects?: Record<string, Array<{ file: string }>>;
+  injects?: Record<string, ExtraNCMInjectEntry | ExtraNCMInjectEntry[]>;
   hijacks?: Record<string, Record<string, unknown>>;
   [key: string]: unknown;
+}
+
+/** ctx.manifest 的规范化摘要（与 src/page/runtime/plugins.js 的 makePluginContext 一致）。 */
+export interface ExtraNCMManifestSnapshot {
+  name: string;
+  version: string;
+  author: string;
+  description: string;
+  slug: string;
+  type: 'extension' | 'theme' | 'dependency' | 'library';
+  native_plugin: string | null;
+  'ncm3-compatible': boolean | null;
+  permissions: string[];
+  betterncm_version: string | null;
+  requirements: string[];
+  library: { apiVersion: string } | null;
+  injects?: Record<string, string[]>;
+  slots: Array<'theme' | 'player'>;
+  userVisible: boolean;
+  incompatibleWith: string[];
+  engines: { ncm: string | null; extrancm: string | null; api: string | null } | null;
+  manifest_version: 1 | 2;
+  api_version: string;
 }
 
 export interface ExtraNCMSongEvent {
@@ -310,7 +361,7 @@ export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
   ctx: ExtraNCMPluginContext;
-  manifest: ExtraNCMManifest;
+  manifest: ExtraNCMManifestSnapshot;
   /** 当前页面 target 的事件目标（同名事件总线）。 */
   mainPlugin: EventTarget;
   target: 'main' | 'subApp' | string;

@@ -24,5 +24,6 @@
 
 - 自动更新信任 GitHub 仓库 master 的 `update.json` 与对应 GitHub Release 资产；
 - 当前不对更新清单做独立签名；HTTPS、SHA256 和 `check:release` 只能防传输错误/配置错误，不能防 GitHub 账号或仓库被接管；
-- 维护者必须启用 GitHub 2FA、分支保护、tag 保护，并限制 Release 发布权限；
+- 当前已启用 GitHub `release` environment 人工审批（reviewer 为维护者，允许自审，admin 可绕过）；**master 分支保护与 tag protection 尚未启用**（GitHub 实测 404 / rulesets 为空），`release` environment 也未限制仅 master 分支部署；发布窗口内必须冻结 master，workflow 已锁定 build/publish 同一 `github.sha`（详见 [docs/framework/release.md](docs/framework/release.md)）；
+- 维护者仍须启用 GitHub 2FA、分支保护与 tag protection，并限制 Release 发布权限；2FA 属于维护者账号要求，本仓库文档不声称已核验；在分支/tag 保护启用前，不要将现有 `release` environment 审批理解为已具备这些保护；
 - 需要独立验证的用户应关闭自动更新，手动下载 Release 资产并自行核对构建来源/哈希。

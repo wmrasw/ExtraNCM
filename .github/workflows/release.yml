@@ -21,8 +21,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require master
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref }}" != "refs/heads/master" ]; then
+            echo "::error::Release must be dispatched from refs/heads/master (got ${{ github.ref }})"
+            exit 1
+          fi
+
   build:
-    if: github.ref == 'refs/heads/master'
+    needs: guard
     runs-on: windows-latest
     env:
       EXTRANCM_BUILD_COMMIT: ${{ github.sha }}
@@ -99,7 +111,7 @@ jobs:
           retention-days: 7
 
   publish:
-    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/master' }}
+    if: ${{ !inputs.dry_run }}
     needs: build
     runs-on: ubuntu-latest
     permissions:

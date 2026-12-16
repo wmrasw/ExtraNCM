@@ -20,6 +20,13 @@ function safeRel(value, errors, label) {
   return rel.replace(/^\.\/+/, '');
 }
 
+function firstInjectFile(list) {
+  if (!Array.isArray(list) || !list.length) return '';
+  const first = list[0];
+  if (typeof first === 'string') return first;
+  return first && typeof first === 'object' && first.file != null ? String(first.file) : '';
+}
+
 export function validateV2Manifest(manifest, fileExists) {
   const errors = [];
   const m = manifest || {};
@@ -27,8 +34,12 @@ export function validateV2Manifest(manifest, fileExists) {
   if (!m.slug || !SAFE_SLUG.test(String(m.slug))) errors.push('slug 必填且只能使用小写字母、数字、点、下划线、横杠');
   if (!m.version || !parseVersion(m.version)) errors.push('version 必须是严格 semver，例如 1.2.0');
   if (m.api_version != null && !/^2(\.|$)/.test(String(m.api_version))) errors.push('api_version 必须为 2.x');
-  const entry = m.entry && m.entry.main ? m.entry.main : (m.injects && Array.isArray(m.injects.Main) && m.injects.Main[0] ? m.injects.Main[0].file : '');
-  if (!entry) errors.push('必须声明 entry.main 或 injects.Main[0].file');
+  // 与 host/plugins.mjs 的 normalize() 保持一致：主页面入口支持 entry.main，
+  // 或 injects.Main / injects['/pub/app.html'] 的第一项（对象 .file 或字符串）。
+  const injectsRaw = m.injects && typeof m.injects === 'object' && !Array.isArray(m.injects) ? m.injects : null;
+  const mainInjectList = injectsRaw ? (injectsRaw.Main || injectsRaw['/pub/app.html']) : null;
+  const entry = m.entry && m.entry.main ? String(m.entry.main) : firstInjectFile(mainInjectList);
+  if (!entry) errors.push('必须声明 entry.main 或 injects.Main[0].file（或 /pub/app.html 入口）');
   const mainFile = safeRel(entry, errors, '入口');
   if (mainFile && !/\.(js|mjs)$/i.test(mainFile)) errors.push('入口必须是 .js/.mjs');
   if (mainFile && typeof fileExists === 'function' && !fileExists(mainFile)) errors.push('入口文件不存在: ' + mainFile);

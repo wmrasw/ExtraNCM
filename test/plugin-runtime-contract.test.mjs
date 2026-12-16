@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const plugins = readFileSync('src/page/runtime/plugins.js', 'utf8');
+const betterncm = readFileSync('src/page/runtime/betterncm.js', 'utf8');
+const core = readFileSync('src/page/runtime/core.js', 'utf8');
 
 test('runtime hooks: onAllPluginsLoaded 回调收到 ctx（首次与热加载路径）', () => {
   assert.doesNotMatch(plugins, /var r = cb\.call\(ctx\);/, 'allLoaded 回调不能漏传 ctx');
@@ -17,4 +19,17 @@ test('runtime audio.fft: 保留 host 的 busy/owner 字段', () => {
 
 test('runtime market.addSource: 不发送会被忽略的输入 id', () => {
   assert.doesNotMatch(plugins, /action: 'add'[^\n]*id: src\.id/);
+});
+
+test('runtime secrets 包络: hostPost/hostPostCap 解包 result，v1/v2 均读取 value/ok', () => {
+  // hostPost / hostPostCap 都固定 return j.result（server 必须提供 {ok:true, result:{...}}）
+  const unwraps = core.match(/return j\.result;/g) || [];
+  assert.ok(unwraps.length >= 2, 'hostPost 与 hostPostCap 都应返回 j.result');
+  assert.match(plugins, /ctxPost\('\/api\/secrets\/get'[^\n]*\.then\(function \(r\) \{ return r && r\.value; \}\)/);
+  assert.match(plugins, /ctxPost\('\/api\/secrets\/set'[^\n]*\.then\(function \(r\) \{ return !!\(r && r\.ok\); \}\)/);
+  assert.match(plugins, /ctxPost\('\/api\/secrets\/remove'[^\n]*\.then\(function \(r\) \{ return !!\(r && r\.ok\); \}\)/);
+  assert.match(betterncm, /hostPost\('\/api\/secrets\/get'[^\n]*\.then\(function \(r\) \{ return r && r\.value; \}\)/);
+  assert.match(betterncm, /hostPost\('\/api\/secrets\/set'/);
+  assert.match(betterncm, /hostPost\('\/api\/secrets\/remove'/);
+  assert.match(betterncm, /hostGet\('\/api\/secrets\/list\?prefix='[^\n]*\.keys/);
 });

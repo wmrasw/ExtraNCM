@@ -239,6 +239,7 @@ export default function App() {
   const [busy, setBusy] = useState(null);
   const [busyTick, setBusyTick] = useState(0);
   const busyRef = useRef(false);
+  const marketReqRef = useRef(0);
   const [previewEntry, setPreviewEntry] = useState(null);
   const [previewImage, setPreviewImage] = useState({ loading: false, dataUrl: '', error: '' });
   const [marketTab, setMarketTab] = useState('all');
@@ -264,7 +265,6 @@ export default function App() {
   const [applyingUpdate, setApplyingUpdate] = useState(false);
   const snapshotGateRef = useRef(null);
   if (!snapshotGateRef.current) snapshotGateRef.current = createSnapshotGate();
-  const loadEpochRef = useRef(0);
   const [updateMeta, setRollbackState] = useState(null);
   const applyWatchdogRef = useRef(null);
   const downloadPollRef = useRef(null);
@@ -431,17 +431,22 @@ export default function App() {
   }, []);
 
   // 主状态统一走 /api/snapshot：首次加载、手动刷新与宿主推送共享同一 payload 与 revision 去重。
+  // 每次 load 在 gate 里领一个递增令牌（先发后至的并发响应不再应用）；快照先后用
+  // context.bootId + eventLoop.samples/at 比较（revision 是内容 hash，只用于去重，不能比较先后）。
   const load = useCallback(async () => {
-    const epoch = loadEpochRef.current;
+    const gate = snapshotGateRef.current;
+    const loadToken = gate.beginLoad();
+    const revisionAtStart = gate.revision;
     setLoading(true); setError('');
     try {
       const raw = await apiGet('/api/snapshot');
-      if (loadEpochRef.current !== epoch) return;
+      if (!gate.isLatestLoad(loadToken)) return;
       const snap = normalizeSnapshot(raw);
       if (!snap) throw new Error((raw && raw.error) || '加载状态失败');
-      if (snapshotGateRef.current.shouldApply(snap)) applySnapshotState(snap);
-    } catch (e) { if (loadEpochRef.current === epoch) setError(String((e && e.message) || e)); }
-    finally { setLoading(false); }
+      if (gate.shouldApply(snap)) applySnapshotState(snap);
+    } catch (e) {
+      if (gate.isLatestLoad(loadToken) && gate.revision === revisionAtStart) setError(String((e && e.message) || e));
+    } finally { if (gate.isLatestLoad(loadToken)) setLoading(false); }
   }, [applySnapshotState]);
 
   useEffect(() => { load(); }, [load]);
@@ -451,7 +456,6 @@ export default function App() {
     const onSnapshot = function (event) {
       const snap = parseSnapshotMessage(event.data);
       if (!snap || !snapshotGateRef.current.shouldApply(snap)) return;
-      loadEpochRef.current += 1;
       applySnapshotState(snap);
       setError('');
     };
@@ -762,9 +766,11 @@ export default function App() {
   };
 
   const loadMarketFor = async (preferredId) => {
+    const token = ++marketReqRef.current;
     setMarketLoading(true); setMarketError('');
     try {
       const s = await apiGet('/api/market/sources');
+      if (token !== marketReqRef.current) return;
       const sources = (s.result && s.result.sources) || [];
       setMarketSources(sources);
       if (!sources.length) { setMarketEntries([]); return; }
@@ -778,10 +784,11 @@ export default function App() {
       persistMarketSource(preferred);
       const chosen = sources.find((x) => x.id === preferred) || sources[0];
       const idx = await apiGet('/api/market/index?source=' + encodeURIComponent(chosen.baseUrl));
+      if (token !== marketReqRef.current) return;
       if (!idx.ok) throw new Error(idx.error || '索引加载失败');
       setMarketEntries((idx.result && idx.result.entries) || []);
-    } catch (e) { setMarketError(String((e && e.message) || e)); }
-    finally { setMarketLoading(false); }
+    } catch (e) { if (token === marketReqRef.current) setMarketError(String((e && e.message) || e)); }
+    finally { if (token === marketReqRef.current) setMarketLoading(false); }
   };
 
   const loadMarket = () => loadMarketFor(marketSourceId);
@@ -1661,7 +1668,7 @@ export default function App() {
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}</div>
               <Space>
-                {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} onChange={(v) => setQ(v)} /> : null}
+                {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
                 <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
                 <span key="safe-label" className="ncm-muted ncm-safe-label">安全模式</span>
                 <Switch key="safe-mode" checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />

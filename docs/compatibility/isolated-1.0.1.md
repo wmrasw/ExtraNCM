@@ -16,7 +16,6 @@
 
 | 插件 | 结果 | 版本 | 备注 |
 |---|---|---|---|
-|---|---|---|---|
 | advanced-playbar | ✅ | 1.3.0 | loaded |
 | AppleNowPlaying | ✅ | 0.6.0 | loaded |
 | ncm-better-mv | ✅ | 1.1.0 | loaded |

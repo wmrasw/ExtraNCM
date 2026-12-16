@@ -1,6 +1,6 @@
 # 1.0 稳定性分级与兼容承诺
 
-> 适用：ExtraNCM 1.0（v2 API 2.0）。最后更新：2026-12-15。
+> 适用：ExtraNCM 1.0（v2 API 2.0）。最后更新：2026-12-16（1.0.4 复核）。
 > 相关：[api-reference-v2.md](./api-reference-v2.md)、[spec-v2.md](./spec-v2.md)、[api-coverage.md](./api-coverage.md)、[permissions.md](./permissions.md)。
 > 本文定义「哪些能力在 1.x 内保持兼容、哪些只是可用但不承诺、哪些明确不支持」。当前实现状态以 [STATUS.md](../STATUS.md) 为准；客户端覆盖情况以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 与对应验证记录为准。
 
@@ -25,7 +25,7 @@
 | 项目 | 分级 | 说明 |
 |---|---|---|
 | manifest v2 校验（manifest_version 2、slug、严格 semver、入口、injects、engines、permissions 等） | Stable | 扫描器只接受 manifest_version 1 或 2；v2 走严格校验，失败不加载。规则见 [spec-v2.md](./spec-v2.md) §8。 |
-| plugin.onLoad / onAllPluginsLoaded / onConfigChange / onUnload / onDisable / onUninstall / ctx.dispose | Stable | 回调收到 ctx（onConfigChange 为 (ctx, nextConfig)）。**只有 onLoad 会被等待/跟踪**（返回 Promise 时启动遮罩最多等 3 秒，异步错误记为插件错误）；其余钩子同步调用、不等待 Promise，关键清理须同步完成。 |
+| plugin.onLoad / onAllPluginsLoaded / onConfigChange / onUnload / onDisable / onUninstall / ctx.dispose | Stable | 回调收到 ctx（onConfigChange 为 (ctx, nextConfig)）。**只有 onLoad 会被等待/跟踪**（返回 Promise 时启动遮罩最多等 3 秒，异步错误记为插件错误）；其余钩子同步调用、不等待 Promise，关键清理须同步完成。onAllPluginsLoaded 在入口执行并注册 onLoad 后调用，不等待异步 onLoad settle。 |
 | ctx 身份与核心成员（slug、apiVersion、ctx、manifest、target、logger、storage、config、getConfig、setConfig、saveConfig、assets.url、dispose、hasPermission） | Stable | ctx.manifest 是规范化摘要，不是原始 manifest；ctx.config 是当前配置快照。ctx.pluginPath / ctx.path 仅供定位，不要依赖绝对路径格式；ctx.mainPlugin 是 v1 兼容 EventTarget。 |
 | 生命周期隔离 | Stable | 单插件回调异常会被捕获并记录，不影响其他插件；禁用/卸载自动清理框架追踪资源，范围见 [lifecycle.md](./lifecycle.md)。 |
 
@@ -34,7 +34,7 @@
 ## 2. permissions / slots / library — Stable
 
 - **permissions**：manifest.permissions 声明即申请；安装/更新确认；运行时仅对框架托管路径（ctx.* 与对应 host API）检查；storage 是基线能力不需声明。完整权限表见 [permissions.md](./permissions.md)。不是安全沙箱。
-- **slots**：theme 与 player 为独占槽位，combo 同时占用两者；启用/安装冲突时由管理器提示并停用冲突项，运行时另有 theme 槽位守卫。slots 可省略（等价 []）；v1 的 type:"theme" 兼容映射为 ["theme"]，v1 播放页接管不做自动推断。
+- **slots**：theme 与 player 为独占槽位，combo 同时占用两者；启用/安装冲突时由管理器提示并停用冲突项，运行时另有 theme 槽位守卫。slots 可省略：仅写 `type: "theme"` 且未写 `slots` 时按兼容映射归一化为 `["theme"]`（v1/v2 一致，见 §7）；其它类型省略等价于 `[]`；播放页接管不做自动推断。
 - **userVisible**：默认 true；false 用于纯库/不直接展示的插件，管理器将其归入依赖/库分组。
 - **type: library / ctx.library / ctx.libraries**：库必须声明 library.apiVersion 与入口；仅库可 export 且只能导出一次；依赖方必须在 requirements 声明；require 等待导出最长 10 秒并校验版本；get() 在依赖未声明/库未加载时**抛错**，已加载但尚未导出时返回 undefined；库卸载会移除导出并拒绝等待中的调用。v1 库仍只能使用全局变量。详见 [categories.md](./categories.md) 与 [spec-v2.md](./spec-v2.md) §5.6 / §5.8。
 
@@ -42,6 +42,7 @@
 
 - 配置可选：不需要管理器渲染配置的插件可以完全不写 config。**若声明 config，必须提供 config.schema 或 config.page**，否则校验失败。
 - schema 支持子集：object/string/number/integer/boolean、enum、title/description/default、group/section、secret/format:"password"、minimum/maximum/multipleOf、pattern、format:"color"；不是完整 JSON Schema。
+- `secret: true` / `format: "password"` 字段不进入 `ctx.config`/`config.json`，而是由管理器写入 host secrets 的 `plugin.<slug>.<name>`；插件需声明 `secrets` 权限并用 `ctx.secrets.get(name)` 读取；表单留空表示保持原值。详见 [config.md](./config.md) §2.1。
 - 管理器负责渲染、补默认值与保存前校验；插件仍应自行归一化缓存/旧配置。
 - 管理器与 config.page 的保存经 SSE 动作通道触发 onConfigChange(ctx, next)（约 150ms；EventSource 不可用时回退约 1.5s 轮询）。ctx.setConfig / ctx.saveConfig 是同步本地写入 + 异步 host 持久化（notify:false），不会触发 onConfigChange。详见 [config.md](./config.md)。
 

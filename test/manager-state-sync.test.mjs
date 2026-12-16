@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeSnapshot, parseSnapshotMessage, createSnapshotGate } from '../ui/src/state-sync.js';
+import { normalizeSnapshot, parseSnapshotMessage, createSnapshotGate, snapshotStamp, snapshotTick } from '../ui/src/state-sync.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = readFileSync(join(root, 'ui', 'src', 'App.jsx'), 'utf8');
@@ -62,4 +62,86 @@ test('manager state sync uses snapshot for load + push and removes duplicate pag
   assert.match(host, /\/api\/manager\/presence/);
   assert.match(host, /presenceTimer/);
   assert.match(host, /StartSnapshotPolling\(\)/);
+});
+
+test('normalizeSnapshot reads ordering fields from context (bootId + eventLoop samples/at)', () => {
+  const ctx = Object.assign({}, sample.context, { bootId: 'boot-x', eventLoop: { at: 1700000000123, samples: 4 } });
+  const withStamp = Object.assign({}, sample, { context: ctx });
+  const snap = normalizeSnapshot(withStamp);
+  assert.equal(snap.stamp, 1700000000123);
+  assert.equal(snap.tick, 4);
+  assert.equal(snap.session, 'boot-x');
+  assert.equal(normalizeSnapshot(sample).stamp, 0);
+  assert.equal(normalizeSnapshot(sample).tick, 0);
+  assert.equal(normalizeSnapshot(sample).session, '');
+  assert.equal(snapshotStamp({ context: { eventLoop: { at: 'bad' } } }), 0);
+  assert.equal(snapshotTick({ context: { eventLoop: { samples: -1 } } }), 0);
+  assert.equal(parseSnapshotMessage('snapshot:' + JSON.stringify(withStamp)).stamp, 1700000000123);
+});
+
+test('eventLoop samples tick orders snapshots even if the wall clock rolls back', () => {
+  const gate = createSnapshotGate();
+  assert.equal(gate.shouldApply({ revision: 'A', tick: 10, stamp: 1000 }), true);
+  assert.equal(gate.shouldApply({ revision: 'B', tick: 10, stamp: 500 }), false); // 同一 tick 内时钟回拨：拒绝
+  assert.equal(gate.shouldApply({ revision: 'B', tick: 11, stamp: 600 }), true); // 下一 tick：恢复接受
+  assert.equal(gate.shouldApply({ revision: 'A', tick: 10, stamp: 1000 }), false); // 旧 tick 迟到拒绝
+});
+
+test('host bootId change resets ordering; late snapshots from an old bootId are rejected', () => {
+  const gate = createSnapshotGate();
+  assert.equal(gate.shouldApply({ revision: 'A', tick: 100, stamp: 1000, session: 'boot-1' }), true);
+  assert.equal(gate.shouldApply({ revision: 'B', tick: 101, stamp: 1100, session: 'boot-1' }), true);
+  assert.equal(gate.shouldApply({ revision: 'C', tick: 1, stamp: 100, session: 'boot-2' }), true); // host 重启
+  assert.equal(gate.shouldApply({ revision: 'B', tick: 102, stamp: 1200, session: 'boot-1' }), false); // 旧会话迟到
+});
+
+test('snapshot gate rejects out-of-order stale snapshots but accepts a genuine R1 -> R2 -> R1', () => {
+  const gate = createSnapshotGate();
+  assert.equal(gate.shouldApply({ revision: 'R1', stamp: 100 }), true);
+  assert.equal(gate.shouldApply({ revision: 'R2', stamp: 200 }), true);
+  // 旧快照乱序到达：revision 不同也不能把已应用的 R2 回退（原缺陷：R1 !== R2 会被接受）。
+  assert.equal(gate.shouldApply({ revision: 'R1', stamp: 150 }), false);
+  assert.equal(gate.revision, 'R2');
+  assert.equal(gate.stamp, 200);
+  // 真正的新快照回到旧内容：生成时间更新，必须接受。
+  assert.equal(gate.shouldApply({ revision: 'R1', stamp: 300 }), true);
+  assert.equal(gate.revision, 'R1');
+  assert.equal(gate.shouldApply({ revision: 'R2', stamp: 250 }), false);
+});
+
+test('same-revision snapshot is deduped but advances the stamp; older different content is rejected', () => {
+  const gate = createSnapshotGate();
+  assert.equal(gate.shouldApply({ revision: 'A', stamp: 10 }), true);
+  assert.equal(gate.shouldApply({ revision: 'A', stamp: 20 }), false); // 同内容不重复应用
+  assert.equal(gate.stamp, 20); // 但仍记住更新的生成时间
+  assert.equal(gate.shouldApply({ revision: 'A', stamp: 15 }), false);
+  assert.equal(gate.shouldApply({ revision: 'B', stamp: 15 }), false);
+  assert.equal(gate.shouldApply({ revision: 'B', stamp: 21 }), true);
+});
+
+test('load sequence: concurrent load responses only the latest token may apply', () => {
+  const gate = createSnapshotGate();
+  const first = gate.beginLoad();
+  const second = gate.beginLoad();
+  assert.equal(gate.isLatestLoad(first), false);
+  assert.equal(gate.isLatestLoad(second), true);
+  // second 先返回 R2 并应用；first 后到的旧 R1 既非最新，也被 stamp 拒绝。
+  assert.equal(gate.shouldApply({ revision: 'R2', stamp: 200 }), true);
+  assert.equal(gate.isLatestLoad(first), false);
+  assert.equal(gate.shouldApply({ revision: 'R1', stamp: 150 }), false);
+  assert.equal(gate.revision, 'R2');
+  // 最新 load 之后仍能正常接受更新的快照/新一轮 load。
+  const third = gate.beginLoad();
+  assert.equal(gate.isLatestLoad(second), false);
+  assert.equal(gate.isLatestLoad(third), true);
+  assert.equal(gate.shouldApply({ revision: 'R3', stamp: 400 }), true);
+});
+
+test('App load uses gate load tokens and stamped ordering, without the old epoch ref', () => {
+  assert.match(app, /gate\.beginLoad\(\)/);
+  assert.match(app, /gate\.isLatestLoad\(loadToken\)/);
+  assert.doesNotMatch(app, /loadEpochRef/);
+  assert.match(app, /value=\{q\} onChange=\{\(v\) => setQ\(v\)\}/);
+  assert.match(app, /const marketReqRef = useRef\(0\)/);
+  assert.match(app, /const token = \+\+marketReqRef\.current/);
 });

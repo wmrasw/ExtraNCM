@@ -11,8 +11,25 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require master
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref }}" != "refs/heads/master" ]; then
+            echo "::error::Release dry run must be dispatched from refs/heads/master (got ${{ github.ref }})"
+            exit 1
+          fi
+
   dry-run:
+    needs: guard
     runs-on: windows-latest
     env:
       EXTRANCM_BUILD_COMMIT: ${{ github.sha }}

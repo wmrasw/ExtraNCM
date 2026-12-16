@@ -104,6 +104,7 @@ plugin.onUnload(function (ctx) {
 
 - `plugin` 回调会收到 `ctx`（`onConfigChange` 为 `(ctx, nextConfig)`），同时可访问 `plugin.ctx`；旧 v1 回调忽略参数也能工作；
 - **只有 `onLoad` 会被等待/跟踪**：返回 Promise 时启动遮罩最多等 3 秒，异步错误记为插件错误；其余钩子（`onAllPluginsLoaded` / `onConfigChange` / `onUnload` / `onDisable` / `onUninstall` / `ctx.dispose`）同步调用、**不等待 Promise**，关键清理必须在同步阶段完成；
+- `onAllPluginsLoaded` 在各插件入口执行并注册 `onLoad` 后调用，不等待异步 `onLoad` Promise settle；需要依赖其它插件异步初始化时请结合 `ctx.libraries.require`、事件或自行确认状态；
 - `onDisable` 是 `onUnload` 的别名；回调异常会被捕获并记录，不影响其他插件；
 - 清理是硬要求：禁用/更新/卸载可能不重启客户端，DOM、监听器、定时器、observer、EventSource/FFT、Web Audio 与全局变量都要释放；`ctx.events` / `ctx.layers` / `ctx.pages` / `ctx.theme` 的订阅与样式由框架兜底清理。详见 [lifecycle.md](./lifecycle.md)。
 
@@ -164,7 +165,7 @@ plugin.onUnload(function (ctx) {
 - `enum` → 下拉框
 - `title` / `description` / `default`
 - `group` / `section`
-- `secret: true` / `format: "password"`
+- `secret: true` / `format: "password"`：不写入 `ctx.config`，管理器保存到 host secrets 的 `plugin.<slug>.<name>`，插件用 `ctx.secrets.get(name)` 读取（需 `secrets` 权限，详见 [config.md](./config.md) §2.1）
 - `minimum` / `maximum` / `multipleOf` → number/integer 输入范围与步进（0.13 起）
 - `pattern` → string 正则；`format: "color"` → 十六进制颜色 + 管理器取色器/保存前校验（0.13 起）
 
@@ -620,7 +621,7 @@ v2 插件可声明已知可能不兼容的插件 slug：
 1. `manifest_version` 必须为 2；
 2. `slug` 必填且符合安全字符/长度规则（`^[a-z0-9][a-z0-9._-]{1,63}$`）；
 3. `version` 必须是严格 semver；
-4. `injects.Main[0].file` 或 `entry.main` 至少有一个，入口为包内 `.js/.mjs` 且存在；
+4. `injects.Main[0].file`、`injects["/pub/app.html"][0].file` 或 `entry.main` 至少有一个，入口为包内 `.js/.mjs` 且存在；
 5. `injects` 各页面文件、`startup`、`config.page` 路径归一化后不能越出包根且存在；
 6. `config` 若存在必须提供 `schema`（需含 `properties` 对象）或 `page`；`config.page` 文件必须存在；
 7. `permissions` 必须在已知列表内；`storage` 可不声明（基线）；`binaries` 需 `process.spawn`，声明 `process.spawn` 需至少一项 `binaries`；包内任何未声明的可执行文件 → 失败；

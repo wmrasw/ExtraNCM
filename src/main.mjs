@@ -466,6 +466,22 @@ function releaseHelperResources(loaded) {
   }
 }
 
+// runtime/plugin-status 是唯一被 token 直接写入并进入 snapshot 的页面数据：做形状与总量上限，
+// 防止任意 payload 撑大 pluginRuntimeStatus / 快照，也避免未知字段被持久化。
+function sanitizeRuntimeStatus(payload) {
+  const rawLoaded = Array.isArray(payload && payload.loaded) ? payload.loaded : [];
+  const loaded = rawLoaded.filter(function (s) { return typeof s === 'string' && s.length > 0 && s.length <= 128; }).slice(0, 1000);
+  const rawStatuses = payload && payload.statuses && typeof payload.statuses === 'object' && !Array.isArray(payload.statuses) ? payload.statuses : {};
+  const statuses = {};
+  Object.keys(rawStatuses).slice(0, 1000).forEach(function (slug) {
+    if (!slug || slug.length > 128) return;
+    const st = rawStatuses[slug];
+    if (!st || typeof st !== 'object' || Array.isArray(st)) return;
+    statuses[slug] = { state: String(st.state || '').slice(0, 32), error: st.error == null ? null : String(st.error).slice(0, 500) };
+  });
+  return { loaded: loaded, statuses: statuses };
+}
+
 function enforceSlotConflicts(reason) {
   try {
     const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);
@@ -491,6 +507,7 @@ function collectStartupScripts() {
   let total = 0;
   for (const p of scan.plugins) {
     if (!p.ok || st.disabled[p.slug] || p.nativePlugin || !p.startupScript) continue;
+    if (engineErrorFor(p)) continue; // engines 不满足的插件不执行 startup_script
     const asset = readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, p.slug, p.startupScript);
     if (!asset || !asset.code) continue;
     if (total + asset.code.length > 512 * 1024) break;
@@ -510,6 +527,7 @@ function collectHijackRules() {
   const rules = [];
   for (const p of scan.plugins) {
     if (!p.ok || st.disabled[p.slug] || p.nativePlugin || !p.hijacks) continue;
+    if (engineErrorFor(p)) continue; // engines 不满足的插件不应用 hijack 规则
     if (Number(p.apiVersion) === 2 && (p.permissions || []).indexOf('client.hijack') < 0) {
       log('忽略 v2 插件的 hijacks（未声明 client.hijack）:', p.slug);
       continue;
@@ -814,15 +832,25 @@ async function openFolder(kind) {
   }
 }
 
+function launchExternalTarget(target) {
+  // 不经过 shell：Windows 用 CreateProcess 直接启动 rundll32 url.dll,FileProtocolHandler，
+  // 避免 cmd.exe /c start 把 URL 里的 & | 等解析成第二条命令（命令注入/链接截断）。
+  let file;
+  let args;
+  if (process.platform === 'win32') { file = 'rundll32.exe'; args = ['url.dll,FileProtocolHandler', target]; }
+  else if (process.platform === 'darwin') { file = 'open'; args = [target]; }
+  else { file = 'xdg-open'; args = [target]; }
+  const child = spawn(file, args, { detached: true, stdio: 'ignore', windowsHide: true });
+  child.unref();
+  return { file: file, args: args };
+}
+
 function openExternalUrl(rawUrl) {
   let url;
   try { url = new URL(String(rawUrl || '')); } catch (e) { throw new Error('URL 无效'); }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('只允许 http/https 链接');
   const target = url.toString();
-  const child = process.platform === 'win32'
-    ? spawn('cmd.exe', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true })
-    : spawn('xdg-open', [target], { detached: true, stdio: 'ignore' });
-  child.unref();
+  launchExternalTarget(target);
   return { url: target };
 }
 
@@ -879,6 +907,7 @@ function collectClientLaunchArgs() {
     if (!rec.ok || rec.apiVersion !== 2) continue;
     if (!Array.isArray(rec.permissions) || rec.permissions.indexOf('client.launch') < 0) continue;
     if (pluginState.isDisabled(rec.slug)) continue;
+    if (engineErrorFor(rec)) continue; // engines 不满足的插件不收集 client.launch 参数
     for (const arg of rec.launchArgs || []) {
       const key = argKey(arg);
       if (!picked.has(key)) picked.set(key, arg);
@@ -1159,10 +1188,7 @@ function openClientDevTools() {
       if (!page || !page.devtoolsFrontendUrl) return false;
       const rel = String(page.devtoolsFrontendUrl);
       const url = 'http://127.0.0.1:' + currentCdpPort + (rel.charAt(0) === '/' ? rel : '/' + rel);
-      const child = process.platform === 'win32'
-        ? spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true })
-        : spawn('xdg-open', [url], { detached: true, stdio: 'ignore' });
-      child.unref();
+      launchExternalTarget(url);
       return true;
     })
     .catch(function () { return false; });
@@ -1309,8 +1335,9 @@ host = await startHost({
   getDiagnostics: diagnosticsReport,
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
   setPluginRuntimeStatus: (payload) => {
-    const loaded = Array.isArray(payload && payload.loaded) ? payload.loaded : [];
-    pluginRuntimeStatus = { loaded: loaded, statuses: (payload && payload.statuses) || {}, at: Date.now() };
+    const clean = sanitizeRuntimeStatus(payload);
+    const loaded = clean.loaded;
+    pluginRuntimeStatus = { loaded: loaded, statuses: clean.statuses, at: Date.now() };
     releaseHelperResources(loaded);
     return true;
   },
@@ -1483,9 +1510,12 @@ host = await startHost({
     const p = Object.assign({}, params || {});
     const ctx = context || {};
     const slug = ctx.slug ? String(ctx.slug) : '';
-    if (method.indexOf('overlay.') === 0) helperOwnership.guardOverlay(slug, method);
     if (method.indexOf('app.window') === 0 || method === 'app.setRoundedCorner' || method === 'app.openFileDialog') p.clientPids = listClientPids();
-    return helper.request(method, p, method === 'app.openFileDialog' ? 120000 : (method === 'app.captureScreen' ? 20000 : 4000));
+    const timeoutMs = method === 'app.openFileDialog' ? 120000 : (method === 'app.captureScreen' ? 20000 : 4000);
+    const callHelper = function () { return helper.request(method, p, timeoutMs); };
+    // overlay owner 只在 helper.request 成功后占用；失败/超时回滚，不能污染 owner。
+    if (method.indexOf('overlay.') === 0) return helperOwnership.runOverlay(slug, method, callHelper);
+    return callHelper();
   },
   fs: fsApi,
   pluginFs: pluginFsApi,

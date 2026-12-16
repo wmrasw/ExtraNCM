@@ -15,7 +15,19 @@ async function request(path, opts) {
   }
   try {
     const r = await fetch(path, Object.assign({}, options, { headers: Object.assign({ 'x-extrancm-token': token }, (options && options.headers) || {}) }));
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.ok) {
+      // 保留 host 返回的 error 文本（401 bad token / 500 具体原因等），便于管理器错误提示定位。
+      let detail = '';
+      try {
+        const body = String((await r.text()) || '').trim();
+        if (body) {
+          try { const j = JSON.parse(body); detail = (j && (j.error || j.message)) || body; }
+          catch (err) { detail = body; }
+        }
+      } catch (err) {}
+      detail = String(detail || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      throw new Error('HTTP ' + r.status + (detail ? '：' + detail : ''));
+    }
     return r.json();
   } catch (e) {
     if (e && e.name === 'AbortError') throw new Error('请求超时');

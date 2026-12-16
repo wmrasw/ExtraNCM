@@ -54,7 +54,7 @@ v2 最小示例：
 
 | 字段 | 用途 |
 |---|---|
-| `type` | `extension` / `theme` / `library` |
+| `type` | `extension` / `theme` / `dependency` / `library` |
 | `slots` | `theme` / `player`，主题/播放页插件必填 |
 | `userVisible` | 默认 true；纯依赖库显式设为 false |
 | `config.schema` / `config.page` | 配置方式 |
@@ -81,7 +81,7 @@ npm run pack:plugin -- plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
 npx extrancm-pack plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
 ~~~
 
-打包命令会校验 manifest，并检查入口、配置页等文件存在；模板默认 `engines.extrancm` 为 `>=1.0.0`。
+仓库内打包命令会运行完整 manifest 校验，并检查入口、配置页等文件存在；独立 npm 包的 `extrancm-pack` 只做基础校验（manifest_version/slug/严格 semver/api_version/入口存在，见 `create-extrancm-plugin` README），其余完整校验由安装/加载时的 host 执行。模板默认 `engines.extrancm` 为 `>=1.0.0`。
 
 ## 4. 官方插件源结构
 
@@ -167,7 +167,7 @@ ExtraNCM 不支持 `native_plugin`：
 - 使用 semver：`1.0.0` / `1.0.1` / `1.1.0`；
 - 插件更新可以改行为，但不要改 `slug`；
 - `require_restart` 的变化要在更新说明里写清楚；
-- `engines.extrancm` / `engines.ncm` 要如实声明；1.0 起新插件建议 `extrancm: ">=1.0.0"`（不要写 0.x 版本）；
+- `engines.extrancm` / `engines.ncm` 要如实声明；1.0 起新插件与示例/模板使用 `extrancm: ">=1.0.0"`、`ncm: ">=3.1.41"`、`api: ">=2.0"`（不要写 0.x 版本）；
 - 已安装 v1 插件不会被自动更新到未声明 3.x 的目标版本；
 - 主题/播放页的槽位声明变化可能影响用户既有配置，发版前说明；
 - 1.0 起 v2 API 2.0 冻结：Stable 能力在 1.x 内保持兼容，新增只做可选扩展；Experimental / 高风险项（如 `ctx.pages` 回退页、`ctx.ncm` 旧 v1 方法、`client.hijack`）不承诺，请在 README 说明依赖与限制；

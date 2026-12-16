@@ -1,6 +1,6 @@
 // 插件市场：兼容 BetterNCM PluginMarket 的 plugins.json 索引格式
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync, readdirSync, unlinkSync } from 'node:fs';
-import { join, basename, dirname } from 'node:path';
+import { join, basename, dirname, resolve, relative, isAbsolute, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { zipSync, strFromU8, strToU8 } from 'fflate';
 import { safeUnzip } from '../shared/zip.mjs';
@@ -14,12 +14,22 @@ const DEFAULT_SOURCES = [
   { id: 'leafmy', name: 'BetterNCM 插件市场（社区镜像 / v3）', baseUrl: 'https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/master/' },
   { id: 'extrancm', name: 'ExtraNCM 官方插件源', baseUrl: 'https://wmrasw.github.io/ExtraNCM-plugins/' }
 ];
-const SAFE_SLUG = /^[A-Za-z0-9._-]+$/;
+// 插件 slug：首字符必须是字母/数字（避免 "."、".."、隐藏名），不允许路径分隔符，最长 64 字符。
+const SAFE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const INDEX_TTL = 10 * 60 * 1000;
+
+function isSafeSlug(value) { return SAFE_SLUG.test(String(value || '')); }
+
+// 确认 target 位于 root 之内（词法判断；market 的写路径都应是 join(pluginsDir, 文件名)）。
+function isInsideDir(root, target) {
+  const rel = relative(resolve(root), resolve(target));
+  return !!rel && rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel);
+}
 
 export function normalizeIndex(raw) {
   const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.plugins) ? raw.plugins : []);
-  return list.filter((e) => e && e.slug && e.name).map((e) => ({
+  // 丢弃非法 slug 的索引项：例如 ../evil（依赖链也不允许借此越界写）。
+  return list.filter((e) => e && e.slug && e.name && SAFE_SLUG.test(String(e.slug))).map((e) => ({
     slug: String(e.slug),
     name: String(e.name),
     version: String(e.version || ''),
@@ -209,6 +219,7 @@ export function createMarket(opts) {
     const visiting = new Set();
     const visited = new Set();
     function visit(slug2, chain) {
+      if (!isSafeSlug(slug2)) throw new Error('非法依赖 slug: ' + slug2);
       if (visited.has(slug2)) return;
       if (visiting.has(slug2)) throw new Error('依赖成环: ' + chain.concat(slug2).join(' -> '));
       const entry = map.get(slug2);
@@ -224,6 +235,7 @@ export function createMarket(opts) {
   }
 
   async function downloadPackage(entry, baseUrl) {
+    if (!isSafeSlug(entry && entry.slug)) throw new Error('非法插件 slug: ' + (entry && entry.slug));
     if (!entry.fileUrl) throw new Error('索引缺少下载地址: ' + entry.slug);
     const pkgUrl = new URL(entry.fileUrl, baseUrl).toString();
     const downloadDir = join(dataDir, 'downloads');
@@ -254,7 +266,7 @@ export function createMarket(opts) {
         } catch (e) {}
       }
       const fileName = (entry.file && /^[A-Za-z0-9._-]+\.plugin$/.test(entry.file)) ? entry.file : String(entry.slug) + '.plugin';
-      if (!fileName.endsWith('.plugin')) throw new Error('非法文件名: ' + entry.slug);
+      if (!/^[A-Za-z0-9._-]+\.plugin$/.test(fileName) || basename(fileName) !== fileName) throw new Error('非法文件名: ' + entry.slug);
       return { entry, buffer: finalBuf, fileName, manifest: check.manifest, executables: check.executables || [], hasExecutables: !!check.hasExecutables };
     } finally {
       try { unlinkSync(tempFile); } catch (e) {}
@@ -315,8 +327,12 @@ export function createMarket(opts) {
         if (pluginSlots(rec).indexOf('theme') >= 0) result.themesDisabled.push(rec.slug);
       }
       for (const pkg of packages) {
+        if (!isSafeSlug(pkg.entry.slug)) throw new Error('非法插件 slug: ' + pkg.entry.slug);
         const target = join(pluginsDir, pkg.fileName);
         const tmp = join(pluginsDir, '.extrancm-tmp-' + pkg.entry.slug + '.tmp');
+        // 最终写入/重命名前再次确认路径始终在 pluginsDir 内（防未来改动回归）。
+        if (!isInsideDir(pluginsDir, target)) throw new Error('插件目标路径越界: ' + pkg.fileName);
+        if (!isInsideDir(pluginsDir, tmp)) throw new Error('插件临时路径越界: ' + pkg.entry.slug);
         const existing = installed.get(pkg.entry.slug);
         tempFiles.push(tmp);
         writeFileSync(tmp, pkg.buffer);

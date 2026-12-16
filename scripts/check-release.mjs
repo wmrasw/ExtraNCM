@@ -31,6 +31,60 @@ function checkChangelogVersion(rootDir, version, errors) {
   if (section.length < marker.length + 20) errors.push('CHANGELOG 当前版本段为空: ' + marker);
 }
 
+function issDefineExpression(iss, name) {
+  const m = String(iss).match(new RegExp('#define\\s+' + name + '\\s+([^\\r\\n]+)'));
+  return m ? m[1].trim() : null;
+}
+
+// 解析 Inno 预处理器里的简单字符串表达式（字符串字面量、AppVersion/VersionInfoVersion 与 + 拼接）。
+function resolveIssStringExpression(expr, vars) {
+  if (expr == null) return { ok: false, error: 'missing' };
+  const text = String(expr);
+  const parts = [];
+  let i = 0;
+  let expectOperand = true;
+  while (i < text.length) {
+    while (i < text.length && /\s/.test(text[i])) i++;
+    if (i >= text.length) break;
+    const ch = text[i];
+    if (ch === '+') { if (expectOperand) return { ok: false, error: 'unexpected +' }; expectOperand = true; i++; continue; }
+    if (!expectOperand) return { ok: false, error: 'missing +' };
+    if (ch === '"') {
+      const end = text.indexOf('"', i + 1);
+      if (end < 0) return { ok: false, error: 'unterminated string' };
+      parts.push(text.slice(i + 1, end));
+      i = end + 1;
+      expectOperand = false;
+      continue;
+    }
+    const m = text.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+    if (!m) return { ok: false, error: 'unexpected token: ' + text.slice(i, i + 12) };
+    if (!Object.prototype.hasOwnProperty.call(vars, m[0])) return { ok: false, error: 'unknown identifier: ' + m[0] };
+    parts.push(String(vars[m[0]]));
+    i += m[0].length;
+    expectOperand = false;
+  }
+  if (!parts.length) return { ok: false, error: 'empty expression' };
+  if (expectOperand) return { ok: false, error: 'trailing +' };
+  return { ok: true, value: parts.join('') };
+}
+
+// 安装器默认值必须随版本同步：VersionInfoVersion 为 x.y.z.0，SourceDir 由 AppVersion 派生出当前版本目录。
+function checkIssVersionDefaults(iss, appVersion, version, errors) {
+  const versionInfoExpr = issDefineExpression(iss, 'VersionInfoVersion');
+  const versionInfoMatch = versionInfoExpr == null ? null : versionInfoExpr.match(/^"([^"]*)"$/);
+  const versionInfo = versionInfoMatch ? versionInfoMatch[1] : versionInfoExpr;
+  const expectedVersionInfo = version + '.0';
+  if (versionInfoExpr == null) errors.push('Inno VersionInfoVersion 缺失');
+  else if (versionInfo !== expectedVersionInfo) errors.push('Inno VersionInfoVersion 不一致: ' + versionInfo + ' != ' + expectedVersionInfo);
+  const sourceExpr = issDefineExpression(iss, 'SourceDir');
+  const expectedSourceDir = '..\\dist\\portable\\ExtraNCM-' + version + '-win-x64';
+  const resolved = resolveIssStringExpression(sourceExpr, { AppVersion: appVersion || '', VersionInfoVersion: versionInfoExpr == null ? '' : versionInfo });
+  if (!resolved.ok) { errors.push('Inno SourceDir 无法解析: ' + (sourceExpr === null ? 'missing' : resolved.error)); return; }
+  const normalized = String(resolved.value).replace(/\//g, '\\');
+  if (normalized !== expectedSourceDir) errors.push('Inno SourceDir 与当前版本不一致: ' + resolved.value + ' != ' + expectedSourceDir);
+}
+
 function checkDocsVersion(rootDir, version, errors) {
   const cache = new Map();
   for (const marker of DOC_VERSION_MARKERS) {
@@ -65,6 +119,7 @@ export function checkRelease(rootDir = DEFAULT_ROOT, options = {}) {
   if (lockVersion !== version) errors.push('package-lock version 不一致: ' + lockVersion + ' != ' + version);
   const issMatch = iss.match(/#define\s+AppVersion\s+"([^"]+)"/);
   if (!issMatch || issMatch[1] !== version) errors.push('Inno AppVersion 不一致: ' + (issMatch ? issMatch[1] : 'missing'));
+  checkIssVersionDefaults(iss, issMatch ? issMatch[1] : '', version, errors);
   checkDocsVersion(rootDir, version, errors);
   checkChangelogVersion(rootDir, version, errors);
   if (mode === 'source') return { ok: errors.length === 0, version, mode, errors };

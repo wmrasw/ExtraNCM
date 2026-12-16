@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import vm from 'node:vm';
 import { createPlugin } from '../packages/create-extrancm-plugin/index.mjs';
-import { packPlugin } from '../packages/create-extrancm-plugin/pack.mjs';
+import { packPlugin, fallbackValidate } from '../packages/create-extrancm-plugin/pack.mjs';
 import { validateV2Manifest } from '../src/host/plugin-validate.mjs';
 
 test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
@@ -81,7 +81,7 @@ test('create-extrancm-plugin: 独立包可生成并打包模板', () => {
   } finally { rmSync(work, { recursive: true, force: true }); }
 });
 
-test('create-extrancm-plugin: 独立打包器拒绝非法 manifest', () => {
+test('create-extrancm-plugin: 仓库内打包器（完整校验器）拒绝非法 manifest', () => {
   const work = mkdtempSync(join(tmpdir(), 'extrancm-pack-invalid-'));
   try {
     const dir = join(work, 'bad');
@@ -96,6 +96,21 @@ test('create-extrancm-plugin: 独立打包器拒绝非法 manifest', () => {
     writeFileSync(join(v1, 'main.js'), '');
     assert.throws(() => packPlugin(v1, { out: join(work, 'v1.plugin') }), /manifest_version 必须为 2/);
   } finally { rmSync(work, { recursive: true, force: true }); }
+});
+
+test('create-extrancm-plugin: 发布态 fallback 校验支持 /pub/app.html 且范围为基础校验', () => {
+  const files = (rel) => rel === 'main.js';
+  const base = { manifest_version: 2, slug: 'pub-entry', version: '1.0.0' };
+  assert.deepEqual(fallbackValidate(Object.assign({}, base, { injects: { '/pub/app.html': [{ file: 'main.js' }] } }), files), []);
+  assert.deepEqual(fallbackValidate(Object.assign({}, base, { injects: { '/pub/app.html': ['main.js'] } }), files), []);
+  assert.deepEqual(fallbackValidate(Object.assign({}, base, { injects: { Main: [{ file: 'main.js' }] } }), files), []);
+  assert.deepEqual(fallbackValidate(Object.assign({}, base, { entry: { main: 'main.js' } }), files), []);
+  assert.ok(fallbackValidate(Object.assign({}, base, { injects: {} }), files).some((e) => e.includes('必须声明 entry.main')));
+  assert.ok(fallbackValidate(Object.assign({}, base, { injects: { Main: [{ file: 'missing.js' }] } }), files).some((e) => e.includes('入口文件不存在')));
+  assert.ok(fallbackValidate(Object.assign({}, base, { manifest_version: 1, injects: { Main: [{ file: 'main.js' }] } }), files).some((e) => e.includes('manifest_version')));
+  // 发布态 fallback 只做基础校验：权限白名单/config.page 等由 host 安装/加载校验负责
+  const outsideFallbackScope = { manifest_version: 2, slug: 'basic-only', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] }, permissions: ['not-a-permission'], config: { page: 'missing.html' } };
+  assert.deepEqual(fallbackValidate(outsideFallbackScope, files), []);
 });
 
 test('types: 脚手架类型副本与根 types 同步', () => {

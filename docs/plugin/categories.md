@@ -21,8 +21,13 @@ v1 不自动判断播放页冲突，避免误伤普通插件。
 ~~~json
 {
   "manifest_version": 2,
+  "api_version": "2.0",
   "slug": "my-plugin",
-  "slots": ["theme"]
+  "name": "My Plugin",
+  "version": "1.0.0",
+  "slots": ["theme"],
+  "injects": { "Main": [{ "file": "main.js" }] },
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ~~~
 
@@ -44,7 +49,7 @@ v1 不自动判断播放页冲突，避免误伤普通插件。
 
 规则：
 
-- slots 可省略，省略等价于 [];
+- slots 可省略：仅写 `type: "theme"` 且未写 `slots` 时按兼容映射归一化为 `["theme"]`（v1/v2 一致）；其它类型省略等价于 `[]`；
 - 数组内值不能重复；
 - 未知值拒绝或忽略（建议严格拒绝）；
 - 顺序无意义；
@@ -102,10 +107,16 @@ v1 不自动判断播放页冲突，避免误伤普通插件。
 ~~~json
 {
   "manifest_version": 2,
+  "api_version": "2.0",
   "slug": "shared-library",
+  "name": "Shared Library",
+  "version": "1.0.0",
   "type": "library",
   "userVisible": false,
-  "slots": []
+  "library": { "apiVersion": "1" },
+  "slots": [],
+  "injects": { "Main": [{ "file": "main.js" }] },
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ~~~
 
@@ -185,8 +196,8 @@ v1 兼容：
 
 v1 插件迁移到 v2 时：
 
-- v2 插件应显式声明 `slots`；兼容映射：`type: "theme"` 且没有 `slots` 时按 `slots: ["theme"]` 处理，`type: "player"` 不自动推断播放页槽位；
-- 其他 v1：按 [] 处理；
+- v2 插件应显式声明 `slots`；兼容映射：`type: "theme"` 且没有 `slots` 时按 `slots: ["theme"]` 处理（v1/v2 一致），`type: "player"` 不自动推断播放页槽位；
+- 其它未声明 `slots` 的类型（v1/v2）：按 `[]` 处理；
 - 需要播放页独占能力的新插件，必须显式写 slots: ["player"]，不能从 type 推断。
 
 ## 实现状态

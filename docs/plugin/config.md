@@ -55,6 +55,14 @@ manifest：
 → 插件收到 onConfigChange(ctx, next)
 ```
 
+### 2.1 密钥字段（`secret: true` / `format: "password"`）
+
+- 标记为密钥的字段**不会写入** `config.json` / `ctx.config`，也不会出现在管理器保存的普通配置对象中；
+- 管理器在保存表单时，把非空值写入 host secrets 存储的 `plugin.<slug>.<name>` 键（`name` 为 schema 属性名）；插件必须声明 `secrets` 权限，并用 `await ctx.secrets.get(name)` 读取，不能读 `ctx.config[name]`；
+- 表单**留空表示保持已有密钥不变**，不会清空；管理器只显示“已设置/未设置”，不回填明文；当前表单不提供直接清除，需要删除时由插件在清理流程调用 `ctx.secrets.remove(name)` 或由用户在密钥存储中管理；
+- 卸载时按“保留/删除插件数据”语义处理：默认由 host 清理 `plugin.<slug>.*`，勾选保留数据时保留；
+- `ctx.secrets.get` 的返回语义与错误降级见 [api-reference-v2.md](./api-reference-v2.md) `ctx.secrets`。
+
 ## 3. config.page 自定义页
 
 manifest：

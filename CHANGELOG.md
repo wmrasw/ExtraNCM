@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+
+- 外部链接/客户端 DevTools 打开改用不经 shell 的 `rundll32 url.dll,FileProtocolHandler`（原 `cmd.exe /c start` 会把 URL 中 `&` 当命令分隔符，存在命令注入/链接截断）；Windows 管理器宿主增加 WebView2 顶层导航 origin 限制与 `NewWindowRequested` 拦截。
+- `/api/secrets/*` 对带 slug 的调用强制 `plugin.<slug>.` 命名空间，并补齐 `result` 响应包络，使 v2 `ctx.secrets` 与 v1 `betterncm.host.secrets` 的 get/set/remove/list 真正可用；无 slug 的 v1 legacy 通道保持原行为。
+- `net` 代理拒绝 ULA/link-local/IPv4-mapped 等私网 IPv6 与保留地址；市场依赖 slug 做安全校验并拒绝越界写入；`/api/runtime/plugin-status` 做形状/数量上限校验；请求体断连/超限不再产生 unhandled rejection 或丢失 413 响应。
+
+### Fixed
+
+- `engines` 不满足时，`startup_script`、`hijacks`、`client.launchArgs` 同样不生效（与 `pluginsReport`/页面加载一致）。
+- `helper.overlay` owner 改为 helper 调用成功后才占用，失败/超时回滚，不再污染其它插件；update 下载 `start()` 增加并发互斥；移除 loader 泄漏的空 `setInterval`。
+- 管理器状态同步按 `bootId` + `eventLoop.samples/at` 排序并为每次 `load()` 分配 token，乱序旧快照/旧响应不再把新状态回退；插件搜索框与过滤词同步、市场源切换旧响应丢弃、非 2xx 错误保留 host 文案。
+- 便携版构建在 UI 缺失或过期时正确重建 UI（不再只重建 runtime 后失败/打包旧 UI）；`packaging/ExtraNCM.iss` 的默认 `SourceDir` 由 `AppVersion` 派生，`check:release:source` 增加 `VersionInfoVersion` 与 `SourceDir` 校验。
+- `release.yml` / `release-dry-run.yml` 增加 master guard（非 master 直接失败，不再假绿跳过）；CI 显式只读权限，Windows CI 固定 Inno Setup 6.7.1。
+
+### Changed
+
+- 按 6 路只读审计（文档、核心后端、UI/宿主、测试发布、插件 API、安全）修正文档与契约：文档当前版本/计数/日期/章节/表格与 CI 说明对齐；示例 engines 统一 ≥1.0.0；`/pub/app.html` 主入口键与 validator 对齐；`types/extrancm-plugin.d.ts` 与运行时同步；补全 library 示例、`ctx.secrets`/secret 配置字段说明、market 示例与稳定性分级口径。
+- 测试：`npm test` 191 通过、`npm run check` 146 文件 0 失败、`check:links` 71 文件通过；新增安全/状态同步/构建/发布校验契约测试。
+
 ## [1.0.4] - 2026-12-16
 
 > 补丁版本：修正 ENCM 图标因四周 48px 透明留白导致显示偏小的问题：用 viewBox 裁到圆角底板边界，图形等比铺满 1024 画布，重导全部 PNG/ICO/favicon；32px 实测可见范围 100%、实色覆盖约 93.8%，与网易云（95.3%）/B站（94.5%）一致；运行时、插件 API、helper、安装器与更新逻辑未变，1.0.0–1.0.3 兼容结论沿用。

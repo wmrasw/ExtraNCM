@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -33,7 +36,7 @@ jobs:
           path: dist/ExtraNCM-*-win-x64.zip
           if-no-files-found: error
       - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
+        run: choco install innosetup --version=6.7.1 --no-progress -y
       - run: npm run build:installer
       - uses: actions/upload-artifact@v4
         with:

@@ -8,7 +8,7 @@
 - 项目边界：[docs/framework/boundary.md](docs/framework/boundary.md)
 - v2 插件契约：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md)
 - 当前状态：[docs/STATUS.md](docs/STATUS.md)
-- 当前进度：[docs/PROGRESS.md](docs/PROGRESS.md)
+- 路线与验收：[docs/framework/roadmap.md](docs/framework/roadmap.md)
 
 ## 欢迎的贡献
 
@@ -63,7 +63,7 @@
 ## PR 规则
 
 1. 小步提交：一个 PR 只做一件事；内核与适配规则尽量分开。
-2. 必须能过 CI：语法检查 + 单测 + 构建。
+2. 必须能过 CI：语法检查、文档链接、发布事实源、单测与示例构建；Windows build 另做宿主/helper/便携版/安装器构建。
 3. 行为变化要有测试或兼容记录；修适配要附客户端版本与复现步骤。
 4. 提交信息用 Conventional Commits 风格（feat/fix/docs/test/chore/refactor）。
 5. 所有提交需要 Developer Certificate of Origin（DCO），使用 `git commit -s` 签署；PR 会用 CI 自动检查。

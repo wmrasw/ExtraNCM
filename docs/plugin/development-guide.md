@@ -86,12 +86,12 @@ plugins_src/my-plugin/
 |---|---|---|
 | `manifest_version` | 是 | v2 固定为 2 |
 | `api_version` | 建议 | 当前 `2.0` |
-| `slug` | 是 | 小写字母开头，只含 `a-z0-9._-`，安装后不能改 |
+| `slug` | 是 | 小写字母或数字开头，只含 `a-z0-9._-`，长度 2–64，安装后不能改 |
 | `version` | 是 | 严格 semver |
 | `name` / `author` / `description` | 建议 | 管理器显示用 |
 | `injects.Main` | 是 | 主页面入口，可多个文件按顺序注入 |
 | `injects.<page>` | 否 | 其它页面脚本，如 `subApp` |
-| `type` | 否 | `extension` / `theme` / `library` |
+| `type` | 否 | `extension` / `theme` / `dependency` / `library` |
 | `slots` | 主题/播放页 | `theme` 或 `player`；组合插件两个都写 |
 | `userVisible` | 否 | 默认 `true`；`false` 表示依赖库/不直接展示，归入依赖/库分组 |
 | `config.schema` / `config.page` | 否 | 二选一配置方式 |
@@ -191,6 +191,8 @@ plugin.onAllPluginsLoaded(function (ctx) {
 
 管理器自动生成表单；`ctx.getConfig(key, default)` 读取，`onConfigChange` 热更新。
 
+`secret: true` / `format: "password"` 字段由管理器写入 host secrets（`plugin.<slug>.<name>`），不会进入 `ctx.config`；插件需声明 `secrets` 权限并用 `ctx.secrets.get(name)` 读取，表单留空保持原值（详见 [config.md](./config.md) §2.1）。
+
 ### config.page
 
 复杂 UI 使用 `config.page`，页面在 sandbox iframe 中加载；协议与 CSP 见 [config.md](./config.md)。同时声明 `config.schema` 与 `config.page` 时管理器优先渲染 schema，建议二选一。
@@ -258,7 +260,7 @@ npm run pack:plugin -- plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0
 npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin
 ~~~
 
-打包前会运行 v2 manifest 校验；输出 `.plugin` 是 ZIP，根目录必须有 `manifest.json`。
+仓库内 `npm run pack:plugin` 会运行完整 `validateV2Manifest`；独立 npm 包的 `extrancm-pack` 只做基础校验（manifest_version/slug/严格 semver/api_version/入口存在），权限白名单、config、engines、binaries、hijacks、library 等完整校验由安装/加载时的 host 执行。输出 `.plugin` 是 ZIP，根目录必须有 `manifest.json`。
 
 
 ## 8.1 开发目录机制

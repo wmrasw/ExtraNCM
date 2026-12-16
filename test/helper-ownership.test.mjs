@@ -86,3 +86,38 @@ test('helper ownership: overlay 与 FFT owner 互相独立', () => {
   assert.deepEqual(own.releaseUnloaded([]), { overlayReleased: null, audioFftReleased: 'b' });
   assert.deepEqual(own.owners(), { overlay: null, audioFft: null });
 });
+
+test('helper ownership: overlay 仅 helper 调用成功后占用，失败/超时回滚不污染 owner', async () => {
+  const own = createHelperOwnership();
+  const t = own.beginOverlay('a', 'overlay.create');
+  assert.deepEqual(own.owners(), { overlay: null, audioFft: null }, 'begin 只是预留，不写 owner');
+  assert.throws(() => own.beginOverlay('b', 'overlay.create'), /helper\.overlay 正被插件 a 占用/);
+  own.abortOverlay(t);
+  assert.deepEqual(own.owners(), { overlay: null, audioFft: null });
+
+  await assert.rejects(own.runOverlay('a', 'overlay.create', () => Promise.reject(new Error('helper 超时: overlay.create'))), /helper 超时/);
+  assert.deepEqual(own.owners(), { overlay: null, audioFft: null }, '失败/超时后 owner 必须仍为空');
+  // 失败后其它插件必须可以立即占用，不能被“幽灵 owner”卡住
+  const ok = await own.runOverlay('b', 'overlay.create', () => Promise.resolve({ ok: true }));
+  assert.deepEqual(ok, { ok: true });
+  assert.equal(own.owners().overlay, 'b');
+
+  assert.throws(() => own.runOverlay('c', 'overlay.create', () => Promise.resolve({})), /helper\.overlay 正被插件 b 占用/);
+  assert.equal(own.owners().overlay, 'b', '被占用时拒绝不应修改 owner');
+
+  // 同步抛错同样要回滚预留
+  own.guardOverlay('b', 'overlay.close');
+  assert.equal(own.owners().overlay, null);
+  assert.throws(() => own.runOverlay('c', 'overlay.create', () => { throw new Error('helper 启动失败'); }), /helper 启动失败/);
+  assert.equal(own.owners().overlay, null);
+
+  // close 也只在 helper 成功后释放：begin 后 owner 尚在，commit 才清空
+  const t1 = own.beginOverlay('c', 'overlay.create');
+  own.commitOverlay(t1);
+  assert.equal(own.owners().overlay, 'c');
+  own.beginOverlay('c', 'overlay.close');
+  assert.equal(own.owners().overlay, 'c', 'close 请求尚未成功，owner 不能被提前清空');
+  const t2 = own.beginOverlay('c', 'overlay.close');
+  own.commitOverlay(t2);
+  assert.equal(own.owners().overlay, null);
+});

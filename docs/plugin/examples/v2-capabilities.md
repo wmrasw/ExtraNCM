@@ -5,11 +5,13 @@
 ~~~json
 {
   "manifest_version": 2,
+  "api_version": "2.0",
   "slug": "my-theme",
   "version": "1.0.0",
   "type": "theme",
   "slots": ["theme"],
-  "injects": { "Main": [{ "file": "main.js" }] }
+  "injects": { "Main": [{ "file": "main.js" }] },
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ~~~
 
@@ -18,10 +20,12 @@
 ~~~json
 {
   "manifest_version": 2,
+  "api_version": "2.0",
   "slug": "my-player",
   "version": "1.0.0",
   "slots": ["player"],
-  "injects": { "Main": [{ "file": "main.js" }] }
+  "injects": { "Main": [{ "file": "main.js" }] },
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ~~~
 
@@ -45,7 +49,8 @@
   "userVisible": false,
   "library": { "apiVersion": "1" },
   "slots": [],
-  "injects": { "Main": [{ "file": "main.js" }] }
+  "injects": { "Main": [{ "file": "main.js" }] },
+  "engines": { "ncm": ">=3.1.41", "extrancm": ">=1.0.0", "api": ">=2.0" }
 }
 ~~~
 
@@ -71,12 +76,13 @@
 ~~~
 
 ~~~js
-await ctx.market.addSource({
+const added = await ctx.market.addSource({
   name: "My Source",
   url: "https://example.com/plugins/"
 });
 await ctx.market.listOwnSources();
-await ctx.market.removeSource(id);
+// id 由宿主生成，移除时使用 addSource 返回的 source.id（不要传自定义 id）。
+await ctx.market.removeSource(added.source.id);
 ~~~
 
 ## audio.fft
@@ -93,7 +99,7 @@ const stream = await ctx.audio.openFFT({
   fps: 20,
   onData: (bins) => { /* 0..1 Float bins */ }
 });
-await stream.close();
+if (stream.available) await stream.close();
 ~~~
 
 helper 不可用时返回 available:false，插件应降级。

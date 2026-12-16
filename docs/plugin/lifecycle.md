@@ -26,7 +26,7 @@ plugin.onUnload(function (ctx) {
 ```
 
 - `onLoad`：唯一被等待/跟踪的生命周期钩子（Promise 最多等待 3 秒，异步错误记为插件错误）；
-- `onAllPluginsLoaded`：首次加载完成与热加载批次完成后调用，回调参数为 `ctx`；Promise 不被等待，仅捕获拒绝；
+- `onAllPluginsLoaded`：各插件入口执行并注册 `onLoad` 后调用（首次加载完成与热加载批次完成后），回调参数为 `ctx`；不等待异步 `onLoad` Promise settle；其自身返回的 Promise 不被等待，仅捕获拒绝；
 - `onConfigChange(ctx, next)`、`onUnload(ctx)`、`onDisable(ctx)`、`onUninstall(ctx)`、`ctx.dispose(fn)`：同步调用，**不等待 Promise**；关键清理/切换必须在同步阶段完成，异步善后自行处理错误与竞态；
 - 完整稳定性分级见 [stability.md](./stability.md)。
 

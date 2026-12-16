@@ -2,22 +2,73 @@
 // 纯逻辑模块：不做 I/O，便于单测；main.mjs 负责实际的 helper 调用与释放动作。
 export function createHelperOwnership() {
   let overlayOwner = null;
+  let overlayPending = null;
   let audioFftOwner = null;
 
   function fftBusyResult() {
     return { available: false, busy: true, owner: audioFftOwner, error: 'audio.fft 正被插件 ' + audioFftOwner + ' 占用；请等待其停止或卸载' };
   }
 
+  function overlayBusyError() {
+    return new Error('helper.overlay 正被插件 ' + (overlayOwner || overlayPending) + ' 占用；请等待其关闭或卸载');
+  }
+
+  // 悬浮窗：被识别的插件按独占 owner 管理。beginOverlay 只做检查/预留（不写 owner），
+  // helper.request 成功后 commitOverlay 才真正占用；失败/超时 abortOverlay 不留状态。
+  function beginOverlay(slug, method) {
+    const who = String(slug || '');
+    if (overlayOwner && overlayOwner !== who) throw overlayBusyError();
+    if (overlayPending && overlayPending !== who) throw overlayBusyError();
+    const kind = method === 'overlay.close' ? 'close' : 'open';
+    if (kind === 'open' && who && !overlayOwner) overlayPending = who;
+    return { kind: kind, slug: who };
+  }
+
+  function commitOverlay(ticket) {
+    if (!ticket) return;
+    if (overlayPending === ticket.slug) overlayPending = null;
+    if (ticket.kind === 'close') {
+      if (overlayOwner === ticket.slug) overlayOwner = null;
+    } else if (ticket.slug && !overlayOwner) {
+      overlayOwner = ticket.slug;
+    }
+  }
+
+  function abortOverlay(ticket) {
+    if (!ticket) return;
+    if (overlayPending === ticket.slug) overlayPending = null;
+  }
+
+  // 兼容旧调用：校验并立即占用（等价 begin+commit）。生产 helperCall 使用 runOverlay。
+  function guardOverlay(slug, method) {
+    const ticket = beginOverlay(slug, method);
+    commitOverlay(ticket);
+    return ticket;
+  }
+
+  // 事务式调用：request 成功才占用 owner；reject（含超时）或同步抛错都回滚预留。
+  function runOverlay(slug, method, request) {
+    const ticket = beginOverlay(slug, method);
+    let pending;
+    try { pending = Promise.resolve(request()); }
+    catch (e) { abortOverlay(ticket); throw e; }
+    return pending.then(function (result) {
+      commitOverlay(ticket);
+      return result;
+    }, function (err) {
+      abortOverlay(ticket);
+      throw err;
+    });
+  }
+
   return {
     owners() { return { overlay: overlayOwner, audioFft: audioFftOwner }; },
 
-    // 悬浮窗：被识别的插件按独占 owner 管理；close 清空 owner；无 slug 的 v1 调用不占用 owner，但也不能覆盖已有 v2 owner。
-    guardOverlay(slug, method) {
-      const who = String(slug || '');
-      if (overlayOwner && overlayOwner !== who) throw new Error('helper.overlay 正被插件 ' + overlayOwner + ' 占用；请等待其关闭或卸载');
-      if (method === 'overlay.close') overlayOwner = null;
-      else if (who) overlayOwner = who;
-    },
+    beginOverlay: beginOverlay,
+    commitOverlay: commitOverlay,
+    abortOverlay: abortOverlay,
+    runOverlay: runOverlay,
+    guardOverlay: guardOverlay,
 
     // FFT：start 前检查占用；start 成功后 claim；read/stop 按 owner 校验。
     fftBusyResult: fftBusyResult,
@@ -52,6 +103,7 @@ export function createHelperOwnership() {
       let overlayReleased = null;
       let audioFftReleased = null;
       if (overlayOwner && list.indexOf(overlayOwner) < 0) { overlayReleased = overlayOwner; overlayOwner = null; }
+      if (overlayPending && list.indexOf(overlayPending) < 0) overlayPending = null;
       if (audioFftOwner && list.indexOf(audioFftOwner) < 0) { audioFftReleased = audioFftOwner; audioFftOwner = null; }
       return { overlayReleased: overlayReleased, audioFftReleased: audioFftReleased };
     }

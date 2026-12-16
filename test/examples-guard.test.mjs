@@ -14,6 +14,10 @@ test('examples: 示例 manifest 均通过校验并声明互斥', () => {
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     const errors = validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel)));
     assert.deepEqual(errors, [], name + ': ' + errors.join('; '));
+    // 1.0 示例统一以 1.0 为基线；避免示例 engines 与文档“1.0 起使用 >=1.0.0”及 0.x v2 无承诺冲突。
+    assert.equal(manifest.engines && manifest.engines.extrancm, '>=1.0.0', name + ': engines.extrancm 应为 >=1.0.0');
+    assert.equal(manifest.engines && manifest.engines.ncm, '>=3.1.41', name + ': engines.ncm 应为 >=3.1.41');
+    assert.equal(manifest.engines && manifest.engines.api, '>=2.0', name + ': engines.api 应为 >=2.0');
   }
   const fish = JSON.parse(readFileSync(join(examples, 'wooden-fish', 'manifest.json'), 'utf8'));
   const page = JSON.parse(readFileSync(join(examples, 'wooden-fish-page', 'manifest.json'), 'utf8'));

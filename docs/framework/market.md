@@ -45,7 +45,7 @@
 | 端点 | 说明 |
 |---|---|
 | `GET /api/market/sources` | 源列表 |
-| `POST /api/market/sources` | `{action:'add'|'remove', baseUrl?, id?}` |
+| `POST /api/market/sources` | `{action: 'add' / 'remove', baseUrl?, id?}` |
 | `GET /api/market/index?source=&refresh=1` | 拉取/缓存索引 |
 | `GET /api/market/updates?source=` | 已安装 vs 市场版本 |
 | `POST /api/market/install` | `{slug, source}` |
@@ -63,11 +63,11 @@
 
 ## 5. 当前状态与限制
 
-- 管理器市场页已完成：源管理、索引展示、安装/更新/卸载按钮（真机 UI 验证 4 个插件列表）；
+- 管理器市场页已完成：源管理、索引展示、安装/更新/卸载按钮（真机验证记录见 [STATUS.md](../STATUS.md)）；
 - 安装逻辑用本地生成的包做了单元测试（含 sha256/size/备份/卸载），**未在测试中安装远程第三方包**（避免未审代码进入客户端）；
 - 依赖 `requirements` 已支持递归安装、缺失依赖和成环检测；
 - 已实现主题互斥、来源消失提示、排序/搜索、类型/兼容性筛选与预览图代理；
-- 第三方源属于用户信任选择，安装前建议在 UI 显示来源与校验状态（后续）。
+- 第三方源属于用户信任选择；安装计划会展示依赖来源与源冲突，安装包由宿主校验 SHA256。
 
 ## 市场筛选（管理器 UI）
 
@@ -83,7 +83,7 @@
 
 卸载默认清理插件文件、配置、权限、密钥和 `plugin-data`；管理器卸载确认框可勾选保留配置/数据用于重装恢复。开发目录插件不提供管理器卸载入口，删除目录即可。
 
-插件可通过 v2 `plugin.onUninstall(function (ctx) { ... })` 清理自己的自定义 localStorage 键或外部文件。
+插件可通过 v2 `plugin.onUninstall(function (ctx) { ... })` 清理自己创建的外部文件等自定义数据；v2 的 `ctx.storage` / `ctx.config` 与 `plugin-data` 由框架默认清理，v2 插件不要用客户端 `localStorage` 做持久化（仅 v1 旧插件可能仍需自行清理自定义 localStorage 键）。
 
 ## 内置插件源
 

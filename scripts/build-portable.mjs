@@ -1,6 +1,6 @@
 // 构建便携版：app/<version> 版本化目录 + ExtraNCM.exe 启动器 + zip
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, cpSync, copyFileSync, statSync, readdirSync } from 'node:fs';
-import { join, dirname, basename } from 'node:path';
+import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { resolveBuildCommit } from './build-info.mjs';
@@ -13,27 +13,100 @@ const NAME = 'ExtraNCM-' + VERSION + '-win-x64';
 const OUT = join(DIST, NAME);
 const APP = join(OUT, 'app', VERSION);
 const CSC = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe';
-const NO_ZIP = process.argv.includes('--no-zip');
 
 function must(rel, hint) {
   const p = join(ROOT, rel);
   if (!existsSync(p)) throw new Error('缺少构建产物: ' + rel + (hint ? '（' + hint + '）' : ''));
   return p;
 }
-function runNode(rel) {
-  const r = spawnSync(process.execPath, [join(ROOT, rel)], { cwd: ROOT, stdio: 'inherit' });
+function runNode(rel, args) {
+  const file = join(ROOT, rel);
+  if (!existsSync(file)) throw new Error('缺少构建脚本/工具: ' + rel + '（请先执行 npm ci）');
+  const r = spawnSync(process.execPath, [file].concat(args || []), { cwd: ROOT, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('构建失败: ' + rel);
 }
-function ensureBuild() {
-  const infoPath = join(ROOT, 'build', 'build-info.json');
-  const wanted = resolveBuildCommit(process.env, ROOT);
-  let needRuntime = !existsSync(join(ROOT, 'build', 'runtime.js')) || !existsSync(join(ROOT, 'ui', 'dist', 'index.html')) || !existsSync(infoPath);
-  if (!needRuntime && wanted) {
-    try { const cur = JSON.parse(readFileSync(infoPath, 'utf8')); if (cur.commit !== wanted) needRuntime = true; } catch (e) { needRuntime = true; }
+
+function listFiles(target) {
+  if (!existsSync(target)) return [];
+  let st;
+  try { st = statSync(target); } catch (e) { return []; }
+  if (!st.isDirectory()) return [target];
+  const out = [];
+  for (const name of readdirSync(target)) out.push(...listFiles(join(target, name)));
+  return out;
+}
+
+export function latestMtime(targets) {
+  let latest = 0;
+  for (const target of targets) {
+    for (const file of listFiles(target)) {
+      try { const st = statSync(file); if (st.mtimeMs > latest) latest = st.mtimeMs; } catch (e) {}
+    }
   }
-  if (needRuntime) runNode('scripts/build.mjs');
-  if (!existsSync(join(ROOT, 'build', 'manager-host', 'ExtraNCMManager.exe'))) runNode('scripts/build-manager-host.mjs');
-  if (!existsSync(join(ROOT, 'helper', 'bin', 'extrancm-helper.exe'))) runNode('scripts/build-helper.mjs');
+  return latest;
+}
+
+// 产物缺失或任一输入文件比产物新，都视为过期。目录按递归文件比较。
+export function isStale(target, sources) {
+  if (!existsSync(target)) return true;
+  let targetMtime = 0;
+  try { targetMtime = statSync(target).mtimeMs; } catch (e) { return true; }
+  return latestMtime(sources || []) > targetMtime;
+}
+
+export function runtimeInputs(rootDir = ROOT) {
+  return [
+    join(rootDir, 'src', 'page', 'runtime'),
+    join(rootDir, 'scripts', 'build.mjs'),
+    join(rootDir, 'scripts', 'build-info.mjs'),
+    join(rootDir, 'package.json')
+  ];
+}
+
+export function uiInputs(rootDir = ROOT) {
+  return [
+    join(rootDir, 'ui', 'src'),
+    join(rootDir, 'ui', 'public'),
+    join(rootDir, 'ui', 'index.html'),
+    join(rootDir, 'ui', 'vite.config.mjs'),
+    join(rootDir, 'package.json'),
+    join(rootDir, 'package-lock.json')
+  ];
+}
+
+export function readBuildInfoCommit(rootDir = ROOT) {
+  try {
+    const info = JSON.parse(readFileSync(join(rootDir, 'build', 'build-info.json'), 'utf8'));
+    return String(info.commit || '').toLowerCase();
+  } catch (e) { return ''; }
+}
+
+// 规划 build:portable 需要重建哪些产物。runtime 与 UI 独立判断：
+// UI 缺失/过期时构建 UI（vite build），不会因为 UI 缺失只重建 runtime 后直接打包失败。
+export function planPortableBuilds(options = {}) {
+  const rootDir = options.rootDir || ROOT;
+  const env = options.env || process.env;
+  const wantedCommit = resolveBuildCommit(env, rootDir);
+  const runtimeFile = join(rootDir, 'build', 'runtime.js');
+  const infoFile = join(rootDir, 'build', 'build-info.json');
+  const uiIndex = join(rootDir, 'ui', 'dist', 'index.html');
+  let needRuntime = isStale(runtimeFile, runtimeInputs(rootDir)) || !existsSync(infoFile);
+  if (!needRuntime && wantedCommit && readBuildInfoCommit(rootDir) !== wantedCommit) needRuntime = true;
+  return {
+    wantedCommit: wantedCommit,
+    needRuntime: needRuntime,
+    needUi: isStale(uiIndex, uiInputs(rootDir)),
+    needManagerHost: !existsSync(join(rootDir, 'build', 'manager-host', 'ExtraNCMManager.exe')),
+    needHelper: !existsSync(join(rootDir, 'helper', 'bin', 'extrancm-helper.exe'))
+  };
+}
+
+function ensureBuild() {
+  const plan = planPortableBuilds({ rootDir: ROOT, env: process.env });
+  if (plan.needRuntime) runNode('scripts/build.mjs');
+  if (plan.needUi) runNode('node_modules/vite/bin/vite.js', ['build', '--config', 'ui/vite.config.mjs']);
+  if (plan.needManagerHost) runNode('scripts/build-manager-host.mjs');
+  if (plan.needHelper) runNode('scripts/build-helper.mjs');
 }
 function copyDir(src, dest) {
   if (!existsSync(src)) throw new Error('缺少目录: ' + src);
@@ -82,50 +155,55 @@ function portableReadme() {
   ].join('\r\n');
 }
 
-ensureBuild();
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(APP, { recursive: true });
-console.log('打包', NAME);
+function main() {
+  const NO_ZIP = process.argv.includes('--no-zip');
+  ensureBuild();
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(APP, { recursive: true });
+  console.log('打包', NAME);
 
-copyDir(join(ROOT, 'src'), join(APP, 'src'));
-copyDir(join(ROOT, 'data'), join(APP, 'data'));
-copyDir(join(ROOT, 'types'), join(APP, 'types'));
-copyDir(join(ROOT, 'docs'), join(APP, 'docs'));
-copyDir(join(ROOT, 'assets'), join(APP, 'assets'));
-copyDir(join(ROOT, 'build', 'manager-host'), join(APP, 'build', 'manager-host'));
-copyDir(join(ROOT, 'helper', 'bin'), join(APP, 'helper', 'bin'));
-copyDir(join(ROOT, 'ui', 'dist'), join(APP, 'ui', 'dist'));
-copyFile(join(ROOT, 'build', 'runtime.js'), join(APP, 'build', 'runtime.js'));
-copyFile(join(ROOT, 'build', 'build-info.json'), join(APP, 'build', 'build-info.json'));
-for (const f of ['README.md', 'CHANGELOG.md', 'COMPATIBILITY.md', 'LICENSE', 'LICENSE-DOCS', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'package.json']) {
-  copyFile(join(ROOT, f), join(APP, f));
+  copyDir(join(ROOT, 'src'), join(APP, 'src'));
+  copyDir(join(ROOT, 'data'), join(APP, 'data'));
+  copyDir(join(ROOT, 'types'), join(APP, 'types'));
+  copyDir(join(ROOT, 'docs'), join(APP, 'docs'));
+  copyDir(join(ROOT, 'assets'), join(APP, 'assets'));
+  copyDir(join(ROOT, 'build', 'manager-host'), join(APP, 'build', 'manager-host'));
+  copyDir(join(ROOT, 'helper', 'bin'), join(APP, 'helper', 'bin'));
+  copyDir(join(ROOT, 'ui', 'dist'), join(APP, 'ui', 'dist'));
+  copyFile(join(ROOT, 'build', 'runtime.js'), join(APP, 'build', 'runtime.js'));
+  copyFile(join(ROOT, 'build', 'build-info.json'), join(APP, 'build', 'build-info.json'));
+  for (const f of ['README.md', 'CHANGELOG.md', 'COMPATIBILITY.md', 'LICENSE', 'LICENSE-DOCS', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'package.json']) {
+    copyFile(join(ROOT, f), join(APP, f));
+  }
+  copyDir(join(ROOT, 'node_modules', 'fflate'), join(APP, 'node_modules', 'fflate'));
+  copyFile(process.execPath, join(APP, 'node.exe'));
+  const LICENSE_FILES = [
+    ['node/LICENSE', 'node-LICENSE'],
+    ['node/README.md', 'node-README.md'],
+    ['fflate/LICENSE', 'fflate-LICENSE'],
+    ['react/LICENSE', 'react-LICENSE'],
+    ['react-dom/LICENSE', 'react-dom-LICENSE'],
+    ['arco/LICENSE', 'arco-LICENSE'],
+    ['webview2/LICENSE.txt', 'webview2-LICENSE.txt'],
+    ['webview2/NOTICE.txt', 'webview2-NOTICE.txt'],
+    ['naudio/LICENSE', 'naudio-LICENSE']
+  ];
+  for (const [src, dest] of LICENSE_FILES) {
+    copyFile(join(ROOT, 'third_party', src), join(APP, 'licenses', dest));
+  }
+  writeFileSync(join(OUT, 'current.txt'), VERSION + '\r\n', 'utf8');
+  writeFileSync(join(OUT, 'README-便携版.txt'), portableReadme(), 'utf8');
+  compileLauncher();
+  const size = (p) => { let n = 0; for (const name of readdirSync(p)) { const f = join(p, name); const s = statSync(f); n += s.isDirectory() ? size(f) : s.size; } return n; };
+  console.log('目录:', OUT, (size(OUT) / 1048576).toFixed(1) + ' MB');
+  if (!NO_ZIP) {
+    const zip = join(ROOT, 'dist', NAME + '.zip');
+    rmSync(zip, { force: true });
+    const ps = 'Compress-Archive -Path ' + JSON.stringify(OUT) + ' -DestinationPath ' + JSON.stringify(zip) + ' -Force -CompressionLevel Optimal';
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { cwd: ROOT, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error('zip 失败: ' + (r.stderr || r.stdout));
+    console.log('ZIP:', zip, (statSync(zip).size / 1048576).toFixed(1) + ' MB');
+  }
 }
-copyDir(join(ROOT, 'node_modules', 'fflate'), join(APP, 'node_modules', 'fflate'));
-copyFile(process.execPath, join(APP, 'node.exe'));
-const LICENSE_FILES = [
-  ['node/LICENSE', 'node-LICENSE'],
-  ['node/README.md', 'node-README.md'],
-  ['fflate/LICENSE', 'fflate-LICENSE'],
-  ['react/LICENSE', 'react-LICENSE'],
-  ['react-dom/LICENSE', 'react-dom-LICENSE'],
-  ['arco/LICENSE', 'arco-LICENSE'],
-  ['webview2/LICENSE.txt', 'webview2-LICENSE.txt'],
-  ['webview2/NOTICE.txt', 'webview2-NOTICE.txt'],
-  ['naudio/LICENSE', 'naudio-LICENSE']
-];
-for (const [src, dest] of LICENSE_FILES) {
-  copyFile(join(ROOT, 'third_party', src), join(APP, 'licenses', dest));
-}
-writeFileSync(join(OUT, 'current.txt'), VERSION + '\r\n', 'utf8');
-writeFileSync(join(OUT, 'README-便携版.txt'), portableReadme(), 'utf8');
-compileLauncher();
-const size = (p) => { let n = 0; for (const name of readdirSync(p)) { const f = join(p, name); const s = statSync(f); n += s.isDirectory() ? size(f) : s.size; } return n; };
-console.log('目录:', OUT, (size(OUT) / 1048576).toFixed(1) + ' MB');
-if (!NO_ZIP) {
-  const zip = join(ROOT, 'dist', NAME + '.zip');
-  rmSync(zip, { force: true });
-  const ps = 'Compress-Archive -Path ' + JSON.stringify(OUT) + ' -DestinationPath ' + JSON.stringify(zip) + ' -Force -CompressionLevel Optimal';
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { cwd: ROOT, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error('zip 失败: ' + (r.stderr || r.stdout));
-  console.log('ZIP:', zip, (statSync(zip).size / 1048576).toFixed(1) + ' MB');
-}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

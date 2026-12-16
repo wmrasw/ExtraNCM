@@ -27,7 +27,7 @@ plugin.onLoad(async function (ctx) {
 
 ### `plugin.onAllPluginsLoaded(fn)`
 
-所有插件加载完成后调用，回调参数为 `ctx`（初始加载完成以及之后动态加载批次完成后，对新加载的插件调用）。返回的 Promise **不会被等待**，拒绝会被捕获并忽略；需要跨插件操作时请自行确认依赖状态。
+所有插件入口执行并注册 `onLoad` 后调用，回调参数为 `ctx`（初始加载完成以及之后动态加载批次完成后，对新加载的插件调用；不等待异步 `onLoad` 返回的 Promise settle）。返回的 Promise **不会被等待**，拒绝会被捕获并忽略；需要跨插件操作时请自行确认依赖状态。
 
 ~~~js
 plugin.onAllPluginsLoaded(function (ctx) {
@@ -143,6 +143,8 @@ v2 插件技术上仍能访问客户端的全局 `localStorage`（与客户端�
 保存完整配置对象（同步本地 + 异步 host 持久化，`notify:false`），返回 boolean；不触发 `onConfigChange`。
 
 配置 schema 写法与 `config.page` 协议见 [config.md](./config.md) 与 [spec-v2.md](./spec-v2.md) §4。管理器保存流程：管理器 UI → `POST /api/plugin-config { notify:true }` → host 写入 `plugin.<slug>` → SSE `config-changed` 动作（约 150ms；不可用时回退 1.5s 轮询）→ 更新 `ctx.config` 并调用 `onConfigChange(ctx, next)`。
+
+`config.schema` 中的 `secret: true` / `format: "password"` 字段不写入 `ctx.config`：管理器把非空值存到 host secrets 的 `plugin.<slug>.<name>`，插件需声明 `secrets` 权限并用 `ctx.secrets.get(name)` 读取；表单留空保持原值。详见 [config.md](./config.md) §2.1。
 
 ## `ctx.assets`
 

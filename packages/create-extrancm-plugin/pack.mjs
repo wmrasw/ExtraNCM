@@ -6,14 +6,22 @@ let hostValidator = null;
 try { hostValidator = (await import('../../src/host/plugin-validate.mjs')).validateV2Manifest; } catch (e) {}
 
 const FALLBACK_SLUG = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-function fallbackValidate(manifest, fileExists) {
+function firstInjectFile(list) {
+  if (!Array.isArray(list) || !list.length) return '';
+  const first = list[0];
+  if (typeof first === 'string') return first;
+  return first && typeof first === 'object' && first.file != null ? String(first.file) : '';
+}
+export function fallbackValidate(manifest, fileExists) {
   const errors = [];
   if (!manifest || manifest.manifest_version !== 2) errors.push('manifest_version 必须为 2');
   if (!FALLBACK_SLUG.test(String(manifest && manifest.slug || ''))) errors.push('slug 非法');
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(manifest && manifest.version || ''))) errors.push('version 必须是严格 semver');
   if (manifest && manifest.api_version != null && !/^2(\.|$)/.test(String(manifest.api_version))) errors.push('api_version 必须为 2.x');
-  const entry = manifest && ((manifest.entry && manifest.entry.main) || (manifest.injects && manifest.injects.Main && manifest.injects.Main[0] && manifest.injects.Main[0].file));
-  if (!entry) errors.push('必须声明 entry.main 或 injects.Main[0].file');
+  const injectsRaw = manifest && manifest.injects && typeof manifest.injects === 'object' && !Array.isArray(manifest.injects) ? manifest.injects : null;
+  const mainInjectList = injectsRaw ? (injectsRaw.Main || injectsRaw['/pub/app.html']) : null;
+  const entry = manifest && manifest.entry && manifest.entry.main ? manifest.entry.main : firstInjectFile(mainInjectList);
+  if (!entry) errors.push('必须声明 entry.main 或 injects.Main[0].file（或 /pub/app.html 入口）');
   else if (!fileExists(String(entry).replace(/^\.\//, ''))) errors.push('入口文件不存在: ' + entry);
   return errors;
 }
