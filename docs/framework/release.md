@@ -84,7 +84,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.
 
 ### 手动
 
-- 用 Release 候选 Setup 在本机验证 1.0.0 → 1.0.1 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；1.0.1 候选安装器 VersionInfo=1.0.1、候选便携版隔离启动已验，本机安装升级待普通桌面会话；历史 0.14.0 → 1.0.0 已于 2026-12-16 手工验证；
+- 用 Release 候选/正式 Setup 在本机验证 1.0.0 → 1.0.1 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；**1.0.0→1.0.1 管理器内更新已于 2026-12-16 验证通过**（`update-state.json`、`update-setup.log`、注册表/current=1.0.1、插件与配置保留、update/check current=latest、安装版 smoke 16/17）；1.0.1 候选安装器 VersionInfo=1.0.1、候选便携版隔离启动已验；历史 0.14.0 → 1.0.0 已于 2026-12-16 手工验证；
 - 干净 Windows 上安装/注入/插件/卸载一次（1.0.0 已于 2026-12-16 干净 VM 验收通过）；
 - 测试 WebView2 缺失时的下载页、进度和取消，以及卸载时保留/删除用户数据分支（历史 0.8.0 干净 VM 验收；1.0.0 未单独重跑）；
 - 从“网易云音乐（ExtraNCM）”快捷方式启动，确认注入和插件加载；
