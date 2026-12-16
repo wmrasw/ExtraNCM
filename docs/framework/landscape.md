@@ -2,7 +2,7 @@
 
 > 调研日期：2026-12-08；仓库：https://github.com/YUCLing/open-orpheus（MIT，391★，活跃）。
 > 仅做行为/架构观察，不复制代码。
-> 说明：对 Open Orpheus 的观察停留在 2026-12-08 调研时点；“本项目”列已按 2026-12-16 / 1.0.4 事实更新（当前版本 1.0.4；发布状态以 [STATUS.md](../STATUS.md) 为准）。
+> 说明：对 Open Orpheus 的观察停留在 2026-12-08 调研时点；“本项目”列已按 2026-12-16 / 1.0.5 事实更新（当前版本 1.0.5；发布状态以 [STATUS.md](../STATUS.md) 为准）。
 
 ## 1. 它是什么
 
@@ -39,14 +39,14 @@
 
 | 维度 | Open Orpheus | 本项目（1.0 起 / 2026-12-16 更新） |
 |---|---|---|
-| 定位 | 跨平台新宿主（Electron） | 官方 Windows 客户端注入框架（当前版本 1.0.4；不改客户端文件） |
+| 定位 | 跨平台新宿主（Electron） | 官方 Windows 客户端注入框架（当前版本 1.0.5；不改客户端文件） |
 | 插件格式 | metadata.json + 3 realm | BetterNCM `.plugin`（manifest v1）+ v2 manifest（v2 是 v1 的扩展，不是新宿主/新上下文） |
 | 旧插件兼容 | 无 | v1 兼容 BetterNCM（30 个插件兼容矩阵；native DLL 插件与原生依赖按策略不支持） |
 | 管理/市场 | 插件管理 UI，无市场 | 独立 WebView2 管理器 + 插件源（官方源 / 社区自建源）；官方只长期维护 `spectrum-overlay`，示例仅教学与验证 |
 | 权限 | 无（受信任代码） | v1 信任模式（权限仅提示）；v2 声明即申请 + 安装/更新确认 + 托管路径检查 + 词法兼容桥守卫；**不是沙箱**，直接 `window.*`/DOM 仍可绕过 |
 | v2 边界 | 无对应分层（宿主级 Node 全权限） | v2 是 v1 的扩展：框架只做便利、集成与长期兼容；布局/原生 chrome/产品策略由插件用 DOM/CSS 自管；不提供通用 mount / 任意 `exec` |
 | 跨平台 | Linux/macOS/Windows | Windows（当前） |
-| 发布 | 有 releases/包管理 | 当前版本 1.0.4（2026-12-16；便携版 + per-user 安装器，均未签名；发布记录见 [STATUS.md](../STATUS.md)） |
+| 发布 | 有 releases/包管理 | 当前版本 1.0.5（2026-12-16；便携版 + per-user 安装器，均未签名；发布记录见 [STATUS.md](../STATUS.md)） |
 
 结论：**互补而非竞争**——它适合 Linux/macOS 或想要新宿主的用户；我们适合官方 Windows 客户端 + BetterNCM 存量插件生态。
 

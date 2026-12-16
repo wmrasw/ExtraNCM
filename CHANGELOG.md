@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.5] - 2026-12-16
+
+> 安全与健壮性版本：修复外链/DevTools 命令注入、插件 secrets 跨命名空间访问与响应包络、engines 未覆盖 startup/hijack/launchArgs、IPv6 私网绕过、市场依赖路径穿越与 WebView2 导航边界；修复状态同步乱序，补齐构建/发布门禁并同步插件文档、类型与示例；插件 API 与权限契约语义不变。
 
 ### Security
 
