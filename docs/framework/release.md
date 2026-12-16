@@ -9,7 +9,8 @@
 - 未发布改动先进入 `CHANGELOG.md` 的 `[Unreleased]`；
 - 发版时把 `[Unreleased]` 改为 `[x.y.z] - YYYY-MM-DD`，并保留该版本段供 `release-notes` 生成说明；
 - 同步 `package.json`、`package-lock.json`、`packaging/ExtraNCM.iss` 的默认版本和文档中的当前版本（README / STATUS / COMPATIBILITY / 本页）；`npm run check:release:source` 会校验这些事实源版本一致与 CHANGELOG 当前版本段存在，CI 已执行；
-- Git tag 使用 `vX.Y.Z`。
+- Git tag 使用 `vX.Y.Z`；
+- `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
 1.0.2 为当前发布版本（2026-12-16 发布，tag `v1.0.2` → `8c24497`，Release workflow run 49769874377（dry-run 49769190367）；`update.json` 由发布提交 `ade6b90` 推回）。
 
@@ -84,7 +85,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.
 
 ### 手动
 
-- 用 Release 候选/正式 Setup 在本机验证 1.0.1 → 1.0.2 升级（管理器输入卡死修复 + 状态同步统一）；候选便携版 1.0.2 隔离验证通过（管理器菜单 flags 全程 0x0、状态同步 E2E、安装器 VersionInfo=1.0.2）；本机 1.0.1→1.0.2 管理器内更新待验证；历史 1.0.0 → 1.0.1 管理器内更新已验证；
+- 用 Release 候选/正式 Setup 在本机验证 1.0.1 → 1.0.2 升级（管理器输入卡死修复 + 状态同步统一）；候选便携版 1.0.2 隔离验证通过（管理器菜单 flags 全程 0x0、状态同步 E2E、安装器 VersionInfo=1.0.2）；**本机 1.0.1→1.0.2 管理器内更新验证通过**（update-state 1.0.2/previous 1.0.1、current/app/注册表=1.0.2、插件/配置保留、注入与安装版 smoke 16/17、管理器 flags 0x0）；历史 1.0.0 → 1.0.1 管理器内更新已验证；
 - 历史：用 Release 候选/正式 Setup 在本机验证 1.0.0 → 1.0.1 升级（`current.txt`、卸载注册表版本、app 目录、插件/配置保留）；**1.0.0→1.0.1 管理器内更新已于 2026-12-16 验证通过**（`update-state.json`、`update-setup.log`、注册表/current=1.0.1、插件与配置保留、update/check current=latest、安装版 smoke 16/17）；1.0.1 候选安装器 VersionInfo=1.0.1、候选便携版隔离启动已验；历史 0.14.0 → 1.0.0 已于 2026-12-16 手工验证；
 - 干净 Windows 上安装/注入/插件/卸载一次（1.0.0 已于 2026-12-16 干净 VM 验收通过）；
 - 测试 WebView2 缺失时的下载页、进度和取消，以及卸载时保留/删除用户数据分支（历史 0.8.0 干净 VM 验收；1.0.0 未单独重跑）；

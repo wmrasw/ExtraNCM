@@ -12,6 +12,36 @@ export function extractChangelogSection(changelog, version) {
   return text.slice(start, next < 0 ? text.length : next).trim();
 }
 
+// 更新卡片简介：取 CHANGELOG 版本段开头的摘要（优先 blockquote，其次首段/首条），避免 update.json notes 只有版本号。
+export function buildUpdateNotes(options = {}) {
+  const version = String(options.version || '');
+  const fallback = 'ExtraNCM ' + version;
+  const changelog = options.changelog || readFileSync(resolve(fileURLToPath(import.meta.url), '..', '..', 'CHANGELOG.md'), 'utf8');
+  const section = extractChangelogSection(changelog, version);
+  if (!section) return fallback;
+  const lines = section.split(/\r?\n/).slice(1);
+  const parts = [];
+  let inQuote = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { if (parts.length) break; continue; }
+    if (/^#{1,6}\s/.test(line)) { if (parts.length) break; continue; }
+    if (/^>\s?/.test(line)) { inQuote = true; parts.push(line.replace(/^>\s?/, '')); continue; }
+    if (inQuote) break;
+    if (/^[-*]\s+/.test(line)) { parts.push(line.replace(/^[-*]\s+/, '')); break; }
+    parts.push(line);
+    break;
+  }
+  let text = parts.join(' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return fallback;
+  if (text.length > 360) text = text.slice(0, 357).trimEnd() + '…';
+  return text;
+}
+
 export function buildReleaseNotes(options = {}) {
   const version = String(options.version || '');
   const changelog = options.changelog || readFileSync(resolve(fileURLToPath(import.meta.url), '..', '..', 'CHANGELOG.md'), 'utf8');

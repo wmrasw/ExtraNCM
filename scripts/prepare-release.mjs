@@ -4,7 +4,7 @@ import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } f
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkRelease } from './check-release.mjs';
-import { buildReleaseNotes } from './release-notes.mjs';
+import { buildReleaseNotes, buildUpdateNotes } from './release-notes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = resolve(HERE, '..');
@@ -28,11 +28,12 @@ export async function prepareRelease(options = {}) {
   const installerFile = join(rootDir, 'dist', 'installer', 'ExtraNCM-Setup-' + version + '.exe');
   for (const f of [portableFile, installerFile]) if (!existsSync(f)) throw new Error('缺少构建产物: ' + f);
 
+  const changelog = readFileSync(join(rootDir, 'CHANGELOG.md'), 'utf8');
   const manifest = {
     version,
     channel: 'stable',
     releasedAt: new Date().toISOString().slice(0, 10),
-    notes: 'ExtraNCM ' + version,
+    notes: buildUpdateNotes({ version, changelog }),
     installer: {
       url: 'https://github.com/' + repo + '/releases/download/v' + version + '/' + 'ExtraNCM-Setup-' + version + '.exe',
       sha256: await sha256(installerFile),
@@ -46,7 +47,7 @@ export async function prepareRelease(options = {}) {
   };
   writeFileSync(updatePath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   const notesPath = join(dirname(updatePath), 'release-notes.md');
-  writeFileSync(notesPath, buildReleaseNotes({ version, changelog: readFileSync(join(rootDir, 'CHANGELOG.md'), 'utf8') }), 'utf8');
+  writeFileSync(notesPath, buildReleaseNotes({ version, changelog }), 'utf8');
   const sums = [
     manifest.installer.sha256 + '  ' + 'ExtraNCM-Setup-' + version + '.exe',
     manifest.portable.sha256 + '  ' + 'ExtraNCM-' + version + '-win-x64.zip',

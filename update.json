@@ -2,7 +2,7 @@
   "version": "1.0.2",
   "channel": "stable",
   "releasedAt": "2026-12-16",
-  "notes": "ExtraNCM 1.0.2",
+  "notes": "补丁版本：修复管理器输入卡死，并统一管理器状态刷新；框架运行时、插件 API、helper、安装器与更新逻辑未变，1.0.0/1.0.1 的插件兼容矩阵结论沿用。",
   "installer": {
     "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.0.2/ExtraNCM-Setup-1.0.2.exe",
     "sha256": "a4fee6490e6a1e45f7d8631069efc7af622c9cfd3aa9cfac163df282d2750347",

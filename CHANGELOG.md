@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 更新简介：`update.json` 的 `notes` 改为从 CHANGELOG 当前版本段摘要生成（`buildUpdateNotes`），不再写死 `ExtraNCM x.y.z`；已回填 1.0.2 的更新简介，管理器“软件更新”卡片在提示新版本时展示实际摘要；完整说明仍写入 GitHub Release。
+
 ## [1.0.2] - 2026-12-16
 
 > 补丁版本：修复管理器输入卡死，并统一管理器状态刷新；框架运行时、插件 API、helper、安装器与更新逻辑未变，1.0.0/1.0.1 的插件兼容矩阵结论沿用。

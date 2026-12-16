@@ -105,6 +105,7 @@
 - [x] 1.0.1 候选：脚手架 `theme` / `player` / `combo` 模板改用 1.0 稳定 API（`ctx.theme.registerStyle` + `onOwnerChange` / `ctx.pages` + `takeover` + `ctx.ncm`/`ctx.events` + `ctx.pages.back()`），移除固定几何/超大 z-index/原生关闭选择器；静态回归与 1.0.0 隔离真机验证通过；**`create-extrancm-plugin@1.0.1` 已发布到 npm（2026-12-16，latest）**；**框架 1.0.1 已发布（2026-12-16，tag `v1.0.1` → `e6a252f`，Release run `49748041816`）**；本机 1.0.0→1.0.1 管理器内更新验证通过（current/注册表=1.0.1、插件/配置保留、注入与 update/check 正常、安装版 smoke 16/17）；1.0.1 全量 30 插件自动隔离 29/30（唯一失败为原生依赖预期项，与 0.11.1 基线一致）。
 - [x] 1.0.2 候选：修复管理器打开片刻后触屏/滚轮/悬浮全部失效（`ManagerHost.cs` 与 `manager-window.ps1` / `focus-client.ps1` 的孤立 Alt 注入触发 WinForms 隐藏菜单循环）；移除 Alt 注入、聚焦前检查前台/仅恢复最小化、`WndProc` 拦截 `SC_KEYMENU`、移除 repaint/focus 定时器重复聚焦；A/B 真机验证与 `test/manager-focus-guard.test.mjs` 通过，随 1.0.2 发布（2026-12-16，tag `v1.0.2` → `8c24497`，Release run `49769874377`）。
 - [x] 1.0.2 候选（状态同步）：管理器主状态统一走 `/api/snapshot`（首次/手动/宿主推送共用解析与 revision 去重，新增 `ui/src/state-sync.js`），移除页面重复 presence 心跳；隔离真机验证空闲页面 0 请求、快照推送更新与手动刷新正常，`test/manager-state-sync.test.mjs` 通过；随 1.0.2 发布。
+- [x] 1.0.2 发布后：本机 1.0.1→1.0.2 管理器内更新验证通过（current/app/注册表=1.0.2、插件保留、host 1.0.2、注入与安装版 smoke 16/17、管理器 flags 0x0）；更新简介改由 `buildUpdateNotes` 从 CHANGELOG 摘要生成并回填 1.0.2 `update.json`，后续更新提示显示实际摘要。
 - 只做安全/兼容修复与文档/验证补齐；不新增 v2 通用能力。
 - helper 原生增强（overlay 富样式/多实例、FFT 设备/进程采集、多屏/DPI、单窗口截图）留到 1.x 按真实插件需求评估，不提前堆参数。
 - 补跑 3.1.41、全量十插件同实例 smoke、FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测，作为后续兼容结论更新。
