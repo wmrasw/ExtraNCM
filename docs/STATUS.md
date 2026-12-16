@@ -1,14 +1,14 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-16（1.0.0 已发布并完成本机升级、干净 VM、示例包、官方市场插件与 P0 隔离/smoke 实测；master 待发 1.0.1：脚手架 theme/player/combo 模板现代化已真机验证；tag `v1.0.0`，Release workflow run `49571273017`）。
+> 更新于 2026-12-16（1.0.0 已发布并完成本机升级、干净 VM、示例包、官方市场插件与 P0 隔离/smoke 实测；`create-extrancm-plugin@1.0.1` 已发布到 npm；框架 1.0.1 待发；tag `v1.0.0`，Release workflow run `49571273017`）。
 
 ## 版本
 
 | 项 | 值 |
 |---|---|
 | 框架版本 | **1.0.0** |
-| 当前维护 | 1.0.0 已发布（2026-12-15）；v1/v2 契约按 [稳定性约定](plugin/stability.md) 冻结，后续只做安全与兼容修复；master 待发 **1.0.1**：脚手架 theme/player/combo 模板现代化（已真机验证） |
+| 当前维护 | 1.0.0 已发布（2026-12-15）；v1/v2 契约按 [稳定性约定](plugin/stability.md) 冻结，后续只做安全与兼容修复；`create-extrancm-plugin@1.0.1` 已发布 npm（2026-12-16）；框架 **1.0.1** 待发（模板现代化已真机验证） |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
 | 市场源 | 官方源只收录 `spectrum-overlay` |
@@ -22,7 +22,7 @@
 | helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容；owner 状态机在 `src/host/helper-ownership.mjs`，5 条单测覆盖首占/busy/close/stop/卸载释放/v1 抢占/互不干扰 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | 官方市场插件 | 1.0.0 安装版从官方源安装 `spectrum-overlay 1.1.1`（权限 `audio.fft`）：FFT 正常运行（streamId 1/2，播放中 bins 非零 max≈0.085）、HUD canvas 1588×144、调试浮窗与 Ctrl+Alt+Shift+S 切换正常；禁用后 `audioFft` owner 释放、HUD 移除，重新启用重新占用；卸载后文件/数据/owner 清理，管理器检测到插件遗留 localStorage key；测试用插件与残留已清理，安装版恢复仅 player-takeover 2.0.0 / theme-accent 2.0.0 |
-| 脚手架模板（1.0.1 待发） | `theme` / `player` / `combo` 模板改用 1.0 稳定 API：theme 用 `ctx.theme.registerStyle` + `onOwnerChange` + `onConfigChange`，无自建 DOM/超大 z-index；player 用 `ctx.pages.onChange` + `mount(layer:'takeover')` + `ctx.ncm`/`ctx.events` + `ctx.pages.back()`，无固定几何/原生关闭选择器。1.0.0 隔离环境（3.1.44）真机验证：theme 样式/根类/热更新/禁用恢复；player 内容区 `(0,72) 1059×587`、原生页头/页脚保留、配置开关、禁用卸载、`back()` 退出；combo 两者兼有；模板静态回归通过 |
+| 脚手架模板 / npm | **`create-extrancm-plugin@1.0.1` 已发布到 npm**（2026-12-16T07:37Z；latest=1.0.1；tarball `create-extrancm-plugin-1.0.1.tgz`，21.5 kB，shasum `395f1fa8103c3478638a69976c07039d237774ea`；registry 解包确认新模板 API；`npm pack` 后安装 CLI 生成 theme/player/combo 并打包通过）。模板：`theme` / `player` / `combo` 改用 1.0 稳定 API：theme 用 `ctx.theme.registerStyle` + `onOwnerChange` + `onConfigChange`，无自建 DOM/超大 z-index；player 用 `ctx.pages.onChange` + `mount(layer:'takeover')` + `ctx.ncm`/`ctx.events` + `ctx.pages.back()`，无固定几何/原生关闭选择器。1.0.0 隔离环境（3.1.44）真机验证：theme 样式/根类/热更新/禁用恢复；player 内容区 `(0,72) 1059×587`、原生页头/页脚保留、配置开关、禁用卸载、`back()` 退出；combo 两者兼有；模板静态回归通过 |
 | `npm run smoke` | 1.0.0 隔离 P0 稳定子集 7 插件环境（advanced-playbar / AppleNowPlaying / ncm-better-mv / md3e-glass-theme / RefinedNowPlayingNext / TinyNCM / daily-recommend-history-30）：**17/17 通过**（hijack 3 规则 0 错误、boot mask、v2、管理器等）；安装版 + ExtraNCM-plugins 示例环境（6 插件）：16/17（hijack 0 规则，非回归）；源码双示例环境 16/17；全量 P0 10 插件同装时 3 个重字体插件使 dev 重载后恢复超过阈值触发客户端自动重启，未作为 smoke 结论 |
 | `npm run build:examples` | 7 个示例包：player-takeover 2.0.0 / theme-accent 2.0.0 / 其余 1.0.0 |
 | 示例发布（ExtraNCM-plugins） | 7 个示例已同步到 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) `examples/`（commit `98a16e3`；Pages run `49576121736` success）；[examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 提供 7 个 `.plugin` 下载；实测全部下载且 size/sha256 与清单一致，在安装版 1.0.0 中逐个安装/加载（player-takeover 2.0.0 开合布局/hideFooter/退出恢复与 theme-accent 2.0.0 通过；6 插件环境 smoke 16/17）；测试用额外示例已清理，保留 player-takeover 2.0.0 / theme-accent 2.0.0（文件哈希与 Pages 包一致）；不进入市场索引 |
@@ -42,7 +42,7 @@
 - 1.0 发布门禁：`check:release:source` 校验 package/lock/Inno 与 README/STATUS/COMPATIBILITY/release.md 版本一致及 CHANGELOG 当前版本段；`release.yml` 仅 master、串行、build/publish 锁定同一 SHA、Release 附带 `SHA256SUMS.txt`、最后提交 `update.json`；CI/Windows/Release 均执行 `build:examples`。
 - 管理器：插件/配置/市场/诊断/设置、槽位冲突、v2 徽章、权限确认、原生依赖阻断、长操作遮罩/超时；宿主每 4 秒拉取 `/api/snapshot` 并通过 WebView2 消息静默更新；插件详情支持主页/源码与包内更新日志；本地安装二进制流式上传；市场安装流式下载；关于页含检查更新、下载进度/取消、SHA256 校验和安装更新。
 - 官方插件仓库：[ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 同时维护 Pages 市场源（`plugins/` → `plugins.json`）与示例包（`examples/` → `examples/examples.json`）；1.0.0 示例已同步（`98a16e3`），不进入市场；
-- 工具与分发：脚手架 `create-extrancm-plugin` 1.0.0（extension/theme/player/combo/page/pickfile/library；模板 `engines.extrancm >=1.0.0`）、打包器、隔离兼容工具、便携版构建、per-user 安装器、WebView2 检查/自动安装下载页；安装器/便携包均未签名。master 待发 1.0.1：theme/player/combo 模板改用 1.0 稳定 API（`ctx.theme.registerStyle`/`onOwnerChange`、`ctx.pages`/`takeover`、`ctx.ncm`/`ctx.events`、`ctx.pages.back()`），已真机验证。
+- 工具与分发：脚手架 `create-extrancm-plugin` **npm 1.0.1**（2026-12-16 发布；extension/theme/player/combo/page/pickfile/library；模板 `engines.extrancm >=1.0.0`）、打包器、隔离兼容工具、便携版构建、per-user 安装器、WebView2 检查/自动安装下载页；安装器/便携包均未签名。脚手架 1.0.1：theme/player/combo 模板改用 1.0 稳定 API（`ctx.theme.registerStyle`/`onOwnerChange`、`ctx.pages`/`takeover`、`ctx.ncm`/`ctx.events`、`ctx.pages.back()`），已真机验证；框架 1.0.1 待发。
 - 性能/生命周期/日志/快捷方式：事件循环监控、SSE FFT、5MB 轮转日志与脱敏、客户端退出且管理器关闭后 host 静默退出、独立“网易云音乐（ExtraNCM）”快捷方式、NCM 路径检测/向导/设置、全屏与示例 chrome 自管。
 
 ## 已知限制

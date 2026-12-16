@@ -26,6 +26,8 @@ npm create extrancm-plugin@latest my-plugin -- --template theme
 - `pickfile`：`ctx.fs.pickFile` 本地图片选择（`files` 权限 + 清理）；
 - `library`：依赖库。
 
+> 当前 npm 版本：`1.0.1`。`theme` / `player` / `combo` 模板使用 ExtraNCM 1.0 稳定 API（`ctx.theme.registerStyle`、`ctx.pages`、`ctx.ncm`/`ctx.events`、`ctx.pages.back()`）；模板默认 `engines.extrancm >=1.0.0`。
+
 ## 打包 .plugin
 
 ~~~bash

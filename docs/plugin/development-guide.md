@@ -26,7 +26,7 @@ ExtraNCM 不复制 BetterNCM 源码；manifest 和 v1 API 是为了兼容存量�
 npm run create:plugin -- --slug my-plugin --name "My Plugin" --template extension --dir plugins_src/my-plugin
 ~~~
 
-独立脚手架包 **create-extrancm-plugin 1.0.0+** 已发布到 npm（生成模板默认 engines.extrancm 为 >=1.0.0）：
+独立脚手架包 **create-extrancm-plugin 1.0.1+** 已发布到 npm（生成模板默认 engines.extrancm 为 >=1.0.0；1.0.1 起 theme/player/combo 模板使用 1.0 稳定 API）：
 
 ~~~bash
 npm create extrancm-plugin@latest my-plugin -- --template extension
@@ -252,7 +252,7 @@ npm run pack:plugin -- plugins_src/my-plugin
 npm run pack:plugin -- plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin
 ~~~
 
-使用独立脚手架包时（create-extrancm-plugin 1.0.0+）：
+使用独立脚手架包时（create-extrancm-plugin 1.0.1+）：
 
 ~~~bash
 npx extrancm-pack plugins_src/my-plugin --out build/plugins/my-plugin-0.1.0.plugin

@@ -4,7 +4,7 @@
 
 ### Changed
 
-- 脚手架模板现代化（计划随 1.0.1 发布）：`theme` / `player` / `combo` 改用 1.0 稳定 API——`ctx.theme.registerStyle` + `onOwnerChange`、`ctx.pages.onChange`/`mount(layer:'takeover')`、`ctx.ncm`/`ctx.events`、`ctx.pages.back()`；移除固定几何、超大 z-index、原生关闭按钮选择器和旧 `dismissed` 逻辑；模板静态回归与 1.0.0 隔离真机验证通过。
+- 脚手架模板现代化：`create-extrancm-plugin@1.0.1` 已发布到 npm（2026-12-16）；`theme` / `player` / `combo` 改用 1.0 稳定 API——`ctx.theme.registerStyle` + `onOwnerChange`、`ctx.pages.onChange`/`mount(layer:'takeover')`、`ctx.ncm`/`ctx.events`、`ctx.pages.back()`；移除固定几何、超大 z-index、原生关闭按钮选择器和旧 `dismissed` 逻辑；模板静态回归与 1.0.0 隔离真机验证通过；框架侧随 1.0.1 发布。
 
 ## [1.0.0] - 2026-12-15
 

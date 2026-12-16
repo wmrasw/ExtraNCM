@@ -94,6 +94,22 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.0.
 - 卸载后确认快捷方式和程序目录清理，用户数据按提示保留/删除；
 - 3.1.41 / FM/语音/一起听 / 十插件环境 smoke 如未运行，需在 STATUS/Release notes 如实列为未覆盖。
 
+## 脚手架 npm 发布（独立于框架 Release）
+
+`create-extrancm-plugin` 是独立 npm 包（`packages/create-extrancm-plugin`），**不随 GitHub Release workflow 自动发布**；模板或打包器有变化时单独发布：
+
+1. 更新 `packages/create-extrancm-plugin/package.json` 版本，并同步 `CHANGELOG` 与开发/发布文档中的版本说明；
+2. 运行 `npm run check`、`npm test`（含 `test/scaffold*.test.mjs`）；
+3. 执行 `cd packages/create-extrancm-plugin && npm pack --pack-destination ../../runtime/npm-pack-test`，检查 tarball 文件列表（`bin/`、`types/`、`index.mjs`、`pack.mjs`、README/LICENSE），并把 tarball 装到临时目录，用生成的 CLI 创建一次模板并打包验证；
+4. 确认 `npm whoami` 为发布者；在**交互终端**执行 `npm publish --access public` 并完成 2FA（非交互终端会得到 `EOTP`）；npm 可能提示包正在处理，等 registry 出现新版本；
+5. 验证：`npm view create-extrancm-plugin version dist-tags`、`npm view create-extrancm-plugin@<version> dist.shasum dist.integrity`，并 `npm pack create-extrancm-plugin@<version>` 解包确认模板包含新 API；
+6. 回填 [STATUS.md](../STATUS.md) 与本记录。
+
+发布记录：
+
+- 0.1.1（2026-12-10）：早期脚手架；1.0.0 未发布到 npm；
+- 1.0.1（2026-12-16）：`theme`/`player`/`combo` 模板现代化；tarball `create-extrancm-plugin-1.0.1.tgz`（21.5 kB，8 文件），shasum `395f1fa8103c3478638a69976c07039d237774ea`，`npm view` latest=`1.0.1`；registry 解包确认新模板 API；框架侧 1.0.1 待发。
+
 ## 无代码签名
 
 当前条件不允许代码签名，因此：

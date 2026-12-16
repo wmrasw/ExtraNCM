@@ -75,7 +75,7 @@ npm run pack:plugin -- plugins_src/my-plugin
 npm run pack:plugin -- plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
 ~~~
 
-独立脚手架包（create-extrancm-plugin 1.0.0+）：
+独立脚手架包（create-extrancm-plugin 1.0.1+）：
 
 ~~~bash
 npx extrancm-pack plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
