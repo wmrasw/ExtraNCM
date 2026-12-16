@@ -35,7 +35,9 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 ## 这是什么
 
-ExtraNCM 的定位类似 Windows 上的 LSPosed：核心只提供 **加载器、管理器与插件 API**，主题、播放页、歌词、工具等全部由插件实现。未来官方功能也必须是标准 `.plugin`，可禁用、可卸载，不享受私有权限。
+ExtraNCM 是一个面向网易云音乐 3.1.x 的插件框架，定位类似 BetterNCM 项目：核心只提供 **加载器、管理器与插件 API**，主题、播放页、歌词、工具等全部由插件实现。未来官方功能也必须是标准 `.plugin`，可禁用、可卸载，不享受私有权限。
+
+ExtraNCM 的灵感来自 BetterNCM 对网易云音乐插件生态的探索，“核心保持精简、能力由插件提供”的设计思路也受其启发。ExtraNCM 是独立的 clean-room 实现，不是 BetterNCM 的官方分支或续作，不包含 BetterNCM / chromatic 的源代码；与 BetterNCM / chromatic 作者无隶属或合作关系，对 BetterNCM 的兼容仅指插件接口兼容。
 
 - **对用户**：像安装浏览器扩展一样管理插件；不改客户端文件，出问题可以一键关闭插件或开启安全模式。
 - **对插件开发者**：v2 契约、TypeScript 类型、7 个脚手架模板、真实主题 / 播放页 / 配置页 / 文件选择示例，以及完整的 API 与发布文档。
@@ -319,7 +321,7 @@ types/                v2 插件 TypeScript 类型声明
 - 欢迎 issue 与 PR；提交需要 DCO 签署（`git commit -s`），提交前运行 `npm run check` 与 `npm test`。
 - 不接受：把功能写进核心、GPL / AGPL 代码、绕过客户端校验 / DRM / 会员、为特定插件开后门。
 - 安全问题请按 [SECURITY.md](SECURITY.md) 私密报告，不要在公开 issue 披露。
-- 本项目是 clean-room 实现，与网易、BetterNCM / chromatic 作者无关联；BetterNCM v1 兼容仅指插件接口兼容。
+- 本项目受 BetterNCM 启发，但为独立 clean-room 实现：不包含 BetterNCM / chromatic 源码，与网易、BetterNCM / chromatic 作者无隶属或合作关系；BetterNCM v1 兼容仅指插件接口兼容。
 - 许可：代码 [Apache-2.0](LICENSE)，文档与文档图片 [CC BY 4.0](LICENSE-DOCS)，示例代码 Apache-2.0。
 
 <div align="center">
