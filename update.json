@@ -1,16 +1,16 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "channel": "stable",
   "releasedAt": "2026-12-17",
-  "notes": "修复 helper 主消息窗在 Alt+Tab/窗口预览出现空白页、任务管理器把它归入前台 Apps；为 ExtraNCM.exe、ExtraNCMManager.exe、extrancm-helper.exe 补上 FileVersion/ProductVersion；1.1.0 的 local.net 与其它修复保留。",
+  "notes": "兼容上游 BetterNCM 旧冲突字段 incompatible → incompatibleWith（manifest 与市场索引合并识别）；插件源管理：4 个内置源固定不可移除、Leafmy 源更名并改 main、人工源自动命名、添加前校验 plugins.json、按仓库去重并识别内置源。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.1/ExtraNCM-Setup-1.1.1.exe",
-    "sha256": "4dd4c6691ae52a7f1ac2145cb330109fcb9032b9746096ef27c199def92a9708",
-    "size": 28241202
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.2/ExtraNCM-Setup-1.1.2.exe",
+    "sha256": "70a80f456f3a2aead0bc2a1dcb783b9a64279110e383dd6351657eca80e00098",
+    "size": 28244397
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.1/ExtraNCM-1.1.1-win-x64.zip",
-    "sha256": "459d8879c5ca1d8c7486a4f80926ceb5a4b756a21a3491a78dc4cc8ed52203ea",
-    "size": 37359977
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.2/ExtraNCM-1.1.2-win-x64.zip",
+    "sha256": "83090dcb70c2f85623c73119a16d4315afdd32c21557f79f3a833dcf2a57afa6",
+    "size": 37364777
   }
 }
