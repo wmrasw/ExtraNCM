@@ -98,3 +98,9 @@
 - fs 自检通过（exists false → mkdir → write → exists true → read `hello-from-bridge` → remove → exists false）。
 - 真实插件 `daily-recommend-history-30 2.2.1`：求值、onLoad、onConfig 均正常，无 runtime error；从 onConfig 点击“导出本地记录备份”成功写到 `userdata/daily-history-exports/daily-history-<uid>-2026-12-17.json`（文件存在、JSON 可解析）。
 - 下一步：`fs.mountFile` / `app.openFileDialog`（BGEnhanced）、常用 `ncm` 播放与 seek API、`legacyNativeCmder` 子集（AppleNowPlaying）、多插件生命周期与配置宿主；hijack 仍暂后。证据：`runtime/review/bnm-compat-poc/`（未提交）；测试后已恢复 Open Orpheus 插件状态并删掉导出文件。
+
+### 8.3 mountFile / openFileDialog / native fs + BGEnhanced 0.3.8（2026-12-17）
+
+- PoC 现在把 .plugin 解包到 `fixture/unpacked/<slug>` 并作为 `plugin.pluginPath`；preload 加 `requestSync`（`ipcRenderer.sendSync` → main `ipcMain.on`），bootstrap 暴露 `betterncm_native.fs` 同步 API；`betterncm.fs.mountFile` 返回 data URL；`app.openFileDialog` 走 Electron `dialog.showOpenDialog`。
+- 真实插件 `BGEnhanced 0.3.8`：首轮 `onLoad` 抛 React #31（bundle 自带的 React 18 createElement/createContext 与页面 React 16 混用）。把其 `import_react3.createElement` / `import_react2.default.createElement` / `import_react.default.createContext` 调用归一为页面 `window.React.*` 后：onLoad/onConfig 正常、无 runtime error；body 有 `BGEnhanced` 类、`.BGEnhanced-BackgoundDom` 存在、style 11→12；同步读到 `index.css`（7115 字符）；mountFile 自检返回 data URL（9525 字符）。
+- 未做端到端：“添加背景”/原生文件选择（对话框需人工选择）没有触发；大文件/视频 data URL 未验证；React 归一目前是针对该 bundle 形式的文本替换，不是通用解法。下一步：常用 `ncm` 播放/seek API、`legacyNativeCmder`、多插件生命周期与配置宿主。hijack 仍暂后。证据：`runtime/review/bnm-compat-poc/`（未提交）并已恢复 Open Orpheus 状态。
