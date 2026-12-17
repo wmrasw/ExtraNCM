@@ -1,5 +1,15 @@
 # 事故与规则（Incidents & Rules）
 
+## 2026-12-17 · 重字体插件同实例 dev reload 误触发 loader 自动重启
+
+**现象**：3.1.41 / 3.1.44 同装 P0 10（含 3 个重字体）时，`npm run smoke` 的 `v2-smoke` dev reload 刚清空页面，loader 健康 watchdog 即以 `page root empty after load` 触发 `recoverRuntime`、自动重启客户端；3.1.44 smoke 16/17（`v2 runtime 未加载`）。
+
+**原因**：`loadAt` 只在 attach 与 loader 自身 reload 时更新；plugin-state / dev-change 触发的 `loader.reloadPage` 没有重置，watchdog 用旧时间戳把正在重载的页面判为卡死。
+
+**修复**：主框架 `Page.frameNavigated` 与 `loader.reloadPage` 都重置 `loadAt`；新增 `test/loader-reload-health.test.mjs`。修复后 3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17，清理后的 dev reload 不再自动重启。详见 [smoke-1.1.2.md](../compatibility/smoke-1.1.2.md)。
+
+**规则**：任何会重载页面导航的新路径都要刷新健康宽限计时；不要用陈旧 `loadAt` 判定页面卡死。
+
 ## 2026-12-07 · 页面主线程无界扫描导致渲染进程崩溃（2 次）
 
 **现象**：在页面内执行“遍历 webpack 模块 / 深度递归遍历 exports 对象”的诊断脚本后，网易云渲染进程崩溃，弹出「云音乐异常崩溃，程序将终止运行」，客户端退出。

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- loader 页面健康 watchdog 在 plugin-state / dev-change 触发的页面 reload 后未重置 `loadAt`（18s 宽限），重字体插件同装时会把仍在加载的页面误判为 `page root empty after load` 并自动重启客户端。主框架 `Page.frameNavigated` 与 `loader.reloadPage` 现均重置健康计时；新增 `test/loader-reload-health.test.mjs`。修复后 3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17，清理 `v2-smoke` 后的 dev reload 不再触发自动重启；`npm test` 210 通过、`npm run check` 154 文件。详见 [smoke-1.1.2.md](docs/compatibility/smoke-1.1.2.md)。
+
 ## [1.1.2] - 2026-12-17
 
 > 兼容上游 BetterNCM 旧冲突字段 incompatible → incompatibleWith（manifest 与市场索引合并识别）；插件源管理：4 个内置源固定不可移除、Leafmy 源更名并改 main、人工源自动命名、添加前校验 plugins.json、按仓库去重并识别内置源。

@@ -116,7 +116,7 @@
 - 以安全/兼容修复与文档/验证补齐为主；1.1.0 按真实需求新增声明式 `local.net` / `ctx.local.fetch`，其余 v2 通用能力仍按需评估。
 - helper 原生增强（overlay 富样式/多实例、FFT 设备/进程采集、多屏/DPI、单窗口截图）留到 1.x 按真实插件需求评估，不提前堆参数。
 - [x] 3.1.41 基线补跑（1.1.2）：P0 7 稳定子集 smoke 17/17，3.1.44 对照 17/17；见 [smoke-1.1.2.md](../compatibility/smoke-1.1.2.md)。
-- [ ] 全量 P0 10 同实例 smoke：3.1.41/3.1.44 重字体下仍触发 dev reload 后自动重启（3.1.44 smoke 16/17），未列为通过；待核查 loader 健康计时 `loadAt` 与外部 reload 的关系。
+- [x] 全量 P0 10 同实例 smoke：修复 loader 的 `loadAt` 未随 plugin-state/dev-change reload 重置（`Page.frameNavigated` / `reloadPage` 重置）后，3.1.41 与 3.1.44 均 17/17，smoke 清理后的 dev reload 不再自动重启；见 [smoke-1.1.2.md](../compatibility/smoke-1.1.2.md)。
 - [ ] FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测仍待补跑。
 
 ## 明确不做

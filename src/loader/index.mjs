@@ -198,6 +198,10 @@ export function startLoader(opts) {
       if (m.method === 'Page.frameNavigated' && m.params && m.params.frame && !m.params.frame.parentId) {
         const u = m.params.frame.url || '';
         if (u) status.target = u;
+        // A main-frame navigation (including plugin-state / dev-change reloads) gives the new
+        // document a fresh health grace window; without this the old loadAt makes the watchdog
+        // treat a page that is still reloading as stuck and trigger a client restart.
+        loadAt = Date.now();
       }
       if (m.method === 'Debugger.scriptParsed') scriptUrls.set(m.params.scriptId, m.params.url || '');
       if (m.method === 'Debugger.paused') handlePaused(c, m).catch((e) => log('pause handler failed:', String((e && e.message) || e)));
@@ -392,6 +396,9 @@ export function startLoader(opts) {
       if (!client || !status.attached) return { reloaded: false, reason: 'not attached' };
       await replaceInjectedConfig({ reloadText: reloadText || null });
       try { await refreshHijack(); } catch (e) { log('refresh hijack failed:', String((e && e.message) || e)); }
+      // Also reset explicitly for reloads initiated outside the loader; frameNavigated normally
+      // does it, but the response should not depend on that event arriving before the next tick.
+      loadAt = Date.now();
       client.send('Page.reload', { ignoreCache: false }).catch(() => {});
       return { reloaded: true };
     },
