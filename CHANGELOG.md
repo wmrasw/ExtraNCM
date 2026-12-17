@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- helper 主消息窗 `HiddenForm` 之前 `WindowState=Minimized` + `Opacity=0` 但 `IsWindowVisible=true` 且无 `WS_EX_TOOLWINDOW`，Windows 将其当作可见应用窗口：Alt+Tab/窗口预览出现空白默认图标页面，任务管理器把 helper 归入前台 Apps。现重写 `SetVisibleCore` 只 `CreateHandle()` 并始终 `SetVisibleCore(false)`，`HiddenForm` / `OverlayForm` 的 `CreateParams` 追加 `WS_EX_TOOLWINDOW`；helper 的 RPC ping/quit、hotkey.register/unregister 与 overlay 路径不变。新增 `test/helper-hidden-window.test.mjs`。
+
 ## [1.1.0] - 2026-12-16
 
 > 新增 v2 声明式本地网络权限 `local.net` 与 `ctx.local.fetch`：声明后可经 host 代理用 HTTP/HTTPS 访问 localhost、私网 IP 与本地域名（拒绝公网目标，无逐主机白名单）；修复安装版遗漏 `scripts/*.ps1` 导致「打开目录」的 Explorer 窗口落在管理器后面。

@@ -96,3 +96,12 @@
 - `build-portable.mjs` 导出 `RUNTIME_SCRIPTS`，把 `focus-client.ps1` / `manager-window.ps1` / `open-folder.ps1` 一起复制到 `app/<version>/scripts/`（便携/安装包共用）；新增 packaging guard 测试防回归；
 - `open-folder.ps1` 先按路径找已有窗口；找不到则记录现有 `CabinetWClass` HWND 快照 → `Start-Process explorer.exe` → 轮询新窗口 HWND（EnumWindows）+ Shell.Windows 兜底，最长 6s；找到后 `ShowWindow(SW_RESTORE)` + AttachThreadInput + SetForegroundWindow，失败则 HWND_TOPMOST→HWND_NOTOPMOST 再置前，最后带 `focused` 返回；脚本保留 UTF-8 BOM（PS 5.1）。
 - 真机探针：新目录冷开约 1.0s，`via:newwindow` / `focused:true` / 前台窗口为该 Explorer `CabinetWClass`；已有窗口走 `via:existing` 并聚焦。
+
+
+## 2026-12-17 · helper 主窗在 Alt+Tab 出现空白预览、任务管理器归入前台 Apps
+
+**现象**：helper 空闲时 Windows Alt+Tab / 窗口预览出现一个空白 WinForms 默认图标页；任务管理器把 `extrancm-helper.exe` 列在前台 Apps 而不是后台进程。
+
+**原因**：`HiddenForm` 只是 `ShowInTaskbar=false; WindowState=Minimized; FormBorderStyle=None; Opacity=0`；但它的顶层窗口仍然 `IsWindowVisible=true`，且 ex-style 没有 `WS_EX_TOOLWINDOW`（实测 style=0x36010000, ex=0x90000）。Windows 因此仍将它当作可见应用窗口。
+
+**修复**：`HiddenForm` 重写 `SetVisibleCore`（只 `CreateHandle()` 并 `base.SetVisibleCore(false)`，永不显示），并在 `HiddenForm`、`OverlayForm` 的 `CreateParams` 追加 `WS_EX_TOOLWINDOW`。重建 helper 真机：`IsWindowVisible=False`、`MainWindowHandle=0`、ex-style=0x90080；RPC ping/quit 返回正常，hotkey.register/unregister 均 true 并正常退出；`test/helper-hidden-window.test.mjs` 防回归。

@@ -75,6 +75,17 @@ namespace ExtraNCMHelper
             FormBorderStyle = FormBorderStyle.None;
             Opacity = 0;
         }
+        protected override CreateParams CreateParams
+        {
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x80; return cp; } // WS_EX_TOOLWINDOW：即使显示也不进 Alt+Tab/任务栏
+        }
+        protected override void SetVisibleCore(bool value)
+        {
+            // Application.Run(form) 会尝试显示主表单；这里只创建消息句柄并始终保持不可见。
+            // 否则 Windows 会把它当作可见应用窗口：Alt+Tab 出现空白预览，任务管理器归到前台 Apps。
+            if (!IsHandleCreated) CreateHandle();
+            base.SetVisibleCore(false);
+        }
         public OverlayForm EnsureOverlay()
         {
             if (Overlay == null || Overlay.IsDisposed)
@@ -103,6 +114,11 @@ namespace ExtraNCMHelper
 
         private readonly Label label;
         public bool ClickThrough { get; private set; }
+
+        protected override CreateParams CreateParams
+        {
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x80; return cp; } // WS_EX_TOOLWINDOW：桌面悬浮歌词不进 Alt+Tab
+        }
 
         public OverlayForm()
         {

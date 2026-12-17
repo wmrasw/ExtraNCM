@@ -131,6 +131,7 @@ LOCALAPPDATA=D:/ExtraNCM-test node src/main.mjs
 - v1 原始 token 通道保持兼容（无 slug 可调用 helper 其他方法）；
 - `/api/helper/status` 返回 capabilities（含 version）与 owners；
 - 单测：`test/helper-ownership.test.mjs`、`test/server.test.mjs`。
+- helper 空闲时不应出现在 Alt+Tab/窗口预览：`HiddenForm` 的窗口 `IsWindowVisible=false`、`MainWindowHandle=0`，ex-style 含 `WS_EX_TOOLWINDOW`；`OverlayForm` 同样使用 `WS_EX_TOOLWINDOW`；新增 `test/helper-hidden-window.test.mjs`。
 
 ### v2 兼容桥守卫 / 旧配置页
 
