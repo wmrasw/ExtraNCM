@@ -1,6 +1,6 @@
 # 同类项目观察：Open Orpheus
 
-> 调研日期：2026-12-08；仓库：https://github.com/YUCLing/open-orpheus（MIT，391★，活跃）。
+> 调研日期：2026-12-08；复核：2026-12-17（本机 Windows 0.22.3）；仓库：https://github.com/YUCLing/open-orpheus（MIT，400★，33 forks，活跃）。
 > 仅做行为/架构观察，不复制代码。
 > 说明：对 Open Orpheus 的观察停留在 2026-12-08 调研时点；“本项目”列已按 2026-12-17 / 1.1.3 事实更新（当前版本 1.1.3；发布状态以 [STATUS.md](../STATUS.md) 为准）。
 
@@ -32,7 +32,7 @@
 ## 3. 成熟度信号
 
 - 插件系统 10 个 spec、约 2678 行测试；文档中英双语；CI/release/Flathub/Copr 分发；
-- 版本 0.22.0（2026-12），跟随官方客户端 3.1.44；
+- 版本 0.22.3（2026-12-14），跟随官方客户端 3.1.44；本机已安装 0.22.3。
 - 插件系统仍标注实验性，且没有市场、权限、签名。
 
 ## 4. 与本项目的关系
@@ -63,3 +63,13 @@
 - 不迁移到 Electron 重实现（代价大、与现有注入框架路线冲突）；
 - 不复制其插件 API（面向 Electron 主进程，与页面注入模型不同）；
 - 不引入其“无权限/无校验”模型：v1 为信任模式；v2 为声明即申请 + 安装/更新确认 + 托管路径检查 + 兼容桥守卫（仍不是沙箱）；市场安装有来源/哈希/依赖/权限确认与原生依赖阻断。
+
+## 7. 2026-12-17 复核（0.22.3，Windows）
+
+- 最新正式发布 **v0.22.3**（2026-12-14）；main 为 `de03c1a`（2026-12-16）。0.22.1–0.22.3 基本是小修：PPA 发布、匿名注册 400、GNOME 崩溃/托盘/标题栏、RPM 权限、客服页面、音乐桌面交互、部分小窗口导航；0.22.0 有屏幕取色/预设/历史、窗口位置记忆、更新资源到 3.1.44、升级 Electron。
+- 0.22.0 后插件文档只在 2026-11-29 的 bridge 重构时改过；插件系统仍是**实验性**：`metadata.json` + `main` / `preload` / `plugin-manager` 三 realm，启动时手动扫描 `{userData}/plugins` 或 `.asar`，没有市场、签名、权限、完整性校验；插件是受信任本地代码（main realm 为 Electron 主进程全权限）。
+- 其桥接层是每个文档一个 `window.__ooBridge` surface、逐窗口 hub/mount、按激活 epoch 释放的主世界路由；插件路由没有按插件 id 命名空间。`@open-orpheus/plugin-api` 也随版本发布到 npm（latest 0.22.3）。
+- 本机验证：Squirrel 安装的 **0.22.3**，`versions.json` 对应 NCM **3.1.44.205670**（webpack hash `139f742`）；首次启动自动从网易 CDN 下载资源成功（`package/package/orpheus.ntpk` 38.3 MB，`package`+`resource` 共 42.4 MB）；日志确认账号已登录（`login` / `isAnonymous:false`），实际播放时 `Online stream ready` 并触发歌词请求。`%APPDATA%\open-orpheus\plugins` 当前为空（未装用户插件）。
+- 兼容性复核不变：仓库没有 BetterNCM / ExtraNCM 引用，也没有 `.plugin` 或 manifest v1/v2 兼容层；要让 ExtraNCM 插件进入 Open Orpheus 只能按它的 Electron realm API 重写，不能直接加载。
+- 当前开放的已知缺口包括：无软件内更新（#470）、不能更改下载目录（#322）、部分 Linux 桌面/快捷键问题（#275/#404）、macOS 冷启动登录态（#324）等；Windows 当前可用，但插件生态还早。
+- 结论仍为**互补而非竞争**：它适合 Linux/macOS 或想换 Electron 宿主的人；ExtraNCM 仍走官方 Windows 客户端 + BetterNCM 存量插件生态。其 realm 划分、生命周期串行化/超时/失败不重试、跨插件 `load/whenActive` 环检测与配置 `mount` 清理语义可继续作行为参照，不建议迁移或复制其 API。
