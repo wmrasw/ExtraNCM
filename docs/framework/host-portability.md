@@ -1,11 +1,13 @@
 # 宿主可移植性决策：是否兼容 Open Orpheus？
 
 > 结论（2026-12-08）：**暂不作为下一步**；列为“可选长期适配项”，先满足触发条件再评估。
+>
+> **2026-12-18 进度更新**：已完成 Windows / Open Orpheus 0.22.3 的 BetterNCM v1 兼容层 PoC（外部 main-realm 插件，不改 Open Orpheus 本体），证明了 DOM/CSS、页面 store/播放、fs、CORS fetch fallback 等可行。仍是单插件实验性 PoC，未做多插件生命周期、配置宿主和 hijack，不随 1.1.3 发布，也不改变“不发布适配器”的决策。详见 [landscape.md](landscape.md) §8。
 
 ## 1. 为什么不是现在
 
 1. **宿主差异大**：Open Orpheus 是 Electron 新宿主，插件是 main/preload/plugin-manager 三 realm；
-   我们的运行时依赖官方客户端的页面环境与 `legacyNativeCmder`/托盘/热键/桌面歌词命令，这些在 Open Orpheus 中不存在或需要重新适配；
+   我们的运行时依赖官方客户端的页面环境与 `legacyNativeCmder`/托盘/热键/桌面歌词命令。2026-12-18 复核：页面资源同为 3.1.44.205670，`window.channel` 与 `legacyNativeCmder` 在 Open Orpheus 中存在，`audioplayer.getPlayedTime` 可用；托盘/热键/桌面歌词等高层命令仍未逐项验证；
 2. **上游插件 API 实验性**：其文档明确 API 不稳定、可能破坏性变更；现在基于它做适配，返工风险高；
 3. **我们的优先级更高**：hijacks、真实插件兼容矩阵、市场/管理器打磨、发布与文档、权限强制化都还没完成；
 4. **平台定位不同**：我们解决“官方 Windows 客户端 + BetterNCM 存量插件”；Open Orpheus 解决“跨平台新宿主 + 自身宿主插件生态”。
@@ -16,7 +18,7 @@
 |---|---|
 | 宿主适配器 | 以 Open Orpheus 插件（main realm）形式注入我们的页面运行时（preload/mainWorld），而不是 CDP； |
 | services 重实现 | 托盘/热键/通知/桌面歌词等映射到 Open Orpheus 的 Electron/原生能力（跨平台差异大）； |
-| 兼容性验证 | 页面 store（A2）可能可用，但 webpack 模块版本不同；BetterNCM 插件 DOM/React 兼容需单独矩阵； |
+| 兼容性验证 | 已由 PoC 验证同一套 3.1.44 页面 store、React 16、DOM 可用；仍需逐插件矩阵，以及 React 18 bundle 的归一； |
 | 管理器入口 | 管理器仍是本地 Web 应用；可复用，但需在 Open Orpheus 中提供入口； |
 | 市场格式 | 我们的 `.plugin` 市场与其 `metadata.json` 插件市场是两套格式，不能直接复用； |
 | 上游协作 | MIT/Apache 兼容，但需要与上游确认插件 API 稳定性与边界，避免重复造轮子。 |
@@ -42,4 +44,5 @@
 
 - 路线不变：先完成 Windows 官方客户端 + BetterNCM 插件生态的闭环；
 - 保持观察：[landscape.md](landscape.md) 记录其进展；
+- 2026-12-18：兼容层 PoC 进展见 [landscape.md](landscape.md) §8；不进入 1.x 主线，不改 1.1.3 范围；若继续，先做多插件生命周期/配置宿主；
 - 不做：整体迁移 Electron、为 Open Orpheus 重写插件系统、现在发布适配器。

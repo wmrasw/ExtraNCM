@@ -3,6 +3,7 @@
 > 调研日期：2026-12-08；复核：2026-12-17（本机 Windows 0.22.3）；仓库：https://github.com/YUCLing/open-orpheus（MIT，400★，33 forks，活跃）。
 > 仅做行为/架构观察，不复制代码。
 > 说明：对 Open Orpheus 的观察停留在 2026-12-08 调研时点；“本项目”列已按 2026-12-17 / 1.1.3 事实更新（当前版本 1.1.3；发布状态以 [STATUS.md](../STATUS.md) 为准）。
+> 2026-12-17–18 追加 §8：Open Orpheus 0.22.3 上的外部 BetterNCM v1 兼容层 PoC；非上游能力，不改变 §1–§7 的调研事实。
 
 ## 1. 它是什么
 
@@ -26,7 +27,7 @@
 - 无签名/权限声明/完整性校验；插件是受信任本地代码，不沙箱；
 - 明确标注 API 不稳定，版本间可能破坏性变更。
 
-**与 BetterNCM 不兼容**：没有 `.plugin` zip/manifest v1、没有 `betterncm` API、没有旧插件迁移路径；
+**与 BetterNCM 不兼容**：没有 `.plugin` zip/manifest v1、没有 `betterncm` API、没有旧插件迁移路径（2026-12-17–18 外部兼容层 PoC 见 §8，仍为实验）；
 它是宿主级插件（可以直接拿到 Electron/Node 能力），不是页面注入插件。
 
 ## 3. 成熟度信号
@@ -70,7 +71,7 @@
 - 0.22.0 后插件文档只在 2026-11-29 的 bridge 重构时改过；插件系统仍是**实验性**：`metadata.json` + `main` / `preload` / `plugin-manager` 三 realm，启动时手动扫描 `{userData}/plugins` 或 `.asar`，没有市场、签名、权限、完整性校验；插件是受信任本地代码（main realm 为 Electron 主进程全权限）。
 - 其桥接层是每个文档一个 `window.__ooBridge` surface、逐窗口 hub/mount、按激活 epoch 释放的主世界路由；插件路由没有按插件 id 命名空间。`@open-orpheus/plugin-api` 也随版本发布到 npm（latest 0.22.3）。
 - 本机验证：Squirrel 安装的 **0.22.3**，`versions.json` 对应 NCM **3.1.44.205670**（webpack hash `139f742`）；首次启动自动从网易 CDN 下载资源成功（`package/package/orpheus.ntpk` 38.3 MB，`package`+`resource` 共 42.4 MB）；日志确认账号已登录（`login` / `isAnonymous:false`），实际播放时 `Online stream ready` 并触发歌词请求。`%APPDATA%\open-orpheus\plugins` 当前为空（未装用户插件）。
-- 兼容性复核不变：仓库没有 BetterNCM / ExtraNCM 引用，也没有 `.plugin` 或 manifest v1/v2 兼容层；要让 ExtraNCM 插件进入 Open Orpheus 只能按它的 Electron realm API 重写，不能直接加载。
+- 兼容性复核不变：仓库没有 BetterNCM / ExtraNCM 引用，也没有 `.plugin` 或 manifest v1/v2 兼容层；要让 ExtraNCM 插件进入 Open Orpheus 只能按它的 Electron realm API 重写，不能直接加载。2026-12-17–18 的兼容层 PoC 是在外部 main-realm 插件里重新提供 v1 runtime，未改上游，也不是上游支持，详见 §8。
 - 当前开放的已知缺口包括：无软件内更新（#470）、不能更改下载目录（#322）、部分 Linux 桌面/快捷键问题（#275/#404）、macOS 冷启动登录态（#324）等；Windows 当前可用，但插件生态还早。
 - 结论仍为**互补而非竞争**：它适合 Linux/macOS 或想换 Electron 宿主的人；ExtraNCM 仍走官方 Windows 客户端 + BetterNCM 存量插件生态。其 realm 划分、生命周期串行化/超时/失败不重试、跨插件 `load/whenActive` 环检测与配置 `mount` 清理语义可继续作行为参照，不建议迁移或复制其 API。
 

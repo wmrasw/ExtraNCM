@@ -72,8 +72,8 @@ docs/
 | [framework/release.md](framework/release.md) | 版本、构建产物、发版检查、升级策略 |
 | [framework/folder-open.md](framework/folder-open.md) | 打开目录调用链 |
 | [framework/native-plugins.md](framework/native-plugins.md) | native DLL 插件限制 |
-| [framework/host-portability.md](framework/host-portability.md) | Open Orpheus 可移植性 |
-| [framework/landscape.md](framework/landscape.md) | 同类项目观察（调研快照） |
+| [framework/host-portability.md](framework/host-portability.md) | Open Orpheus 可移植性（含 2026-12-18 PoC 状态） |
+| [framework/landscape.md](framework/landscape.md) | 同类项目观察（含 Open Orpheus 兼容层 PoC） |
 
 ## 质量与兼容
 

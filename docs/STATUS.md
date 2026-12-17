@@ -92,6 +92,10 @@
 - 安装版更新（M2.2）：安装器静默/进度升级，失败提示；不提供自动回滚；安装器/便携包未签名，自动更新信任 GitHub 发布源，不做独立清单签名（详见 SECURITY.md）。
 - `theme-accent` 2.0.0；`player-takeover` 2.0.0；其余示例 1.0.0。官方长期维护的只有 `spectrum-overlay`，示例仅用于教学与验证，不自动上架。
 
+## 外部宿主研究（不属 ExtraNCM 支持范围）
+
+- Open Orpheus 兼容层 PoC（2026-12-17–18，Open Orpheus 0.22.3 / Windows）：外部 main-realm 插件把 BetterNCM v1 runtime 注入页面；已跑通 MaterialYouTheme、AdvancedPlayBar、NCMCommentFilter、daily-recommend-history-30、BGEnhanced、AppleNowPlaying（含 ncm 播放/seek、fs 桥、CORS fetch 代理与歌词渲染）等。仍是单插件实验性 PoC，无多插件生命周期、配置宿主和 hijack，不随 1.1.3 发布、不构成支持承诺；详见 [landscape.md](framework/landscape.md) §8。
+
 ## 权威文档
 
 - API 能力：[plugin/api-coverage.md](plugin/api-coverage.md)

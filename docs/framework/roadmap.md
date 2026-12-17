@@ -121,6 +121,12 @@
 - [ ] FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测仍待补跑。
 - [ ] **暂不做（2026-12-17 决定）** 1.0.5 残余技术债：partial loaded 多 target owner 语义、detectInstallMode 自定义安装目录、helper FFT stop/start 竞态与 FindNcmWindow 筛选、DNS rebinding TOCTOU、WebView2 运行期端到端验证、release publish 对候选 update.json 的交叉校验；不进入主动开发队列，保留为维护模式 backlog，有真实反馈/需求再评估。
 
+## Open Orpheus 兼容层（研究，不计入 1.x）
+
+- [x] 可行性 PoC（2026-12-17–18，Open Orpheus 0.22.3 / Windows）：外部 main-realm 插件注入 BetterNCM v1 runtime，跑通 MaterialYouTheme、AdvancedPlayBar、NCMCommentFilter、daily-recommend-history-30、BGEnhanced、AppleNowPlaying，包含 ncm 播放/seek、fs 桥、CORS fetch fallback 与歌词渲染。
+- [ ] 若继续：先做多插件加载/生命周期，再做可见配置宿主、启停持久化；hijack 不优先，v2 `ctx.*` 不做。
+- 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
+
 ## 明确不做
 
 - v2 通用 `mountFile/mountDir`：会绕过 plugin-data 隔离；
