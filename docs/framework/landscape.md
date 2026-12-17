@@ -111,3 +111,10 @@
 - 实测（fixture，无 hijack）：初始无歌 → `ncm.next()` 后 1.5s 出现 `Futurism`（115.92s，paused）→ `ncm.play()` 后 playing 且进度 66.15s → `ncm.seek(30)` 后 0.6s 为 30.30s、1.8s 为 31.70s → `ncm.pause()` 后 paused 且进度停住；全程无 runtime error。
 - 重要观察：Open Orpheus 页面中 **已有 `window.legacyNativeCmder`**（`call`、`_envAdapter.callAdapter`、`appendRegisterCall` 均存在），`call('audioplayer.getPlayedTime', …)` 返回成功；它不像早先假设的那样缺失。本轮未额外加 shim。
 - 下一步：拿 AppleNowPlaying 这类重依赖 legacyNativeCmder / webpackJsonp 的插件试；再评估多插件生命周期与可见配置宿主。hijack 仍暂后。证据：`runtime/review/bnm-compat-poc/`（未提交）并已恢复 Open Orpheus 状态。
+
+### 8.5 AppleNowPlaying 0.6.0 试跑（2026-12-18）
+
+- 在已有 shims（ncm 播放/store/legacyNativeCmder）上直接试 `AppleNowPlaying 0.6.0`：求值、onLoad、onConfig 均通过（onConfig 设置 DOM 正常）；无 console.error，runtimeErrors 仅一条浏览器 `ResizeObserver loop completed with undelivered notifications.`。
+- 插件自己的启动按钮 `#apple-now-playing-launch` 存在；程序化点击后 `#apple-now-playing-page` 出现且 class 为 `is-active`，页面变为 Apple Music 风格播放页（封面/标题/进度条/控制），截图见证据。
+- 歌词区此次显示“歌词获取失败 / 重试”，未追查（歌词源/网络或状态字段均未确认）。本轮没有新增兼容 API，只加了诊断与点击验证。
+- 证据：`runtime/review/bnm-compat-poc/results-apple-now-playing.json` / `screenshot-apple-now-playing.png`（未提交）。测试后已恢复 Open Orpheus 状态。
