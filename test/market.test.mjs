@@ -99,15 +99,21 @@ function makeMarketFixture(entries, packagesByUrl, extraOptions) {
   return { root, dataDir, pluginsDir, market };
 }
 
-test('market: 内置官方源排在最后且当前源仍是 BetterNCM GitHub', () => {
+test('market: 四个内置源固定存在且标记 builtIn；新源追加在最后', async () => {
   const fixture = makeMarketFixture([], {});
   try {
     const state = fixture.market.getSources();
     assert.equal(state.current, 'packed-github');
+    assert.equal(state.sources.length, 4);
+    assert.ok(state.sources.every((s) => s.builtIn === true));
     assert.equal(state.sources[state.sources.length - 1].id, 'extrancm');
     assert.equal(state.sources[state.sources.length - 1].baseUrl, 'https://wmrasw.github.io/ExtraNCM-plugins/');
-    const added = fixture.market.addSource('https://example.com/custom/', 'Custom');
+    const leafmy = state.sources.find((s) => s.id === 'leafmy');
+    assert.equal(leafmy.name, 'BetterNCM-v3 插件市场（Leafmy）');
+    assert.equal(leafmy.baseUrl, 'https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/main/');
+    const added = await fixture.market.addSource('https://example.com/custom/', 'Custom');
     assert.equal(added.sources[added.sources.length - 1].name, 'Custom');
+    assert.equal(added.source.builtIn, false);
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
@@ -294,13 +300,13 @@ test('market: 原生插件依赖阻断安装', async () => {
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });
 
-test('market: 插件源 owner 添加/列出/清理', () => {
+test('market: 插件源 owner 添加/列出/清理', async () => {
   const fixture = makeMarketFixture([], {});
   try {
-    const added = fixture.market.addSource('https://example.com/plugin-source/', 'Source', { ownerSlug: 'my-plugin' });
+    const added = await fixture.market.addSource('https://example.com/plugin-source/', 'Source', { ownerSlug: 'my-plugin' });
     assert.equal(added.source.ownerSlug, 'my-plugin');
     assert.deepEqual(fixture.market.listOwnSources('my-plugin').sources.map((s) => s.name), ['Source']);
-    assert.throws(() => fixture.market.addSource('https://example.com/plugin-source/', 'Again', { ownerSlug: 'my-plugin' }), /已存在/);
+    await assert.rejects(() => fixture.market.addSource('https://example.com/plugin-source/', 'Again', { ownerSlug: 'my-plugin' }), /已存在/);
     assert.throws(() => fixture.market.removeSource(added.source.id, 'other'), /其他插件/);
     const removed = fixture.market.removeSourcesByOwner('my-plugin');
     assert.deepEqual(removed.removed, [added.source.id]);

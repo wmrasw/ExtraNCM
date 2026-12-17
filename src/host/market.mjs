@@ -12,7 +12,7 @@ import { incompatibleSlugs, mergeIncompatible } from '../shared/plugin-incompati
 const DEFAULT_SOURCES = [
   { id: 'packed-github', name: 'BetterNCM 官方插件库（GitHub）', baseUrl: 'https://raw.githubusercontent.com/BetterNCM/BetterNCM-Packed-Plugins/master/' },
   { id: 'packed-unpkg', name: 'BetterNCM 官方插件库（unpkg）', baseUrl: 'https://unpkg.com/betterncm-packed-plugins/' },
-  { id: 'leafmy', name: 'BetterNCM 插件市场（社区镜像 / v3）', baseUrl: 'https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/master/' },
+  { id: 'leafmy', name: 'BetterNCM-v3 插件市场（Leafmy）', baseUrl: 'https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/main/' },
   { id: 'extrancm', name: 'ExtraNCM 官方插件源', baseUrl: 'https://wmrasw.github.io/ExtraNCM-plugins/' }
 ];
 // 插件 slug：首字符必须是字母/数字（避免 "."、".."、隐藏名），不允许路径分隔符，最长 64 字符。
@@ -25,6 +25,30 @@ function isSafeSlug(value) { return SAFE_SLUG.test(String(value || '')); }
 function isInsideDir(root, target) {
   const rel = relative(resolve(root), resolve(target));
   return !!rel && rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel);
+}
+
+export function sourceKey(baseUrl) {
+  try {
+    const u = new URL(String(baseUrl || '').trim());
+    const host = u.hostname.toLowerCase();
+    const parts = u.pathname.split('/').filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
+    if (host === 'github.com' && parts.length >= 2) return 'github:' + (parts[0] + '/' + parts[1].replace(/\.git$/i, '')).toLowerCase();
+    if (host === 'raw.githubusercontent.com' && parts.length >= 2) return 'github:' + (parts[0] + '/' + parts[1]).toLowerCase();
+    if (host === 'cdn.jsdelivr.net' && parts[0] === 'gh' && parts.length >= 3) return 'github:' + (parts[1] + '/' + parts[2].split('@')[0]).toLowerCase();
+    return 'url:' + (host + u.pathname.replace(/\/+$/, '')).toLowerCase();
+  } catch (e) { return 'invalid:' + String(baseUrl || ''); }
+}
+
+export function sourceDisplayName(baseUrl) {
+  let u;
+  try { u = new URL(String(baseUrl || '').trim()); } catch (e) { return String(baseUrl || ''); }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const parts = u.pathname.split('/').filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
+  if (host === 'github.com' && parts.length >= 2) return parts[0] + '/' + parts[1].replace(/\.git$/i, '');
+  if (host === 'raw.githubusercontent.com' && parts.length >= 2) return parts[0] + '/' + parts[1];
+  if (host === 'cdn.jsdelivr.net' && parts[0] === 'gh' && parts.length >= 3) return parts[1] + '/' + parts[2].split('@')[0];
+  const text = host + (parts.length ? '/' + parts.join('/') : '');
+  return text.length > 64 ? text.slice(0, 63) + '…' : text;
 }
 
 export function normalizeIndex(raw) {
@@ -104,12 +128,28 @@ export function createMarket(opts) {
   const provenanceFile = join(dataDir, 'plugin-sources.json');
   const keepUninstallBackup = typeof opts.keepUninstallBackup === 'function' ? opts.keepUninstallBackup : function () { return false; };
 
+  function builtinSources() {
+    return DEFAULT_SOURCES.map(function (s) { return Object.assign({}, s, { builtIn: true }); });
+  }
   function readSources() {
+    let saved = [];
     try {
       const j = JSON.parse(readFileSync(sourcesFile, 'utf8'));
-      if (Array.isArray(j) && j.length) return j.filter((s) => s && s.baseUrl);
+      if (Array.isArray(j)) saved = j.filter((s) => s && s.baseUrl);
     } catch {}
-    return DEFAULT_SOURCES.slice();
+    const out = builtinSources();
+    const seen = new Set(out.map((s) => sourceKey(s.baseUrl)));
+    for (const s of saved) {
+      const key = sourceKey(s.baseUrl);
+      if (seen.has(key)) continue; // 内置源始终以 DEFAULT_SOURCES 为准；同仓库/同地址的旧重复项忽略
+      let url;
+      try { url = new URL(String(s.baseUrl)); } catch (e) { continue; }
+      let name = String(s.name || '').trim();
+      if (!name || name === url.hostname.toLowerCase()) name = sourceDisplayName(s.baseUrl);
+      out.push({ id: String(s.id || createHash('sha1').update(s.baseUrl).digest('hex').slice(0, 8)), name: name, baseUrl: s.baseUrl, ownerSlug: s.ownerSlug ? String(s.ownerSlug) : null, builtIn: false });
+      seen.add(key);
+    }
+    return out;
   }
   function saveSources(list) {
     mkdirSync(dataDir, { recursive: true });
@@ -117,11 +157,14 @@ export function createMarket(opts) {
     return list;
   }
   function normalizeSource(baseUrl, name, ownerSlug) {
-    const url = new URL(String(baseUrl || ''));
+    const url = new URL(String(baseUrl || '').trim());
     if (url.protocol !== 'https:') throw new Error('源必须是 https');
     if (url.username || url.password) throw new Error('源地址不能包含凭据');
+    if (/\/plugins\.json$/i.test(url.pathname)) url.pathname = url.pathname.replace(/plugins\.json$/i, '');
+    url.hash = '';
     const base = url.toString().endsWith('/') ? url.toString() : url.toString() + '/';
-    return { id: createHash('sha1').update(base).digest('hex').slice(0, 8), name: String(name || url.hostname), baseUrl: base, ownerSlug: ownerSlug ? String(ownerSlug) : null };
+    const display = String(name || '').trim() || sourceDisplayName(base);
+    return { id: createHash('sha1').update(base).digest('hex').slice(0, 8), name: display, baseUrl: base, ownerSlug: ownerSlug ? String(ownerSlug) : null, builtIn: false };
   }
   function readProvenance() {
     try {
@@ -139,7 +182,7 @@ export function createMarket(opts) {
   }
 
   function getSources() { return { sources: readSources(), current: String(opts.defaultSourceId || 'packed-github') }; }
-  function addSource(baseUrl, name, options) {
+  async function addSource(baseUrl, name, options) {
     const ownerSlug = options && options.ownerSlug ? String(options.ownerSlug) : null;
     const list = readSources();
     if (ownerSlug) {
@@ -147,16 +190,24 @@ export function createMarket(opts) {
       if (owned.length >= 8) throw new Error('插件最多添加 8 个插件源');
     }
     const src = normalizeSource(baseUrl, name, ownerSlug);
-    const existing = list.find(function (s) { return s.baseUrl === src.baseUrl; });
-    if (existing) throw new Error('插件源已存在: ' + existing.name);
+    const key = sourceKey(src.baseUrl);
+    const existing = list.find(function (s) { return s.id === src.id || sourceKey(s.baseUrl) === key; });
+    if (existing) {
+      if (existing.builtIn) throw new Error('该插件源已包含在内置源中: ' + existing.name);
+      throw new Error('插件源已存在: ' + existing.name);
+    }
+    let idx;
+    try { idx = await fetchIndex(src.baseUrl, true); }
+    catch (e) { throw new Error('插件源无效（无法读取有效的 plugins.json）: ' + String((e && e.message) || e)); }
     list.push(src);
     saveSources(list);
-    return { source: src, sources: list };
+    return { source: src, sources: readSources(), entryCount: idx.entries.length };
   }
   function removeSource(id, ownerSlug) {
     const list = readSources();
     const target = list.find(function (s) { return s.id === String(id); });
     if (!target) throw new Error('插件源不存在');
+    if (target.builtIn) throw new Error('内置插件源不可移除');
     if (ownerSlug && target.ownerSlug !== String(ownerSlug)) throw new Error('不能移除其他插件添加的源');
     const next = list.filter(function (s) { return s.id !== target.id; });
     saveSources(next.length ? next : DEFAULT_SOURCES.slice());
@@ -184,6 +235,7 @@ export function createMarket(opts) {
     if (!res || !res.ok) throw new Error('索引请求失败: ' + (res ? res.status : 'no response'));
     let raw = res.json;
     if (!raw) { try { raw = JSON.parse(res.text); } catch { throw new Error('索引不是 JSON'); } }
+    if (!(Array.isArray(raw) || (raw && Array.isArray(raw.plugins)))) throw new Error('索引格式无效: plugins.json 必须是顶层数组');
     const entries = normalizeIndex(raw);
     cache.set(base, { at: now, entries });
     return { entries, cached: false, baseUrl: base };

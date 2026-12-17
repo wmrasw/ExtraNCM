@@ -461,7 +461,7 @@ export function startHost(opts) {
         const body = await readBody(req);
         const slug = requireSlugPermission(req, opts, body, 'market.sources');
         if (!slug) throw new Error('缺少 slug');
-        sendJSON(res, 200, { ok: true, result: opts.pluginMarketSource(slug, body) });
+        sendJSON(res, 200, { ok: true, result: await opts.pluginMarketSource(slug, body) });
       } catch (e) { sendRouteError(res, e); }
       return;
     }
@@ -478,7 +478,9 @@ export function startHost(opts) {
     if (route === '/api/market/sources' && req.method === 'POST') {
       try {
         const body = await readBody(req);
-        const result = body.action === 'remove' ? opts.removeMarketSource(body.id) : opts.addMarketSource(body.baseUrl, body.name);
+        let result;
+        if (body.action === 'remove') result = opts.removeMarketSource(body.id);
+        else result = await opts.addMarketSource(body.baseUrl, body.name);
         sendJSON(res, 200, { ok: true, result: result });
       } catch (e) { sendRouteError(res, e); }
       return;

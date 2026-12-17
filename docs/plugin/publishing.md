@@ -188,7 +188,7 @@ ExtraNCM 不支持 `native_plugin`：
 不想进入官方源时，有两种方式：
 
 - **本地 `.plugin`**：直接分发打包后的文件；用户通过管理器「安装本地插件」安装。适合早期测试和小范围分享，不提供自动更新。
-- **自建市场源**：在 HTTPS 上托管索引与 `.plugin` 文件；索引兼容 BetterNCM PluginMarket 的 `plugins.json` 格式（条目字段见第 4 节）。用户在管理器「市场 → 管理插件源」添加基址后，即可浏览、安装与更新；源必须是 HTTPS，管理器不信任 HTTP / 本地源。
+- **自建市场源**：在 HTTPS 上托管索引与 `.plugin` 文件；索引兼容 BetterNCM PluginMarket 的 `plugins.json` 格式（条目字段见第 4 节）。用户在管理器「市场 → 管理插件源」添加基址后，即可浏览、安装与更新；源必须是 HTTPS，管理器不信任 HTTP / 本地源。 管理器添加源前会抓取校验 `plugins.json`（无效源不保存）；人工源名自动取 URL 的 owner/repo 或 host/path；4 个内置源不可移除。
 
 官方源基址为 `https://wmrasw.github.io/ExtraNCM-plugins/`，由 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins) 的 Pages workflow 从 `plugins/` 构建；主仓库示例镜像到 `examples/`（不进入市场索引，Pages 生成 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) 供手动下载）。提交入口：[README 提交插件](https://github.com/wmrasw/ExtraNCM-plugins#提交插件) · [PR 模板](https://github.com/wmrasw/ExtraNCM-plugins/blob/master/.github/PULL_REQUEST_TEMPLATE.md)。
 

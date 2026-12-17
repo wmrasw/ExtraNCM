@@ -235,6 +235,7 @@ export default function App() {
   const [marketError, setMarketError] = useState('');
   const [marketSourceInput, setMarketSourceInput] = useState('');
   const [marketSourceId, setMarketSourceId] = useState('');
+  const [marketSourceAdding, setMarketSourceAdding] = useState(false);
   const [marketSourcesExpanded, setMarketSourcesExpanded] = useState(false);
   const [marketBusy, setMarketBusy] = useState('');
   const [busy, setBusy] = useState(null);
@@ -800,14 +801,17 @@ export default function App() {
     loadMarketFor(id);
   };
   const addMarketSource = async () => {
-    if (!marketSourceInput.trim()) return;
+    if (!marketSourceInput.trim() || marketSourceAdding) return;
+    setMarketSourceAdding(true);
     try {
       const r = await apiPost('/api/market/sources', { action: 'add', baseUrl: marketSourceInput.trim() });
       if (!r.ok) throw new Error(r.error || '添加失败');
+      const count = r.result && r.result.entryCount;
       setMarketSourceInput('');
-      notify.success('插件源已添加');
+      notify.success('插件源已添加' + (Number.isFinite(count) ? '（' + count + ' 个插件）' : ''));
       loadMarket();
     } catch (e) { notify.error('添加失败：' + e.message); }
+    finally { setMarketSourceAdding(false); }
   };
 
   const removeMarketSource = async (id) => {
@@ -1206,19 +1210,21 @@ export default function App() {
         <div className="ncm-muted" style={{ marginBottom: 10 }}>市场列表、安装、更新和依赖解析都使用当前插件源。</div>
         {marketSourcesExpanded ? (
           <>
+            <div className="ncm-muted" style={{ marginBottom: 8 }}>内置源不可移除；人工添加的源添加前会校验 plugins.json，名称自动取自地址。</div>
             {marketSources.map((s) => (
               <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
                 <Tag color="arcoblue">{s.name}</Tag>
+                {s.builtIn ? <Tag color="gray">内置</Tag> : null}
                 {s.ownerSlug ? <Tag color="purple">插件 {s.ownerSlug}</Tag> : null}
                 <span className="ncm-muted" style={{ flex: 1, wordBreak: 'break-all' }}>{s.baseUrl}</span>
-                <Button size="mini" onClick={() => removeMarketSource(s.id)}>移除</Button>
+                {s.builtIn ? null : <Button size="mini" onClick={() => removeMarketSource(s.id)}>移除</Button>}
               </div>
             ))}
           </>
         ) : null}
         <Space style={{ marginTop: 8 }}>
           {marketSourcesExpanded ? <Input style={{ width: 'min(420px, 100%)' }} placeholder="https://.../（插件源根目录，需有 plugins.json）" value={marketSourceInput} onChange={setMarketSourceInput} /> : null}
-          {marketSourcesExpanded ? <Button onClick={addMarketSource}>添加源</Button> : null}
+          {marketSourcesExpanded ? <Button loading={marketSourceAdding} onClick={addMarketSource}>添加源</Button> : null}
           <Button type="primary" loading={marketLoading} onClick={loadMarket}>刷新索引</Button>
         </Space>
       </Card>

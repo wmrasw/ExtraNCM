@@ -22,8 +22,10 @@
 
 ## 2. 默认源与自定义源
 
-- 默认源：`https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/master/`（社区镜像，可在管理器移除）；
-- 管理器「市场」页可添加/移除源（必须 https）；源列表存 `market-sources.json`；
+- 内置源共 4 个，始终存在、**不可移除**（管理器隐藏移除按钮，host 也拒绝移除）：BetterNCM 官方插件库（GitHub）、BetterNCM 官方插件库（unpkg）、BetterNCM-v3 插件市场（Leafmy）、ExtraNCM 官方插件源；
+- 管理器「市场」页可添加/移除**自定义**源（必须 https）；源列表存 `market-sources.json`（内置源读取时始终补回，旧名称自动迁移到新名称/`main` 分支）；
+- 人工添加源时自动命名（GitHub 取 owner/repo，raw.githubusercontent 取 owner/repo，其它取 `host/path`）；如直接粘 `.../plugins.json` 会自动归一到源根目录；
+- 添加前会先请求校验 `plugins.json`：404、非 JSON、非数组/`{plugins:[]}` 结构均拒绝且不保存；按仓库地址去重（main/master/GitHub repo URL 视为同一内置源，重复自定义源也拒绝）；
 - 索引缓存 10 分钟，可点「刷新索引」强制拉取。
 
 ## 2.5 依赖与主题互斥（已实现）
@@ -90,7 +92,7 @@
 ## 内置插件源
 
 - BetterNCM 官方插件库（GitHub / unpkg）
-- BetterNCM 社区镜像 / v3
+- BetterNCM-v3 插件市场（Leafmy）
 - ExtraNCM 官方插件源：`https://wmrasw.github.io/ExtraNCM-plugins/`（仓库 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场）
 
 ExtraNCM 官方源位于列表最后，默认仍选择 BetterNCM 官方源。下拉顺序就是配置中的数组顺序：内置源按定义顺序，手动添加的源追加到末尾；移除后重新添加会排到最后。

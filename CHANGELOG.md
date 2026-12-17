@@ -5,6 +5,7 @@
 ### Changed
 
 - 兼容上游 BetterNCM 的旧冲突字段 `incompatible`：manifest 与市场索引中的 `incompatible` 会并入 ExtraNCM 的 `incompatibleWith`（`incompatibleWith` 优先、合并去重、过滤非法 slug、上限 16）；市场安装计划、市场冲突提示与本地插件安装检查均生效。`requirements` / `loadAfter` / `loadBefore` 语义不变。
+- 插件源管理：4 个内置源固定保留（UI 隐藏移除按钮，host 拒绝移除）；`BetterNCM 插件市场（社区镜像 / v3）` 更名为 `BetterNCM-v3 插件市场（Leafmy）` 并改用 `main` 分支；人工添加的源按 URL 自动生成可读名称（GitHub 取 owner/repo，其他取 host/path）；添加前用 `plugins.json` 校验源是否有效（404/非 JSON/非索引结构拒绝），按仓库/地址去重并识别已包含的内置源（main/master/GitHub repo URL 视为同源）；`plugins.json` 直链自动归一到源根目录。
 
 ## [1.1.1] - 2026-12-17
 
