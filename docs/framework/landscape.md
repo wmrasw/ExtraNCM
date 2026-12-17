@@ -118,3 +118,10 @@
 - 插件自己的启动按钮 `#apple-now-playing-launch` 存在；程序化点击后 `#apple-now-playing-page` 出现且 class 为 `is-active`，页面变为 Apple Music 风格播放页（封面/标题/进度条/控制），截图见证据。
 - 歌词区此次显示“歌词获取失败 / 重试”，未追查（歌词源/网络或状态字段均未确认）。本轮没有新增兼容 API，只加了诊断与点击验证。
 - 证据：`runtime/review/bnm-compat-poc/results-apple-now-playing.json` / `screenshot-apple-now-playing.png`（未提交）。测试后已恢复 Open Orpheus 状态。
+
+### 8.6 AppleNowPlaying “歌词获取失败”根因（2026-12-18）
+
+- 同一首 `Futurism`（22831843）复现：`fetch` 日志中 `music.163.com/api/song/detail` 与 `/api/song/lyric/v1` 均 `TypeError: Failed to fetch`；AMLL gbclstudio 与 GitHub 两个地址 404，stevexmh 镜像也 Failed to fetch。`securitypolicyviolation` 为 0 条。
+- 同一 lyric URL 加 `{mode:'no-cors'}` 可返回 opaque 响应，说明 **不是 CSP，是 CORS**：`music.163.com` 的响应没有 `Access-Control-Allow-Origin`（Node 带 `Origin: orpheus://orpheus` 重查也无 ACAO），而返回 404 的 AMLL 镜像带动态 ACAO。
+- 同一 URL 走 `window.channel.call('network.fetch', {url, method:'GET', ...})` 得到 HTTP 200：148 字节 JSON，`pureMusic:true`，`lrc.lyric:"[00:05.00]纯音乐，请欣赏\n"`。也就是说这首歌本身是纯音乐，即使跨域放通也不会有逐行歌词；插件最终显示“歌词获取失败”。
+- 结论：根因是 **插件 0.6.0 直接 fetch 第三方歌词源被 CORS 拦住 + 这首歌在 AMLL 库无数据且本身为纯音乐**，不是 CSP，也不是 store/播放字段缺失。可行修法（未实施）：给 page 的 `fetch` 加 fallback，经 `channel.call('network.fetch')` 取 `{status,headers,blob}` 并包装最小 Response，或提供 `betterncm.host.net.fetch` 等价物；然后换一首有歌词的歌复测。
