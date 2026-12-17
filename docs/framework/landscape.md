@@ -91,3 +91,10 @@
 - `TinyNCM 1.0.3`：补上全局 `dom()`、React `h`/`f`、`APP_CONF` fallback 后可求值、onConfig 可渲染（style 12）；颜色页仍会在已知的旧 `skin.ls.css` 正则处抛 `Cannot read properties of null (reading 'map')`，与 ExtraNCM 矩阵中“颜色修改只有重置”的插件侧问题对应，不是本次兼容层回归。
 - 真实插件带来的适配点：manifest 无 `slug` 需要兜底；inject 路径可能带 `./`，要规范化；v1 插件把 `dom()`、页面全局 `React`/`ReactDOM` 当基线；`ncm.getNCMVersion()` 返回 3.1.44.205670；`ncm.openUrl` 也被使用。
 - 结论：无 hijack 的真实插件解析/生命周期/配置 DOM 已经能过多件，下一步重点是常用 `ncm`/`app`/`fs` API 的覆盖面（如 `app.getDataPath`、`fs.exists/mkdir/writeFileText`，AppleNowPlaying 用到的 `legacyNativeCmder`），以及多插件/配置 UI。hijack 暂未实施。证据在 `runtime/review/bnm-compat-poc/`（未提交）。
+
+### 8.2 app/fs bridge 与 daily-recommend-history-30（2026-12-17）
+
+- PoC 插件加 preload realm：`runtime.mainWorld.expose('__bnmCompatBridge')`，主 realm `ipcMain.handle('bnm-compat:bridge')`，bootstrap 的 `betterncm.fs` 走 bridge；`app.getDataPath()` 返回 Promise（Open Orpheus 的 userData 路径）；实现 exists / mkdir / writeFileText / readFileText / readDir / remove / rename。
+- fs 自检通过（exists false → mkdir → write → exists true → read `hello-from-bridge` → remove → exists false）。
+- 真实插件 `daily-recommend-history-30 2.2.1`：求值、onLoad、onConfig 均正常，无 runtime error；从 onConfig 点击“导出本地记录备份”成功写到 `userdata/daily-history-exports/daily-history-<uid>-2026-12-17.json`（文件存在、JSON 可解析）。
+- 下一步：`fs.mountFile` / `app.openFileDialog`（BGEnhanced）、常用 `ncm` 播放与 seek API、`legacyNativeCmder` 子集（AppleNowPlaying）、多插件生命周期与配置宿主；hijack 仍暂后。证据：`runtime/review/bnm-compat-poc/`（未提交）；测试后已恢复 Open Orpheus 插件状态并删掉导出文件。
