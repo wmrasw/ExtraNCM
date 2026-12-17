@@ -5,6 +5,7 @@
 > 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.x 完成基线 smoke 和 22 个安全插件加载复测；3.1.44 完成 P0 10/10 加载/健康 + 0.13.2 十插件 smoke 17/17；0.8.0 起 P0 逐插件功能/配置手工复测完成（5 ✅ / 5 ⚠️），非 P0 继续；1.0.0 在 3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；1.0.1 在 3.1.44 完成全量 30 插件自动隔离 29/30（唯一失败为原生依赖预期项）
 > 矩阵采集日期：2026-12-13；1.0.0 复核日期：2026-12-15；1.0.1 复核日期：2026-12-16；1.0.2 复核日期：2026-12-16；1.0.3 复核日期：2026-12-16；1.0.4 复核日期：2026-12-16；1.0.5 复核日期：2026-12-16；1.0.6 复核日期：2026-12-16；1.1.0 复核日期：2026-12-16；1.1.1 复核日期：2026-12-17；1.1.2 复核日期：2026-12-17
 > 测试数据目录：独立目录，不影响日常数据
+> 2026-12-17 更正：material-u-theme-ncmv3 的「3.1.41 设置入口消失、3.1.44 恢复」「自动隔离假阴性」归因已推翻——根因是插件 v1.0.8 把 `custom-scheme` / `custom-dynamic-theme-color` 从磁盘读成对象/数组后再次 `JSON.parse`；该项由 ✅ 改为 ⚠️，仅记录插件侧修复方向，框架不加兼容补丁（详见 notes）。
 > 自动隔离基线：0.11.1 × 3.1.44 全量 29/30 通过（1 个为原生依赖预期失败），见 [isolated-0.11.1.md](./docs/compatibility/isolated-0.11.1.md)；**1.0.1 × 3.1.44 全量 30 项复测 29/30（与基线一致，唯一失败仍为 `amll-ws-connector` 原生依赖）**，见 [isolated-1.0.1.md](./docs/compatibility/isolated-1.0.1.md)；人工抽样见 [manual-sampling-0.11.1.md](./docs/compatibility/manual-sampling-0.11.1.md)
 
 ## 状态说明
@@ -23,8 +24,8 @@
 
 | 手动结果 | 数量 |
 |---|---|
-| ✅ 功能正常 | 7 |
-| ⚠️ 可用但有缺陷/未完整验证 | 14 |
+| ✅ 功能正常 | 6 |
+| ⚠️ 可用但有缺陷/未完整验证 | 15 |
 | ❌ 不可用 | 7 |
 | ⛔ 永久不支持 | 2 |
 
@@ -96,7 +97,7 @@
 | 13 | [HideLyric](./docs/compatibility/notes.md#hidelyric) | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
 | 14 | [LyricBarNext](./docs/compatibility/notes.md#lyricbarnext) | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ⚠️ | 主题/设置正常；播放页收起后切页会闪出再收起，之后切页不再显示，直到重新打开/收起播放页（插件 keep-alive 状态机 bug，见 notes） |
-| 16 | [material-u-theme-ncmv3](./docs/compatibility/notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ✅ | 主题/设置入口正常；3.1.41 曾消失，0.11.1 + 3.1.44 手动确认恢复 |
+| 16 | [material-u-theme-ncmv3](./docs/compatibility/notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ⚠️ | 主题生效；设置入口在对象/数组型旧配置下不渲染：v1.0.8 读回 `custom-scheme` / `custom-dynamic-theme-color` 后再次 `JSON.parse` 抛错（插件侧；非 3.1.41 页面结构/框架问题）。修法见 notes，框架不加兼容；Leafmy v1.0.4 对照正常 |
 | 17 | [MiniLyrics](./docs/compatibility/notes.md#minilyrics) | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
 | 18 | [PluginMarket](./docs/compatibility/notes.md#pluginmarket) | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
 | 19 | [rnp-video-background](./docs/compatibility/notes.md#rnp-video-background) | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
@@ -158,7 +159,7 @@ v2 的正确做法：
 
 | 插件 | 插件侧问题 | 建议修法 |
 |---|---|---|
-| material-u-theme-ncmv3 | 3.1.41 设置入口消失（3.1.44 已恢复） | 已由客户端页面结构恢复；0.11.1 手动确认正常 |
+| material-u-theme-ncmv3 | 官方 v1.0.8 设置入口不渲染：`custom-scheme` 对象、`custom-dynamic-theme-color` 数组被再次 `JSON.parse` | 已是对象/数组就直接用；或 `loadSettingsFromDisk` 保留这两项的 JSON 字符串形态。补旧配置形态回归；不改框架 |
 | BGEnhanced | 只主页生效、按钮 hover 才显示、不能恢复默认 | 补页面容器适配、常显按钮、增加恢复默认 |
 | LyricBarNext | 未声明 RNPNext 依赖、与 RNP 冲突 | 声明 requirements，或打包自己的布局 CSS；和 RNP 协调 |
 | FluentProgressBar | 仍按旧 .prg .has 写样式/指针 | 改适配 .slider-default，不覆盖旧结构，拖动调用原生 seek |

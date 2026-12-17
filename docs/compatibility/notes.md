@@ -300,11 +300,23 @@ https://music.163.com/song?id=26115988&uct2=U2FsdGVkX1...
 
 ### material-u-theme-ncmv3
 
-问题：主题和动态取色正常，但 3.1.41 下设置入口消失。
+**2026-12-17 更正（ExtraNCM 1.1.2 / 3.1.44.205670，官方 v1.0.8）：** 之前「3.1.41 设置入口消失（3.1.44 已恢复）」和「自动隔离环境假阴性」的归因不成立。实际是插件 v1.0.8 自身的配置读取 bug，与客户端页面结构、RNP 的 `loadedPlugins.MaterialYouTheme` 检测和 ExtraNCM 的设置入口逻辑无关。
 
-插件依赖旧版设置入口的选择器/插入位置。客户端更新后入口不再渲染，ExtraNCM 只是按 v1 方式加载插件，没有参与设置入口。
+复现与证据：
 
-后续复测（0.11.1）：0.11.1 + 3.1.44 手动确认主题和设置入口正常；自动隔离环境里该入口未渲染，属于测试环境限制，不能据此判定失败。保留此条作为 3.1.41 历史记录。
+- 主题本身生效；`#md-settings-menu-container` 已创建但为空，`#md-theme-setting-btn` 没有渲染。
+- `ReactDOM.render` 插桩显示：渲染 `MDSettings` 时抛出 `SyntaxError: Unexpected token o in JSON at position 1`。
+- v1.0.8 新增 `loadSettingsFromDisk`，从 `material-you-theme-config.json` 读入 `custom-scheme`（对象）和 `custom-dynamic-theme-color`（数组）并放入 `cachedConfig`；设置面板构造函数仍 `JSON.parse(getSetting('custom-scheme', ...))`，动态取色区和 main 仍 `JSON.parse(getSetting('custom-dynamic-theme-color', ...))`。对对象/数组再次解析时，`"[object Object]"` 触发上述报错。
+- 把这两项按 JSON 字符串写回配置后，设置入口出现、设置面板可打开（3 个分区），刷新后仍正常；该操作仅用于确认归因，不是框架补丁。只改其中一项不完整，另一处同样会报错。
+- 对照 Leafmy 的 `MaterialYouTheme` v1.0.4：它没有磁盘配置缓存，读 localStorage 原字符串，因此设置入口正常。给 `loadedPlugins.MaterialYouTheme` 加回别名（去掉 RNP 的 `no-material-you-theme` 类）仍不显示按钮，可排除 RNP 检测与本问题有关。
+
+修复方向（插件侧，框架不为其加兼容）：
+
+- 读取 `custom-scheme` / `custom-dynamic-theme-color` 时兼容两种类型：`typeof value === 'string'` 才 `JSON.parse`；已是对象/数组直接使用。
+- 或让 `loadSettingsFromDisk` 不再预先把这两项解析为对象/数组，保持旧 localStorage 的 JSON 字符串形态。
+- 补回归：已有旧版 localStorage 或对象/数组型 `material-you-theme-config.json` 时 reload，设置入口和设置面板都应正常，不要求用户清配置。
+
+ExtraNCM 侧无需改：v1 插件正常 loaded，`hasConfigPage=true`，主题槽位/权限也正常；缺的是主题自己挂载的顶栏按钮，不是管理器的「打开配置」入口。
 
 ### BGEnhanced
 
