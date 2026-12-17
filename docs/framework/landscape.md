@@ -80,3 +80,14 @@
 - 最小 fixture：`onLoad`、`onConfig`、配置 get/set 正常；`ncm.call('os.querySystemFonts')` 和 `callRaw` 返回 `["success", [253 fonts]]`，onConfig 返回的 DOM 及按钮点击链路也通过。
 - 真实插件：`MaterialYouTheme 1.0.4` 求值成功、`onConfig` 返回配置 DOM；约 2 秒后 body class 为 `material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light`，`#md-token-override` 存在、22 个 style，无 window error；它包装的 `channel.call` 触发过 `winhelper.updateMenu`。截图与结果在 `runtime/review/bnm-compat-poc/`（未提交）。
 - 还没做：hijack、`legacyNativeCmder`、`betterncm_native`、完整 app/fs/ncm API、可见的 BetterNCM onConfig 宿主、插件管理/依赖/多 target/热重载、v2 `ctx.*`。这是可行性 PoC，不是可交付兼容层；RNP 这类依赖 hijack 的插件仍会卡住。
+
+### 8.1 无 hijack 真实插件复核（2026-12-17）
+
+用户补充“大多数插件不用 hijack”后，把优先项从 hijack 调到无 hijack 插件覆盖，仍用同一个 main-realm 注入 PoC（一次一个插件）：
+
+- `MaterialYouTheme 1.0.4`：主题类、md token、22 个 style，无报错（见 §8）。
+- `AdvancedPlayBar 1.3.0`：`onLoad`/`onConfig` 正常；`window.__advancedPlayBar` 存在、`#apb-style` 插入（style 10→11），无运行时错误。
+- `NCMCommentFilter 0.2.5`：`onLoad`/`onConfig` 正常；`NCMCommentFilter` / `NCMCommentFilterApi` 全局和 `#ncmcf-comment-filter-style` 已建立，无运行时错误。
+- `TinyNCM 1.0.3`：补上全局 `dom()`、React `h`/`f`、`APP_CONF` fallback 后可求值、onConfig 可渲染（style 12）；颜色页仍会在已知的旧 `skin.ls.css` 正则处抛 `Cannot read properties of null (reading 'map')`，与 ExtraNCM 矩阵中“颜色修改只有重置”的插件侧问题对应，不是本次兼容层回归。
+- 真实插件带来的适配点：manifest 无 `slug` 需要兜底；inject 路径可能带 `./`，要规范化；v1 插件把 `dom()`、页面全局 `React`/`ReactDOM` 当基线；`ncm.getNCMVersion()` 返回 3.1.44.205670；`ncm.openUrl` 也被使用。
+- 结论：无 hijack 的真实插件解析/生命周期/配置 DOM 已经能过多件，下一步重点是常用 `ncm`/`app`/`fs` API 的覆盖面（如 `app.getDataPath`、`fs.exists/mkdir/writeFileText`，AppleNowPlaying 用到的 `legacyNativeCmder`），以及多插件/配置 UI。hijack 暂未实施。证据在 `runtime/review/bnm-compat-poc/`（未提交）。
