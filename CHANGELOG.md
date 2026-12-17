@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.1] - 2026-12-17
+
+> 修复 helper 主消息窗在 Alt+Tab/窗口预览出现空白页、任务管理器把它归入前台 Apps；为 ExtraNCM.exe、ExtraNCMManager.exe、extrancm-helper.exe 补上 FileVersion/ProductVersion；1.1.0 的 local.net 与其它修复保留。
 
 ### Fixed
 

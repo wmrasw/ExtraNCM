@@ -13,7 +13,9 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.0 为当前发布版本（2026-12-16 发布，tag `v1.1.0` → `ecb21c7`，Release workflow run 49842756032（dry-run 49841570168）；`update.json` 由发布提交 `40f4645` 推回）。
+1.1.1 为当前发布版本（2026-12-17 发布，tag `v1.1.1` → 待回填，Release workflow run 待回填（dry-run 待回填）；`update.json` 由发布提交 待回填 推回）。
+
+历史发布：1.1.0（2026-12-16 发布，tag `v1.1.0` → `ecb21c7`，Release workflow run 49842756032（dry-run 49841570168）；`update.json` 由发布提交 `40f4645` 推回）。
 
 历史发布：1.0.6（2026-12-16 发布，tag `v1.0.6` → `3aa6880`，Release workflow run 49831559708（dry-run 49830251313）；`update.json` 由发布提交 `0a3c070` 推回）；1.0.5（2026-12-16 发布，tag `v1.0.5` → `a6aa8ff`，Release workflow run 49828471288（dry-run 49827342439）；`update.json` 由发布提交 `b130a61` 推回；发布后发现 fake-IP/TUN 代理下 1.0.5 的 198.18.0.0/15 地址被误拦，1.0.6 修复）；1.0.4（2026-12-16 发布，tag `v1.0.4` → `aa5fdce`，Release workflow run 49810642998（dry-run 49809820973）；`update.json` 由发布提交 `935407a` 推回）；1.0.3（2026-12-16 发布，tag `v1.0.3` → `a7d6acd`，Release workflow run 49805075355（dry-run 49804430426）；`update.json` 由发布提交 `9dc5fbc` 推回）；1.0.2（2026-12-16 发布，tag `v1.0.2` → `8c24497`，Release workflow run 49769874377（dry-run 49769190367）；`update.json` 由发布提交 `ade6b90` 推回）；1.0.1（2026-12-16，tag `v1.0.1` → `e6a252f`，Release workflow run 49748041816；`update.json` 由发布提交 `2a7c937` 推回）；1.0.0（2026-12-15，tag `v1.0.0` → `5d5ba06`，Release workflow run 49571273017；`update.json` 由发布提交 `de29d8b` 推回）；0.14.0（2026-12-15，tag `v0.14.0`，Release workflow run 49533862376）；更早记录见 `CHANGELOG.md` 与 GitHub Releases。
 
@@ -76,11 +78,11 @@ npm run check
 npm test
 npm run check:links
 npm run build:examples
-node scripts/check-release.mjs --source --expect-version 1.1.0
-node scripts/release-notes.mjs --version 1.1.0   # 确认不是占位文案
+node scripts/check-release.mjs --source --expect-version 1.1.1
+node scripts/release-notes.mjs --version 1.1.1   # 确认不是占位文案
 npm run build:portable
 npm run build:installer
-node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.0
+node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.1
 ~~~
 
 说明：**发布前不要跑 full 模式 `npm run check:release`**——它要求根 `update.json` 已是新版本，而 `update.json` 按设计由发布 workflow 在 Release 发布后最后提交；发布前用 `--source` 与候选 `--manifest dist/update.json`，发布完成、`update.json` 推回 master 后再运行 `npm run check:release`。
@@ -89,6 +91,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 ### 手动
 
+- 1.1.1：待回填；
 - 1.1.0：Release run 49842756032 / dry-run 49841570168，tag `v1.1.0` → ecb21c7，`update.json` 由 40f4645 推回，2026-12-16T16:14:23Z；最终资产 Setup facc3579…（28,240,613 B）/ ZIP 61b518d7…（37,355,046 B）与 update.json digest 一致；buildCommit ecb21c7、Setup VersionInfo 1.1.0、包内含 app/1.1.0/scripts/*.ps1；本机 1.0.6→1.1.0 管理器内更新通过（update-state at 2026-12-16T16:15:23.844Z；current/app/注册表=1.1.0；旧 app 清理；host 1.1.0 + ecb21c7；update/check ok）；安装版「打开日志目录」实测 Explorer 置前（via:newwindow、hwnd 9376098、前台 CabinetWClass 为 ExtraNCM\logs）；local.net 隔离真机 E2E 通过；npm test 198、check 147、links 71、check:release full 通过；
 - 1.0.6：候选 1.0.6 隔离宿主 `update/check` 已恢复 ok（latest=1.0.5 时 no update）；最终资产 buildCommit=3aa6880、Setup VersionInfo=1.0.6；**本机 1.0.5→1.0.6 管理器内更新验证通过**（1.0.5 自身 fake-IP 校验回归导致 check/download 失败，先临时放宽本机 1.0.5 net 校验完成更新；安装后 1.0.6 net.mjs 为正式版，`update/check` ok / current=latest=1.0.6 / available=false；current/app/注册表=1.0.6、旧 app 清理）。**手工安装器验证注意：把安装包复制到桌面后再运行，不要从仓库 runtime/dist 路径或自动化终端直接启动（见 [AGENTS.md](../../AGENTS.md)）。**
 - 1.0.5：候选便携版隔离 smoke（版本 1.0.5、buildCommit a6aa8ff、snapshot OK、About 页正常）；候选 Setup VersionInfo=1.0.5；本机 1.0.4→1.0.5 管理器内更新成功（current/app/注册表=1.0.5、host a6aa8ff）；**随后 update/check 在 fake-IP 代理 DNS（198.18.2.190）下报 private address not allowed，1.0.6 修复**；
