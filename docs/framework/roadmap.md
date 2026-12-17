@@ -115,7 +115,9 @@
 - [x] 1.0.3 候选：正式 ENCM 软件图标（`assets/extrancm.svg` + 九尺寸 `extrancm.ico`；管理器宿主/启动器/应用快捷方式/favicon/README 接入，关于页标题不显示；安装器仅向导右上角用新图标、Setup 程序图标保持 Inno 默认；旧占位清理）；关于页构建提交行/commit 跳转、开发者B站主页按钮、版权与 `NOTICE` 改为 wmrasw；更新简介改由 `buildUpdateNotes` 生成并回填 1.0.2；隔离 About 页与便携版打包验证通过，测试 151 项；随 1.0.3 发布（2026-12-16，tag `v1.0.3` → `a7d6acd`，Release run `49805075355`，dry-run `49804430426`，`update.json` 由 `9dc5fbc` 推回；候选便携版隔离 About/图标验证与安装版 1.0.2→1.0.3 管理器内更新通过）。
 - 以安全/兼容修复与文档/验证补齐为主；1.1.0 按真实需求新增声明式 `local.net` / `ctx.local.fetch`，其余 v2 通用能力仍按需评估。
 - helper 原生增强（overlay 富样式/多实例、FFT 设备/进程采集、多屏/DPI、单窗口截图）留到 1.x 按真实插件需求评估，不提前堆参数。
-- 补跑 3.1.41、全量十插件同实例 smoke、FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测，作为后续兼容结论更新。
+- [x] 3.1.41 基线补跑（1.1.2）：P0 7 稳定子集 smoke 17/17，3.1.44 对照 17/17；见 [smoke-1.1.2.md](../compatibility/smoke-1.1.2.md)。
+- [ ] 全量 P0 10 同实例 smoke：3.1.41/3.1.44 重字体下仍触发 dev reload 后自动重启（3.1.44 smoke 16/17），未列为通过；待核查 loader 健康计时 `loadAt` 与外部 reload 的关系。
+- [ ] FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测仍待补跑。
 
 ## 明确不做
 

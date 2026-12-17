@@ -14,5 +14,6 @@
 
 - [isolated-1.0.0.md](isolated-1.0.0.md)：1.0.0 × 3.1.44 P0 10 插件隔离兼容复测（10/10 加载/页面健康）。
 - [isolated-1.0.1.md](isolated-1.0.1.md)：1.0.1 × 3.1.44 全量 30 插件隔离兼容复测（29/30，唯一失败为原生依赖预期项）。
+- [smoke-1.1.2.md](smoke-1.1.2.md)：1.1.2 的 3.1.41 基线补跑与 P0 7 / 全量 P0 10 同实例 smoke（2026-12-17；后者未通过）。
 - [player-takeover-0.13.2.md](player-takeover-0.13.2.md)：真实播放页接管示例的 3.1.44 布局验证与未覆盖项（0.13.2 开发期）。
 - [player-takeover-0.14.md](player-takeover-0.14.md)：`player-content` `fullBleed` 整页背景、原生 chrome 透明化、inset 变量与全屏/退出恢复的 3.1.44 验证（0.14 开发期）。
