@@ -73,3 +73,10 @@
 - 兼容性复核不变：仓库没有 BetterNCM / ExtraNCM 引用，也没有 `.plugin` 或 manifest v1/v2 兼容层；要让 ExtraNCM 插件进入 Open Orpheus 只能按它的 Electron realm API 重写，不能直接加载。
 - 当前开放的已知缺口包括：无软件内更新（#470）、不能更改下载目录（#322）、部分 Linux 桌面/快捷键问题（#275/#404）、macOS 冷启动登录态（#324）等；Windows 当前可用，但插件生态还早。
 - 结论仍为**互补而非竞争**：它适合 Linux/macOS 或想换 Electron 宿主的人；ExtraNCM 仍走官方 Windows 客户端 + BetterNCM 存量插件生态。其 realm 划分、生命周期串行化/超时/失败不重试、跨插件 `load/whenActive` 环检测与配置 `mount` 清理语义可继续作行为参照，不建议迁移或复制其 API。
+
+## 8. BetterNCM v1 兼容层 PoC（2026-12-17，0.22.3）
+
+- 试了不改 Open Orpheus 本体：做一个 main-realm 插件，在主窗口 `orpheus://orpheus/pub/app.html` 加载后经 `webContents.executeJavaScript` 注入 `betterncm` / `loadedPlugins` / `plugin` 生命周期，并把 `ncm.call` / `callRaw` 包到 `window.channel.call` 上；fixture 和真实 `MaterialYouTheme 1.0.4` 都是 BetterNCM manifest v1 `.plugin`。
+- 最小 fixture：`onLoad`、`onConfig`、配置 get/set 正常；`ncm.call('os.querySystemFonts')` 和 `callRaw` 返回 `["success", [253 fonts]]`，onConfig 返回的 DOM 及按钮点击链路也通过。
+- 真实插件：`MaterialYouTheme 1.0.4` 求值成功、`onConfig` 返回配置 DOM；约 2 秒后 body class 为 `material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light`，`#md-token-override` 存在、22 个 style，无 window error；它包装的 `channel.call` 触发过 `winhelper.updateMenu`。截图与结果在 `runtime/review/bnm-compat-poc/`（未提交）。
+- 还没做：hijack、`legacyNativeCmder`、`betterncm_native`、完整 app/fs/ncm API、可见的 BetterNCM onConfig 宿主、插件管理/依赖/多 target/热重载、v2 `ctx.*`。这是可行性 PoC，不是可交付兼容层；RNP 这类依赖 hijack 的插件仍会卡住。
