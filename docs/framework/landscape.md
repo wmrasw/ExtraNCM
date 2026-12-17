@@ -104,3 +104,10 @@
 - PoC 现在把 .plugin 解包到 `fixture/unpacked/<slug>` 并作为 `plugin.pluginPath`；preload 加 `requestSync`（`ipcRenderer.sendSync` → main `ipcMain.on`），bootstrap 暴露 `betterncm_native.fs` 同步 API；`betterncm.fs.mountFile` 返回 data URL；`app.openFileDialog` 走 Electron `dialog.showOpenDialog`。
 - 真实插件 `BGEnhanced 0.3.8`：首轮 `onLoad` 抛 React #31（bundle 自带的 React 18 createElement/createContext 与页面 React 16 混用）。把其 `import_react3.createElement` / `import_react2.default.createElement` / `import_react.default.createContext` 调用归一为页面 `window.React.*` 后：onLoad/onConfig 正常、无 runtime error；body 有 `BGEnhanced` 类、`.BGEnhanced-BackgoundDom` 存在、style 11→12；同步读到 `index.css`（7115 字符）；mountFile 自检返回 data URL（9525 字符）。
 - 未做端到端：“添加背景”/原生文件选择（对话框需人工选择）没有触发；大文件/视频 data URL 未验证；React 归一目前是针对该 bundle 形式的文本替换，不是通用解法。下一步：常用 `ncm` 播放/seek API、`legacyNativeCmder`、多插件生命周期与配置宿主。hijack 仍暂后。证据：`runtime/review/bnm-compat-poc/`（未提交）并已恢复 Open Orpheus 状态。
+
+### 8.4 播放状态 / 进度 / seek 与 legacyNativeCmder（2026-12-17）
+
+- bootstrap 通过 React fiber 找到 dva store（`props.store` / `app._store` 等），实现 `ncm.getPlayingSong` / `getPlaying` / `getPlaybackState`；`getPlayingProgress` 轮询 `audioplayer.getPlayedTime`（`window.channel.call`），`seek` / play / pause / next / prev 走页面 dva action。
+- 实测（fixture，无 hijack）：初始无歌 → `ncm.next()` 后 1.5s 出现 `Futurism`（115.92s，paused）→ `ncm.play()` 后 playing 且进度 66.15s → `ncm.seek(30)` 后 0.6s 为 30.30s、1.8s 为 31.70s → `ncm.pause()` 后 paused 且进度停住；全程无 runtime error。
+- 重要观察：Open Orpheus 页面中 **已有 `window.legacyNativeCmder`**（`call`、`_envAdapter.callAdapter`、`appendRegisterCall` 均存在），`call('audioplayer.getPlayedTime', …)` 返回成功；它不像早先假设的那样缺失。本轮未额外加 shim。
+- 下一步：拿 AppleNowPlaying 这类重依赖 legacyNativeCmder / webpackJsonp 的插件试；再评估多插件生命周期与可见配置宿主。hijack 仍暂后。证据：`runtime/review/bnm-compat-poc/`（未提交）并已恢复 Open Orpheus 状态。
