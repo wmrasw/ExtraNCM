@@ -4,6 +4,16 @@
 > **历史记录说明**：本页主要是跨版本（ExtraNCM 0.2.0–0.11.x / 客户端 3.1.41–3.1.44）的插件问题与复测笔记，保留当时的观察与修法；文中“当前/现在”等措辞指记录时点，不代表 1.0 现状。当前状态唯一事实源：[STATUS.md](../STATUS.md)；当前兼容结论以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 为准。
 > 环境（原始记录）：网易云音乐 3.1.41.205564 / ExtraNCM 0.2.0。3.1.44 后续验证：2026-12-11 P0 10/10 + smoke 17/17；0.8.0 P0 手工复测 10/10（5 ✅ / 5 ⚠️）；0.11.1 自动隔离 29/30（1 个为原生依赖预期失败）；完整 30 项功能矩阵仍待逐项复测。
 
+## Leafmy BetterNCM-v3 分支专属 API 边界
+
+> 2026-12-17 记录。以下不是 ExtraNCM v1 契约，也不为单个插件增加兼容补丁。
+
+BetterNCM-v3（Leafmy 分支）的部分自研插件使用该分支自己的 v1 兼容层约定，例如 `NCM Font Manager` 0.1.3：
+
+- **`window.plugin` 全局**：ExtraNCM 的 v1 入口只把 `plugin` 作为入口参数传入，不挂 `window.plugin`。插件应使用入口参数 `plugin.onLoad` / `plugin.onConfig`。依赖 `window.plugin` 的插件可能注册不了 `onConfig`，管理器因此没有配置入口。
+- **Promise 形 `betterncm.ncm.call(cmd, ...args)`**：ExtraNCM 的 `ncm.call` 只同步透传 `window.channel.call`（见 [api-coverage](../plugin/api-coverage.md)），不是 Leafmy 分支把回调结果解包成 Promise 的包装。原生调用应使用 `channel.call(cmd, callback, args)` 或插件自行包装 Promise。
+- **影响**：这类插件仍可通过 `manifest_version: 1` 扫描并 loaded（例如 NCM Font Manager 扫描 `ok: true`），但配置入口、字体枚举和原生 `player.setFont` / `player.setLRCFont` 等依赖会缺失或回退。ExtraNCM 不把它算作 v1 兼容层 bug，也不为 fork-only API 加兼容层；修法在插件侧。
+
 以下按插件记录具体原因和插件侧修法。
 
 ### FluentProgressBar-Optimized

@@ -1,7 +1,7 @@
 # 1.1.2 基线补跑与 loader reload 健康计时修复
 
 > 日期：2026-12-17
-> 框架：ExtraNCM 1.1.2 + 未发版 master 修复
+> 框架：ExtraNCM 1.1.3（包含 1.1.2 之后未发布的 loader reload 健康计时修复）
 > 客户端：3.1.41.205564 与 3.1.44.205670
 > 相关：[baseline.md](baseline.md)、[COMPATIBILITY.md](../../COMPATIBILITY.md)
 

@@ -1,6 +1,6 @@
 # BetterNCM API 覆盖情况
 
-> 最后核对：2026-12-17（1.1.2 复核；对照 `src/`、`ui/src/` 当前实现逐项核对；API 基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
+> 最后核对：2026-12-17（1.1.3 复核；对照 `src/`、`ui/src/` 当前实现逐项核对；API 基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
 > 稳定性分级与 1.x 兼容承诺见 [stability.md](./stability.md)；v2 规范见 [spec-v2.md](./spec-v2.md)，v2 API 见 [api-reference-v2.md](./api-reference-v2.md)；v1 存量插件见 [spec-v1.md](./spec-v1.md)；迁移见 [migration-v1-v2.md](./migration-v1-v2.md)。
 
 对照上游：
@@ -55,7 +55,7 @@
 | `ncm.getPlaybackState` / `ncm.seek` | ✅ | Stable 契约 | 状态快照与按秒 seek；`seek` 优先通过 `AudioPlayer.subscribePlayStatus`（`seek`/`playprogress`/`playstate`，旧 `legacyNativeCmder` 事件桥回退）同步原生拖动、恢复播放与状态，并用 offset 校正 `getPlayedTime` 旧时间轴；3.1.44 验证，一起听/语音/3.1.41 未覆盖 |
 | `ncm.play` / `pause` / `togglePlay` / `next` / `prev` / `dispatch` | ✅ | Stable（play..prev）/ 高风险（dispatch） | play/pause/toggle/next/prev 通过 dva dispatch 控制播放（`play` 带 `triggerScene:'unknown'` 以支持重载后首次播放）；`dispatch` 为低层逃生口，store 未找到返回 false，v2 首次调用提醒 |
 | `ncm.openUrl(url)` | ✅ | v1 | `channel.call('os.navigateExternal', url)` |
-| `ncm.call(name, ...args)` | ✅ | 高风险 | 透传 `window.channel.call`；同步返回底层结果，异常/不存在返回 undefined；v2 首次调用提醒 |
+| `ncm.call(name, ...args)` | ✅ | 高风险 | 透传 `window.channel.call`；同步返回底层结果，异常/不存在返回 undefined；v2 首次调用提醒。**不是 Leafmy BetterNCM-v3 分支的 Promise 包装**；需要回调结果时用 `channel.call(cmd, cb, args)`，见 [notes](../compatibility/notes.md) |
 | `ncm.lyrics.*` | ⚠️ | 高风险 / 不承诺 | 走 `legacyNativeCmder` 原生命令；大部分命令真机返回 true；`color/font/topMost` 等需要桌面歌词窗口激活（否则返回 false），详见 [lyrics-api.md](../framework/lyrics-api.md) |
 
 > `ctx.pages` / `ctx.theme` / `ctx.layers` 不是 `ncm` 成员，v2 用法见下方 [v2 ctx 扩展](#v2-ctx-扩展v2-专属)。

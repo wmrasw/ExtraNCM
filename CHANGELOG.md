@@ -1,10 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.3] - 2026-12-17
+
+> 修复 loader 页面健康 watchdog 在 plugin-state / dev-change 触发的页面 reload 后未重置健康计时，避免重字体插件同装时误判 page root empty after load 并自动重启客户端；3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17。补跑 3.1.41 基线 smoke，并补充 Leafmy BetterNCM-v3 分支专属 API 边界文档。
 
 ### Fixed
 
 - loader 页面健康 watchdog 在 plugin-state / dev-change 触发的页面 reload 后未重置 `loadAt`（18s 宽限），重字体插件同装时会把仍在加载的页面误判为 `page root empty after load` 并自动重启客户端。主框架 `Page.frameNavigated` 与 `loader.reloadPage` 现均重置健康计时；新增 `test/loader-reload-health.test.mjs`。修复后 3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17，清理 `v2-smoke` 后的 dev reload 不再触发自动重启；`npm test` 210 通过、`npm run check` 154 文件。详见 [smoke-1.1.2.md](docs/compatibility/smoke-1.1.2.md)。
+
+### Docs
+
+- 兼容文档补充 Leafmy BetterNCM-v3 分支专属 API 边界：`window.plugin` 与 Promise 形 `betterncm.ncm.call` 不属于 ExtraNCM v1 契约，`NCM Font Manager` 等 fork-only 插件不纳入兼容承诺，也不加兼容层；同步 `api-coverage` / `spec-v1`。
+- 兼容记录补 3.1.41 基线 smoke 与全量 P0 10 同实例 smoke 结果，并记录 loader reload 健康计时根因与修复；见 [smoke-1.1.2.md](docs/compatibility/smoke-1.1.2.md)。
 
 ## [1.1.2] - 2026-12-17
 
