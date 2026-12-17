@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- 兼容上游 BetterNCM 的旧冲突字段 `incompatible`：manifest 与市场索引中的 `incompatible` 会并入 ExtraNCM 的 `incompatibleWith`（`incompatibleWith` 优先、合并去重、过滤非法 slug、上限 16）；市场安装计划、市场冲突提示与本地插件安装检查均生效。`requirements` / `loadAfter` / `loadBefore` 语义不变。
+
 ## [1.1.1] - 2026-12-17
 
 > 修复 helper 主消息窗在 Alt+Tab/窗口预览出现空白页、任务管理器把它归入前台 Apps；为 ExtraNCM.exe、ExtraNCMManager.exe、extrancm-helper.exe 补上 FileVersion/ProductVersion；1.1.0 的 local.net 与其它修复保留。

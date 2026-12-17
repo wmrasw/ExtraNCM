@@ -5,6 +5,7 @@ import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
 import { normalizeSlots } from '../shared/plugin-slots.mjs';
 import { normalizeLaunchArgs } from '../shared/plugin-launch.mjs';
+import { incompatibleSlugs } from '../shared/plugin-incompatible.mjs';
 
 function safeReaddir(dir) {
   try { return readdirSync(dir); } catch { return []; }
@@ -133,7 +134,7 @@ function normalize(manifest) {
     permissions: Array.isArray(manifest.permissions) ? Array.from(new Set(manifest.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [],
     binaries: Array.isArray(manifest.binaries) ? manifest.binaries.slice(0, 32) : [],
     library: manifest.library && typeof manifest.library === 'object' && !Array.isArray(manifest.library) ? { apiVersion: String(manifest.library.apiVersion || '') } : null,
-    incompatibleWith: Array.isArray(manifest.incompatibleWith) ? Array.from(new Set(manifest.incompatibleWith.filter(function (x) { return typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/.test(x); }).slice(0, 16))) : [],
+    incompatibleWith: incompatibleSlugs(manifest),
     launchArgs: normalizeLaunchArgs(manifest.client && manifest.client.launchArgs),
     nativePlugin: manifest.native_plugin ? String(manifest.native_plugin) : null,
     requirements: Array.isArray(manifest.requirements) ? Array.from(new Set(manifest.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64))) : [],

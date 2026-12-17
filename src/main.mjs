@@ -15,6 +15,7 @@ import { createPluginDataStore } from './host/plugin-data.mjs';
 import { satisfies } from './shared/semver.mjs';
 import { findSlotConflicts, resolveSlotConflicts } from './shared/plugin-slots.mjs';
 import { argKey } from './shared/plugin-launch.mjs';
+import { incompatibleSlugs } from './shared/plugin-incompatible.mjs';
 import { createPluginState } from './host/plugin-state.mjs';
 import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
@@ -1393,7 +1394,7 @@ host = await startHost({
     const check = inspectPackage(buffer, '');
     if (!check.ok) throw new Error('插件包无效: ' + check.error);
     const manifest = check.manifest || {};
-    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', author: manifest.author ? String(manifest.author) : '', description: manifest.description ? String(manifest.description) : '', type: manifest.type ? String(manifest.type) : 'extension', manifestVersion: Number(manifest.manifest_version) || 0, fileSize: buffer ? buffer.length : 0, permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], requirements: Array.isArray(manifest.requirements) ? manifest.requirements.filter(function (x) { return typeof x === 'string'; }).slice(0, 32) : [], incompatibleWith: Array.isArray(manifest.incompatibleWith) ? manifest.incompatibleWith.slice(0, 16) : [], executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, hijackCount: countHijackRules(manifest.hijacks), apiVersion: Number(manifest.manifest_version) === 2 ? 2 : 1, fileName: String(fileName || '') };
+    return { name: manifest.name || '', slug: manifest.slug || '', version: manifest.version || '', author: manifest.author ? String(manifest.author) : '', description: manifest.description ? String(manifest.description) : '', type: manifest.type ? String(manifest.type) : 'extension', manifestVersion: Number(manifest.manifest_version) || 0, fileSize: buffer ? buffer.length : 0, permissions: Array.isArray(manifest.permissions) ? manifest.permissions : [], requirements: Array.isArray(manifest.requirements) ? manifest.requirements.filter(function (x) { return typeof x === 'string'; }).slice(0, 32) : [], incompatibleWith: incompatibleSlugs(manifest), executables: Array.isArray(check.executables) ? check.executables : [], hasExecutables: !!check.hasExecutables, hijackCount: countHijackRules(manifest.hijacks), apiVersion: Number(manifest.manifest_version) === 2 ? 2 : 1, fileName: String(fileName || '') };
   },
   requirePermission: (slug, perm) => {
     const scan = scanPlugins(PLUGINS_DIR, PLUGINS_DEV_DIR);

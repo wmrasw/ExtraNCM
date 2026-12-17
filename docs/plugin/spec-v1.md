@@ -48,7 +48,7 @@
 | `noDevReload` | 关闭开发目录防抖重载 |
 | `require_restart` | 安装/升级后提示重启客户端 |
 | `config` | v1 配置页声明（旧版 `onConfig`） |
-| `incompatibleWith` | 已知冲突插件 slug（提示性，最多 16 项） |
+| `incompatibleWith` | 已知冲突插件 slug（提示性，最多 16 项）；兼容上游旧字段 `incompatible`（合并去重） |
 
 `native_plugin` 依赖**不支持**：市场会阻断，插件不会被启用。
 

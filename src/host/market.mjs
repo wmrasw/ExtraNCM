@@ -7,6 +7,7 @@ import { safeUnzip } from '../shared/zip.mjs';
 import { normalizeSlots, pluginSlots, slotIntersection } from '../shared/plugin-slots.mjs';
 import { scanPlugins } from './plugins.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
+import { incompatibleSlugs, mergeIncompatible } from '../shared/plugin-incompatible.mjs';
 
 const DEFAULT_SOURCES = [
   { id: 'packed-github', name: 'BetterNCM 官方插件库（GitHub）', baseUrl: 'https://raw.githubusercontent.com/BetterNCM/BetterNCM-Packed-Plugins/master/' },
@@ -49,7 +50,8 @@ export function normalizeIndex(raw) {
     requirements: Array.isArray(e.requirements) ? e.requirements.map(String) : [],
     ncm3Compatible: e['ncm3-compatible'] === true ? true : (e['ncm3-compatible'] === false ? false : null),
     native: e.native === true,
-    bundled: !!e.bundled
+    bundled: !!e.bundled,
+    incompatibleWith: incompatibleSlugs(e)
   }));
 }
 
@@ -496,7 +498,7 @@ export function createMarket(opts) {
       try {
         const pkg = await downloadPackage(e, idx.baseUrl);
         permissions = Array.isArray(pkg.manifest.permissions) ? pkg.manifest.permissions.map(String) : [];
-        incompatibleWith = Array.isArray(pkg.manifest.incompatibleWith) ? pkg.manifest.incompatibleWith.map(String).slice(0, 16) : [];
+        incompatibleWith = mergeIncompatible(e, pkg.manifest);
         executables = Array.isArray(pkg.executables) ? pkg.executables.map(String) : [];
         const manifestSlots = normalizeSlots(pkg.manifest.slots, { type: pkg.manifest.type });
         if (manifestSlots.length) e.slots = manifestSlots;

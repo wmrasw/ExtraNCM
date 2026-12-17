@@ -119,7 +119,7 @@
 | `library` | ✅ | v2 仅 `type:"library"` 可用，必须声明 `library.apiVersion`；运行时 `ctx.library.export` 导出、依赖方 `ctx.libraries.require` 获取 |
 | `binaries` | ✅ | v2 `process.spawn` 声明；id/path/sha256/platform/purpose 校验；未声明的包内可执行文件校验失败；宿主代启、生命周期清理 |
 | `client.launchArgs` | ✅ | v2 需 `client.launch` 权限；白名单 `--force-device-scale-factor`（0.5–3），最多 8 项；详情页冲突提示，启动时先声明者胜并写日志 |
-| `incompatibleWith` | ✅ | 最多 16 项、合法 slug、不含自己/重复；提示性声明，不阻止安装/启用 |
+| `incompatibleWith` | ✅ | 最多 16 项、合法 slug、不含自己/重复；提示性声明，不阻止安装/启用；兼容上游旧字段 `incompatible`（合并去重） |
 | `ncm3-compatible` | ✅ | 市场安装 / 更新兼容性判定 |
 | `ncm-version-req` | ⚠️ | 仅解析，未强制 |
 | `betterncm_version` | ⚠️ | 仅解析，未强制 |

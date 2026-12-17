@@ -18,6 +18,8 @@
 
 安装 URL = `<源根目录><file-url>`；`sha256`/`size` 可选但建议提供。
 
+兼容：上游索引的 `incompatible` 会归一化为 `incompatibleWith`（与包内 manifest 的 `incompatibleWith` / `incompatible` 合并去重），供安装计划冲突提示；索引级 `loadAfter` 不消费（加载顺序看 manifest 的 `loadAfter`）。
+
 ## 2. 默认源与自定义源
 
 - 默认源：`https://raw.githubusercontent.com/Leafmy/BetterNCM-PluginMarket/master/`（社区镜像，可在管理器移除）；

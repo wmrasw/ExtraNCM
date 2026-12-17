@@ -246,6 +246,8 @@ v2 库插件在 manifest 声明 `library.apiVersion` 与入口，加载时调用
 
 如果确认与某些插件功能冲突，可在 manifest 写 `incompatibleWith: ["slug"]`。管理器安装时会提示；它只是提示，不会强制禁用。
 
+兼容上游 BetterNCM 旧字段 `incompatible: ["slug"]`：ExtraNCM 会把它当作 `incompatibleWith` 的别名读取（两处合并去重）；新插件仍推荐写 `incompatibleWith`。
+
 ## 7. 打包
 
 在 ExtraNCM 仓库中：
