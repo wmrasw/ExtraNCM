@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.2] - 2026-12-17
+
+> 兼容上游 BetterNCM 旧冲突字段 incompatible → incompatibleWith（manifest 与市场索引合并识别）；插件源管理：4 个内置源固定不可移除、Leafmy 源更名并改 main、人工源自动命名、添加前校验 plugins.json、按仓库去重并识别内置源。
 
 ### Changed
 

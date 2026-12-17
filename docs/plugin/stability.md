@@ -1,6 +1,6 @@
 # 1.0 稳定性分级与兼容承诺
 
-> 适用：ExtraNCM 1.x（v2 API 2.0）。最后更新：2026-12-17（1.1.1 复核）。
+> 适用：ExtraNCM 1.x（v2 API 2.0）。最后更新：2026-12-17（1.1.2 复核）。
 > 相关：[api-reference-v2.md](./api-reference-v2.md)、[spec-v2.md](./spec-v2.md)、[api-coverage.md](./api-coverage.md)、[permissions.md](./permissions.md)。
 > 本文定义「哪些能力在 1.x 内保持兼容、哪些只是可用但不承诺、哪些明确不支持」。当前实现状态以 [STATUS.md](../STATUS.md) 为准；客户端覆盖情况以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 与对应验证记录为准。
 
