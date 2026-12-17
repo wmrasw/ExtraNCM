@@ -4,6 +4,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { unzipSync } from 'fflate';
+import { writeAssemblyInfo } from './assembly-info.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'build', 'manager-host');
@@ -39,6 +40,7 @@ extract('lib/net462/Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Co
 extract('lib/net462/Microsoft.Web.WebView2.WinForms.dll', 'Microsoft.Web.WebView2.WinForms.dll');
 extract('build/native/x64/WebView2Loader.dll', 'WebView2Loader.dll');
 
+const versionInfo = writeAssemblyInfo(join(ROOT, 'build', 'assembly-info-manager.g.cs'), { title: 'ExtraNCM Manager', description: 'ExtraNCM Manager' });
 const args = [
   '/nologo', '/target:winexe', '/platform:x64',
   '/win32icon:' + join(ROOT, 'assets', 'extrancm.ico'),
@@ -47,7 +49,8 @@ const args = [
   '/reference:System.dll', '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll',
   '/reference:' + join(OUT, 'Microsoft.Web.WebView2.Core.dll'),
   '/reference:' + join(OUT, 'Microsoft.Web.WebView2.WinForms.dll'),
-  join(ROOT, 'manager-host', 'ManagerHost.cs')
+  join(ROOT, 'manager-host', 'ManagerHost.cs'),
+  versionInfo
 ];
 const r = spawnSync(CSC, args, { cwd: OUT, encoding: 'utf8' });
 if (r.stdout) process.stdout.write(r.stdout);

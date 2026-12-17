@@ -105,3 +105,12 @@
 **原因**：`HiddenForm` 只是 `ShowInTaskbar=false; WindowState=Minimized; FormBorderStyle=None; Opacity=0`；但它的顶层窗口仍然 `IsWindowVisible=true`，且 ex-style 没有 `WS_EX_TOOLWINDOW`（实测 style=0x36010000, ex=0x90000）。Windows 因此仍将它当作可见应用窗口。
 
 **修复**：`HiddenForm` 重写 `SetVisibleCore`（只 `CreateHandle()` 并 `base.SetVisibleCore(false)`，永不显示），并在 `HiddenForm`、`OverlayForm` 的 `CreateParams` 追加 `WS_EX_TOOLWINDOW`。重建 helper 真机：`IsWindowVisible=False`、`MainWindowHandle=0`、ex-style=0x90080；RPC ping/quit 返回正常，hotkey.register/unregister 均 true 并正常退出；`test/helper-hidden-window.test.mjs` 防回归。
+
+
+## 2026-12-17 · 三个原生 exe 的版本资源缺失（Explorer 显示 0.0.0.0）
+
+**现象**：Explorer 属性里 `ExtraNCM.exe` 的文件版本/产品版本都是 0.0.0.0；`ExtraNCMManager.exe`、`extrancm-helper.exe` 同样为 0.0.0.0。
+
+**原因**：`scripts/build-portable.mjs` / `build-manager-host.mjs` / `build-helper.mjs` 的 csc 参数只有源码/图标/manifest，从未传 `AssemblyFileVersion` / `AssemblyInformationalVersion` 等 AssemblyInfo。
+
+**修复**：新增 `scripts/assembly-info.mjs`：`assemblyVersionFrom('1.1.0') → 1.1.0.0`，从 package.json 生成带 UTF-8 BOM 的 `build/assembly-info-*.g.cs`，三个构建都将它加入 csc。重建便携版实测：ExtraNCM.exe / ExtraNCMManager.exe / extrancm-helper.exe → File=1.1.0.0, Product=1.1.0, ProductName=ExtraNCM, Company=wmrasw，Desc 分别为 ExtraNCM Launcher / Manager / Helper；`test/exe-version.test.mjs` 2 项回归。

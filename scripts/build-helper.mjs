@@ -4,6 +4,7 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { unzipSync } from 'fflate';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeAssemblyInfo } from './assembly-info.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const csc = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe';
@@ -25,11 +26,13 @@ if (!pkg['lib/net35/NAudio.dll']) { console.error('NAudio 包缺少 lib/net35/NA
 writeFileSync(join(ROOT, 'helper', 'lib', 'NAudio.dll'), Buffer.from(pkg['lib/net35/NAudio.dll']));
 writeFileSync(join(ROOT, 'helper', 'bin', 'NAudio.dll'), Buffer.from(pkg['lib/net35/NAudio.dll']));
 const out = join(ROOT, 'helper', 'bin', 'extrancm-helper.exe');
+const versionInfo = writeAssemblyInfo(join(ROOT, 'build', 'assembly-info-helper.g.cs'), { title: 'ExtraNCM Helper', description: 'ExtraNCM Helper' });
 const args = [
   '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
   '/out:' + out,
   '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll', '/r:System.Core.dll', '/r:' + join(ROOT, 'helper', 'lib', 'NAudio.dll'),
-  join(ROOT, 'helper', 'ExtraNCMHelper.cs')
+  join(ROOT, 'helper', 'ExtraNCMHelper.cs'),
+  versionInfo
 ];
 const r = spawnSync(csc, args, { stdio: 'inherit' });
 if (r.status !== 0) { console.error('helper 构建失败, exit=' + r.status); process.exit(r.status || 1); }

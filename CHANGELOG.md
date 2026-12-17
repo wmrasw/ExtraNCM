@@ -5,6 +5,7 @@
 ### Fixed
 
 - helper 主消息窗 `HiddenForm` 之前 `WindowState=Minimized` + `Opacity=0` 但 `IsWindowVisible=true` 且无 `WS_EX_TOOLWINDOW`，Windows 将其当作可见应用窗口：Alt+Tab/窗口预览出现空白默认图标页面，任务管理器把 helper 归入前台 Apps。现重写 `SetVisibleCore` 只 `CreateHandle()` 并始终 `SetVisibleCore(false)`，`HiddenForm` / `OverlayForm` 的 `CreateParams` 追加 `WS_EX_TOOLWINDOW`；helper 的 RPC ping/quit、hotkey.register/unregister 与 overlay 路径不变。新增 `test/helper-hidden-window.test.mjs`。
+- 原生 exe 版本资源缺失：launcher `ExtraNCM.exe`、`ExtraNCMManager.exe`、`extrancm-helper.exe` 之前 FileVersion/ProductVersion 都是 0.0.0.0（csc 编译未带 AssemblyInfo）。新增 `scripts/assembly-info.mjs`，从 `package.json` 生成程序集属性并接入三个 csc 构建，Explorer 显示 FileVersion=1.1.0.0 / ProductVersion=1.1.0 / ProductName=ExtraNCM / Company=wmrasw，FileDescription 分别为 ExtraNCM Launcher / Manager / Helper；新增 `test/exe-version.test.mjs`。
 
 ## [1.1.0] - 2026-12-16
 

@@ -4,6 +4,7 @@ import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { resolveBuildCommit } from './build-info.mjs';
+import { writeAssemblyInfo } from './assembly-info.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
@@ -122,12 +123,13 @@ function copyFile(src, dest) {
 function compileLauncher() {
   const out = join(OUT, 'ExtraNCM.exe');
   const source = join(ROOT, 'launcher', 'ExtraNCMLauncher.cs');
+  const versionInfo = writeAssemblyInfo(join(ROOT, 'build', 'assembly-info-launcher.g.cs'), { title: 'ExtraNCM Launcher', description: 'ExtraNCM Launcher', version: VERSION });
   const args = [
     '/nologo', '/target:winexe', '/platform:anycpu',
     '/out:' + out,
     '/win32icon:' + join(ROOT, 'assets', 'extrancm.ico'),
     '/reference:System.dll', '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll',
-    source
+    source, versionInfo
   ];
   const r = spawnSync(CSC, args, { cwd: ROOT, encoding: 'utf8' });
   if (r.stdout) process.stdout.write(r.stdout);

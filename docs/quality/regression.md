@@ -209,6 +209,7 @@ node src/main.mjs --manager-stale=2 --exit-grace=2
 - 卸载移除非公共桌面入口，询问是否保留用户数据；
 - 升级重新运行安装器后，注册表 DisplayVersion 与实际版本一致。
 - 点击管理器「打开数据目录 / 打开日志目录」：Explorer 窗口出现在管理器前方并取得焦点（含冷启动 6s 内）。
+- Explorer 属性里三个自研 exe（`ExtraNCM.exe` / `ExtraNCMManager.exe` / `extrancm-helper.exe`）FileVersion=`x.y.z.0`、ProductVersion=`x.y.z`、ProductName=`ExtraNCM`、Company=`wmrasw`（由 `scripts/assembly-info.mjs` 从 package.json 生成）；`test/exe-version.test.mjs`。
 
 ## 14. WebView2
 
