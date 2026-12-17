@@ -124,4 +124,11 @@
 - 同一首 `Futurism`（22831843）复现：`fetch` 日志中 `music.163.com/api/song/detail` 与 `/api/song/lyric/v1` 均 `TypeError: Failed to fetch`；AMLL gbclstudio 与 GitHub 两个地址 404，stevexmh 镜像也 Failed to fetch。`securitypolicyviolation` 为 0 条。
 - 同一 lyric URL 加 `{mode:'no-cors'}` 可返回 opaque 响应，说明 **不是 CSP，是 CORS**：`music.163.com` 的响应没有 `Access-Control-Allow-Origin`（Node 带 `Origin: orpheus://orpheus` 重查也无 ACAO），而返回 404 的 AMLL 镜像带动态 ACAO。
 - 同一 URL 走 `window.channel.call('network.fetch', {url, method:'GET', ...})` 得到 HTTP 200：148 字节 JSON，`pureMusic:true`，`lrc.lyric:"[00:05.00]纯音乐，请欣赏\n"`。也就是说这首歌本身是纯音乐，即使跨域放通也不会有逐行歌词；插件最终显示“歌词获取失败”。
-- 结论：根因是 **插件 0.6.0 直接 fetch 第三方歌词源被 CORS 拦住 + 这首歌在 AMLL 库无数据且本身为纯音乐**，不是 CSP，也不是 store/播放字段缺失。可行修法（未实施）：给 page 的 `fetch` 加 fallback，经 `channel.call('network.fetch')` 取 `{status,headers,blob}` 并包装最小 Response，或提供 `betterncm.host.net.fetch` 等价物；然后换一首有歌词的歌复测。
+- 结论：根因是 **插件 0.6.0 直接 fetch 第三方歌词源被 CORS 拦住 + 这首歌在 AMLL 库无数据且本身为纯音乐**，不是 CSP，也不是 store/播放字段缺失。可行修法（后续已实施，见 §8.7）：给 page 的 `fetch` 加 fallback，经 `channel.call('network.fetch')` 取 `{status,headers,blob}` 并包装最小 Response，或提供 `betterncm.host.net.fetch` 等价物；然后换一首有歌词的歌复测。
+
+### 8.7 fetch CORS fallback 与带歌词曲目复测（2026-12-18）
+
+- 在 bootstrap 给 `window.fetch` 加了 CORS fallback：原 fetch reject 时（http/https、非 no-cors）经 `window.channel.call('network.fetch', {url,method,headers,body,retryCount:0})` 取 `{status, headers, blob}`，构造最小 `Response`（过滤 content-encoding/length/transfer-encoding，支持 AbortSignal）；另补 `betterncm.host.net.fetch(url, opts)` 的 v1 形状结果（`{ok,status,contentType,size,text,bodyBase64,json}`）。
+- 调试中修了一个实现 bug：AppleNowPlaying 把 URL 对象传给 fetch，而 fallback 的 URL 归一化只取 string/input.url，导致提前 rejected；补上 `String(input)` 后正常。
+- 复测：`Futurism` 的状态从“歌词获取失败”变为 **纯音乐**（network.fetch 返回 200 的纯音乐 JSON）；随后用 `ncm.next()` 逐首找歌词，最终停在 `Bye Bye Love (Nu Jazz Mix)`（22831812）上，页面已显示同步歌词与译文（`Feel the sun light shining down on me…`），截图证明确实渲染。
+- 备注：`.apple-now-playing-status` 的 textContent 仍可能读到“正在加载歌词…”，但页面 innerText/截图已有歌词；此状态节点不是可靠的成功标志。测试中 ncm.next 自动开始播放，结束前已用 ncm.pause() 暂停；证据：`results-apple-lyrics-fixed.json` / `screenshot-apple-lyrics-fixed.png`（未提交）。
