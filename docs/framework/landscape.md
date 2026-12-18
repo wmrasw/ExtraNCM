@@ -266,3 +266,10 @@
 - 直接调 `ncm.play()` 返回 true；`playingState 2`；等 2.5s 后 `.rnp-lyrics-line` 55 行，`#rnp-view` innerText 含 "Feel the sun light shining down on me / 感受阳光洒落我身…"；截图可见 RNP 播放页（红封面 + 双语歌词）。`onProcessLyrics` 调用仍 0（RNP 歌词走页面自己的数据；本次未走 hook）。
 - 观察：1057px 宽截图左侧标题/版面有裁切（"Mix)"），可能和窗口宽度/RNP 布局有关；没有进一步修。runtimeErrors 仍仅 MaterialYou 跨域 getImageData SecurityError。
 - 证据：`results-hijack-rnp-functional.json`、`-state.json`、`log-through-hijack-rnp-functional.txt`、`screenshot-hijack-rnp-functional.png`（未提交）。
+
+### 8.24 9 插件组合回归（8+RNP）+ 版本门负向测试（2026-12-18）
+
+- 在之前 8 插件回归集（MaterialYouTheme/advanced-playbar/ncm-comment-filter/lifecycle-probe/BGEnhanced/TinyNCM/daily-recommend-history-30/AppleNowPlaying）上再加 RNP 3.0.2：loaded 9；manifest rules selected=2、applied=1；`getSucceededHijacks()` 返回 `["RefinedNowPlayingNext::redux-dispatch-hook"]`；pluginErrors 空；runtimeErrors 只有 2 条 MaterialYou 跨域 getImageData。
+- **但 RNP now-playing 在 9 插件组合里打不开**：点击 `.miniVinylWrapper` 后 `#rnp-view` 仍 false、body 不加 `rnp-lyric-page-open`，随后 fallback dispatch 也 pageState=closed（5 插件基线是 opened）。截图显示点击后出现的是 **AppleNowPlaying 页面**；其源码的 capture `handleVinyl` 对 `footer .miniVinylWrapper` 调 `open(entry)` 后 `stopImmediatePropagation()`，把 RNP 的 click 接管挡住。把 fixture 顺序换为 RNP 先、Apple 后（loadOrder 也如此）仍然相同。属于两个 now-playing 替代插件的 functional conflict，不是加载失败；未解决（可能应作为互斥/提示）。
+- 负向版本门：把 clientVersion 设成 3.1.10，`manifestRulesSelected=1`（只选中 >=2.10.4 的 core 规则；>=3.1.11 在 manifestSkipped 中 reason=version-not-match），`hijackRuleApplied=0`、stats.urlSeen=false，loaded 9、runtimeErrors 1 条 SecurityError。说明版本比较生效。
+- 证据：`results-mixed-9-apple-first.json`、`results-mixed-9-rnp-first.json`、`results-hijack-version-negative.json` 及对应 state/log/screenshot（未提交）。

@@ -139,7 +139,8 @@
 - [x] builtin: 规则展开（2026-12-18）：从 data/hijack-builtins.json 解析 builtin:redux-dispatch-hook 与 builtin:lyrics-hook，合成 manifest 两条规则 urlSeen=true/fromMatched=1/applied=1，hijackRuleApplied=2，synthetic plugin loaded，runtimeErrors=[]（§8.21）。
 - [x] v1 hijack 四种动作补齐（2026-12-18）：replace/regex 按 module factory source 应用，prepend/append 按 chunk URL 匹配执行；合成 manifest 4 条规则全部 applied=1，hijackRuleApplied=4，flagsEnd 四项均 1，loaded 5、runtimeErrors=[]（§8.22）。
 - [x] RNP now-playing/歌词真实功能验收（2026-12-18）：点击 .miniVinylWrapper 触发 RNP capture-phase 接管 → #rnp-view 1057x654、rnp-lyric-page-open、55 行 .rnp-lyrics-line、歌词文本 "Feel the sun light..."；补 betterncm.app.getSucceededHijacks（按 applied 规则返回键）后 unhandledrejection 消失；ncm.play() 后 playingState 2（§8.23）。
-- 后续：v1 hijacks 最简链路与 RNP now-playing 已通；仍缺 wrap-export、负向版本测试、多插件多用例、RNP core 无匹配替代、8 插件+RNP 组合回归、dry-run/回退诊断；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
+- [x] 9 插件组合回归 + 版本门负向测试（2026-12-18）：8 插件+RNP loaded 9 成功、无 plugin error；但 RNP now-playing 被 AppleNowPlaying 的 capture click 抢占，`#rnp-view` 不出现（换序仍同）。clientVersion=3.1.10 时只选 >=2.10.4 的 core 规则，>=3.1.11 被跳过，applied=0（§8.24）。
+- 后续：v1 hijacks 最简链路与 RNP now-playing 已通；仍有 RNP × AppleNowPlaying now-playing 点击冲突、wrap-export、RNP core 无匹配、onProcessLyrics 未触发、1057px 布局裁切、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做
