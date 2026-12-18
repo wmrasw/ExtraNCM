@@ -286,3 +286,10 @@
 - 把原来只在本机 `runtime/review/bnm-compat-poc/`（gitignored）的 PoC 冻结复制到 `docs/archive/open-orpheus-bnm-compat-2026-12/`：约 180 个文件 / 21.5MB；包括 `oo-plugin/` 源码、`startup-hijack-template.js`、各轮 `results-*.json` / `log-through-*.txt` / `screenshot-*.png`、探针 fixture 源、安装/清理脚本、原 `README.md`（存为 RUNBOOK.md）和归档说明 README。
 - 未分发：`candidates/` 与 `oo-plugin/fixture/` 的第三方 .plugin zip、`backup/` 数据库备份、`bootstrap.js.corrupted`；`EXCLUDED-THIRD-PARTY.json` 有 path/bytes/sha256 便于重新取得。自建 fixture（04/lifecycle、bnm-poc）有源可重建。docs/README 索引与 roadmap 已加链接。
 - §8.1–8.25 中的“未提交”指当时状态；归档后对应证据已在上述目录。PoC 结束后的 profile 仍是清理状态（4 插件 fixture，插件目录/启用行为空）。
+
+### 8.27 独立产品化仓库 ExtraNCM-OpenOrpheus（2026-12-18）
+
+- 新建公开仓库 <https://github.com/wmrasw/ExtraNCM-OpenOrpheus>（初始 commit `0d16813`，branch master，CI success）：pre-alpha scaffold，不是 release。
+- 内容：README、docs（STATUS/scope/architecture/roadmap/README）、AGENTS/CONTRIBUTING/NOTICE、Apache-2.0 + CC BY 4.0、`plugin/` 基线（从本仓 archive 复制：main.mjs/bootstrap-multi.js/preload.cjs/config-host.css/metadata.json/startup-hijack-template.js）、npm check/check:links、GitHub Actions CI。
+- 主仓不加入产品代码；后续产品化在独立仓做。支持范围初稿：Open Orpheus 0.22.3 / Windows x64 / payload 3.1.44.205670；首先做安装卸载、版本守卫、RNP×AppleNowPlaying 冲突、受支持插件子集验收。
+- 仓库描述/homepage 指回本仓 PoC 归档；topics: open-orpheus, betterncm, plugin-framework, electron。
