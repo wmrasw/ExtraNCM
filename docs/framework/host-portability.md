@@ -2,7 +2,7 @@
 
 > 结论（2026-12-08）：**暂不作为下一步**；列为“可选长期适配项”，先满足触发条件再评估。
 >
-> **2026-12-18 进度更新**：已完成 Windows / Open Orpheus 0.22.3 的 BetterNCM v1 兼容层 PoC（外部 main-realm 插件，不改 Open Orpheus 本体），证明了 DOM/CSS、页面 store/播放、fs、CORS fetch fallback 等可行。已完成多插件加载/生命周期（4 插件同实例、unload/disable/重载恢复）与可见配置宿主/启停面板（仿 Arco 样式，§8.9），hijack 探针被 Chromium setScriptSource 禁用阻断（§8.16）；startup pre-script + webpackJsonp hook 可插入但当时未证实真实工厂调用（§8.17）；改用 push accessor 拦截 runtime 赋值后 factory 包装生效（§8.18）；应用 RNP 真 hijack 规则并加载 RNP 3.0.2 共 5 插件正常（§8.19）；最简 manifest hijack 聚合（版本门 + URL 前缀）见 §8.20；builtin: 展开已做（§8.21）；v1 四种 hijack 动作已做（§8.22）；RNP now-playing/歌词实测通过（§8.23）；9 插件组合回归发现 RNP/AppleNowPlaying 点击冲突，版本门负向测试通过（§8.24），不随 1.1.3 发布，也不改变“不发布适配器”的决策。详见 [landscape.md](landscape.md) §8。
+> **2026-12-18 进度更新**：已完成 Windows / Open Orpheus 0.22.3 的 BetterNCM v1 兼容层 PoC（外部 main-realm 插件，不改 Open Orpheus 本体），证明了 DOM/CSS、页面 store/播放、fs、CORS fetch fallback 等可行。已完成多插件加载/生命周期（4 插件同实例、unload/disable/重载恢复）与可见配置宿主/启停面板（仿 Arco 样式，§8.9），hijack 探针被 Chromium setScriptSource 禁用阻断（§8.16）；startup pre-script + webpackJsonp hook 可插入但当时未证实真实工厂调用（§8.17）；改用 push accessor 拦截 runtime 赋值后 factory 包装生效（§8.18）；应用 RNP 真 hijack 规则并加载 RNP 3.0.2 共 5 插件正常（§8.19）；最简 manifest hijack 聚合（版本门 + URL 前缀）见 §8.20；builtin: 展开已做（§8.21）；v1 四种 hijack 动作已做（§8.22）；RNP now-playing/歌词实测通过（§8.23）；9 插件组合回归发现 RNP/AppleNowPlaying 点击冲突，版本门负向测试通过（§8.24）；去掉 Apple 后 8 插件+RNP 恢复歌词（§8.25），不随 1.1.3 发布，也不改变“不发布适配器”的决策。详见 [landscape.md](landscape.md) §8。
 
 ## 1. 为什么不是现在
 

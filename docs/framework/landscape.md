@@ -273,3 +273,10 @@
 - **但 RNP now-playing 在 9 插件组合里打不开**：点击 `.miniVinylWrapper` 后 `#rnp-view` 仍 false、body 不加 `rnp-lyric-page-open`，随后 fallback dispatch 也 pageState=closed（5 插件基线是 opened）。截图显示点击后出现的是 **AppleNowPlaying 页面**；其源码的 capture `handleVinyl` 对 `footer .miniVinylWrapper` 调 `open(entry)` 后 `stopImmediatePropagation()`，把 RNP 的 click 接管挡住。把 fixture 顺序换为 RNP 先、Apple 后（loadOrder 也如此）仍然相同。属于两个 now-playing 替代插件的 functional conflict，不是加载失败；未解决（可能应作为互斥/提示）。
 - 负向版本门：把 clientVersion 设成 3.1.10，`manifestRulesSelected=1`（只选中 >=2.10.4 的 core 规则；>=3.1.11 在 manifestSkipped 中 reason=version-not-match），`hijackRuleApplied=0`、stats.urlSeen=false，loaded 9、runtimeErrors 1 条 SecurityError。说明版本比较生效。
 - 证据：`results-mixed-9-apple-first.json`、`results-mixed-9-rnp-first.json`、`results-hijack-version-negative.json` 及对应 state/log/screenshot（未提交）。
+
+### 8.25 冲突归因对照：去掉 AppleNowPlaying 后 8 插件 + RNP 恢复（2026-12-18）
+
+- fixture：base4（MaterialYouTheme/advanced-playbar/ncm-comment-filter/lifecycle-probe）+ BGEnhanced + TinyNCM + daily-recommend-history-30 + RNP 3.0.2，**不含 AppleNowPlaying** = 8 插件。
+- 结果：loaded 8、applied=1；点击 `.miniVinylWrapper` 后 `#rnp-view` 恢复（afterMiniVinylClick.rnpViewId=true）；`ncm.play()` 后 55 行 `.rnp-lyrics-line`，view text 含歌词；pluginErrors 空；runtimeErrors 3 条 MaterialYou SecurityError。
+- 对照证实：9 插件组合的 RNP now-playing 失败来自 AppleNowPlaying 对同一 mini-bar click 的 capture 抢占（其 handleVinyl → stopImmediatePropagation），不是其它插件或 hijack 引擎；换序无效。两者应视作**互斥的 now-playing 替代插件**；PoC 没有冲突提示/强制互斥（产品化项，未做）。
+- 证据：`results-mixed-8-no-apple-rnp.json`、`-state.json`、`log-through-mixed-8-no-apple-rnp.txt`、`screenshot-mixed-8-no-apple-rnp.png`（未提交）。

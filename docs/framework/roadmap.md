@@ -140,7 +140,8 @@
 - [x] v1 hijack 四种动作补齐（2026-12-18）：replace/regex 按 module factory source 应用，prepend/append 按 chunk URL 匹配执行；合成 manifest 4 条规则全部 applied=1，hijackRuleApplied=4，flagsEnd 四项均 1，loaded 5、runtimeErrors=[]（§8.22）。
 - [x] RNP now-playing/歌词真实功能验收（2026-12-18）：点击 .miniVinylWrapper 触发 RNP capture-phase 接管 → #rnp-view 1057x654、rnp-lyric-page-open、55 行 .rnp-lyrics-line、歌词文本 "Feel the sun light..."；补 betterncm.app.getSucceededHijacks（按 applied 规则返回键）后 unhandledrejection 消失；ncm.play() 后 playingState 2（§8.23）。
 - [x] 9 插件组合回归 + 版本门负向测试（2026-12-18）：8 插件+RNP loaded 9 成功、无 plugin error；但 RNP now-playing 被 AppleNowPlaying 的 capture click 抢占，`#rnp-view` 不出现（换序仍同）。clientVersion=3.1.10 时只选 >=2.10.4 的 core 规则，>=3.1.11 被跳过，applied=0（§8.24）。
-- 后续：v1 hijacks 最简链路与 RNP now-playing 已通；仍有 RNP × AppleNowPlaying now-playing 点击冲突、wrap-export、RNP core 无匹配、onProcessLyrics 未触发、1057px 布局裁切、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
+- [x] 冲突归因对照（2026-12-18）：去掉 AppleNowPlaying 后 base4+BGEnhanced+TinyNCM+daily+RNP 的 8 插件 loaded 8、#rnp-view 恢复、ncm.play 后 55 行歌词；证实 9 插件组合的失败来自 AppleNowPlaying 抢占 click，不是其它插件（§8.25）。
+- 后续：v1 hijacks 最简链路与 RNP now-playing 已通；RNP 与 AppleNowPlaying 应视为互斥的 now-playing 替代，PoC 无冲突提示/强制互斥；wrap-export、RNP core 无匹配、onProcessLyrics 未触发、1057px 布局裁切、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做
