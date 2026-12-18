@@ -133,7 +133,8 @@
 - [x] 真实功能抽查 + PoC 收尾（2026-12-18）：BGEnhanced 通过 config 宿主实际创建并选中 CSS 背景、daily-recommend-history-30 导出、AppleNowPlaying 歌词文本验证；PoC 在此收口（§8.15）。
 - [x] hijack 可行性探针（2026-12-18）：Debugger 能暂停 app.chunk 并 getScriptSource，但 `setScriptSource` 返回 “functionality no longer available”（V8 已禁用 live edit）；该路线不通，未应用 marker（§8.16）。
 - [x] startup pre-script + webpackJsonp hook 探针（2026-12-18）：`Page.addScriptToEvaluateOnNewDocument` 在 document-start 注入成功（startupProbe=1, readyState=loading）；hook 到 32 次 push/2160 模块、页面与 4 插件正常。全量 factory 包装后 wrappers 仍在，但 hijackModuleProbe 始终 null——真实调用/行为影响未证实（§8.17）。
-- 后续：hijack 仍未实现（Debugger 路线被 V8 禁用；startup/webpack 路线只证明了插入与 hook，未证明调用生效；协议响应改写未尝试）；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
+- [x] push accessor 拦截 webpack runtime 赋值（2026-12-18）：用 `Object.defineProperty(t,'push',{get,set})` 截获 `t.push = d`，在 d 将 modules copy 到内部 map 之前包装 factories；`captured=true`、`wrapped=2002`、`hijackModuleProbe=1701→1856`、4 loaded、runtimeErrors=[]（§8.18）。
+- 后续：factory 包装原语已通，但 v1 hijacks 规则（版本/URL/动作）、对真实模块行为的具体修改、RNP builtin 规则/回退诊断均未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

@@ -215,4 +215,12 @@
 - startup pre-script 可行：重载后用普通注入读到 `startupProbe=1`、`startupReadyState='loading'`（脚本在 document-start 跑），4 插件正常加载、runtimeErrors=[]。注意注入门若在 reload 后固定等 2.5s 才放行，MaterialYouTheme 会因跨域封面 `getImageData` 在 source eval 阶段失败（3 loaded，可复现）；在 `did-finish-load` 放行后恢复 4 loaded、无错。
 - 在 startup 脚本里 hook `window.webpackJsonp.push`：观察到 32 次 chunk push、共 2160 个 module（例：[12] 1181、[37] 8、[31,24,224] 791），`__OO_WEBPACK_HOOK_ERR__=null`，页面/4 插件正常。
 - 尝试全量 factory 包装：`hijackModuleWrapped=2043`，载入后 `webpackWrappedRemaining=2160=webpackModulesRemaining`（包装仍在），页面正常、runtimeErrors=[]；但 `hijackModuleProbe` 在注入时和结束时都 null——没有观察到任何 wrapped factory 被调用。单独包装 module 0 同样没有 marker。
-- 结论：startup pre-script 与 webpackJsonp hook 的插入/观察可行，但尚未证明能影响真实模块行为（怎么绕过 webpack 运行时的实际调用路径未解）；不能声称 hijack 已通。证据：`results-startup-probe.json`、`results-startup-webpack-hook.json`、`results-startup-module-wrap.json` 及相关 state/log（未提交）。
+- 结论：startup pre-script 与 webpackJsonp hook 的插入/观察可行，但尚未证明能影响真实模块行为（怎么绕过 webpack 运行时的实际调用路径未解）；不能声称 hijack 已通。后续 §8.18 用 push accessor 解决了 factory 调用这一层。证据：`results-startup-probe.json`、`results-startup-webpack-hook.json`、`results-startup-module-wrap.json` 及相关 state/log（未提交）。
+
+### 8.18 push accessor 拦截：webpackJsonp factory hijack 生效（2026-12-18）
+
+- §8.17 的 null 原因：runtime~app.bundle 把 `t.push = d` 之后，d 先把 `moreModules` copy 进内部 module map（`e[f]=t[f]`），**然后**才 `i(d)` 调旧 push（我们的 wrapper）。所以 wrapper 改的是 jsonp 数组，copy 已经发生，太晚。
+- 改法：startup 脚本用 `Object.defineProperty(t,'push',{get,set})` 截获 `t.push=d`。get 初始返回普通 Array push；set 里记录 captured=true、preRuntimeCount=0，对当前 t 已有项先 patch，再把 currentPush 换成 wrapper：chunk 到来先 patch module factories，再调用原 d（此时 d 才能 copy 到已包装的 factory）。
+- 结果：`webpackRuntimePushCaptured=true`、preRuntimeCount=0、webpackPushCount=12、`hijackModuleWrapped=2002`、`hijackModuleProbe=1701`（bootstrap 时）→ `1856`（结束）、last module "583"、`webpackWrappedRemaining=2160=webpackModulesRemaining`、4 loaded、runtimeErrors=[]。
+- 这说明 factory 包装原语已打通：被包装的 module factory 在真实模块加载时被调用约 1856 次。**仍未做**：v1 `hijacks` 规则格式（版本区间 / URL 前缀 / prepend|append|replace|regex）、对具体模块行为的修改（目前只加计数 marker）、dry-run/诊断/回退、RefinedNowPlaying 的 builtin 规则；也仍依赖 webpack 运行时结构并需要一次启动 reload。
+- 证据：`results-startup-accessor-hook.json`、`results-startup-accessor-hook-state.json`、`log-through-startup-accessor-hook.txt`、`screenshot-startup-accessor-hook.png`（未提交）。
