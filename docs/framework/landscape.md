@@ -257,3 +257,12 @@
 - 结果：selected=4；四条规则均 urlSeen=true；prepend/append applied=1；regex/replace fromMatched=1 applied=1；`hijackRuleApplied=4`、appliedEnd=4；`hijackActionFlagsEnd` 四项全 1；loaded 5；runtimeErrors=[]；probe 1814→1858。
 - 注意：regex 作用于 module factory 源码而不是整个 chunk 文本；prepend/append 是 chunk 级近似（append 用 setTimeout 0）。仍缺：wrap-export（不是 v1 hijack）、版本不匹配负向实测、多插件与 RNP 真实页面、dry-run/回退。
 - 证据：`results-hijack-actions.json`、`-state.json`、`log-through-hijack-actions.txt`、`screenshot-hijack-actions.png`（未提交）。
+
+### 8.23 RNP now-playing/歌词实测通过；补 getSucceededHijacks（2026-12-18）
+
+- RNP 的点击接管走 document capture 的 click（`yv` → `Qh()` 才 `Ev()` 创建 `#rnp-view`）。直接 dispatch `playing/openVinylPage` 会打开原生 vinyl 页（body 有 vinyl-mode/rnp-idle），但 #rnp-view 不存在；正确触发是点击首页 `.miniVinylWrapper`（mini bar），让 RNP 的 capture 处理器 `Qh()` 生效。
+- 实测（5 插件，RNP 3.0.2 + manifest 规则）：`#rnp-view` 存在且 1057×654；body 含 `rnp-lyric-page-open mq-playing ... rnp-idle`；点击后首屏可能带 What's New 弹窗（第二次运行 localStorage 后不再出现）。`window.rnpDispatchHook` 为 function。
+- 缺 `betterncm.app.getSucceededHijacks` 时 RNP 会 unhandledrejection：`betterncm.app.getSucceededHijacks is not a function`。已实现：从 `window.__OO_HIJACK_RULE_STATS__` 取 applied>0 的 key 返回（RNP 能 filter 到 `RefinedNowPlaying*`）→ 该 rejection 消失、failure notice=false。
+- 直接调 `ncm.play()` 返回 true；`playingState 2`；等 2.5s 后 `.rnp-lyrics-line` 55 行，`#rnp-view` innerText 含 "Feel the sun light shining down on me / 感受阳光洒落我身…"；截图可见 RNP 播放页（红封面 + 双语歌词）。`onProcessLyrics` 调用仍 0（RNP 歌词走页面自己的数据；本次未走 hook）。
+- 观察：1057px 宽截图左侧标题/版面有裁切（"Mix)"），可能和窗口宽度/RNP 布局有关；没有进一步修。runtimeErrors 仍仅 MaterialYou 跨域 getImageData SecurityError。
+- 证据：`results-hijack-rnp-functional.json`、`-state.json`、`log-through-hijack-rnp-functional.txt`、`screenshot-hijack-rnp-functional.png`（未提交）。
