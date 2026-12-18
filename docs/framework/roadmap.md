@@ -125,7 +125,7 @@
 
 - [x] 可行性 PoC（2026-12-17–18，Open Orpheus 0.22.3 / Windows）：外部 main-realm 插件注入 BetterNCM v1 runtime，跑通 MaterialYouTheme、AdvancedPlayBar、NCMCommentFilter、daily-recommend-history-30、BGEnhanced、AppleNowPlaying，包含 ncm 播放/seek、fs 桥、CORS fetch fallback 与歌词渲染。
 - [x] 多插件加载/生命周期（2026-12-18）：main 扫描 `fixture/plugins/*.plugin`；bootstrap-multi 按文件序加载、独立 plugin context/hooks、loadedPlugins 注册、onAllPluginsLoaded/onConfig；同实例 MaterialYouTheme + AdvancedPlayBar + NCMCommentFilter + lifecycle probe；unload/disable 与页面重载恢复已验证（§8.8）。
-- [x] 可见配置宿主与启停面板（2026-12-18）：页内浮层（`bnm-compat-open-config`，仿 Arco 轻量 CSS）；4 插件列表、三个真实插件的 onConfig DOM 挂载、UI 禁用/启用并联动重载（§8.9）。
+- [x] 可见配置宿主与启停面板（2026-12-18）：页内浮层（`bnm-compat-open-config`，仿 Arco 轻量 CSS）；4 插件列表、三个真实插件的 onConfig DOM 挂载、UI 禁用/启用并联动重载（§8.9）；已按 Windows config-page 语义改为按需 onConfig + 主题适配（§8.10）。
 - [ ] 若继续：cleanup tracker / 自动清理、requirements/loadAfter 依赖排序、多插件回归；hijack 不优先，v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 

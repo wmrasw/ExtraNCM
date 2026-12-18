@@ -150,3 +150,11 @@
 - 启停 UI：点 NCMCommentFilter 的“禁用”→ loaded 变 [MaterialYouTheme, advanced-playbar, bnm-lifecycle-probe]，disabled 列表持久化，该行变“已禁用”、配置区为空；之后再点“启用”→ 页面 reload → main 重新注入 → 4 插件全部加载回来（disabled=[]）。整个 enable reload 的 postReload 结果 runtimeErrors=[]。
 - 备注：首次 UI disable run 的 runtimeErrors 有 1 条 MaterialYouTheme 的 `getImageData` SecurityError（跨域封面 taint；宿主代码不调用 getImageData），reload 后的 run 为 0；未继续深挖。开关/禁用仍依赖 reload 兜底，还未接 onConfigChange 自动保存。
 - 证据：`results-config-host.json`、`screenshot-config-host.png`、`results-config-host-enable-reload.json`、`log-through-config-host-enable-reload.txt`（未提交）。
+
+### 8.10 onConfig 语义对齐 Windows 版 config-page（2026-12-18）
+
+- 去掉加载期对全部插件调用 `onConfig` 的做法：bootstrap 只记录 `onConfigDeclared`；调用移到配置宿主 `hostSelect`（现在 async），选中/打开时才调用。打开前 4 个插件的 `onConfigInvoked` 全 false、count=0。
+- 选中时先显示“正在加载配置…”，await hook；支持同步/Promise、DOM 节点（含 Fragment）、字符串、null（提示“该插件没有返回配置页面内容。”）、reject（可见错误并记录）；token 防过期结果覆盖。重新打开/选中会重新调用（本次：MaterialYou 首次选中后到 count 2，NCMCommentFilter reopen 后 count 2；probe 未选 count 0）。
+- 补了 Windows 版 `clientTheme()`/`colorLuma()` 亮度判断：本轮页面 light（bg rgb(234,234,238)，fg rgba(59,58,59,.8)），overlay data-theme=light，并临时给 body 加 `ncm-light-theme`（关闭移除）；深色覆盖 CSS 已写但未在深色页面实测。
+- 复测三配置均正常挂载（htmlLen 75 / 14247 / 1023；`.apb-panel`、`.ncmcf-settings` true）；UI 禁用→loaded 3，UI 启用→reload→loaded 4（postEnableReload）。同轮仍出现 MaterialYouTheme `getImageData` SecurityError，`runtimeErrorDetails` 栈为 `wr→Sr→music-corona.min.js`（跨域封面取色），非宿主代码；reload 后的 run runtimeErrors=0。
+- 证据：`results-config-host-lazy.json`、`screenshot-config-host-lazy.png`、`log-through-config-host-lazy.txt`、`results-config-host-lazy-enable-reload.json`（未提交）。
