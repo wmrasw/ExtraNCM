@@ -1,0 +1,50 @@
+2026-12-18T02:00:48.680Z bridge handler registered
+2026-12-18T02:00:48.681Z activate {"pid":30048,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-18T02:00:48.682Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-18T02:00:49.184Z main window still loading {"tickCount":2}
+2026-12-18T02:00:49.713Z plugin inputs {"count":4,"plugins":[{"index":0,"slug":"MaterialYouTheme","version":"v1.0.4","zip":"01-MaterialYouTheme-v1.0.4.plugin"},{"index":1,"slug":"advanced-playbar","version":"1.3.0","zip":"02-advanced-playbar-1.3.0.plugin"},{"index":2,"slug":"ncm-comment-filter","version":"0.2.5","zip":"03-ncm-comment-filter-0.2.5.plugin"},{"index":3,"slug":"bnm-lifecycle-probe","version":"1.0.0","zip":"04-bnm-lifecycle-probe-1.0.0.plugin"}],"errors":[]}
+2026-12-18T02:00:49.715Z inject start {"run":1,"url":"orpheus://orpheus/pub/app.html","scriptLength":366163}
+2026-12-18T02:00:49.837Z bridge ok {"op":"exists","result":false}
+2026-12-18T02:00:50.016Z bridge ok {"op":"mkdir","result":true}
+2026-12-18T02:00:50.083Z bridge ok {"op":"writeFileText","result":true}
+2026-12-18T02:00:50.166Z bridge ok {"op":"exists","result":true}
+2026-12-18T02:00:50.223Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-18T02:00:50.255Z bridge ok {"op":"remove","result":true}
+2026-12-18T02:00:50.296Z bridge ok {"op":"exists","result":false}
+2026-12-18T02:00:50.342Z bridge error {"op":"mountFile","error":"Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'\n    at async open (node:internal/fs/promises:1345:25)\n    at async Object.readFile (node:internal/fs/promises:2003:14)\n    at async handleBridge (file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797559248667-dn1rjkmi:171:18)\n    at async file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797559248667-dn1rjkmi:209:26"}
+2026-12-18T02:00:51.576Z injection error Error: WebFrame was removed before script could run. This normally means the underlying frame was destroyed
+2026-12-18T02:00:51.846Z main page reload detected {"url":"orpheus://orpheus/pub/app.html"}
+2026-12-18T02:00:52.182Z plugin inputs {"count":4,"plugins":[{"index":0,"slug":"MaterialYouTheme","version":"v1.0.4","zip":"01-MaterialYouTheme-v1.0.4.plugin"},{"index":1,"slug":"advanced-playbar","version":"1.3.0","zip":"02-advanced-playbar-1.3.0.plugin"},{"index":2,"slug":"ncm-comment-filter","version":"0.2.5","zip":"03-ncm-comment-filter-0.2.5.plugin"},{"index":3,"slug":"bnm-lifecycle-probe","version":"1.0.0","zip":"04-bnm-lifecycle-probe-1.0.0.plugin"}],"errors":[]}
+2026-12-18T02:00:52.184Z inject start {"run":2,"url":"orpheus://orpheus/pub/app.html","scriptLength":366163}
+2026-12-18T02:00:52.377Z bridge ok {"op":"exists","result":false}
+2026-12-18T02:00:52.481Z bridge ok {"op":"mkdir","result":true}
+2026-12-18T02:00:52.528Z bridge ok {"op":"writeFileText","result":true}
+2026-12-18T02:00:52.559Z bridge ok {"op":"exists","result":true}
+2026-12-18T02:00:52.577Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-18T02:00:52.615Z bridge ok {"op":"remove","result":true}
+2026-12-18T02:00:52.630Z bridge ok {"op":"exists","result":false}
+2026-12-18T02:00:52.648Z bridge error {"op":"mountFile","error":"Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'\n    at async open (node:internal/fs/promises:1345:25)\n    at async Object.readFile (node:internal/fs/promises:2003:14)\n    at async handleBridge (file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797559248667-dn1rjkmi:171:18)\n    at async file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797559248667-dn1rjkmi:209:26"}
+2026-12-18T02:00:53.481Z results written {"run":2,"file":"poc-results-run2.json"}
+2026-12-18T02:00:53.481Z injection resolved {"run":2,"returnedType":"string","sample":"{\"steps\":[{\"t\":1797559252663,\"name\":\"source-evaluated\",\"slug\":\"MaterialYouTheme\"},{\"t\":1797559252663,\"name\":\"source-evaluated\",\"slug\":\"advanced-playbar\"},{\"t\":1797559252663,\"name\":\"source-evaluated\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797559252663,\"name\":\"source-evaluated\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797559252663,\"name\":\"onLoad\",\"slug\":\"advanced-playbar\"},{\"t\":1797559253289,\"name\":\"onLoad\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797559253289,\"name\":\"onLoad\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797559253289,\"name\":\"onAllPluginsLoaded\",\"slug\":\"bnm-lifecycle-probe\"}],\"runtimeErrors\":[],\"startedAt\":1797559252376,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\""}
+2026-12-18T02:00:53.482Z multi summary {"pluginCount":4,"loadedPlugins":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"loadOrder":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"lifecycle":null,"reload":null,"postReload":null,"runtimeErrors":[]}
+2026-12-18T02:00:53.482Z summary {}
+2026-12-18T02:00:56.108Z screenshot saved {"bytes":863398,"size":{"width":1586,"height":981}}
+2026-12-18T02:01:24.439Z bridge handler registered
+2026-12-18T02:01:24.439Z activate {"pid":30256,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-18T02:01:24.440Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-18T02:01:24.950Z main window still loading {"tickCount":2}
+2026-12-18T02:01:25.474Z plugin inputs {"count":4,"plugins":[{"index":0,"slug":"MaterialYouTheme","version":"v1.0.4","zip":"01-MaterialYouTheme-v1.0.4.plugin"},{"index":1,"slug":"advanced-playbar","version":"1.3.0","zip":"02-advanced-playbar-1.3.0.plugin"},{"index":2,"slug":"ncm-comment-filter","version":"0.2.5","zip":"03-ncm-comment-filter-0.2.5.plugin"},{"index":3,"slug":"bnm-lifecycle-probe","version":"1.0.0","zip":"04-bnm-lifecycle-probe-1.0.0.plugin"}],"errors":[]}
+2026-12-18T02:01:25.475Z inject start {"run":1,"url":"orpheus://orpheus/pub/app.html","scriptLength":366164}
+2026-12-18T02:01:25.599Z bridge ok {"op":"exists","result":false}
+2026-12-18T02:01:25.813Z bridge ok {"op":"mkdir","result":true}
+2026-12-18T02:01:25.871Z bridge ok {"op":"writeFileText","result":true}
+2026-12-18T02:01:25.953Z bridge ok {"op":"exists","result":true}
+2026-12-18T02:01:26.005Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-18T02:01:26.030Z bridge ok {"op":"remove","result":true}
+2026-12-18T02:01:26.104Z bridge ok {"op":"exists","result":false}
+2026-12-18T02:01:26.112Z bridge error {"op":"mountFile","error":"Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'\n    at async open (node:internal/fs/promises:1345:25)\n    at async Object.readFile (node:internal/fs/promises:2003:14)\n    at async handleBridge (file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797559284425-rdomrxmy:171:18)\n    at async file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797559284425-rdomrxmy:209:26"}
+2026-12-18T02:01:28.819Z results written {"run":1,"file":"poc-results-run1.json"}
+2026-12-18T02:01:28.819Z injection resolved {"run":1,"returnedType":"string","sample":"{\"steps\":[{\"t\":1797559286130,\"name\":\"source-evaluated\",\"slug\":\"MaterialYouTheme\"},{\"t\":1797559286131,\"name\":\"source-evaluated\",\"slug\":\"advanced-playbar\"},{\"t\":1797559286131,\"name\":\"source-evaluated\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797559286131,\"name\":\"source-evaluated\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797559286131,\"name\":\"onLoad\",\"slug\":\"advanced-playbar\"},{\"t\":1797559286729,\"name\":\"onLoad\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797559286729,\"name\":\"onLoad\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797559286729,\"name\":\"onAllPluginsLoaded\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797559286945,\"name\":\"onConfigUi\",\"slug\":\"MaterialYouTheme\"},{\"t\":1797559287134,\"name\":\"onConfigUi\",\"slug\":\"MaterialYouTheme\"},{\"t\":1797559287276,\"name\":\"onConfigUi\",\"slug\":\"advanced-playbar\"},{\"t\":1797559287373,\"name\":\"onConfigUi\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797559287677,\"name\":\"onConfigUi\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797559288752,\"name\":\"onConfigUi\",\"slug\":\"advanced-playbar\"}],\"runtimeErrors\":[\"Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.\"],\"startedAt\":1797559285585,\"clientVersion\":\"3.1.44.205670\",\"reactGlobal"}
+2026-12-18T02:01:28.820Z multi summary {"pluginCount":4,"loadedPlugins":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"loadOrder":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"lifecycle":null,"reload":null,"postReload":null,"runtimeErrors":["Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data."]}
+2026-12-18T02:01:28.820Z summary {}
+2026-12-18T02:01:31.381Z screenshot saved {"bytes":161650,"size":{"width":1586,"height":981}}

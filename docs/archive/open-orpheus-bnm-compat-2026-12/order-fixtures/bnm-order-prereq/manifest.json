@@ -1,0 +1,16 @@
+{
+  "manifest_version": 1,
+  "name": "BNM Order Prereq",
+  "slug": "bnm-order-prereq",
+  "version": "1.0.0",
+  "author": "wmrasw",
+  "description": "Dependency-order probe for Open Orpheus compat PoC",
+  "type": "extension",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  }
+}

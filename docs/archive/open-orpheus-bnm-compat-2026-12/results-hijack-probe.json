@@ -1,0 +1,50 @@
+{
+  "enabled": true,
+  "urlRegex": "orpheus://orpheus/pub/hybrid/app\\.chunk\\.139f742\\.js$",
+  "startedAt": 1797564385791,
+  "attached": true,
+  "debuggerEnabled": true,
+  "breakpoint": {
+    "breakpointId": "br:2:0:0:orpheus://orpheus/pub/hybrid/app\\.chunk\\.139f742\\.js$",
+    "locations": [
+      {
+        "columnNumber": 0,
+        "lineNumber": 0,
+        "scriptId": "33"
+      }
+    ]
+  },
+  "reloadAt": 1797564386310,
+  "lastParsedScriptId": "138",
+  "lastParsedUrl": "orpheus://orpheus/pub/hybrid/app.chunk.139f742.js",
+  "lastParsedAt": 1797564386879,
+  "pausedAt": 1797564386880,
+  "pauseSeen": true,
+  "pausedUrl": "",
+  "pauseReason": "other",
+  "scriptId": "138",
+  "pauseInfo": {
+    "reason": "other",
+    "hitBreakpoints": [
+      "br:2:0:0:orpheus://orpheus/pub/hybrid/app\\.chunk\\.139f742\\.js$"
+    ],
+    "callFrameCount": 1,
+    "frame0": {
+      "scriptId": null,
+      "url": "",
+      "functionName": null,
+      "location": {
+        "columnNumber": 0,
+        "lineNumber": 0,
+        "scriptId": "138"
+      }
+    },
+    "dataKeys": null
+  },
+  "sourceLength": 5402033,
+  "sourceHead": "(this.webpackJsonp=this.webpackJsonp||[]).push([[31,24,224],[function(e,t){e.exports=window.React},,function(e,t,n){\"use strict\";n.d(t,\"a\",(function(){return d})),n.d(t,\"d\",(function(){return j})),n.d",
+  "errors": [
+    "pause handling: Error: setScriptSource functionality no longer available"
+  ],
+  "detached": true
+}

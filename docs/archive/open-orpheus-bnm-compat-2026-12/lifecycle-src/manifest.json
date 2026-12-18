@@ -1,0 +1,16 @@
+{
+  "manifest_version": 1,
+  "name": "BNM Lifecycle Probe",
+  "slug": "bnm-lifecycle-probe",
+  "version": "1.0.0",
+  "author": "wmrasw",
+  "description": "PoC lifecycle probe: onLoad/onAllPluginsLoaded/config/unload/dispose",
+  "type": "extension",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  }
+}

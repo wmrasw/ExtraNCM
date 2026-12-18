@@ -1,0 +1,80 @@
+[
+  {
+    "path": "candidates/advanced-playbar-1.3.0.plugin",
+    "bytes": 32736,
+    "sha256": "365b76a501f21556bd23b3fddabda7e783ae826f0268e39c32c343af50f57205",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "candidates/AppleNowPlaying-0.6.0.plugin",
+    "bytes": 260811,
+    "sha256": "b3592d23fe752f41dbf60c7a6aaf164c058029dd3bdc0e02cf9373708900ea5d",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "candidates/BGEnhanced-0.3.8.plugin",
+    "bytes": 53228,
+    "sha256": "6a41b051a9caa6b37be89cfe6156bb131c803c5ea23fee9ee491db1a52d971a1",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "candidates/daily-recommend-history-30-2.2.1.plugin",
+    "bytes": 14752,
+    "sha256": "1356cf9920156381bfb35ffd5d4ed9368c0c68f4b28ba89509576873c6ddfc12",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "candidates/MaterialYouTheme-v1.0.4.plugin",
+    "bytes": 46653,
+    "sha256": "2a7e9b8fbdbf00369cbca4d24475a9ba39d48bce6fdb19bb082275dbba8f540b",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "candidates/ncm-comment-filter-0.2.5.plugin",
+    "bytes": 9203,
+    "sha256": "33ce78df74b60b5f4c97b32e5ac2aa88882ef31313e9c70785b0f059f5657f9e",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "candidates/TinyNCM-1.0.3.plugin",
+    "bytes": 30540,
+    "sha256": "adbbd5905f9fb61f374ce830cc12804ea0733b6e8fe62b46fb78977681fc774d",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "oo-plugin/fixture/plugins/01-MaterialYouTheme-v1.0.4.plugin",
+    "bytes": 46653,
+    "sha256": "2a7e9b8fbdbf00369cbca4d24475a9ba39d48bce6fdb19bb082275dbba8f540b",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "oo-plugin/fixture/plugins/02-advanced-playbar-1.3.0.plugin",
+    "bytes": 32736,
+    "sha256": "365b76a501f21556bd23b3fddabda7e783ae826f0268e39c32c343af50f57205",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "oo-plugin/fixture/plugins/03-ncm-comment-filter-0.2.5.plugin",
+    "bytes": 9203,
+    "sha256": "33ce78df74b60b5f4c97b32e5ac2aa88882ef31313e9c70785b0f059f5657f9e",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "oo-plugin/fixture/plugins/04-bnm-lifecycle-probe-1.0.0.plugin",
+    "bytes": 968,
+    "sha256": "6e1cd0f374ad505d4b7a34ac9a900b32a60d4213acffb4fae758c9a820547ea4",
+    "reason": "own synthetic fixture binary; fixture/ directory omitted (source copies: lifecycle-src / fixture-src at archive root)"
+  },
+  {
+    "path": "oo-plugin/fixture/active.plugin",
+    "bytes": 260811,
+    "sha256": "b3592d23fe752f41dbf60c7a6aaf164c058029dd3bdc0e02cf9373708900ea5d",
+    "reason": "third-party plugin binary; not redistributed"
+  },
+  {
+    "path": "oo-plugin/fixture/bnm-poc.plugin",
+    "bytes": 1209,
+    "sha256": "568ec7cb14df7eb30ce996e6bca1cf50898dd845c0877296ca05f0bbd26d4c31",
+    "reason": "own synthetic fixture binary; fixture/ directory omitted (source copies: lifecycle-src / fixture-src at archive root)"
+  }
+]

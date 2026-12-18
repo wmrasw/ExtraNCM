@@ -1,0 +1,23 @@
+2026-12-18T04:08:51.051Z bridge handler registered
+2026-12-18T04:08:51.053Z activate {"pid":28916,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-18T04:08:51.054Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-18T04:08:51.557Z main window still loading {"tickCount":2}
+2026-12-18T04:08:52.059Z startup probe start
+2026-12-18T04:08:52.345Z startup script added {"identifier":"1"}
+2026-12-18T04:08:52.558Z main window still loading {"tickCount":4}
+2026-12-18T04:08:52.838Z startup reload finished; releasing gate
+2026-12-18T04:08:53.061Z plugin inputs {"count":5,"plugins":[{"slug":"MaterialYouTheme","version":"v1.0.4","zip":"01-MaterialYouTheme-v1.0.4.plugin"},{"slug":"advanced-playbar","version":"1.3.0","zip":"02-advanced-playbar-1.3.0.plugin"},{"slug":"ncm-comment-filter","version":"0.2.5","zip":"03-ncm-comment-filter-0.2.5.plugin"},{"slug":"bnm-lifecycle-probe","version":"1.0.0","zip":"04-bnm-lifecycle-probe-1.0.0.plugin"},{"slug":"RefinedNowPlayingNext","version":"3.0.2","zip":"05-RefinedNowPlayingNext-3.0.2.plugin"}],"scanned":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe","RefinedNowPlayingNext"],"sorted":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe","RefinedNowPlayingNext"],"errors":[],"orderWarnings":[{"kind":"missing","slugs":["LibFrontendPlay","SimpleAudioVisualizer"]}]}
+2026-12-18T04:08:53.066Z inject start {"run":1,"url":"orpheus://orpheus/pub/app.html","scriptLength":1168467}
+2026-12-18T04:08:53.087Z bridge ok {"op":"exists","result":false}
+2026-12-18T04:08:53.094Z bridge ok {"op":"mkdir","result":true}
+2026-12-18T04:08:53.130Z bridge ok {"op":"writeFileText","result":true}
+2026-12-18T04:08:53.173Z bridge ok {"op":"exists","result":true}
+2026-12-18T04:08:53.209Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-18T04:08:53.324Z bridge ok {"op":"remove","result":true}
+2026-12-18T04:08:53.460Z bridge ok {"op":"exists","result":false}
+2026-12-18T04:08:53.504Z bridge error {"op":"mountFile","error":"Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'\n    at async open (node:internal/fs/promises:1345:25)\n    at async Object.readFile (node:internal/fs/promises:2003:14)\n    at async handleBridge (file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797566931037-a0ox2g8t:303:18)\n    at async file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797566931037-a0ox2g8t:341:26"}
+2026-12-18T04:08:53.852Z results written {"run":1,"file":"poc-results-run1.json"}
+2026-12-18T04:08:53.853Z injection resolved {"run":1,"returnedType":"string","sample":"{\"steps\":[{\"t\":1797566933541,\"name\":\"source-evaluated\",\"slug\":\"MaterialYouTheme\"},{\"t\":1797566933542,\"name\":\"source-evaluated\",\"slug\":\"advanced-playbar\"},{\"t\":1797566933542,\"name\":\"source-evaluated\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797566933542,\"name\":\"source-evaluated\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797566933562,\"name\":\"source-evaluated\",\"slug\":\"RefinedNowPlayingNext\"},{\"t\":1797566933562,\"name\":\"onLoad\",\"slug\":\"advanced-playbar\"},{\"t\":1797566933612,\"name\":\"onLoad\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797566933612,\"name\":\"onLoad\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797566933613,\"name\":\"onLoad\",\"slug\":\"RefinedNowPlayingNext\"},{\"t\":1797566933613,\"name\":\"onAllPluginsLoaded\",\"slug\":\"bnm-lifecycle-probe\"}],\"runtimeErrors\":[],\"startedAt\":1797566933085,\"clientVersion\":\"3.1.44.205670\",\"hijackProbe\":null,\"startupProbe\":1,\"startupReadyState\":\"loading\",\"hijackModuleProbe\":1719,\"hijackModuleWrapped\":2030,\"hijackModuleLast\":\"2200\",\"hijackRuleApplied\":1,\"hijackRuleId\":\"redux-dispatch-hook\",\"hijackRuleModule\":\"1976\",\"hijackRuleDelta\":29,\"hijackRuleError\":null,\"rnpDispatchHookCalls\":5,\"rnpDispatchHookFirst\":\"n\",\"webpackPushLog\":[{\"ids\":[12],\"modCount\":1181},{\"ids\":[37],\"modCount\":8},{\"ids\":[0"}
+2026-12-18T04:08:53.853Z multi summary {"pluginCount":5,"loadedPlugins":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe","RefinedNowPlayingNext"],"loadOrder":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe","RefinedNowPlayingNext"],"lifecycle":null,"reload":null,"postReload":null,"runtimeErrors":[]}
+2026-12-18T04:08:53.853Z summary {}
+2026-12-18T04:08:56.442Z screenshot saved {"bytes":457710,"size":{"width":1586,"height":981}}

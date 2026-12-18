@@ -1,0 +1,22 @@
+2026-12-18T04:08:12.601Z bridge handler registered
+2026-12-18T04:08:12.602Z activate {"pid":23688,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-18T04:08:12.604Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-18T04:08:13.111Z main window still loading {"tickCount":2}
+2026-12-18T04:08:13.615Z startup probe start
+2026-12-18T04:08:13.654Z startup script added {"identifier":"1"}
+2026-12-18T04:08:13.996Z startup reload finished; releasing gate
+2026-12-18T04:08:14.132Z plugin inputs {"count":4,"plugins":[{"slug":"MaterialYouTheme","version":"v1.0.4","zip":"01-MaterialYouTheme-v1.0.4.plugin"},{"slug":"advanced-playbar","version":"1.3.0","zip":"02-advanced-playbar-1.3.0.plugin"},{"slug":"ncm-comment-filter","version":"0.2.5","zip":"03-ncm-comment-filter-0.2.5.plugin"},{"slug":"bnm-lifecycle-probe","version":"1.0.0","zip":"04-bnm-lifecycle-probe-1.0.0.plugin"}],"scanned":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"sorted":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"errors":[],"orderWarnings":[]}
+2026-12-18T04:08:14.134Z inject start {"run":1,"url":"orpheus://orpheus/pub/app.html","scriptLength":378332}
+2026-12-18T04:08:14.145Z bridge ok {"op":"exists","result":false}
+2026-12-18T04:08:14.151Z bridge ok {"op":"mkdir","result":true}
+2026-12-18T04:08:14.169Z bridge ok {"op":"writeFileText","result":true}
+2026-12-18T04:08:14.172Z bridge ok {"op":"exists","result":true}
+2026-12-18T04:08:14.185Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-18T04:08:14.194Z bridge ok {"op":"remove","result":true}
+2026-12-18T04:08:14.236Z bridge ok {"op":"exists","result":false}
+2026-12-18T04:08:14.308Z bridge error {"op":"mountFile","error":"Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'\n    at async open (node:internal/fs/promises:1345:25)\n    at async Object.readFile (node:internal/fs/promises:2003:14)\n    at async handleBridge (file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797566892587-tbu7xxke:303:18)\n    at async file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797566892587-tbu7xxke:341:26"}
+2026-12-18T04:08:14.694Z results written {"run":1,"file":"poc-results-run1.json"}
+2026-12-18T04:08:14.695Z injection resolved {"run":1,"returnedType":"string","sample":"{\"steps\":[{\"t\":1797566894358,\"name\":\"source-evaluated\",\"slug\":\"MaterialYouTheme\"},{\"t\":1797566894358,\"name\":\"source-evaluated\",\"slug\":\"advanced-playbar\"},{\"t\":1797566894359,\"name\":\"source-evaluated\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797566894359,\"name\":\"source-evaluated\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797566894359,\"name\":\"onLoad\",\"slug\":\"advanced-playbar\"},{\"t\":1797566894384,\"name\":\"onLoad\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797566894384,\"name\":\"onLoad\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797566894384,\"name\":\"onAllPluginsLoaded\",\"slug\":\"bnm-lifecycle-probe\"}],\"runtimeErrors\":[],\"startedAt\":1797566894143,\"clientVersion\":\"3.1.44.205670\",\"hijackProbe\":null,\"startupProbe\":1,\"startupReadyState\":\"loading\",\"hijackModuleProbe\":1687,\"hijackModuleWrapped\":1988,\"hijackModuleLast\":\"582\",\"hijackRuleApplied\":1,\"hijackRuleId\":\"redux-dispatch-hook\",\"hijackRuleModule\":\"1976\",\"hijackRuleDelta\":29,\"hijackRuleError\":null,\"rnpDispatchHookCalls\":5,\"rnpDispatchHookFirst\":\"n\",\"webpackPushLog\":[{\"ids\":[12],\"modCount\":1181},{\"ids\":[37],\"modCount\":8},{\"ids\":[0],\"modCount\":5},{\"ids\":[7],\"modCount\":3},{\"ids\":[31,24,224],\"modCount\":791},{\"ids\":[170],\"modCount\":1},{\"ids\":[212],\"modCount\":1},{\"ids\":[22],\"mo"}
+2026-12-18T04:08:14.695Z multi summary {"pluginCount":4,"loadedPlugins":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"loadOrder":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"lifecycle":null,"reload":null,"postReload":null,"runtimeErrors":[]}
+2026-12-18T04:08:14.695Z summary {}
+2026-12-18T04:08:17.338Z screenshot saved {"bytes":872985,"size":{"width":1586,"height":981}}

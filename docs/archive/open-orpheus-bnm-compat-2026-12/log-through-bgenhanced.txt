@@ -1,0 +1,161 @@
+2026-12-17T15:44:49.930Z bridge handler registered
+2026-12-17T15:44:49.931Z activate {"pid":27400,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:44:49.932Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:44:50.446Z main window still loading {"tickCount":2}
+2026-12-17T15:44:50.965Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":284787}
+2026-12-17T15:44:51.161Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:44:51.312Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:44:51.417Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:44:51.503Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:44:51.564Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:44:51.582Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:44:51.602Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:44:51.712Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:44:53.720Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522291711,\"name\":\"source-evaluated\"},{\"t\":1797522291715,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522291161,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://ac.dun.163.com/v2/config/js?pn=YD00000558929251&cvk=09907412103222cb522b6244d47e2839&cb=__wmjsonp_f495d690&t=1797522290780\",\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"o"}
+2026-12-17T15:44:53.720Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:44:56.324Z screenshot saved {"bytes":691621,"size":{"width":1586,"height":981}}
+2026-12-17T15:45:30.021Z bridge handler registered
+2026-12-17T15:45:30.022Z activate {"pid":11268,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:45:30.022Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:45:30.536Z main window still loading {"tickCount":2}
+2026-12-17T15:45:31.044Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":285112}
+2026-12-17T15:45:31.226Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:45:31.339Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:45:31.450Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:45:31.574Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:45:31.611Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:45:31.644Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:45:31.673Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:45:31.700Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:45:33.706Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522331700,\"name\":\"source-evaluated\"},{\"t\":1797522331704,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522331226,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/21"}
+2026-12-17T15:45:33.706Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:45:36.307Z screenshot saved {"bytes":613117,"size":{"width":1586,"height":981}}
+2026-12-17T15:46:49.378Z bridge handler registered
+2026-12-17T15:46:49.379Z activate {"pid":26344,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:46:49.379Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:46:49.880Z main window still loading {"tickCount":2}
+2026-12-17T15:46:50.387Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":285596}
+2026-12-17T15:46:50.442Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:46:50.666Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:46:50.856Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:46:50.925Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:46:50.964Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:46:50.992Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:46:51.038Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:46:51.057Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:46:53.072Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522411057,\"name\":\"source-evaluated\"},{\"t\":1797522411060,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522410439,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/21"}
+2026-12-17T15:46:53.072Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:46:55.680Z screenshot saved {"bytes":799152,"size":{"width":1586,"height":981}}
+2026-12-17T15:47:14.899Z bridge handler registered
+2026-12-17T15:47:14.900Z activate {"pid":30284,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:47:14.900Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:47:15.403Z main window still loading {"tickCount":2}
+2026-12-17T15:47:15.911Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":286085}
+2026-12-17T15:47:15.942Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:47:16.194Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:47:16.376Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:47:16.406Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:47:16.436Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:47:16.475Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:47:16.498Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:47:16.532Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:47:18.539Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522436532,\"name\":\"source-evaluated\"},{\"t\":1797522436536,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522435941,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/21"}
+2026-12-17T15:47:18.540Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:47:21.161Z screenshot saved {"bytes":889863,"size":{"width":1586,"height":981}}
+2026-12-17T15:47:38.197Z bridge handler registered
+2026-12-17T15:47:38.197Z activate {"pid":30360,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:47:38.198Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:47:38.710Z main window still loading {"tickCount":2}
+2026-12-17T15:47:39.233Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":286908}
+2026-12-17T15:47:39.287Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:47:39.503Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:47:39.687Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:47:39.723Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:47:39.766Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:47:39.788Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:47:39.822Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:47:39.859Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:47:41.868Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522459860,\"name\":\"source-evaluated\"},{\"t\":1797522459864,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522459271,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/21"}
+2026-12-17T15:47:41.869Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:47:44.490Z screenshot saved {"bytes":804884,"size":{"width":1586,"height":981}}
+2026-12-17T15:48:08.073Z bridge handler registered
+2026-12-17T15:48:08.074Z activate {"pid":2412,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:48:08.075Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:48:08.585Z main window still loading {"tickCount":2}
+2026-12-17T15:48:09.093Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":287385}
+2026-12-17T15:48:09.257Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:48:09.449Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:48:09.492Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:48:09.567Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:48:09.603Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:48:09.663Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:48:09.692Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:48:09.774Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:48:11.780Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522489773,\"name\":\"source-evaluated\"},{\"t\":1797522489778,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522489254,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/21"}
+2026-12-17T15:48:11.781Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:48:14.394Z screenshot saved {"bytes":778909,"size":{"width":1586,"height":981}}
+2026-12-17T15:48:31.269Z bridge handler registered
+2026-12-17T15:48:31.270Z activate {"pid":30680,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:48:31.271Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:48:31.775Z main window still loading {"tickCount":2}
+2026-12-17T15:48:32.284Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":287450}
+2026-12-17T15:48:32.351Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:48:32.560Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:48:32.751Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:48:32.819Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:48:32.854Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:48:32.879Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:48:32.915Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:48:32.938Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:48:34.945Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522512938,\"name\":\"source-evaluated\"},{\"t\":1797522512943,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522512349,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/21"}
+2026-12-17T15:48:34.945Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:48:37.557Z screenshot saved {"bytes":819683,"size":{"width":1586,"height":981}}
+2026-12-17T15:49:04.235Z bridge handler registered
+2026-12-17T15:49:04.236Z activate {"pid":24288,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:49:04.236Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:49:04.747Z main window still loading {"tickCount":2}
+2026-12-17T15:49:05.254Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":287457}
+2026-12-17T15:49:05.297Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:49:05.547Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:49:05.777Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:49:05.819Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:49:05.861Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:49:05.900Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:49:05.916Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:49:05.940Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:49:07.947Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522545940,\"name\":\"source-evaluated\"},{\"t\":1797522545944,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522545297,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/21"}
+2026-12-17T15:49:07.947Z summary {"onConfigInvoked":true,"configHtml":"<div></div>"}
+2026-12-17T15:49:10.554Z screenshot saved {"bytes":810734,"size":{"width":1586,"height":981}}
+2026-12-17T15:49:42.426Z bridge handler registered
+2026-12-17T15:49:42.427Z activate {"pid":7772,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:49:42.428Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:49:42.929Z main window still loading {"tickCount":2}
+2026-12-17T15:49:43.470Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":287390}
+2026-12-17T15:49:43.664Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:49:43.880Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:49:43.960Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:49:44.064Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:49:44.128Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:49:44.156Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:49:44.259Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:49:44.282Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:49:46.291Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522584282,\"name\":\"source-evaluated\"},{\"t\":1797522584285,\"name\":\"onLoad\"},{\"t\":1797522584285,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522583663,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus/pub/hybrid/170.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/10.chunk.139f742.js\",\"orpheus://orpheus/pub/hybrid/164.chunk.139f742."}
+2026-12-17T15:49:46.291Z summary {"onConfigInvoked":true,"configHtml":"<div><div class=\"BGEnhanced-Config\"><div class=\"buttons\"><span class=\"full expand-h u-ibtn5\"><span class=\"ico\"><svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 24 24\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" d=\"M0 0h24v24H0z\"></path><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z\"></path></svg></span><span class=\"content\"><span class=\"btn\">视频</span><span class=\"btn\">CSS</span><span class=\"btn\">图片</span><span class=\"btn\">随机二次元</span><span class=\"btn\">必应每日</span><span class=\"btn\">当前封面</span><span class=\"btn\">随机抽选</span><span class=\"btn\">在线图片</span><span class=\"btn\">遮罩背景</span></span></span><span class=\"extendable u-ibtn5\"><span class=\"ico\"><svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 24 24\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" d=\"M0 0h24v24H0z\"></path><path d=\"M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z\"></path></svg></span><span class=\"content\"><span class=\"btn false\">覆盖</span><span class=\"btn enabled\">覆盖居中</span><span class=\"btn false\">拉伸</span></span></span></div><div class=\"univers"}
+2026-12-17T15:49:48.912Z screenshot saved {"bytes":789836,"size":{"width":1586,"height":981}}
+2026-12-17T15:50:11.518Z bridge handler registered
+2026-12-17T15:50:11.519Z activate {"pid":26560,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:50:11.520Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:50:12.030Z main window still loading {"tickCount":2}
+2026-12-17T15:50:12.539Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":287694}
+2026-12-17T15:50:12.585Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:50:12.830Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:50:13.012Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:50:13.050Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:50:13.082Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:50:13.108Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:50:13.145Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:50:13.162Z bridge ok {"op":"mountFile","result":"data:application/octet-stream;base64,Lyogc3JjL2luZGV4LnNjc3MgKi8KLkJHRW5oYW5jZWQtQmFja2dvdW5kRG9tIHsKICBwb3NpdGlvbjogZml4ZWQ7CiAgd2lkdGg6IDEwMCU7CiAgaGVpZ2h0OiA"}
+2026-12-17T15:50:13.197Z bridge sync {"op":"readFileText","length":7115}
+2026-12-17T15:50:15.202Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797522613197,\"name\":\"source-evaluated\"},{\"t\":1797522613200,\"name\":\"onLoad\"},{\"t\":1797522613200,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797522612584,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://ac.dun.163.com/v2/config/js?pn=YD00000558929251&cvk=09907412103222cb522b6244d47e2839&cb=__wmjsonp_29f59100&t=1797522612334\",\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus"}
+2026-12-17T15:50:15.202Z summary {"onConfigInvoked":true,"configHtml":"<div><div class=\"BGEnhanced-Config\"><div class=\"buttons\"><span class=\"full expand-h u-ibtn5\"><span class=\"ico\"><svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 24 24\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" d=\"M0 0h24v24H0z\"></path><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z\"></path></svg></span><span class=\"content\"><span class=\"btn\">视频</span><span class=\"btn\">CSS</span><span class=\"btn\">图片</span><span class=\"btn\">随机二次元</span><span class=\"btn\">必应每日</span><span class=\"btn\">当前封面</span><span class=\"btn\">随机抽选</span><span class=\"btn\">在线图片</span><span class=\"btn\">遮罩背景</span></span></span><span class=\"extendable u-ibtn5\"><span class=\"ico\"><svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 24 24\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" d=\"M0 0h24v24H0z\"></path><path d=\"M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z\"></path></svg></span><span class=\"content\"><span class=\"btn false\">覆盖</span><span class=\"btn enabled\">覆盖居中</span><span class=\"btn false\">拉伸</span></span></span></div><div class=\"univers"}
+2026-12-17T15:50:17.817Z screenshot saved {"bytes":821548,"size":{"width":1586,"height":981}}

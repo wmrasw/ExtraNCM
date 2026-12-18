@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "mode": "startup",
+  "startedAt": 1797565956487,
+  "attached": true,
+  "pageEnabled": true,
+  "addScriptResult": {
+    "identifier": "1"
+  },
+  "sourceLength": 1086,
+  "reloadAt": 1797565956745,
+  "detached": true
+}

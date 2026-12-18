@@ -1,0 +1,16 @@
+{
+  "manifest_version": 1,
+  "name": "BNM Cleanup Probe",
+  "slug": "bnm-cleanup-probe",
+  "version": "1.0.0",
+  "author": "wmrasw",
+  "description": "Cleanup tracker boundary probe: sync vs async styles/timers/listeners/native subscription",
+  "type": "extension",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  }
+}

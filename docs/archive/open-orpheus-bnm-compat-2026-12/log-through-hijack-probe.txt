@@ -1,0 +1,24 @@
+2026-12-18T03:26:24.781Z bridge handler registered
+2026-12-18T03:26:24.782Z activate {"pid":14984,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-18T03:26:24.784Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-18T03:26:25.289Z main window still loading {"tickCount":2}
+2026-12-18T03:26:25.791Z hijack probe start {"urlRegex":"orpheus://orpheus/pub/hybrid/app\\.chunk\\.139f742\\.js$"}
+2026-12-18T03:26:26.812Z main window still loading {"tickCount":5}
+2026-12-18T03:26:26.880Z hijack scriptParsed {"scriptId":"138","url":"orpheus://orpheus/pub/hybrid/app.chunk.139f742.js"}
+2026-12-18T03:26:26.881Z hijack paused {"url":"","reason":"other","scriptId":"138","parsed":"138","pauseInfo":{"reason":"other","hitBreakpoints":["br:2:0:0:orpheus://orpheus/pub/hybrid/app\\.chunk\\.139f742\\.js$"],"callFrameCount":1,"frame0":{"scriptId":null,"url":"","functionName":null,"location":{"columnNumber":0,"lineNumber":0,"scriptId":"138"}},"dataKeys":null}}
+2026-12-18T03:26:27.034Z hijack error pause handling: Error: setScriptSource functionality no longer available
+2026-12-18T03:26:27.339Z plugin inputs {"count":4,"plugins":[{"slug":"MaterialYouTheme","version":"v1.0.4","zip":"01-MaterialYouTheme-v1.0.4.plugin"},{"slug":"advanced-playbar","version":"1.3.0","zip":"02-advanced-playbar-1.3.0.plugin"},{"slug":"ncm-comment-filter","version":"0.2.5","zip":"03-ncm-comment-filter-0.2.5.plugin"},{"slug":"bnm-lifecycle-probe","version":"1.0.0","zip":"04-bnm-lifecycle-probe-1.0.0.plugin"}],"scanned":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"sorted":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"errors":[],"orderWarnings":[]}
+2026-12-18T03:26:27.340Z inject start {"run":1,"url":"orpheus://orpheus/pub/app.html","scriptLength":374844}
+2026-12-18T03:26:27.390Z bridge ok {"op":"exists","result":false}
+2026-12-18T03:26:27.398Z bridge ok {"op":"mkdir","result":true}
+2026-12-18T03:26:27.404Z bridge ok {"op":"writeFileText","result":true}
+2026-12-18T03:26:27.416Z bridge ok {"op":"exists","result":true}
+2026-12-18T03:26:27.420Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-18T03:26:27.428Z bridge ok {"op":"remove","result":true}
+2026-12-18T03:26:27.430Z bridge ok {"op":"exists","result":false}
+2026-12-18T03:26:27.490Z bridge error {"op":"mountFile","error":"Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'\n    at async open (node:internal/fs/promises:1345:25)\n    at async Object.readFile (node:internal/fs/promises:2003:14)\n    at async handleBridge (file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797564384767-vk0afmxy:285:18)\n    at async file:///C:/Users/su/AppData/Roaming/open-orpheus/plugins/bnm-compat-poc/main.mjs?t=1797564384767-vk0afmxy:323:26"}
+2026-12-18T03:26:28.460Z results written {"run":1,"file":"poc-results-run1.json"}
+2026-12-18T03:26:28.461Z injection resolved {"run":1,"returnedType":"string","sample":"{\"steps\":[{\"t\":1797564387531,\"name\":\"source-evaluated\",\"slug\":\"MaterialYouTheme\"},{\"t\":1797564387532,\"name\":\"source-evaluated\",\"slug\":\"advanced-playbar\"},{\"t\":1797564387533,\"name\":\"source-evaluated\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797564387533,\"name\":\"source-evaluated\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797564387533,\"name\":\"onLoad\",\"slug\":\"advanced-playbar\"},{\"t\":1797564388136,\"name\":\"onLoad\",\"slug\":\"ncm-comment-filter\"},{\"t\":1797564388136,\"name\":\"onLoad\",\"slug\":\"bnm-lifecycle-probe\"},{\"t\":1797564388136,\"name\":\"onAllPluginsLoaded\",\"slug\":\"bnm-lifecycle-probe\"}],\"runtimeErrors\":[],\"startedAt\":1797564387388,\"clientVersion\":\"3.1.44.205670\",\"hijackProbe\":null,\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencry"}
+2026-12-18T03:26:28.461Z multi summary {"pluginCount":4,"loadedPlugins":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"loadOrder":["MaterialYouTheme","advanced-playbar","ncm-comment-filter","bnm-lifecycle-probe"],"lifecycle":null,"reload":null,"postReload":null,"runtimeErrors":[]}
+2026-12-18T03:26:28.461Z summary {}
+2026-12-18T03:26:31.094Z screenshot saved {"bytes":899395,"size":{"width":1586,"height":981}}

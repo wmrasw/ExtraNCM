@@ -141,7 +141,8 @@
 - [x] RNP now-playing/歌词真实功能验收（2026-12-18）：点击 .miniVinylWrapper 触发 RNP capture-phase 接管 → #rnp-view 1057x654、rnp-lyric-page-open、55 行 .rnp-lyrics-line、歌词文本 "Feel the sun light..."；补 betterncm.app.getSucceededHijacks（按 applied 规则返回键）后 unhandledrejection 消失；ncm.play() 后 playingState 2（§8.23）。
 - [x] 9 插件组合回归 + 版本门负向测试（2026-12-18）：8 插件+RNP loaded 9 成功、无 plugin error；但 RNP now-playing 被 AppleNowPlaying 的 capture click 抢占，`#rnp-view` 不出现（换序仍同）。clientVersion=3.1.10 时只选 >=2.10.4 的 core 规则，>=3.1.11 被跳过，applied=0（§8.24）。
 - [x] 冲突归因对照（2026-12-18）：去掉 AppleNowPlaying 后 base4+BGEnhanced+TinyNCM+daily+RNP 的 8 插件 loaded 8、#rnp-view 恢复、ncm.play 后 55 行歌词；证实 9 插件组合的失败来自 AppleNowPlaying 抢占 click，不是其它插件（§8.25）。
-- 后续：v1 hijacks 最简链路与 RNP now-playing 已通；RNP 与 AppleNowPlaying 应视为互斥的 now-playing 替代，PoC 无冲突提示/强制互斥；wrap-export、RNP core 无匹配、onProcessLyrics 未触发、1057px 布局裁切、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
+- [x] PoC 归档（2026-12-18）：`runtime/review/bnm-compat-poc/` 的源码、180 个证据/脚本文件和 RUNBOOK 冻结到 [docs/archive/open-orpheus-bnm-compat-2026-12/](../archive/open-orpheus-bnm-compat-2026-12/README.md)；第三方 plugin zip 与 backup 未分发（hash 清单在 EXCLUDED-THIRD-PARTY.json）；docs 索引已加入（§8.26）。
+- 后续：v1 hijacks 最简链路与 RNP now-playing 已通；RNP 与 AppleNowPlaying 应视为互斥的 now-playing 替代，PoC 无冲突提示/强制互斥；wrap-export、RNP core 无匹配、onProcessLyrics 未触发、1057px 布局裁切、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；PoC 已归档，没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

@@ -1,0 +1,19 @@
+{
+  "manifest_version": 1,
+  "name": "BNM Order Cycle B",
+  "slug": "bnm-order-cycle-b",
+  "version": "1.0.0",
+  "author": "wmrasw",
+  "description": "Dependency-order probe for Open Orpheus compat PoC",
+  "type": "extension",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "requirements": [
+    "bnm-order-cycle-a"
+  ]
+}

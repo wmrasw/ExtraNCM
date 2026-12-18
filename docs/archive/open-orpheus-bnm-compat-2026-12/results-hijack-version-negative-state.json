@@ -1,0 +1,36 @@
+{
+  "enabled": true,
+  "mode": "startup",
+  "startedAt": 1797570414599,
+  "attached": true,
+  "pageEnabled": true,
+  "manifestRulesSelected": 1,
+  "manifestRules": [
+    {
+      "key": "RefinedNowPlayingNext::orpheus://orpheus/pub/core::0",
+      "id": null,
+      "plugin": "RefinedNowPlayingNext",
+      "versionRange": ">= 2.10.4",
+      "urlPrefix": "orpheus://orpheus/pub/core",
+      "type": "replace",
+      "builtin": null,
+      "fromLength": 61,
+      "toLength": 136,
+      "codeLength": null
+    }
+  ],
+  "manifestSkipped": [
+    {
+      "plugin": "RefinedNowPlayingNext",
+      "range": ">= 3.1.11",
+      "reason": "version-not-match"
+    }
+  ],
+  "manifestRulesInjected": true,
+  "addScriptResult": {
+    "identifier": "1"
+  },
+  "sourceLength": 8177,
+  "reloadAt": 1797570414916,
+  "detached": true
+}

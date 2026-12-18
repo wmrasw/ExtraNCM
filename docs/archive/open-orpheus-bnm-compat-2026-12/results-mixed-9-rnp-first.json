@@ -1,0 +1,4726 @@
+{
+  "steps": [
+    {
+      "t": 1797570365555,
+      "name": "source-evaluated",
+      "slug": "MaterialYouTheme"
+    },
+    {
+      "t": 1797570365556,
+      "name": "source-evaluated",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797570365556,
+      "name": "source-evaluated",
+      "slug": "ncm-comment-filter"
+    },
+    {
+      "t": 1797570365556,
+      "name": "source-evaluated",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797570365561,
+      "name": "source-evaluated",
+      "slug": "BGEnhanced"
+    },
+    {
+      "t": 1797570365561,
+      "name": "source-evaluated",
+      "slug": "TinyNCM"
+    },
+    {
+      "t": 1797570365562,
+      "name": "source-evaluated",
+      "slug": "daily-recommend-history-30"
+    },
+    {
+      "t": 1797570365582,
+      "name": "source-evaluated",
+      "slug": "RefinedNowPlayingNext"
+    },
+    {
+      "t": 1797570365590,
+      "name": "source-evaluated",
+      "slug": "AppleNowPlaying"
+    },
+    {
+      "t": 1797570365590,
+      "name": "onLoad",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797570365645,
+      "name": "onLoad",
+      "slug": "ncm-comment-filter"
+    },
+    {
+      "t": 1797570365646,
+      "name": "onLoad",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797570365649,
+      "name": "onLoad",
+      "slug": "BGEnhanced"
+    },
+    {
+      "t": 1797570365650,
+      "name": "onLoad",
+      "slug": "daily-recommend-history-30"
+    },
+    {
+      "t": 1797570365651,
+      "name": "onLoad",
+      "slug": "RefinedNowPlayingNext"
+    },
+    {
+      "t": 1797570365677,
+      "name": "onLoad",
+      "slug": "AppleNowPlaying"
+    },
+    {
+      "t": 1797570365677,
+      "name": "onAllPluginsLoaded",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797570366008,
+      "name": "onConfigUi",
+      "slug": "MaterialYouTheme"
+    },
+    {
+      "t": 1797570366305,
+      "name": "onConfigUi",
+      "slug": "MaterialYouTheme"
+    }
+  ],
+  "runtimeErrors": [
+    "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.",
+    "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data."
+  ],
+  "startedAt": 1797570365030,
+  "clientVersion": "3.1.44.205670",
+  "hijackProbe": null,
+  "startupProbe": 1,
+  "startupReadyState": "loading",
+  "hijackModuleProbe": 1719,
+  "hijackModuleWrapped": 2043,
+  "hijackModuleLast": "3126",
+  "hijackRuleApplied": 1,
+  "hijackRulesSelected": 2,
+  "hijackRuleStats": {
+    "RefinedNowPlayingNext::orpheus://orpheus/pub/core::0": {
+      "urlSeen": false,
+      "fromMatched": 0,
+      "applied": 0,
+      "error": null
+    },
+    "RefinedNowPlayingNext::redux-dispatch-hook": {
+      "urlSeen": true,
+      "fromMatched": 1,
+      "applied": 1,
+      "error": null
+    }
+  },
+  "webpackPushUrls": [
+    "orpheus://orpheus/pub/hybrid/vendors~app~subApp.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/vendors~app.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/0.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/7.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/app.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/170.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/212.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/22.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/10.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/164.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/172.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/174.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/201.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/198.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/199.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/194.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/197.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/195.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/200.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/196.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/135.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/119.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/25.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/105.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/193.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/95.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/3.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/11.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/90.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/21.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/73.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/39.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/171.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/173.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/202.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/227.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/169.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/23.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/8.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/225.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/226.chunk.139f742.js"
+  ],
+  "hijackRuleKey": "RefinedNowPlayingNext::redux-dispatch-hook",
+  "hijackRuleId": "redux-dispatch-hook",
+  "hijackRuleModule": "1976",
+  "hijackRuleDelta": 0,
+  "hijackRuleError": null,
+  "rnpDispatchHookCalls": 5,
+  "rnpDispatchHookFirst": "n",
+  "onProcessLyricsCalls": 0,
+  "hijackActionFlags": {
+    "prepend": null,
+    "append": null,
+    "regex": null,
+    "replace": null
+  },
+  "webpackPushLog": [
+    {
+      "ids": [
+        12
+      ],
+      "modCount": 1181,
+      "url": "orpheus://orpheus/pub/hybrid/vendors~app~subApp.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        37
+      ],
+      "modCount": 8,
+      "url": "orpheus://orpheus/pub/hybrid/vendors~app.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        0
+      ],
+      "modCount": 5,
+      "url": "orpheus://orpheus/pub/hybrid/0.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        7
+      ],
+      "modCount": 3,
+      "url": "orpheus://orpheus/pub/hybrid/7.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        31,
+        24,
+        224
+      ],
+      "modCount": 791,
+      "url": "orpheus://orpheus/pub/hybrid/app.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        170
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/170.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        212
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/212.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        22
+      ],
+      "modCount": 3,
+      "url": "orpheus://orpheus/pub/hybrid/22.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        10
+      ],
+      "modCount": 5,
+      "url": "orpheus://orpheus/pub/hybrid/10.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        164
+      ],
+      "modCount": 2,
+      "url": "orpheus://orpheus/pub/hybrid/164.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        172
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/172.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        174
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/174.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        201
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/201.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        198
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/198.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        199
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/199.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        194
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/194.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        197
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/197.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        195
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/195.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        200
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/200.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        196
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/196.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        135
+      ],
+      "modCount": 2,
+      "url": "orpheus://orpheus/pub/hybrid/135.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        119,
+        149
+      ],
+      "modCount": 3,
+      "url": "orpheus://orpheus/pub/hybrid/119.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        25
+      ],
+      "modCount": 2,
+      "url": "orpheus://orpheus/pub/hybrid/25.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        105
+      ],
+      "modCount": 4,
+      "url": "orpheus://orpheus/pub/hybrid/105.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        193
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/193.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        95
+      ],
+      "modCount": 7,
+      "url": "orpheus://orpheus/pub/hybrid/95.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        3
+      ],
+      "modCount": 4,
+      "url": "orpheus://orpheus/pub/hybrid/3.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        11
+      ],
+      "modCount": 2,
+      "url": "orpheus://orpheus/pub/hybrid/11.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        90
+      ],
+      "modCount": 8,
+      "url": "orpheus://orpheus/pub/hybrid/90.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        21
+      ],
+      "modCount": 3,
+      "url": "orpheus://orpheus/pub/hybrid/21.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        73
+      ],
+      "modCount": 7,
+      "url": "orpheus://orpheus/pub/hybrid/73.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        39,
+        164
+      ],
+      "modCount": 97,
+      "url": "orpheus://orpheus/pub/hybrid/39.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        171
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/171.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        173
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/173.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        202
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/202.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        227
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/227.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        169,
+        227
+      ],
+      "modCount": 2,
+      "url": "orpheus://orpheus/pub/hybrid/169.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        23
+      ],
+      "modCount": 2,
+      "url": "orpheus://orpheus/pub/hybrid/23.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        8
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/8.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        818869527
+      ],
+      "modCount": 1,
+      "url": ""
+    },
+    {
+      "ids": [
+        "bncm-daily-history-1797570365649-yhjzfs02obl"
+      ],
+      "modCount": 1,
+      "url": ""
+    },
+    {
+      "ids": [],
+      "modCount": 1,
+      "url": ""
+    },
+    {
+      "ids": [
+        225
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/225.chunk.139f742.js"
+    },
+    {
+      "ids": [
+        226
+      ],
+      "modCount": 1,
+      "url": "orpheus://orpheus/pub/hybrid/226.chunk.139f742.js"
+    }
+  ],
+  "webpackPushCount": 29,
+  "webpackHookError": null,
+  "webpackRuntimePushCaptured": true,
+  "webpackPreRuntimeCount": 0,
+  "webpackJsonpLength": 29,
+  "reactGlobals": {
+    "React": "object",
+    "ReactDOM": "object"
+  },
+  "resources": [],
+  "scriptSrcs": [
+    "https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js",
+    "https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js",
+    "https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js",
+    "https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js",
+    "https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js",
+    "https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js",
+    "https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js",
+    "https://s6.music.126.net/puzzle/puzzle@000023.js",
+    "orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js",
+    "orpheus://orpheus/pub/hybrid/170.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/10.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/164.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/212.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/22.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/172.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/174.chunk.139f742.js",
+    "https://acstatic-dun.126.net/2.7.5_af2952a4/watchman.min.js",
+    "orpheus://orpheus/pub/hybrid/105.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/193.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/199.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/201.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/198.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/196.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/197.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/194.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/90.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/73.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/119.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/200.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/195.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/135.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/21.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/95.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/25.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/3.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/11.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/39.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/vendors~app~subApp.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/vendors~app.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/0.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/7.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/app.chunk.139f742.js"
+  ],
+  "channelPresent": true,
+  "storeProbe": {
+    "found": true,
+    "stateKeys": [
+      "router",
+      "@@dva",
+      "$$MainWindow",
+      "historyList",
+      "dbPlayingList",
+      "sidebar",
+      "fmPlaying",
+      "download",
+      "playingList",
+      "abtest",
+      "configCenter",
+      "assignedAudioEffect",
+      "playing",
+      "audioEffect",
+      "host",
+      "app",
+      "setting",
+      "page:homePage",
+      "page:banners",
+      "page:ranklist",
+      "page:verticalZone",
+      "page:vinylPage",
+      "page:vinylEffect"
+    ],
+    "playingKeys": [
+      "playingMode",
+      "lastPlayingMode",
+      "isCanHeartBeat",
+      "isChangePlayAllToAiMode",
+      "playingSpeed",
+      "playingSpeedTrack",
+      "playingVolume",
+      "commentNumber",
+      "redStarNumber",
+      "resourceCommentThreadId",
+      "trackFileType",
+      "trackQualitySizeMap",
+      "resourceMvId",
+      "soundQualityBeforeTrial",
+      "resourceIsTryType",
+      "resourceIsCloudSong",
+      "freeTrialInfo",
+      "freeTrialPrivilege",
+      "resourceIsFullTryType",
+      "volumeDelta",
+      "playId",
+      "restoreResource",
+      "resourceTrackId",
+      "onlineResourceId",
+      "isTryVoice",
+      "playingState",
+      "resourceDuration",
+      "isLoadingFirst",
+      "curPlaying",
+      "curTrack",
+      "curVoice",
+      "resourceType",
+      "resourceCoverUrl",
+      "resourceFeeValue",
+      "resourceFlagValue",
+      "resourcePrivilege",
+      "resourcePayed",
+      "resourceName",
+      "resourceAlbumId",
+      "resourceArtists",
+      "resourceRadioName",
+      "playingLyricLineNumber",
+      "playingLyric",
+      "resourcePlayingQuality",
+      "trackMvResolutions",
+      "trackMvCurResolution",
+      "trackMvCommentThreadId",
+      "trackMvCommentNumber",
+      "loadingSeekDuration",
+      "vipTrialConfig",
+      "audioEffect",
+      "isPlayingVideo",
+      "showTrackSoundQualityPopup",
+      "playCount",
+      "cachedTrackMap",
+      "cachedVoiceMap",
+      "isEnableSpeedTrack",
+      "curPlayingWithUpdateTimeLimit",
+      "rightSource",
+      "podcastCtrp"
+    ],
+    "playingState": 1,
+    "playId": null,
+    "curTrackType": "object",
+    "resourceTrackId": null,
+    "hasCurPlaying": false,
+    "volume": 1
+  },
+  "legacyNativeCmderType": "object",
+  "webpackJsonpPresent": true,
+  "fetchLog": [
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/6xwcAEs9BIHsjWwOSqGeJA==/109951174097038152.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/WunYyp5lau_pvWsJAu9EyA==/3269947581165435.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p1.music.126.net/00EHFlYP8G8qFCJPu7-qRQ==/109951172556110439.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/fOv1icutWVi70oJMZarC0Q==/109951166316308520.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/azo0wNAxKXBw5P4_0jhLsw==/109951173118757614.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/5kwJqeuTaVK8MlEkjpf-Yw==/109951165911898272.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/mcrEHfyLTRa8ELXL8DLN6g==/109951165390261197.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/FCgc8miW6IWN5giE6MW2Vw==/109951165290322589.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/EhajKSZmOs3Rac1nXT2lVA==/109951167981998188.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/uMlXyscng8bsjKz0-plDxQ==/109951172820073712.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/P6oMnIRTUpFwnvkIqvLKpA==/109951163751697677.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "http://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?xnos=1&imageView=&thumbnail=450y450",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?imageView=&thumbnail=60y60&type=webp&rotate=360&tostatic=0",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/fOv1icutWVi70oJMZarC0Q==/109951166316308520.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/oPN4oSNht-tx-e3AeJ4N2A==/109951163562463710.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/aqAIMA7JdQcreZY9W0E9Ew==/109951166182244918.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/re2YAhrcW4Tc6mWFgahTow==/109951174460052242.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/iArhQrqUZsjo44UBpbahrQ==/109951171412520419.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/pqETVThjjEb5mlvaiGnAxA==/109951168888664873.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/jXYuQkjS82MaNrG_AGPmuA==/18917097555931285.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/N0HJfurKM0kb1l-_XH2gLA==/109951174076693674.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://music.163.com/api/song/detail/?ids=%5B%2222831812%22%5D",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/22831812.ttml",
+      "status": 404,
+      "ok": false
+    },
+    {
+      "url": "https://music.163.com/api/song/detail/?ids=%5B%2222831812%22%5D",
+      "via": "network.fetch",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://amll-ttml-db.stevexmh.net/ncm/22831812",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "https://music.163.com/api/song/lyric/v1?id=22831812&lv=0&tv=0&rv=0&kv=0&yv=0&ytv=0&yrv=0&cp=false",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "https://music.163.com/api/song/lyric/v1?id=22831812&lv=0&tv=0&rv=0&kv=0&yv=0&ytv=0&yrv=0&cp=false",
+      "via": "network.fetch",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://amll-ttml-db.stevexmh.net/ncm/22831812",
+      "via": "network.fetch",
+      "status": 404,
+      "ok": false
+    },
+    {
+      "url": "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/refs/heads/main/ncm-lyrics/22831812.ttml",
+      "status": 404,
+      "ok": false
+    },
+    {
+      "url": "http://clientlog.music.163.com/api/feedback/weblog/sys",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "http://clientlog.music.163.com/api/feedback/weblog/sys",
+      "via": "network.fetch",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?xnos=1&imageView=&thumbnail=450y450",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?https://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?imageView=&thumbnail=60y60&type=webp&rotate=360&tostatic=0",
+      "status": 200,
+      "ok": true
+    }
+  ],
+  "cspMeta": "Content-Security-Policy=script-src 'self' 'unsafe-inline' 'unsafe-eval' unpkg.fn.netease.com 163.com http://localhost:2000 https://s6.music.126.net http://localhost https://*.gdt.qq.com https://wr.da.netease.com https://beacon.cdn.qq.com https://mi.gdt.qq.com https://sdk.e.qq.com https://acstatic-dun.126.net https://ac.dun.163yun.com https://nstool.netease.com 163.com https://*.163.com https://cstaticdun.126.net https://cstatic.dun.163yun.com orpheus:; connect-src orpheus://orpheus/style/res/ orpheus://localmusic/lyric",
+  "appConf": "{\"windowUUID\":\"3LRE84\",\"domain\":\"https://music.163.com\",\"apiDomain\":\"https://interfacepc.music.163.com\",\"useHttps\":true,\"auto_use_https\":true,\"encryptResponse\":true,\"deviceId\":\"7DF755EA8BB70E762E63BF269708EB296C7A366B5005C80E7C7D\",\"os\":\"pc\",\"clientSign\":\"1C:1A:7D:1B:76:8C@@@414135335F444439425F323133345F344144455F344145465F343644315F413838415F41454538@@@@@@abaa421c4f914106036b77732f2181a3889ee837f0441c6ef75b895182f0139f\",\"appver\":\"3.1.44.205670\",\"osver\":\"Microsoft-Windows-11--build-22631-64bit\",",
+  "locationAtProbe": "orpheus://orpheus/pub/app.html",
+  "storeProbe2": {
+    "curTrackPreview": null,
+    "curTrackKeys": null,
+    "curPlayingKeys": null,
+    "curPlayingTrackId": null,
+    "playingListKeys": [
+      "curPlayingList",
+      "lastPlayingList",
+      "updateNumber",
+      "addTip",
+      "replaceTip",
+      "wantMore",
+      "moreRcmdSepIndex",
+      "updateOnRcmdEmpty",
+      "isShowRcmdPlaylist",
+      "showRcmdMorePop",
+      "isPurePlayingList",
+      "latestUid",
+      "curPlayingListChorusMap",
+      "resourcedownBeat"
+    ]
+  },
+  "legacyProbe": {
+    "keys": [
+      "_envAdapter",
+      "_isProduction"
+    ],
+    "callType": "function",
+    "appendType": "function",
+    "adapter": true,
+    "adapterCall": true
+  },
+  "legacyGetPlayedTime": {
+    "playedAudioTime": 0,
+    "playedTime": 0,
+    "result": true
+  },
+  "channelGetPlayedTime": [
+    {
+      "playedAudioTime": 0,
+      "playedTime": 0,
+      "result": true
+    }
+  ],
+  "channelCalls": [
+    "app.log",
+    "storage.execsql",
+    "trayicon.setIcon",
+    "app.getDefaultMusicPlayPath",
+    "app.getAppStartCommand",
+    "app.getLocalConfig",
+    "app.log",
+    "app.log",
+    "storage.execsql",
+    "app.getLocalConfig",
+    "app.log",
+    "app.log",
+    "app.log",
+    "desktop.support",
+    "os.getAllDisplayInfo",
+    "app.log",
+    "musiclibrary.execSql",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "network.aegisEncrypt",
+    "storage.readfromfile",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.fetch",
+    "trayicon.setToolTip",
+    "trayicon.wasInstall",
+    "app.log",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.setCefNativeTransparentMinibarBackdropEnabled",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.aegisEncrypt",
+    "winhelper.finishLoadMainWindow",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "app.log",
+    "network.aegisEncrypt",
+    "storage.readfromfile",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "browser.getCookies",
+    "network.fetch",
+    "network.fetch",
+    "storage.savetofile",
+    "app.log",
+    "network.aegisEncrypt",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "app.log",
+    "storage.readfromfile",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "app.log",
+    "network.aegisEncrypt",
+    "network.fetch",
+    "network.aegisEncrypt",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "app.statisV2",
+    "storage.readfromfile",
+    "app.log",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "app.log",
+    "network.fetch",
+    "storage.savetofile",
+    "storage.savetofile",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "storage.exectransaction",
+    "storage.savetofile",
+    "app.log",
+    "network.fetch",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "storage.exectransaction",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "desktop.support",
+    "browser.setCookie",
+    "browser.setCookie",
+    "desktop.support",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "desktop.support",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "storage.execsql",
+    "audioplayer.switchEffect",
+    "app.log",
+    "app.log",
+    "os.isFileExist",
+    "app.log",
+    "browser.getFullCookies",
+    "app.log",
+    "storage.downloadscanner",
+    "app.log",
+    "app.log",
+    "storage.readfromfile",
+    "browser.getFullCookies",
+    "os.getDeviceInfo",
+    "app.log",
+    "storage.savetofile",
+    "app.log",
+    "storage.savetofile",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log"
+  ],
+  "bridgePresent": true,
+  "syncBridgePresent": true,
+  "nativeReads": [
+    {
+      "path": "C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\04-BGEnhanced/index.css",
+      "length": 7115
+    }
+  ],
+  "reactInfoBefore": {
+    "ReactVersion": "16.14.0",
+    "ReactDOMVersion": "16.14.0",
+    "hType": "undefined",
+    "hIsReactCreate": false,
+    "fIsReactFragment": false
+  },
+  "reactInfoAfter": {
+    "hIsReactCreate": true,
+    "fIsReactFragment": true
+  },
+  "reactElemProbe": {
+    "keys": [
+      "$$typeof",
+      "type",
+      "key",
+      "ref",
+      "props",
+      "_owner"
+    ],
+    "types": [
+      "$$typeof:symbol",
+      "type:string",
+      "key:object",
+      "ref:object",
+      "props:object",
+      "_owner:object"
+    ],
+    "symForType": "function",
+    "symVal": "Symbol(react.element)",
+    "elemType": "symbol",
+    "elemTypeStr": "Symbol(react.element)",
+    "eq": true,
+    "json": "{\"type\":\"div\",\"key\":null,\"ref\":null,\"props\":{\"children\":\"x\"},\"_owner\":null}",
+    "tag": "[object Object]"
+  },
+  "reactRenderTest": {
+    "ok": true,
+    "html": "a<span>b</span>"
+  },
+  "betterncmNativeInstalled": true,
+  "betterncmInstalled": true,
+  "fsBridgeSelfTest": {
+    "before": false,
+    "after": true,
+    "text": "hello-from-bridge",
+    "removed": true
+  },
+  "mountFileTestError": "Error: Error invoking remote method 'bnm-compat:bridge': Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'",
+  "pluginCount": 9,
+  "preloadErrors": [],
+  "loadOrderInfo": {
+    "scanned": [
+      "MaterialYouTheme",
+      "advanced-playbar",
+      "ncm-comment-filter",
+      "bnm-lifecycle-probe",
+      "BGEnhanced",
+      "TinyNCM",
+      "daily-recommend-history-30",
+      "RefinedNowPlayingNext",
+      "AppleNowPlaying"
+    ],
+    "sorted": [
+      "MaterialYouTheme",
+      "advanced-playbar",
+      "ncm-comment-filter",
+      "bnm-lifecycle-probe",
+      "BGEnhanced",
+      "TinyNCM",
+      "daily-recommend-history-30",
+      "RefinedNowPlayingNext",
+      "AppleNowPlaying"
+    ],
+    "cyclic": [],
+    "missing": [
+      "LibFrontendPlay",
+      "SimpleAudioVisualizer"
+    ],
+    "warnings": [
+      {
+        "kind": "missing",
+        "slugs": [
+          "LibFrontendPlay",
+          "SimpleAudioVisualizer"
+        ]
+      }
+    ]
+  },
+  "loadedPluginsBefore": [],
+  "styleCountBefore": 10,
+  "disabledPluginsAtStart": [],
+  "pluginResults": [
+    {
+      "index": 0,
+      "slug": "MaterialYouTheme",
+      "name": "Material You",
+      "version": "v1.0.4",
+      "sourceEvaluated": true,
+      "onLoadInvoked": false,
+      "onLoadCount": 0,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRedefine": true,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true,
+      "onConfigCount": 2,
+      "configElementTag": "DIV",
+      "configElementId": null,
+      "configHtml": "<div><span style=\"font-size: 16px;\">打开设置面板 </span><button>打开</button></div>",
+      "configButtons": [
+        "打开"
+      ]
+    },
+    {
+      "index": 1,
+      "slug": "advanced-playbar",
+      "name": "AdvancedPlayBar",
+      "version": "1.3.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 2,
+      "slug": "ncm-comment-filter",
+      "name": "NCMCommentFilter",
+      "version": "0.2.5",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 3,
+      "slug": "bnm-lifecycle-probe",
+      "name": "BNM Lifecycle Probe",
+      "version": "1.0.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": true,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 4,
+      "slug": "BGEnhanced",
+      "name": "BGEnhanced",
+      "version": "0.3.8",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 5,
+      "slug": "TinyNCM",
+      "name": "TinyNCM",
+      "version": "1.0.3",
+      "sourceEvaluated": true,
+      "onLoadInvoked": false,
+      "onLoadCount": 0,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 6,
+      "slug": "daily-recommend-history-30",
+      "name": "日推本地记录30天",
+      "version": "2.2.1",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 7,
+      "slug": "RefinedNowPlayingNext",
+      "name": "RefinedNowPlayingNext",
+      "version": "3.0.2",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 8,
+      "slug": "AppleNowPlaying",
+      "name": "AppleNowPlaying",
+      "version": "0.6.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    }
+  ],
+  "loadedPluginsAfter": [
+    "MaterialYouTheme",
+    "advanced-playbar",
+    "ncm-comment-filter",
+    "bnm-lifecycle-probe",
+    "BGEnhanced",
+    "TinyNCM",
+    "daily-recommend-history-30",
+    "RefinedNowPlayingNext",
+    "AppleNowPlaying"
+  ],
+  "multiLoadOrder": [
+    "MaterialYouTheme",
+    "advanced-playbar",
+    "ncm-comment-filter",
+    "bnm-lifecycle-probe",
+    "BGEnhanced",
+    "TinyNCM",
+    "daily-recommend-history-30",
+    "RefinedNowPlayingNext",
+    "AppleNowPlaying"
+  ],
+  "orderProbe": null,
+  "lastLoadedPlugin": "AppleNowPlaying",
+  "domAfter": {
+    "styleCount": 44,
+    "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active enable-progressbar-preview refined-now-playing apple-now-playing-replace-native rnp-system-light",
+    "htmlClass": "",
+    "mdTokenOverride": true,
+    "mdThemeType": "light",
+    "mdScheme": "dynamic-default-auto",
+    "styleIds": [
+      "md-token-override",
+      "ncmcf-comment-filter-style",
+      "apb-style"
+    ],
+    "advancedPlayBar": true,
+    "advancedPlayBarStyle": true,
+    "commentFilterStyle": true,
+    "commentFilterGlobal": true,
+    "materialYouBody": true,
+    "bgEnhancedBody": true,
+    "bgEnhancedDom": true,
+    "bgEnhancedStyleCount": 1,
+    "appleReplaceNativeBody": true,
+    "appleLaunch": true,
+    "applePage": true,
+    "applePageClass": "",
+    "dailyHistoryNote": false,
+    "globalKeys": [
+      "__bnmCompatBridge",
+      "__BNM_POC_RESULTS__",
+      "__bnmCompat",
+      "__advancedPlayBar",
+      "NCMCommentFilterApi",
+      "NCMCommentFilter"
+    ]
+  },
+  "configHostInstalled": true,
+  "uiTest": {
+    "onConfigInvokedBeforeOpen": [
+      {
+        "slug": "MaterialYouTheme",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "advanced-playbar",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "ncm-comment-filter",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "bnm-lifecycle-probe",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "BGEnhanced",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "TinyNCM",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "daily-recommend-history-30",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "RefinedNowPlayingNext",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "AppleNowPlaying",
+        "invoked": false,
+        "count": 0
+      }
+    ],
+    "arcoProbe": {
+      "globalArco": "undefined",
+      "arcoClassNodes": 0
+    },
+    "launcherFound": true,
+    "theme": {
+      "light": true,
+      "bg": "rgb(234, 234, 238)",
+      "fg": "rgba(59, 58, 59, 0.8)"
+    },
+    "openedByLauncher": true,
+    "opened": true,
+    "modalBox": {
+      "width": 960,
+      "height": 589,
+      "x": 49,
+      "y": 33
+    },
+    "initialSnapshot": {
+      "installed": true,
+      "open": true,
+      "selected": "MaterialYouTheme",
+      "title": "Material You",
+      "meta": "v1.0.4 · MaterialYouTheme",
+      "state": "已加载",
+      "status": "已加载 · 配置界面已挂载",
+      "modal": {
+        "width": 960,
+        "height": 589
+      },
+      "navCount": 9,
+      "navNames": [
+        "Material You",
+        "AdvancedPlayBar",
+        "NCMCommentFilter",
+        "BNM Lifecycle Probe",
+        "BGEnhanced",
+        "TinyNCM",
+        "日推本地记录30天",
+        "RefinedNowPlayingNext",
+        "AppleNowPlaying"
+      ],
+      "navMeta": [
+        "v1.0.4 · 已加载",
+        "v1.3.0 · 已加载",
+        "v0.2.5 · 已加载",
+        "v1.0.0 · 已加载",
+        "v0.3.8 · 已加载",
+        "v1.0.3 · 已加载",
+        "v2.2.1 · 已加载",
+        "v3.0.2 · 已加载",
+        "v0.6.0 · 已加载"
+      ],
+      "configChildCount": 1,
+      "configHtmlLen": 75,
+      "emptyHidden": true,
+      "theme": {
+        "light": true,
+        "bg": "rgb(234, 234, 238)",
+        "fg": "rgba(59, 58, 59, 0.8)"
+      },
+      "bodyLightClass": true
+    },
+    "configs": [],
+    "onConfigInvokedAfterConfigs": [
+      {
+        "slug": "MaterialYouTheme",
+        "invoked": true,
+        "count": 1
+      },
+      {
+        "slug": "advanced-playbar",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "ncm-comment-filter",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "bnm-lifecycle-probe",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "BGEnhanced",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "TinyNCM",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "daily-recommend-history-30",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "RefinedNowPlayingNext",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "AppleNowPlaying",
+        "invoked": false,
+        "count": 0
+      }
+    ],
+    "closedByButton": true,
+    "reopenedByLauncher": true,
+    "reopenSnapshot": {
+      "installed": true,
+      "open": true,
+      "selected": "MaterialYouTheme",
+      "title": "Material You",
+      "meta": "v1.0.4 · MaterialYouTheme",
+      "state": "已加载",
+      "status": "已加载 · 配置界面已挂载",
+      "modal": {
+        "width": 960,
+        "height": 589
+      },
+      "navCount": 9,
+      "navNames": [
+        "Material You",
+        "AdvancedPlayBar",
+        "NCMCommentFilter",
+        "BNM Lifecycle Probe",
+        "BGEnhanced",
+        "TinyNCM",
+        "日推本地记录30天",
+        "RefinedNowPlayingNext",
+        "AppleNowPlaying"
+      ],
+      "navMeta": [
+        "v1.0.4 · 已加载",
+        "v1.3.0 · 已加载",
+        "v0.2.5 · 已加载",
+        "v1.0.0 · 已加载",
+        "v0.3.8 · 已加载",
+        "v1.0.3 · 已加载",
+        "v2.2.1 · 已加载",
+        "v3.0.2 · 已加载",
+        "v0.6.0 · 已加载"
+      ],
+      "configChildCount": 1,
+      "configHtmlLen": 75,
+      "emptyHidden": true,
+      "theme": {
+        "light": true,
+        "bg": "rgb(234, 234, 238)",
+        "fg": "rgba(59, 58, 59, 0.8)"
+      },
+      "bodyLightClass": true
+    },
+    "onConfigInvokedAfterReopen": [
+      {
+        "slug": "MaterialYouTheme",
+        "invoked": true,
+        "count": 2
+      },
+      {
+        "slug": "advanced-playbar",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "ncm-comment-filter",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "bnm-lifecycle-probe",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "BGEnhanced",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "TinyNCM",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "daily-recommend-history-30",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "RefinedNowPlayingNext",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "AppleNowPlaying",
+        "invoked": false,
+        "count": 0
+      }
+    ],
+    "rnpTest": {
+      "succeededHijacks": [
+        "RefinedNowPlayingNext::redux-dispatch-hook"
+      ],
+      "storeFound": true,
+      "before": {
+        "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active enable-progressbar-preview refined-now-playing apple-now-playing-replace-native rnp-system-light",
+        "failureNotice": false,
+        "rnpView": 0,
+        "rnpViewId": false,
+        "rnpViewRect": null,
+        "rnpViewText": null,
+        "rnpLyrics": 0,
+        "rnpLyricsLines": 0,
+        "rnpNodes": 1,
+        "songplayExists": true,
+        "songplayRect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "bodyTextLen": 3384,
+        "bodyTextSample": "推荐\n精选\n播客\n漫游\n关注\n我的\n我喜欢的音乐\n最近播放\n我的播客\n更多\n\n创建的歌单 0\n\n收藏的歌单 15\n\n跳舞的线所有歌曲\n东方原曲（原作OST+小数点作OST+CD）\nDJMAX RESPECT\n[BMS] BOF/BOFU/G2R/BOFXV参赛曲\nCHUNITHM MATE\nTone Sphere (87/89)请看简介\nArtcore——艺术品般的旋律|日式音符的律动\n(Pr)优质背景音乐/BGM！\nArcaea（韵律源点）\nDancing Line全集（最新版本排序）\nmaimai DX MAGICAL 舞萌DX 2027\n『MUSE DASH』曲目全收录\n【Orzmic】收录曲\n【Phigros】游戏原声（详情见简介）\n音樂世界Cytus2收錄曲(更至4.6)已分類\nTamaneko\n设置\nMaterial You Theme\n动态主题\n根据歌曲封面动态生成配色\nDefault Dark\nDefault Light\nDefault Auto\nTonal Spot Dark\nTonal Spot Light\nTonal Spot Auto\nVibrant Dark\nVibrant Light\nVibrant Auto\nExpressive Dark\nExpressive Light\nExpressive Auto\nFidelity Dark\nFidelity Light\nFidelity Auto\nNeutral Dark\nNeutral Light\nNeutral Auto\n取色选项\n取色来源\n当前歌曲封面\n播放页背景\n自定义颜色\n普通主题\nDark Blue\nDark Gray\nDark Green\nDark Orange\nDark Purple\nDark Red\nDark Pink\nDark Rose Pine\nLight Blue\nLight Gray\nLight Green\nLight Orange\nLight Purple\nLight Red\nLight Pink\nLight Rose Pine\nTokyo Night\nOne Dark Blue\nOne Dark Green\nOne Dark Cyan\nOne Dark Red\nOne Dark Pink\nOne Dark Yellow\nOne Dark Purple\nOsu Pink\nOsu Purple\nOsu Blue\nOsu Green\nOsu Orange\nOsu Yellow\nCyberpunk\nMatrix\nDracula Mint\nCerulean\nDiscord\nWechat\nTim\nPure Black\nCloud ＆ Moon\n自定义主题\nCustom\n界面\n隐藏网易云 Logo\n其他设置\n在正在播放页面中不应用主题\n禁用评论区样式\n实验性:原生皮肤联动(重启生效)\n悬浮菜单/托盘按钮染色(重启生效)\n每日推荐\n\n每日推荐｜从「Love & Justice」听起\n\n1\nLove & Justice\n2\nField of Snow and Fate\n3\nKhronostasis Katharsis\n私人漫游\n\n从「The Gong of Knockout (TV Size ver.)」开启无限漫游\n\n心动模式\n\n你的红心歌曲和更多相似推荐\n\n私人雷达\n\n今天从《next to you》听起\n\n1\nnext to you\n2\nLöschen\n3\nMelodiniq (long)\n相似歌曲\n\n从你喜欢的歌听起\n\n二次元日推\n\nエクリプシス、夏影、三",
+        "hookType": "function",
+        "onProcessLyricsType": "function",
+        "onProcessLyricsCalls": 0
+      },
+      "miniVinylFound": true,
+      "miniVinylRect": {
+        "x": 30,
+        "y": 584,
+        "w": 60,
+        "h": 60
+      },
+      "miniVinylClicked": true,
+      "afterMiniVinylClick": {
+        "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active enable-progressbar-preview refined-now-playing apple-now-playing-replace-native rnp-system-light rnp-idle",
+        "failureNotice": false,
+        "rnpView": 0,
+        "rnpViewId": false,
+        "rnpViewRect": null,
+        "rnpViewText": null,
+        "rnpLyrics": 0,
+        "rnpLyricsLines": 0,
+        "rnpNodes": 1,
+        "songplayExists": true,
+        "songplayRect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "bodyTextLen": 3685,
+        "bodyTextSample": "推荐\n精选\n播客\n漫游\n关注\n我的\n我喜欢的音乐\n最近播放\n我的播客\n更多\n\n创建的歌单 0\n\n收藏的歌单 15\n\n跳舞的线所有歌曲\n东方原曲（原作OST+小数点作OST+CD）\nDJMAX RESPECT\n[BMS] BOF/BOFU/G2R/BOFXV参赛曲\nCHUNITHM MATE\nTone Sphere (87/89)请看简介\nArtcore——艺术品般的旋律|日式音符的律动\n(Pr)优质背景音乐/BGM！\nArcaea（韵律源点）\nDancing Line全集（最新版本排序）\nmaimai DX MAGICAL 舞萌DX 2027\n『MUSE DASH』曲目全收录\n【Orzmic】收录曲\n【Phigros】游戏原声（详情见简介）\n音樂世界Cytus2收錄曲(更至4.6)已分類\nTamaneko\n设置\nMaterial You Theme\n动态主题\n根据歌曲封面动态生成配色\nDefault Dark\nDefault Light\nDefault Auto\nTonal Spot Dark\nTonal Spot Light\nTonal Spot Auto\nVibrant Dark\nVibrant Light\nVibrant Auto\nExpressive Dark\nExpressive Light\nExpressive Auto\nFidelity Dark\nFidelity Light\nFidelity Auto\nNeutral Dark\nNeutral Light\nNeutral Auto\n取色选项\n取色来源\n当前歌曲封面\n播放页背景\n自定义颜色\n普通主题\nDark Blue\nDark Gray\nDark Green\nDark Orange\nDark Purple\nDark Red\nDark Pink\nDark Rose Pine\nLight Blue\nLight Gray\nLight Green\nLight Orange\nLight Purple\nLight Red\nLight Pink\nLight Rose Pine\nTokyo Night\nOne Dark Blue\nOne Dark Green\nOne Dark Cyan\nOne Dark Red\nOne Dark Pink\nOne Dark Yellow\nOne Dark Purple\nOsu Pink\nOsu Purple\nOsu Blue\nOsu Green\nOsu Orange\nOsu Yellow\nCyberpunk\nMatrix\nDracula Mint\nCerulean\nDiscord\nWechat\nTim\nPure Black\nCloud ＆ Moon\n自定义主题\nCustom\n界面\n隐藏网易云 Logo\n其他设置\n在正在播放页面中不应用主题\n禁用评论区样式\n实验性:原生皮肤联动(重启生效)\n悬浮菜单/托盘按钮染色(重启生效)\n每日推荐\n\n每日推荐｜从「Love & Justice」听起\n\n1\nLove & Justice\n2\nField of Snow and Fate\n3\nKhronostasis Katharsis\n私人漫游\n\n从「The Gong of Knockout (TV Size ver.)」开启无限漫游\n\n心动模式\n\n你的红心歌曲和更多相似推荐\n\n私人雷达\n\n今天从《next to you》听起\n\n1\nnext to you\n2\nLöschen\n3\nMelodiniq (long)\n相似歌曲\n\n从你喜欢的歌听起\n\n二次元日推\n\nエクリプシス、夏影、三",
+        "hookType": "function",
+        "onProcessLyricsType": "function",
+        "onProcessLyricsCalls": 0
+      },
+      "pageStateAfterClick": "closed",
+      "dispatched": true,
+      "after": {
+        "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active enable-progressbar-preview refined-now-playing apple-now-playing-replace-native rnp-system-light rnp-idle",
+        "failureNotice": false,
+        "rnpView": 0,
+        "rnpViewId": false,
+        "rnpViewRect": null,
+        "rnpViewText": null,
+        "rnpLyrics": 0,
+        "rnpLyricsLines": 0,
+        "rnpNodes": 1,
+        "songplayExists": true,
+        "songplayRect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "bodyTextLen": 3685,
+        "bodyTextSample": "推荐\n精选\n播客\n漫游\n关注\n我的\n我喜欢的音乐\n最近播放\n我的播客\n更多\n\n创建的歌单 0\n\n收藏的歌单 15\n\n跳舞的线所有歌曲\n东方原曲（原作OST+小数点作OST+CD）\nDJMAX RESPECT\n[BMS] BOF/BOFU/G2R/BOFXV参赛曲\nCHUNITHM MATE\nTone Sphere (87/89)请看简介\nArtcore——艺术品般的旋律|日式音符的律动\n(Pr)优质背景音乐/BGM！\nArcaea（韵律源点）\nDancing Line全集（最新版本排序）\nmaimai DX MAGICAL 舞萌DX 2027\n『MUSE DASH』曲目全收录\n【Orzmic】收录曲\n【Phigros】游戏原声（详情见简介）\n音樂世界Cytus2收錄曲(更至4.6)已分類\nTamaneko\n设置\nMaterial You Theme\n动态主题\n根据歌曲封面动态生成配色\nDefault Dark\nDefault Light\nDefault Auto\nTonal Spot Dark\nTonal Spot Light\nTonal Spot Auto\nVibrant Dark\nVibrant Light\nVibrant Auto\nExpressive Dark\nExpressive Light\nExpressive Auto\nFidelity Dark\nFidelity Light\nFidelity Auto\nNeutral Dark\nNeutral Light\nNeutral Auto\n取色选项\n取色来源\n当前歌曲封面\n播放页背景\n自定义颜色\n普通主题\nDark Blue\nDark Gray\nDark Green\nDark Orange\nDark Purple\nDark Red\nDark Pink\nDark Rose Pine\nLight Blue\nLight Gray\nLight Green\nLight Orange\nLight Purple\nLight Red\nLight Pink\nLight Rose Pine\nTokyo Night\nOne Dark Blue\nOne Dark Green\nOne Dark Cyan\nOne Dark Red\nOne Dark Pink\nOne Dark Yellow\nOne Dark Purple\nOsu Pink\nOsu Purple\nOsu Blue\nOsu Green\nOsu Orange\nOsu Yellow\nCyberpunk\nMatrix\nDracula Mint\nCerulean\nDiscord\nWechat\nTim\nPure Black\nCloud ＆ Moon\n自定义主题\nCustom\n界面\n隐藏网易云 Logo\n其他设置\n在正在播放页面中不应用主题\n禁用评论区样式\n实验性:原生皮肤联动(重启生效)\n悬浮菜单/托盘按钮染色(重启生效)\n每日推荐\n\n每日推荐｜从「Love & Justice」听起\n\n1\nLove & Justice\n2\nField of Snow and Fate\n3\nKhronostasis Katharsis\n私人漫游\n\n从「The Gong of Knockout (TV Size ver.)」开启无限漫游\n\n心动模式\n\n你的红心歌曲和更多相似推荐\n\n私人雷达\n\n今天从《next to you》听起\n\n1\nnext to you\n2\nLöschen\n3\nMelodiniq (long)\n相似歌曲\n\n从你喜欢的歌听起\n\n二次元日推\n\nエクリプシス、夏影、三",
+        "hookType": "function",
+        "onProcessLyricsType": "function",
+        "onProcessLyricsCalls": 0
+      },
+      "pageStateAfter": "closed"
+    },
+    "final": {
+      "installed": true,
+      "open": false,
+      "selected": "MaterialYouTheme",
+      "title": "Material You",
+      "meta": "v1.0.4 · MaterialYouTheme",
+      "state": "已加载",
+      "status": "已加载 · 配置界面已挂载",
+      "modal": {
+        "width": 0,
+        "height": 0
+      },
+      "navCount": 9,
+      "navNames": [
+        "Material You",
+        "AdvancedPlayBar",
+        "NCMCommentFilter",
+        "BNM Lifecycle Probe",
+        "BGEnhanced",
+        "TinyNCM",
+        "日推本地记录30天",
+        "RefinedNowPlayingNext",
+        "AppleNowPlaying"
+      ],
+      "navMeta": [
+        "v1.0.4 · 已加载",
+        "v1.3.0 · 已加载",
+        "v0.2.5 · 已加载",
+        "v1.0.0 · 已加载",
+        "v0.3.8 · 已加载",
+        "v1.0.3 · 已加载",
+        "v2.2.1 · 已加载",
+        "v3.0.2 · 已加载",
+        "v0.6.0 · 已加载"
+      ],
+      "configChildCount": 1,
+      "configHtmlLen": 75,
+      "emptyHidden": true,
+      "theme": {
+        "light": true,
+        "bg": "rgb(234, 234, 238)",
+        "fg": "rgba(59, 58, 59, 0.8)"
+      },
+      "bodyLightClass": false
+    },
+    "finalDom": {
+      "styleCount": 45,
+      "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active enable-progressbar-preview refined-now-playing apple-now-playing-replace-native rnp-system-light rnp-idle",
+      "htmlClass": "minibar-shown",
+      "mdTokenOverride": true,
+      "mdThemeType": "light",
+      "mdScheme": "dynamic-default-auto",
+      "styleIds": [
+        "md-token-override",
+        "ncmcf-comment-filter-style",
+        "apb-style",
+        "bnm-compat-config-host-style"
+      ],
+      "advancedPlayBar": true,
+      "advancedPlayBarStyle": true,
+      "commentFilterStyle": true,
+      "commentFilterGlobal": true,
+      "materialYouBody": true,
+      "bgEnhancedBody": true,
+      "bgEnhancedDom": true,
+      "bgEnhancedStyleCount": 1,
+      "appleReplaceNativeBody": true,
+      "appleLaunch": true,
+      "applePage": true,
+      "applePageClass": "is-active",
+      "dailyHistoryNote": false,
+      "globalKeys": [
+        "__bnmCompatBridge",
+        "__BNM_POC_RESULTS__",
+        "__bnmCompat",
+        "__advancedPlayBar",
+        "NCMCommentFilterApi",
+        "NCMCommentFilter"
+      ]
+    }
+  },
+  "proxyStart": 4,
+  "runtimeErrorDetails": [
+    {
+      "t": 1797570367740,
+      "message": "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.",
+      "stack": "SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.\n    at wr (eval at <anonymous> (:547:21), <anonymous>:4:166569)\n    at Sr (eval at <anonymous> (:547:21), <anonymous>:4:168034)\n    at t (https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js:1:9146)",
+      "filename": "https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js",
+      "lineno": 1,
+      "colno": 9169
+    },
+    {
+      "t": 1797570368392,
+      "message": "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.",
+      "stack": "SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.\n    at wr (eval at <anonymous> (:547:21), <anonymous>:4:166569)\n    at Sr (eval at <anonymous> (:547:21), <anonymous>:4:168034)\n    at t (https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js:1:9146)",
+      "filename": "https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js",
+      "lineno": 1,
+      "colno": 9169
+    }
+  ],
+  "webpackWrappedRemaining": 2163,
+  "webpackModulesRemaining": 2163,
+  "webpackWrappedExamples": [
+    [
+      0,
+      "1"
+    ],
+    [
+      0,
+      "6"
+    ],
+    [
+      0,
+      "14"
+    ],
+    [
+      0,
+      "20"
+    ],
+    [
+      0,
+      "40"
+    ],
+    [
+      0,
+      "45"
+    ],
+    [
+      0,
+      "50"
+    ],
+    [
+      0,
+      "60"
+    ]
+  ],
+  "hijackModuleProbeEnd": 1862,
+  "hijackRuleAppliedEnd": 1,
+  "hijackActionFlagsEnd": {
+    "prepend": null,
+    "append": null,
+    "regex": null,
+    "replace": null
+  },
+  "minibarFound": true,
+  "minibarHtml": "<div data-log=\"{&quot;oid&quot;:&quot;page_pc_mini_bar&quot;,&quot;isPage&quot;:true,&quot;events&quot;:[&quot;_pv&quot;,&quot;_pd&quot;],&quot;params&quot;:{&quot;s_cid&quot;:&quot;22831812&quot;,&quot;s_ctype&quot;:&quot;song&quot;,&quot;parent_id&quot;:&quot;vinylPage&quot;}}\" id=\"page_pc_mini_bar\" _nk=\"T38y71\"><div class=\"cmd-space RowGap_r1776a2x cmd-space-align-center cmd-space-vertical SpaceWrap_s180dh2s\" style=\"width: 100%; gap: 0px;\"><div class=\"vinyl-page-bar-wrapper VinylPageBarWrapper_vrb7fao\" style=\"--vrb7fao-0: var(--colorWhite12);\"><div class=\"side\" _nk=\"T38y72\" style=\"margin-left: 10px;\"><div class=\"cmd-space songPlayInfo_s1140jsx RowGap_r1776a2x cmd-space-align-start cmd-space-vertical cmd-space-s1-horizontal cmd-space-s1-vertical SpaceWrap_s180dh2s\"><div class=\"cmd-space info-wrapper ColumnGap_c1hfctpl cmd-space-align-center cmd-space-horizontal SpaceWrap_s180dh2s\" style=\"gap: 4px;\"><span class=\"title-container TitleWrapper_tw3beil\" style=\"--tw3beil-0: 185px; --tw3beil-1: 13px; --tw3beil-2: 500;\"><span class=\"main-title\" _nk=\"T38y2a\"><div class=\"cmd-space title ColumnGap_c1hfctpl cmd-space-align-center cmd-space-horizontal SpaceWrap_s180dh2s\" style=\"gap: 4px;\"><span class=\"vinly-title\" _nk=\"T38y2b\">Bye Bye Love (Nu Jazz Mix)</span></div><span class=\"vip-tag\" _nk=\"T38y2c\"></span></span><span class=\"author\" _nk=\"T38y2d\"><span _nk=\"T38y23\">DJMAX<span _nk=\"T38y24\"></span></span></span></span></div></div><div class=\"cmd-space ColumnGap_c1hfctpl cmd-space-align-center cmd-space-horizontal cmd-space-s1-horizontal cmd-space-s1-vertical SpaceWrap_s180dh2s\"><div class=\"red-star-comment-wrapper\" _nk=\"T38y73\"><button width=\"0\" height=\"56\" radius=\"10\" font-size=\"14\" class=\"cmd-button cmd-button-textNormal cmd-button-size-m cmd-button-size-text-m cmd-button-text-normal ButtonWrapper_b2ukcdq cmd-button-with-icon cmd-button-with-icon-left ButtonWrapper_b9k7ons\" type=\"button\" aria-disabled=\"false\" data-testid=\"tid_redstar_btn\" data-log=\"{&quot;oid&quot;:&quot;btn_pc_like&quot;,&quot;isPage&quot;:false,&quot;events&quot;:[&quot;_ec&quot;],&quot;params&quot;:{&quot;type&quot;:&quot;0&quot;}}\" style=\"--b9k7ons-0: 0px; --b9k7ons-1: 56px; --b9k7ons-2: 14px; --b9k7ons-3: 10px;\"><span class=\"cmd-button-content\"><span role=\"img\" aria-label=\"likenumber_red\" class=\"cmd-icon cmd-icon-likenumber_red likenumber-red IconStyle_ic272p3\" size=\"24\" title=\"取消喜欢（Ctrl + L）\" style=\"--ic272p3-0: 1.8; --ic272p3-1: 24px; --ic272p3-2: currentColor;\"><svg viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" focusable=\"false\" aria-hidden=\"true\"><path d=\"M8.58998 2.61307C5.05382 2.61307 2.3457 5.80168 2.3457 9.54069C2.3457 12.6436 3.82976 15.2458 6.71052 17.7661C7.68822 18.6215 8.73913 19.4323 9.8271 20.1794C10.1776 20.4201 10.5158 20.6428 10.8331 20.8427C10.9958 20.9452 11.1379 21.0322 11.2322 21.0875C11.683 21.3519 12.2418 21.3518 12.6926 21.0875C12.7869 21.0322 12.9289 20.9452 13.0916 20.8427C13.4089 20.6428 13.7471 20.42 14.0975 20.1793C15.1854 19.4322 16.2362 18.6214 17.2138 17.766C19.245 15.9889 20.5903 14.166 21.2016 12.1384C21.3033 11.8013 21.3843 11.4597 21.4447 11.113C21.4811 10.904 21.4141 10.6903 21.2647 10.5397C21.1154 10.3891 20.9023 10.3202 20.693 10.3549C20.4244 10.3994 20.1481 10.4226 19.8659 10.4226C17.0949 10.4226 14.8485 8.17623 14.8485 5.40516C14.8485 4.75366 14.9723 4.13267 15.1971 3.5633C15.2831 3.34572 15.2463 3.09883 15.1007 2.91571C14.9552 2.73258 14.7229 2.64108 14.4916 2.67569C13.5823 2.81174 12.7214 3.16587 11.9622 3.7062C10.9705 3.00043 9.80629 2.61307 8.58998 2.61307Z\" fill=\"currentColor\"></path></svg></span><span class=\"cmd-button-content-right\"><span class=\"cmd-typography redstar-count  color-red cmd-typography-primary cmd-typography-normal cmd-typography-dolphin cmd-typography-dolphin-normal TypographyWrapper_tca8bac\" _nk=\"uDG941\">336</span></span></span></button><button width=\"0\" height=\"56\" radius=\"10\" font-size=\"14\" class=\"cmd-button cmd-button-textNormal cmd-button-size-m cmd-button-size-text-m cmd-button-text-normal ButtonWrapper_b1l738pm cmd-button-with-icon cmd-button-with-icon-left ButtonWrapper_b9k7ons\" type=\"button\" aria-disabled=\"false\" data-testid=\"tid_playbar_comment_btn\" data-log=\"{&quot;oid&quot;:&quot;btn_pc_minibar_comment&quot;,&quot;isPage&quot;:false,&quot;events&quot;:[&quot;_ec&quot;],&quot;params&quot;:{}}\" style=\"--b9k7ons-0: 0px; --b9k7ons-1: 56px; --b9k7ons-2: 14px; --b9k7ons-3: 10px;\"><span class=\"cmd-button-content\"><span role=\"img\" aria-label=\"comment_number\" class=\"cmd-icon cmd-icon-comment_number icon  IconStyle_ic272p3\" size=\"22\" title=\"查看评论\" style=\"--ic272p3-0: 1.5; --ic272p3-1: 22px; --ic272p3-2: currentColor;\"><svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" fill=\"none\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" focusable=\"false\" aria-hidden=\"true\"><g><g><path d=\"M9.133517659759521,4.635024665374756Q10.663067659759522,4.067954665374756,12.314417659759522,4.160584665374756C12.344457659759522,4.164814665374756,12.374767659759522,4.166944665374756,12.405107659759521,4.166944665374756C12.764117659759522,4.166944665374756,13.05511765975952,3.8759246653747557,13.05511765975952,3.5169436653747557C13.05511765975952,3.157958665374756,12.764117659759522,2.866943865374756,12.405107659759521,2.866943865374756C12.405107659759521,2.866943865374756,12.391027659759521,2.867096265374756,12.391027659759521,2.867096265374756Q10.467957659759522,2.758353865374756,8.683087659759522,3.4200836653747557Q6.943207659759522,4.065134665374756,5.587027659759522,5.344394665374756Q4.234887659759521,6.619834665374755,3.4882186597595215,8.313894665374756Q2.7149915695595217,10.068214665374756,2.7149915099595217,12.000004665374757Q2.7149914503595216,14.441754665374756,4.053677659759521,16.651854665374756Q4.425017659759521,17.26535466537476,4.134077659759521,17.904854665374756L3.8863876597595217,18.449954665374754L3.681225659759521,18.901454665374757Q3.2961106597595213,19.745754665374754,3.7982876597595214,20.465654665374757Q4.274277659759521,21.147954665374755,5.146087659759521,21.147954665374755L11.862917659759521,21.147954665374755Q13.794817659759522,21.147954665374755,15.54911765975952,20.374754665374756Q17.243217659759523,19.628054665374755,18.51861765975952,18.275954665374755Q19.79791765975952,16.919754665374754,20.442917659759523,15.179854665374755Q21.104617659759523,13.394854665374757,20.99581765975952,11.471584665374756C20.99581765975952,11.471584665374756,20.99601765975952,11.457514665374756,20.99601765975952,11.457514665374756C20.99601765975952,11.098524665374756,20.70491765975952,10.807514665374756,20.34601765975952,10.807514665374756C19.98701765975952,10.807514665374756,19.696017659759523,11.098524665374756,19.696017659759523,11.457514665374756C19.696017659759523,11.487844665374755,19.69811765975952,11.518144665374756,19.702317659759522,11.548184665374755Q19.795017659759523,13.199754665374757,19.227917659759523,14.729454665374757Q18.674517659759523,16.222354665374755,17.576017659759522,17.386854665374756Q16.480617659759524,18.548154665374756,15.026517659759522,19.189054665374755Q13.521917659759522,19.852154665374755,11.862917659759521,19.852154665374755L5.146087659759521,19.852154665374755Q4.950227659759522,19.852154665374755,4.860987659759521,19.724254665374755Q4.781857659759522,19.610854665374756,4.860907659759521,19.437554665374755L5.066067659759522,18.985954665374756L5.313497659759522,18.441454665374756Q5.887647659759521,17.179454665374756,5.161967659759521,15.980554665374756Q4.0107376597595215,14.079954665374755,4.0107376597595215,12.000004665374757Q4.0107376597595215,10.341104665374756,4.6739076597595215,8.836494665374756Q5.314797659759522,7.382434665374756,6.476137659759521,6.2869646653747555Q7.640667659759521,5.188484665374756,9.133517659759521,4.635024665374756ZM12.000287659759522,10.504984665374757L8.22028765975952,10.504984665374757C7.853017659759521,10.504984665374757,7.5552876597595215,10.207254665374755,7.5552876597595215,9.839984665374756C7.5552876597595215,9.472714665374756,7.853017659759521,9.174984665374755,8.22028765975952,9.174984665374755L12.000287659759522,9.174984665374755C12.367557659759521,9.174984665374755,12.665287659759521,9.472714665374756,12.665287659759521,9.839984665374756C12.665287659759521,10.207254665374755,12.367557659759521,10.504984665374757,12.000287659759522,10.504984665374757ZM15.77931765975952,14.830254665374756L8.22028765975952,14.819654665374756L8.22028765975952,14.819654665374756C7.8987576597595215,14.819154665374755,7.624117659759522,14.590054665374756,7.566217659759522,14.274754665374756C7.5589476597595215,14.235154665374756,7.5552876597595215,14.194954665374755,7.5552876597595215,14.154654665374755L7.5552876597595215,14.154654665374755C7.555737659759521,13.833154665374757,7.784867659759522,13.558454665374756,8.100197659759521,13.500554665374755C8.139817659759522,13.493254665374756,8.180007659759521,13.489654665374756,8.22028765975952,13.489654665374756L8.221297659759522,13.489654665374756L15.780317659759522,13.500254665374756L15.780317659759522,13.500254665374756C15.95761765975952,13.500454665374756,16.12661765975952,13.570754665374755,16.251217659759522,13.695654665374756C16.36791765975952,13.812754665374756,16.43681765975952,13.969054665374756,16.44451765975952,14.134254665374756C16.44451765975952,14.134254665374756,16.44531765975952,14.165254665374755,16.44531765975952,14.165254665374755L16.44531765975952,14.165254665374755C16.444817659759522,14.486754665374756,16.21571765975952,14.761354665374755,15.90041765975952,14.819254665374755C15.860717659759521,14.826554665374756,15.820517659759522,14.830254665374756,15.780317659759522,14.830254665374756L15.77931765975952,14.830254665374756Z\" fill-rule=\"evenodd\" fill=\"currentColor\" fill-opacity=\"1\"></path></g></g></svg></span><span class=\"cmd-button-content-right\"><span class=\"cmd-typography comment-count  cmd-typography-primary cmd-typography-normal cmd-typography-dolphin cmd-typography-dolphin-normal TypographyWrapper_tca8bac",
+  "elementsAtBottomLeft": [
+    {
+      "tag": "SECTION",
+      "id": "apple-now-playing-page",
+      "cls": "is-active",
+      "text": "Bye Bye Love (Nu Jazz Mix) DJMAX — DJ MAX PORTABLE 2 O.S.T 0:24 极高 -3:38 Feel th",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "miniVinylWrapper vinylImgCls_v1vffxgf",
+      "text": "",
+      "x": 30,
+      "y": 584,
+      "w": 60,
+      "h": 60
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "left",
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix) DJMAX 336 16",
+      "x": 30,
+      "y": 574,
+      "w": 185,
+      "h": 80
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "side",
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix) DJMAX 336 16",
+      "x": 30,
+      "y": 574,
+      "w": 185,
+      "h": 80
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "default-bar-wrapper DefaultBarWrapper_d196mrsa",
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix) DJMAX 336 16 极高",
+      "x": 0,
+      "y": 574,
+      "w": 1057,
+      "h": 80
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "cmd-space RowGap_r1776a2x cmd-space-align-center cmd-space-vertical SpaceWrap_s180dh2s apb-blur-host",
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix) DJMAX 336 16 极高",
+      "x": 0,
+      "y": 571,
+      "w": 1057,
+      "h": 83
+    },
+    {
+      "tag": "DIV",
+      "id": "page_pc_mini_bar",
+      "cls": "",
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix) DJMAX 336 16 极高",
+      "x": 0,
+      "y": 561,
+      "w": 1057,
+      "h": 93
+    },
+    {
+      "tag": "FOOTER",
+      "id": "",
+      "cls": "should-hide-under-vinyl-mode Container_col456s",
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix) DJMAX 336 16 极高",
+      "x": 0,
+      "y": 561,
+      "w": 1057,
+      "h": 93
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "Container_c1o05hdc",
+      "text": "收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/BOFXV参",
+      "x": 24,
+      "y": 572,
+      "w": 164,
+      "h": 746
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "content",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作O",
+      "x": 24,
+      "y": 90,
+      "w": 164,
+      "h": 1311
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "draggable",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作O",
+      "x": 0,
+      "y": 72,
+      "w": 188,
+      "h": 1329
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "LeftScrollContainer_lriil8u  StyledScrollContainer_spyptxt",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作O",
+      "x": 0,
+      "y": 72,
+      "w": 202,
+      "h": 582
+    },
+    {
+      "tag": "DIV",
+      "id": "contentContainer",
+      "cls": "ContentContainer_c5xapan",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作O",
+      "x": 0,
+      "y": 0,
+      "w": 202,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "normalResizeHandler_n1lb40l3",
+      "text": "",
+      "x": 0,
+      "y": 0,
+      "w": 204,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "page_pc_main_tab",
+      "cls": "should-hide-under-vinyl-mode Container_c1udi5wp",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作O",
+      "x": 0,
+      "y": 0,
+      "w": 204,
+      "h": 654
+    }
+  ],
+  "trackTextHits": [
+    {
+      "tag": "DIV",
+      "id": "vinyl-page-container",
+      "cls": "VinylPageContainer_v1ep2mqc",
+      "textLen": 170,
+      "text": "播放器模式Bye Bye Love (Nu Jazz Mix)专辑：DJ MAX PORTABLE 2 O.S.T歌手：DJMAX来源：Tamaneko喜欢的音",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "page_pc_songplay",
+      "cls": "",
+      "textLen": 127,
+      "text": "Bye Bye Love (Nu Jazz Mix)专辑：DJ MAX PORTABLE 2 O.S.T歌手：DJMAX来源：Tamaneko喜欢的音乐歌词百科",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "VINYL_COVER_ELEMENT_ID",
+      "cls": "CoverBackgroundContainer_c1d12ebz",
+      "textLen": 127,
+      "text": "Bye Bye Love (Nu Jazz Mix)专辑：DJ MAX PORTABLE 2 O.S.T歌手：DJMAX来源：Tamaneko喜欢的音乐歌词百科",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "ClassicPageContainer_c1h09pwc",
+      "textLen": 127,
+      "text": "Bye Bye Love (Nu Jazz Mix)专辑：DJ MAX PORTABLE 2 O.S.T歌手：DJMAX来源：Tamaneko喜欢的音乐歌词百科",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "VinylPageLayoutContainer_vwagppq",
+      "textLen": 84,
+      "text": "Bye Bye Love (Nu Jazz Mix)专辑：DJ MAX PORTABLE 2 O.S.T歌手：DJMAX来源：Tamaneko喜欢的音乐歌词百科",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "display",
+      "textLen": 84,
+      "text": "Bye Bye Love (Nu Jazz Mix)专辑：DJ MAX PORTABLE 2 O.S.T歌手：DJMAX来源：Tamaneko喜欢的音乐歌词百科",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "TrackTitleContainer_t1s72en4",
+      "textLen": 76,
+      "text": "Bye Bye Love (Nu Jazz Mix)专辑：DJ MAX PORTABLE 2 O.S.T歌手：DJMAX来源：Tamaneko喜欢的音乐",
+      "testid": "tid_tracktitle_container",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "two-line",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "cmd-typography title cmd-typography-primary cmd-typography-normal cmd-typography-userselect TypographyWrapper_tca8bac",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "CommentTabContainer_cxh7216",
+      "textLen": 43,
+      "text": "Bye Bye Love (Nu Jazz Mix)- DJMAX全部评论16发布评论",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "TrackInfoContainer_t13k44dy",
+      "textLen": 33,
+      "text": "Bye Bye Love (Nu Jazz Mix)- DJMAX",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "marquee",
+      "textLen": 33,
+      "text": "Bye Bye Love (Nu Jazz Mix)- DJMAX",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "",
+      "textLen": 33,
+      "text": "Bye Bye Love (Nu Jazz Mix)- DJMAX",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "cmd-typography title cmd-typography-primary cmd-typography-normal TypographyWrapper_tca8bac",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "page-footer",
+      "textLen": 38,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX33616极高",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "page_pc_mini_bar",
+      "cls": "",
+      "textLen": 38,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX33616极高",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "cmd-space RowGap_r1776a2x cmd-space-align-center cmd-space-vertical SpaceWrap_s180dh2s",
+      "textLen": 38,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX33616极高",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "vinyl-page-bar-wrapper VinylPageBarWrapper_vrb7fao",
+      "textLen": 38,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX33616极高",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "side",
+      "textLen": 36,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX33616",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "cmd-space songPlayInfo_s1140jsx RowGap_r1776a2x cmd-space-align-start cmd-space-vertical cmd-space-s1-horizontal cmd-spa",
+      "textLen": 31,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "cmd-space info-wrapper ColumnGap_c1hfctpl cmd-space-align-center cmd-space-horizontal SpaceWrap_s180dh2s",
+      "textLen": 31,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "title-container TitleWrapper_tw3beil",
+      "textLen": 31,
+      "text": "Bye Bye Love (Nu Jazz Mix)DJMAX",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "main-title",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "cmd-space title ColumnGap_c1hfctpl cmd-space-align-center cmd-space-horizontal SpaceWrap_s180dh2s",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "vinly-title",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "apple-now-playing-lyric-state",
+      "textLen": 85,
+      "text": "正在加载歌词… Bye Bye Love (Nu Jazz Mix) — DJMAX 重试",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "apple-now-playing-status-song",
+      "textLen": 34,
+      "text": "Bye Bye Love (Nu Jazz Mix) — DJMAX",
+      "testid": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "apple-now-playing-title",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 127,
+      "y": 321,
+      "w": 132,
+      "h": 29
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "MarqueeWrapper_mfyi1o2",
+      "textLen": 53,
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 100,
+      "y": 592,
+      "w": 181,
+      "h": 22
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "main-title",
+      "textLen": 53,
+      "text": "Bye Bye Love (Nu Jazz Mix) Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 100,
+      "y": 592,
+      "w": 185,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "initial-child-container",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": -43,
+      "y": 592,
+      "w": 207,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "child",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": -43,
+      "y": 592,
+      "w": 207,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "cmd-space title ColumnGap_c1hfctpl cmd-space-align-center cmd-space-horizontal SpaceWrap_s180dh2s",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": -43,
+      "y": 592,
+      "w": 207,
+      "h": 22
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": -43,
+      "y": 592,
+      "w": 207,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "child",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 184,
+      "y": 592,
+      "w": 207,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "cmd-space title ColumnGap_c1hfctpl cmd-space-align-center cmd-space-horizontal SpaceWrap_s180dh2s",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 184,
+      "y": 592,
+      "w": 207,
+      "h": 22
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 184,
+      "y": 592,
+      "w": 207,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "marquee",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": -43,
+      "y": 592,
+      "w": 227,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "marquee",
+      "textLen": 26,
+      "text": "Bye Bye Love (Nu Jazz Mix)",
+      "testid": "",
+      "x": 184,
+      "y": 592,
+      "w": 227,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "apple-now-playing-track",
+      "textLen": 58,
+      "text": "Bye Bye Love (Nu Jazz Mix) DJMAX — DJ MAX PORTABLE 2 O.S.T",
+      "testid": "",
+      "x": 127,
+      "y": 321,
+      "w": 132,
+      "h": 52
+    }
+  ],
+  "apbClassSample": [
+    "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced ap",
+    "cmd-space RowGap_r1776a2x cmd-space-align-center cmd-space-vertical SpaceWrap_s1"
+  ],
+  "frameInfo": {
+    "frameCount": 0,
+    "frames": [],
+    "iframeCount": 0,
+    "webviewCount": 0,
+    "shadowCount": 0,
+    "shadowHosts": [],
+    "htmlLength": 1266455,
+    "bodyChildTags": [
+      "DIV#root.",
+      "SCRIPT#.",
+      "SCRIPT#.",
+      "DIV#.",
+      "DIV#.",
+      "DIV#.global_container__10fOb",
+      "SCRIPT#.",
+      "SCRIPT#.",
+      "SCRIPT#.",
+      "SCRIPT#.",
+      "DIV#.",
+      "DIV#.cmd-portal PortalWrapper_p1wfo3t7",
+      "DIV#.cmd-portal PortalWrapper_p1wfo3t7",
+      "DIV#.",
+      "DIV#md-bg-fader.",
+      "STYLE#.tinyNCM-Font",
+      "SECTION#ncmcf-comment-filter-panel.",
+      "DIV#bnm-lifecycle-probe.",
+      "DIV#.BGEnhanced-BackgoundDom",
+      "BUTTON#apple-now-playing-launch.",
+      "SECTION#apple-now-playing-page.is-active",
+      "BUTTON#bnm-compat-open-config.",
+      "DIV#bnm-compat-config-overlay.bnmc-overlay"
+    ]
+  },
+  "rnpDiag": {
+    "rnpNodeCount": 1,
+    "rnpView": 0,
+    "rnpLyrics": 0,
+    "wizard": false,
+    "failure": false,
+    "hookType": "function",
+    "hookLen": 245,
+    "onProcessLyricsType": "function",
+    "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active enable-progressbar-preview refined-now-playing apple-now-playing-replace-native rnp-system-light rnp-idle",
+    "bodyTextLen": 3685,
+    "bodyTextSample": "推荐\n精选\n播客\n漫游\n关注\n我的\n我喜欢的音乐\n最近播放\n我的播客\n更多\n\n创建的歌单 0\n\n收藏的歌单 15\n\n跳舞的线所有歌曲\n东方原曲（原作OST+小数点作OST+CD）\nDJMAX RESPECT\n[BMS] BOF/BOFU/G2R/BOFXV参赛曲\nCHUNITHM MATE\nTone Sphere (87/89)请看简介\nArtcore——艺术品般的旋律|日式音符的律动\n(Pr)优质背景音乐/BGM！\nArcaea（韵律源点）\nDancing Line全集（最新版本排序）\nmaimai DX MAGICAL 舞萌DX 2027\n『MUSE DASH』曲目全收录\n【Orzmic】收录曲\n【Phigros】游戏原声（详情见简介）\n音樂世界Cytus2收錄曲(更至4.6)已分類\nTamaneko\n设置\nMaterial You Theme\n动态主题\n根据歌曲封面动态生成配色\nDefault Dark\nDefault Light\nDefault Auto\nTonal Spot Dark\nTonal Spot Light\nTonal Spot Auto\nVibrant Dark\nVibrant Light\nVibrant Auto\nExpressive Dark\nExpressive Light\nExpressive Auto\nFidelity Dark\nFidelity Light\nFidelity Auto\nNeutral Dark\nNeutral Light\nNeutral Auto\n取色选项\n取色来源\n当前歌曲封面\n播放页背景\n自定义颜色\n普通主题\nDark Blue\nDark Gray\nDark Green\nDark Orange\nDark Purple\nDark Red\nDark Pink\nDark Rose Pine\nLight Blue\nLight Gray\nLight Green\nLight Orange\nLight Purple\nLight Red\nLight Pink\nLight Rose Pine\nTokyo Night\nOne Dark Blue\nOne Dark Green\nOne Dark Cyan\nOne Dark Red\nOne Dark Pink\nOne Dark Yellow\nOne Dark Purple\nOsu Pink\nOsu Purple\nOsu Blue\nOsu Green\nOsu Orange\nOsu Yellow\nCyberpunk\nMatrix\nDracula Mint\nCerulean\nDiscord\nWechat\nTim\nPure Black\nCloud ＆ Moon\n自定义主题\nCustom\n界面\n隐藏网易云 Logo\n其他设置\n在正在播放页面中不应用主题\n禁用评论区样式\n实验性:原生皮肤联动",
+    "clickables": [
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri prefix",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "主题设置",
+        "title": "主题设置",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "私人漫游",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "私人漫游",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "心动模式",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "心动模式",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "私人雷达",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "私人雷达",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "相似歌曲",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "相似歌曲",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img loading",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "听·DJMAX",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "听·DJMAX",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img loading",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "浪漫夜晚",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "浪漫夜晚",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img loading",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img loading",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img loading",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri cmd-bu",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "38756",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "38756",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "8339",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "8339",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "IMG",
+        "cls": "cmd-image cover-img",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-mask new-home-mask MaskWrapper_m1d8tbxi",
+        "text": "",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cm",
+        "text": "播放",
+        "title": "播放",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cmd-card-cover",
+        "text": "21355",
+        "title": "",
+        "aria": ""
+      },
+      {
+        "tag": "DIV",
+        "cls": "cover-wrapper",
+        "text": "21355",
+        "title": "",
+        "aria": ""
+      }
+    ],
+    "rnpClassTop": {
+      "BODY.material-you-theme md-dynamic-theme md-dynamic-theme-auto md": 1
+    }
+  },
+  "rnpViewport": {
+    "width": 1057,
+    "height": 654
+  },
+  "rnpBodyTail": "Dogg/Tori Kelly/藤原聡/Ado\n\n你的红心歌曲和相似推荐\n播放\nTamaneko的雷达歌单\n黑胶VIP 专享，热歌伴你小憩\n播放\n\n二次元里的惊喜世界\n\n播放\n每天听点儿好音乐\n你的专属播客\n\n大梦归-周深\n\n歌曲翻唱\n有些告别，没有说出口\n13.6万\n07:36\n\nRefraction Corridor 折光梦廊\n\n游戏\n跳舞的线及饭制音乐（暂时停更中）\n6055\n02:03\n\nRomance in Shizuoka前段即兴\n\n乐器演奏\n电吉他即兴\n80\n01:01\n\n巴拉莱卡意大利语歌剧版-（制作：香芋的治愈信箱）\n\n歌曲翻唱\n( ‘-ωก̀ )\n1136\n03:51\n\nNG新世代高回転ビルドアップ少女\n\n游戏\nGroove Coaster 补全\n20\n01:57\n\n花开满篱院（by:谭松韵、刘学义）团综合唱曲\n\n影视娱乐\n花开满篱院(团综合唱版by:谭松韵、刘学义）\n68878\n02:59\n\n易硕成 - 最远的距离\n\n歌曲翻唱\n萤火备忘录\n2035\n05:13\n\n开车不会手抖2\n\n3D环绕\n野\n38949\n61:06\n\n甲乙丙丁-王俊凯（贵阳day2 live版）\n\n宝藏歌单\n找到了一些很好听的live音乐\n69038\n03:19\n\n谭利穆恩外传 地图曲：直线前进！\n\n游戏\n【OST】NS2《火焰之纹章 万缕千丝》BGM合集\n67702\n06:45\n\n牺牲 X 怎么做你才能爱我？X EVA X 感受不到脸 (亚巡顺序）(DJ SERCH Remake)\n\n歌曲翻唱\nTHE WEEKND FM\n23627\n10:23\n\n醉烂8D车载环绕CLUB50\n\n3D环绕\n醉烂8D环绕|车载大碟club\n64.9万\n49:46\n你的宝藏有声书\n全部分类\nBye Bye Love (Nu Jazz Mix)\nBye Bye Love (Nu Jazz Mix)\nDJMAX\n336\n16\n极高\nNCMCommentFilter\n−\n 开启过滤\n刷新黑名单\n读取黑名单不可用：无法唯一识别网易云黑名单接口；请刷新重试，仍失败时反馈适配\n本页隐藏 0 条评论\nBye Bye Love (Nu Jazz Mix)\nDJMAX — DJ MAX PORTABLE 2 O.S.T\n0:24\n极高\n-3:38\nFeel the sun light shining down on me\n感受阳光洒落我身\nLet's speed it up up right let's all just groove tonight\n加速节奏 今夜共舞狂欢\nSee the falling stars down coming from up high\n看流星自高空坠落\nI'm falling in love and I'm feeling fine\n我坠入爱河 心绪翩跹\n文\nA\n⚙\nBNM",
+  "rnpBottom": [
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "AppEle_a1llnfj4",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "homepage-gray",
+      "cls": "",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "page_pc_main_tab",
+      "cls": "should-hide-under-vinyl-mode Container_c1udi5wp",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 204,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "normalResizeHandler_n1lb40l3",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 204,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "contentContainer",
+      "cls": "ContentContainer_c5xapan",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 202,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "LeftScrollContainer_lriil8u  StyledScrollContainer_spyptxt",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 72,
+      "w": 202,
+      "h": 582
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "draggable",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 72,
+      "w": 188,
+      "h": 1329
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "content",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 90,
+      "w": 164,
+      "h": 1311
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "tab-area show-bottom-border NavItemContainer_ny99016",
+      "text": "我的 我喜欢的音乐 最近播放 我的播客 更多",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 300,
+      "w": 164,
+      "h": 212
+    },
+    {
+      "tag": "DIV",
+      "id": "left_nav_historyPlaylist",
+      "cls": "ItemContainer_ijv59hq",
+      "text": "最近播放",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 394,
+      "w": 164,
+      "h": 36
+    },
+    {
+      "tag": "DIV",
+      "id": "left_nav_myAudio",
+      "cls": "ItemContainer_ijv59hq",
+      "text": "我的播客",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 434,
+      "w": 164,
+      "h": 36
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "IconWrapper_i1ncivvx",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 32,
+      "y": 442,
+      "w": 20,
+      "h": 20
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "cmd-icon cmd-icon-sidebar_my_podcast IconStyle_ic272p3",
+      "text": "",
+      "title": "",
+      "aria": "sidebar_my_podcast",
+      "x": 32,
+      "y": 442,
+      "w": 20,
+      "h": 20
+    },
+    {
+      "tag": "svg",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 32,
+      "y": 442,
+      "w": 20,
+      "h": 20
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 34,
+      "y": 444,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 34,
+      "y": 444,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "path",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 34,
+      "y": 444,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "title Title_tqpq1v9",
+      "text": "我的播客",
+      "title": "",
+      "aria": "",
+      "x": 60,
+      "y": 443,
+      "w": 56,
+      "h": 18
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "StyledMoreButton_s7iwau",
+      "text": "更多",
+      "title": "",
+      "aria": "",
+      "x": 34,
+      "y": 474,
+      "w": 154,
+      "h": 24
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "cmd-icon cmd-icon-sidebar_unfold icon IconStyle_ic272p3",
+      "text": "",
+      "title": "",
+      "aria": "sidebar_unfold",
+      "x": 34,
+      "y": 477,
+      "w": 16,
+      "h": 24
+    },
+    {
+      "tag": "svg",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 34,
+      "y": 477,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 38,
+      "y": 483,
+      "w": 9,
+      "h": 5
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 38,
+      "y": 483,
+      "w": 9,
+      "h": 5
+    },
+    {
+      "tag": "path",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 38,
+      "y": 483,
+      "w": 9,
+      "h": 5
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "text",
+      "text": "更多",
+      "title": "",
+      "aria": "",
+      "x": 60,
+      "y": 478,
+      "w": 24,
+      "h": 17
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "Container_cjzc2bc",
+      "text": "创建的歌单 0",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 512,
+      "w": 164,
+      "h": 60
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "TitleContainer_t2femva",
+      "text": "创建的歌单 0",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 526,
+      "w": 164,
+      "h": 32
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "LeftPart_l1w5igdr",
+      "text": "创建的歌单 0",
+      "title": "",
+      "aria": "",
+      "x": 27,
+      "y": 527,
+      "w": 85,
+      "h": 31
+    },
+    {
+      "tag": "P",
+      "id": "",
+      "cls": "title TitleContent_t193ocij",
+      "text": "创建的歌单 0",
+      "title": "",
+      "aria": "",
+      "x": 34,
+      "y": 534,
+      "w": 71,
+      "h": 17
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "AddPointer_a1nd2wwq",
+      "text": "",
+      "title": "新建歌单",
+      "aria": "",
+      "x": 158,
+      "y": 526,
+      "w": 30,
+      "h": 32
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "background IconWithBackground_i1dlohza",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 166,
+      "y": 535,
+      "w": 14,
+      "h": 14
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "cmd-icon cmd-icon-sidebar_add cross IconStyle_ic272p3",
+      "text": "",
+      "title": "",
+      "aria": "sidebar_add",
+      "x": 165,
+      "y": 534,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "svg",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 165,
+      "y": 534,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 170,
+      "y": 539,
+      "w": 6,
+      "h": 6
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 170,
+      "y": 539,
+      "w": 6,
+      "h": 6
+    },
+    {
+      "tag": "path",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 170,
+      "y": 539,
+      "w": 6,
+      "h": 6
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "Container_c1o05hdc",
+      "text": "收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/BOFXV参赛曲 CHUNITHM MATE Tone Sphere (87/89)请看简介",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 572,
+      "w": 164,
+      "h": 746
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "TitleContainer_tu75076",
+      "text": "收藏的歌单 15",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 586,
+      "w": 164,
+      "h": 32
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "LeftPart_l1u64qhu",
+      "text": "收藏的歌单 15",
+      "title": "",
+      "aria": "",
+      "x": 27,
+      "y": 587,
+      "w": 112,
+      "h": 31
+    },
+    {
+      "tag": "P",
+      "id": "",
+      "cls": "title TitleContent_t1kfr7we",
+      "text": "收藏的歌单 15",
+      "title": "",
+      "aria": "",
+      "x": 34,
+      "y": 594,
+      "w": 78,
+      "h": 17
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "cmd-icon cmd-icon-sidebar_slide_up icon IconStyle_ic272p3",
+      "text": "",
+      "title": "",
+      "aria": "sidebar_slide_up",
+      "x": 116,
+      "y": 594,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "svg",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 116,
+      "y": 594,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 119,
+      "y": 599,
+      "w": 10,
+      "h": 10
+    },
+    {
+      "tag": "g",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 119,
+      "y": 599,
+      "w": 10,
+      "h": 10
+    },
+    {
+      "tag": "path",
+      "id": "",
+      "cls": "[object SVGAnimatedString]",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 119,
+      "y": 599,
+      "w": 10,
+      "h": 10
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "ListContent_l1dgqchm",
+      "text": "跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/BOFXV参赛曲 CHUNITHM MATE Tone Sphere (87/89)请看简介 Artcore—",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 618,
+      "w": 164,
+      "h": 700
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "",
+      "text": "跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/BOFXV参赛曲 CHUNITHM MATE Tone Sphere (87/89)请看简介 Artcore—",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 622,
+      "w": 164,
+      "h": 690
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "PlayListItemContent_pmgpdf",
+      "text": "跳舞的线所有歌曲",
+      "title": "跳舞的线所有歌曲",
+      "aria": "",
+      "x": 24,
+      "y": 618,
+      "w": 164,
+      "h": 46
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "background",
+      "text": "跳舞的线所有歌曲",
+      "title": "",
+      "aria": "",
+      "x": 24,
+      "y": 620,
+      "w": 164,
+      "h": 42
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "cmd-typography main cmd-typography-ellipsis cmd-typography-ellipsis-multiple-line cmd-typography-pri",
+      "text": "跳舞的线所有歌曲",
+      "title": "",
+      "aria": "",
+      "x": 60,
+      "y": 632,
+      "w": 106,
+      "h": 18
+    },
+    {
+      "tag": "SECTION",
+      "id": "",
+      "cls": "ad-tutorial-step-0-stop RightContainer_r8p6pvv",
+      "text": "Tamaneko 设置 Material You Theme 动态主题 根据歌曲封面动态生成配色 Default Dark Default Light Default Auto Tonal Spot Dark Tonal Spot Ligh",
+      "title": "",
+      "aria": "",
+      "x": 204,
+      "y": 0,
+      "w": 853,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "right-container-mask should-hide-under-vinyl-mode",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 204,
+      "y": 0,
+      "w": 853,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-list",
+      "text": "动态主题 根据歌曲封面动态生成配色 Default Dark Default Light Default Auto Tonal Spot Dark Tonal Spot Light Tonal Spot Auto Vibrant Dark ",
+      "title": "",
+      "aria": "",
+      "x": 462,
+      "y": 185,
+      "w": 536,
+      "h": 1086
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-item md-scheme-item-dynamic ",
+      "text": "Default Dark",
+      "title": "",
+      "aria": "",
+      "x": 462,
+      "y": 283,
+      "w": 165,
+      "h": 148
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-item-name-container",
+      "text": "Default Dark",
+      "title": "",
+      "aria": "",
+      "x": 489,
+      "y": 403,
+      "w": 111,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "md-scheme-item-name",
+      "text": "Default Dark",
+      "title": "",
+      "aria": "",
+      "x": 495,
+      "y": 407,
+      "w": 96,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-item md-scheme-item-dynamic ",
+      "text": "Default Light",
+      "title": "",
+      "aria": "",
+      "x": 648,
+      "y": 283,
+      "w": 165,
+      "h": 148
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-item-name-container",
+      "text": "Default Light",
+      "title": "",
+      "aria": "",
+      "x": 673,
+      "y": 403,
+      "w": 114,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "md-scheme-item-name",
+      "text": "Default Light",
+      "title": "",
+      "aria": "",
+      "x": 679,
+      "y": 407,
+      "w": 99,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-item md-scheme-item-dynamic active",
+      "text": "Default Auto",
+      "title": "",
+      "aria": "",
+      "x": 833,
+      "y": 283,
+      "w": 165,
+      "h": 148
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-item-name-container",
+      "text": "Default Auto",
+      "title": "",
+      "aria": "",
+      "x": 856,
+      "y": 403,
+      "w": 119,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "md-scheme-item-indicator",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 856,
+      "y": 415,
+      "w": 10,
+      "h": 10
+    },
+    {
+      "tag": "SPAN",
+      "id": "",
+      "cls": "md-scheme-item-name",
+      "text": "Default Auto",
+      "title": "",
+      "aria": "",
+      "x": 871,
+      "y": 407,
+      "w": 104,
+      "h": 22
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-item md-scheme-item-dynamic ",
+      "text": "Tonal Spot Dark",
+      "title": "",
+      "aria": "",
+      "x": 462,
+      "y": 451,
+      "w": 165,
+      "h": 148
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-preview",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 462,
+      "y": 451,
+      "w": 165,
+      "h": 110
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-scheme-preview-inner",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 462,
+      "y": 451,
+      "w": 165,
+      "h": 110
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-bottombar",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 462,
+      "y": 536,
+      "w": 165,
+      "h": 25
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 462,
+      "y": 451,
+      "w": 34,
+      "h": 85
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-btn-1",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 525,
+      "y": 543,
+      "w": 10,
+      "h": 10
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-btn-2",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 540,
+      "y": 543,
+      "w": 10,
+      "h": 10
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-btn-3",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 555,
+      "y": 543,
+      "w": 10,
+      "h": 10
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar-content-1",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 469,
+      "y": 461,
+      "w": 20,
+      "h": 3
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar-content-2",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 469,
+      "y": 471,
+      "w": 20,
+      "h": 3
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar-content-3",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 469,
+      "y": 481,
+      "w": 20,
+      "h": 3
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar-content-4",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 469,
+      "y": 491,
+      "w": 20,
+      "h": 3
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar-content-5",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 469,
+      "y": 501,
+      "w": 20,
+      "h": 3
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar-content-6",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 469,
+      "y": 511,
+      "w": 20,
+      "h": 3
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-leftbar-content-7",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 469,
+      "y": 521,
+      "w": 20,
+      "h": 3
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-main",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 496,
+      "y": 451,
+      "w": 131,
+      "h": 85
+    },
+    {
+      "tag": "DIV",
+      "id": "",
+      "cls": "md-today-recommend-demo",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 496,
+      "y": 461,
+      "w": 131,
+      "h": 20
+    }
+  ],
+  "rnpPlayish": [
+    {
+      "tag": "BODY",
+      "cls": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active enable-prog",
+      "text": "推荐 精选 播客 漫游 关注 我的 我喜欢的音乐 最近播放 我的播客 更多 创建的歌单 0 收藏的歌单 15 跳舞的线所有歌曲 东方原曲（原作OST+小数点作OST+CD） DJMAX RESPECT [BMS] BOF/BOFU/G2R/BOFXV参赛曲 CHUNITHM MATE Tone Sphere (87/89)请看简介 Artcore——艺术品般",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 340,
+      "y": 232,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 497,
+      "y": 185,
+      "w": 42,
+      "h": 42
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 655,
+      "y": 185,
+      "w": 42,
+      "h": 42
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 815,
+      "y": 234,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 970,
+      "y": 185,
+      "w": 42,
+      "h": 42
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1129,
+      "y": 232,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1289,
+      "y": 234,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1447,
+      "y": 234,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1603,
+      "y": 232,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1761,
+      "y": 232,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 282,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 413,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 545,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 676,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 808,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 940,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1071,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1203,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1334,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri btn cmd-button-with-icon c",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 1466,
+      "y": 396,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri icon-button cmd-button-wit",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 287,
+      "y": 909,
+      "w": 34,
+      "h": 34
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri icon-button cmd-button-wit",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 683,
+      "y": 909,
+      "w": 34,
+      "h": 34
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri icon-button cmd-button-wit",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 287,
+      "y": 1084,
+      "w": 34,
+      "h": 34
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-surfacePri cmd-button-size-m cmd-button-surface-pri icon-button cmd-button-wit",
+      "text": "",
+      "title": "播放",
+      "aria": "",
+      "x": 683,
+      "y": 1084,
+      "w": 34,
+      "h": 34
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-outlineSec cmd-button-size-m cmd-button-outline-sec btn-play StyledTitlePlayBu",
+      "text": "播放",
+      "title": "播放",
+      "aria": "",
+      "x": 450,
+      "y": 1364,
+      "w": 67,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-outlineSec cmd-button-size-m cmd-button-outline-sec btn-play StyledTitlePlayBu",
+      "text": "播放",
+      "title": "播放",
+      "aria": "",
+      "x": 486,
+      "y": 1812,
+      "w": 67,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "cmd-button cmd-button-outlineSec cmd-button-size-m cmd-button-outline-sec btn-play StyledTitlePlayBu",
+      "text": "播放",
+      "title": "播放",
+      "aria": "",
+      "x": 414,
+      "y": 2032,
+      "w": 67,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 258,
+      "y": 2519,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 258,
+      "y": 2603,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 258,
+      "y": 2687,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 657,
+      "y": 2519,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 657,
+      "y": 2603,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 657,
+      "y": 2687,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 1055,
+      "y": 2519,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 1055,
+      "y": 2603,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 1055,
+      "y": 2687,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 1454,
+      "y": 2519,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 1454,
+      "y": 2603,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play btn-play IconStyle_ic272p3",
+      "text": "",
+      "title": "播放",
+      "aria": "play",
+      "x": 1454,
+      "y": 2687,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play VinylMiniBarMiddleIconColorStyle_v1mv477w IconStyle_ic272p3",
+      "text": "",
+      "title": "播放（Ctrl + P）",
+      "aria": "play",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-playlist vinylMiniBarIconColorStyle_vh6932r IconStyle_ic272p3",
+      "text": "",
+      "title": "播放列表",
+      "aria": "playlist",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "cls": "slider-default StyledSliderContainer_smigcsb",
+      "text": "",
+      "title": "",
+      "aria": "播放进度调节",
+      "x": 0,
+      "y": 571,
+      "w": 1057,
+      "h": 3
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-play cmd-assignedColor-icon icon IconStyle_ic272p3",
+      "text": "",
+      "title": "播放（Ctrl + P）",
+      "aria": "play",
+      "x": 517,
+      "y": 602,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "tag": "SPAN",
+      "cls": "cmd-icon cmd-icon-playlist miniBarIconColorStyle_mb8nb6p IconStyle_ic272p3",
+      "text": "",
+      "title": "播放列表",
+      "aria": "playlist",
+      "x": 613,
+      "y": 602,
+      "w": 24,
+      "h": 24
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "",
+      "text": "",
+      "title": "打开沉浸播放页（Ctrl+Shift+M）",
+      "aria": "打开沉浸播放页（Ctrl+Shift+M）",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "SECTION",
+      "cls": "is-active",
+      "text": "Bye Bye Love (Nu Jazz Mix) DJMAX — DJ MAX PORTABLE 2 O.S.T 0:24 极高 -3:38 Feel the sun light shining down on me 感受阳光洒落我身 Let's speed it up up right let's all just groove tonight 加速节",
+      "title": "",
+      "aria": "沉浸播放页",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-page-background",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-backgrounds",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-backdrop apple-now-playing-fading",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-backdrop on",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    {
+      "tag": "CANVAS",
+      "cls": "apple-now-playing-fluid",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 654
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-drag-bar",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 0,
+      "y": 0,
+      "w": 1057,
+      "h": 46
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "apple-now-playing-grip",
+      "text": "",
+      "title": "收起播放页（Esc）",
+      "aria": "收起播放页",
+      "x": 491,
+      "y": 14,
+      "w": 76,
+      "h": 32
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-window-tools",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 952,
+      "y": 16,
+      "w": 76,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "apple-now-playing-icon apple-now-playing-settings-button",
+      "text": "",
+      "title": "播放页设置",
+      "aria": "播放页设置",
+      "x": 952,
+      "y": 16,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "cls": "apple-now-playing-icon apple-now-playing-screen",
+      "text": "",
+      "title": "进入全屏",
+      "aria": "进入全屏",
+      "x": 996,
+      "y": 16,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-left",
+      "text": "Bye Bye Love (Nu Jazz Mix) DJMAX — DJ MAX PORTABLE 2 O.S.T 0:24 极高 -3:38",
+      "title": "",
+      "aria": "",
+      "x": 115,
+      "y": 76,
+      "w": 237,
+      "h": 496
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-cover-slot",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 127,
+      "y": 88,
+      "w": 213,
+      "h": 213
+    },
+    {
+      "tag": "DIV",
+      "cls": "apple-now-playing-cover",
+      "text": "",
+      "title": "",
+      "aria": "",
+      "x": 135,
+      "y": 96,
+      "w": 198,
+      "h": 198
+    }
+  ],
+  "completedAt": 1797570371465
+}

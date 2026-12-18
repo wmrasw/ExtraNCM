@@ -100,6 +100,7 @@ docs/
 
 - [PROGRESS.md](PROGRESS.md)：历史进度快照（2026-12-11，当前状态以 [STATUS.md](STATUS.md) 为准）；
 - [archive/](archive/)：旧决策、旧兼容记录、旧规格、旧进度。
+- [archive/open-orpheus-bnm-compat-2026-12/README.md](archive/open-orpheus-bnm-compat-2026-12/README.md)：Open Orpheus BetterNCM v1 兼容层 PoC 的源码与证据归档（2026-12-18，历史快照）。
 
 ## 约定
 

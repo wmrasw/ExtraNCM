@@ -1,0 +1,89 @@
+/* Lightweight ARCO-like styling for the Open Orpheus BetterNCM compatibility config host. */
+#bnm-compat-open-config { position: fixed; right: 18px; bottom: 96px; z-index: 2147483620; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border: 1px solid #165dff; border-radius: 17px; background: #165dff; color: #fff; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; cursor: pointer; box-shadow: 0 3px 14px rgba(22, 93, 255, .30); }
+#bnm-compat-open-config:hover { background: #4080ff; border-color: #4080ff; }
+#bnm-compat-open-config:focus-visible { outline: 2px solid #94bfff; outline-offset: 2px; }
+#bnm-compat-open-config .bnmc-launcher-icon { font-size: 15px; line-height: 1; }
+#bnm-compat-config-overlay, #bnm-compat-config-overlay * { box-sizing: border-box; }
+#bnm-compat-config-overlay { position: fixed; inset: 0; z-index: 2147483630; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(29, 33, 41, .46); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1d2129; }
+#bnm-compat-config-overlay[hidden] { display: none !important; }
+body.bnmc-host-open { overflow: hidden !important; }
+.bnmc-modal { display: flex; flex-direction: column; width: min(960px, 96vw); height: min(720px, 90vh); overflow: hidden; border-radius: 8px; background: #fff; box-shadow: 0 16px 48px rgba(0, 0, 0, .22), 0 2px 8px rgba(0, 0, 0, .08); outline: none; }
+.bnmc-header { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; height: 62px; padding: 0 20px 0 22px; border-bottom: 1px solid #e5e6eb; background: #fff; }
+.bnmc-header-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bnmc-brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; background: #165dff; color: #fff; font: 700 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .3px; }
+.bnmc-title { font-size: 16px; font-weight: 600; line-height: 1.35; color: #1d2129; }
+.bnmc-subtitle { margin-top: 1px; font-size: 12px; line-height: 1.35; color: #86909c; }
+.bnmc-icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 4px; background: transparent; color: #86909c; font-size: 22px; line-height: 1; cursor: pointer; }
+.bnmc-icon-btn:hover { background: #f2f3f5; color: #1d2129; }
+.bnmc-body { display: flex; flex: 1 1 auto; min-height: 0; }
+.bnmc-sider { display: flex; flex-direction: column; flex: 0 0 232px; min-height: 0; padding: 14px 12px 12px; border-right: 1px solid #e5e6eb; background: #f7f8fa; }
+.bnmc-sider-head { display: flex; align-items: center; gap: 6px; padding: 2px 8px 10px; color: #86909c; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.bnmc-count { display: inline-block; padding: 1px 6px; border-radius: 8px; background: #e5e6eb; color: #4e5969; font-size: 11px; font-weight: 500; }
+.bnmc-nav { overflow-y: auto; min-height: 0; }
+.bnmc-nav-item { display: flex; align-items: center; gap: 8px; min-height: 56px; margin-bottom: 4px; padding: 8px 7px 8px 10px; border-radius: 4px; cursor: pointer; outline: none; }
+.bnmc-nav-item:hover { background: #eef0f3; }
+.bnmc-nav-item:focus-visible { box-shadow: 0 0 0 2px #94bfff inset; }
+.bnmc-nav-item.is-active { background: #e8f3ff; }
+.bnmc-nav-item.is-disabled .bnmc-nav-name { color: #86909c; }
+.bnmc-nav-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; gap: 3px; }
+.bnmc-nav-name { overflow: hidden; color: #1d2129; font-size: 13px; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.bnmc-nav-item.is-active .bnmc-nav-name { color: #165dff; }
+.bnmc-nav-meta { display: flex; align-items: center; gap: 5px; overflow: hidden; color: #86909c; font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.bnmc-dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: #00b42a; }
+.bnmc-nav-item.is-disabled .bnmc-dot { background: #c9cdd4; }
+.bnmc-nav-toggle { flex: 0 0 auto; padding: 3px 8px; border: 1px solid #c9cdd4; border-radius: 4px; background: #fff; color: #4e5969; font-size: 11px; line-height: 1.45; cursor: pointer; }
+.bnmc-nav-toggle:hover { border-color: #165dff; color: #165dff; }
+.bnmc-nav-item.is-disabled .bnmc-nav-toggle { border-color: #94bfff; background: #e8f3ff; color: #165dff; }
+.bnmc-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; padding: 18px 22px 12px; background: #fff; }
+.bnmc-plugin-head { display: flex; align-items: flex-start; justify-content: space-between; flex: 0 0 auto; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #f2f3f5; }
+.bnmc-plugin-title { overflow: hidden; color: #1d2129; font-size: 17px; font-weight: 600; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.bnmc-plugin-meta { margin-top: 2px; color: #86909c; font-size: 12px; line-height: 1.4; }
+.bnmc-selected-state { flex: 0 0 auto; padding: 2px 7px; border-radius: 3px; background: #e8ffea; color: #009a29; font-size: 11px; line-height: 1.5; }
+.bnmc-selected-state.is-off { background: #f2f3f5; color: #86909c; }
+.bnmc-config-scroll { flex: 1 1 auto; overflow: auto; min-height: 0; padding: 16px 4px 12px 0; }
+.bnmc-config-host { min-width: 0; font-size: 14px; line-height: 1.5; }
+.bnmc-config-host > :first-child { margin-top: 0; }
+.bnmc-empty { display: grid; place-items: center; min-height: 240px; color: #86909c; font-size: 13px; text-align: center; }
+.bnmc-empty[hidden] { display: none; }
+.bnmc-footer { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; gap: 12px; min-height: 42px; padding-top: 10px; border-top: 1px solid #f2f3f5; }
+.bnmc-status { overflow: hidden; color: #86909c; font-size: 12px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.bnmc-footer-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.bnmc-btn { min-height: 28px; padding: 4px 12px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; line-height: 1.4; cursor: pointer; }
+.bnmc-btn-default { border-color: #c9cdd4; background: #fff; color: #4e5969; }
+.bnmc-btn-default:hover { border-color: #165dff; color: #165dff; }
+.bnmc-btn-primary { border-color: #165dff; background: #165dff; color: #fff; }
+.bnmc-btn-primary:hover { border-color: #4080ff; background: #4080ff; }
+.bnmc-badge-enabled { display: inline-block; padding: 1px 6px; border-radius: 3px; background: #e8ffea; color: #009a29; font-size: 11px; }
+.bnmc-badge-disabled { display: inline-block; padding: 1px 6px; border-radius: 3px; background: #f2f3f5; color: #86909c; font-size: 11px; }
+@media (max-width: 720px) { .bnmc-sider { flex-basis: 180px; } .bnmc-header { height: 56px; padding: 0 14px; } .bnmc-main { padding: 14px; } }
+
+/* Dark theme, chosen from the same client-theme luminance heuristic as the Windows config page. */
+#bnm-compat-config-overlay[data-theme="dark"] { color-scheme: dark; background: rgba(0, 0, 0, .58); }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-modal { background: #232324; color: #e8e8ea; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-header { border-bottom-color: #3a3a3c; background: #232324; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-title { color: #e8e8ea; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-subtitle { color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-icon-btn { color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-icon-btn:hover { background: #333336; color: #e8e8ea; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-sider { border-right-color: #3a3a3c; background: #1d1d1f; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-sider-head { color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-count { background: #3a3a3c; color: #c9c9cc; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-item:hover { background: #2b2b2e; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-item.is-active { background: #17324d; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-name { color: #e8e8ea; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-item.is-active .bnmc-nav-name { color: #6aa1ff; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-meta { color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-toggle { border-color: #4a4a4d; background: #2b2b2e; color: #c9c9cc; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-toggle:hover { border-color: #6aa1ff; color: #6aa1ff; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-nav-item.is-disabled .bnmc-nav-toggle { border-color: #4a6b98; background: #17324d; color: #6aa1ff; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-main { background: #232324; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-plugin-head { border-bottom-color: #333336; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-plugin-title { color: #e8e8ea; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-plugin-meta { color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-selected-state { background: #12381c; color: #6fe08c; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-selected-state.is-off { background: #333336; color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-empty { color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-footer { border-top-color: #333336; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-status { color: #a6a6a6; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-btn-default { border-color: #4a4a4d; background: #2b2b2e; color: #c9c9cc; }
+#bnm-compat-config-overlay[data-theme="dark"] .bnmc-btn-default:hover { border-color: #6aa1ff; color: #6aa1ff; }

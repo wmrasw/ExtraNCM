@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {
+      "t": 1797520660473,
+      "name": "source-evaluated"
+    },
+    {
+      "t": 1797520660693,
+      "name": "onLoad"
+    },
+    {
+      "t": 1797520660693,
+      "name": "onConfig"
+    }
+  ],
+  "startedAt": 1797520660473,
+  "channelPresent": true,
+  "betterncmInstalled": true,
+  "loadedPluginsBefore": [],
+  "sourceLength": 2235,
+  "fixtureTopLevel": true,
+  "fixtureSeesGlobalBetterncm": true,
+  "fixtureSeesLoadedPlugins": true,
+  "sourceEvaluated": true,
+  "loadedPluginsAfter": [
+    "bnm-compat-poc"
+  ],
+  "onLoadCalled": true,
+  "onLoadThisIsPlugin": true,
+  "onLoadArgIsPlugin": true,
+  "slugFromPlugin": "bnm-compat-poc",
+  "requireSameBetterncm": true,
+  "callRaw": {
+    "isArray": true,
+    "len": 2,
+    "status": "success",
+    "payloadIsArray": true,
+    "fontCount": 253
+  },
+  "call": {
+    "isArray": true,
+    "len": 2,
+    "status": "success",
+    "payloadIsArray": true,
+    "fontCount": 253
+  },
+  "ncmCallOk": true,
+  "configDefault": "missing",
+  "configAfter": "ok",
+  "onLoadInvoked": true,
+  "onConfigCalled": true,
+  "onConfigInvoked": true,
+  "configElementTag": "DIV",
+  "configElementId": "bnm-compat-poc-config",
+  "configHtml": "<div id=\"bnm-compat-poc-config\"><span>BetterNCM compat PoC</span><button id=\"bnm-compat-poc-button\">Run test</button></div>",
+  "configButtonClicked": true,
+  "configButtonFontCount": 253,
+  "completedAt": 1797520661201
+}

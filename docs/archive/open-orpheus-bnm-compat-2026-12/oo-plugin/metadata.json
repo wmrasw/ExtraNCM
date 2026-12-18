@@ -1,0 +1,12 @@
+{
+  "id": "com.wmrasw.bnm-compat-poc",
+  "name": "BNM Compat PoC",
+  "version": "0.1.0",
+  "description": "PoC BetterNCM v1 compatibility layer for Open Orpheus 0.22.3.",
+  "author": "wmrasw",
+  "license": "MIT",
+  "realms": {
+    "main": "main.mjs",
+    "preload": "preload.cjs"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "enabled": true,
+  "urlRegex": "orpheus://orpheus/pub/hybrid/app\\.chunk\\.139f742\\.js$",
+  "startedAt": 1797564333223,
+  "attached": true,
+  "debuggerEnabled": true,
+  "breakpoint": {
+    "breakpointId": "br:2:0:0:orpheus://orpheus/pub/hybrid/app\\.chunk\\.139f742\\.js$",
+    "locations": [
+      {
+        "columnNumber": 0,
+        "lineNumber": 0,
+        "scriptId": "28"
+      }
+    ]
+  },
+  "reloadAt": 1797564333617,
+  "pausedAt": 1797564334096,
+  "pauseSeen": true,
+  "pausedUrl": "",
+  "pauseReason": "other",
+  "errors": [
+    "pause handling: Error: Invalid parameters"
+  ],
+  "detached": true
+}

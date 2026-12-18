@@ -1,0 +1,17 @@
+{
+  "manifest_version": 1,
+  "name": "BNM Compat PoC Fixture",
+  "slug": "bnm-compat-poc",
+  "version": "1.0.0",
+  "author": "wmrasw",
+  "description": "Minimal BetterNCM v1 plugin used to prove the Open Orpheus compatibility-layer path.",
+  "type": "extension",
+  "betterncm_version": ">=1.0.0",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  }
+}

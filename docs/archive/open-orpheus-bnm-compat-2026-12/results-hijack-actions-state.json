@@ -1,0 +1,66 @@
+{
+  "enabled": true,
+  "mode": "startup",
+  "startedAt": 1797568762399,
+  "attached": true,
+  "pageEnabled": true,
+  "manifestRulesSelected": 4,
+  "manifestRules": [
+    {
+      "key": "hijack-actions-probe::act-prepend",
+      "id": "act-prepend",
+      "plugin": "hijack-actions-probe",
+      "versionRange": ">= 3.0.0",
+      "urlPrefix": "orpheus://orpheus/pub/hybrid/170.chunk.139f742.js",
+      "type": "prepend",
+      "builtin": null,
+      "fromLength": null,
+      "toLength": null,
+      "codeLength": 71
+    },
+    {
+      "key": "hijack-actions-probe::act-append",
+      "id": "act-append",
+      "plugin": "hijack-actions-probe",
+      "versionRange": ">= 3.0.0",
+      "urlPrefix": "orpheus://orpheus/pub/hybrid/212.chunk.139f742.js",
+      "type": "append",
+      "builtin": null,
+      "fromLength": null,
+      "toLength": null,
+      "codeLength": 69
+    },
+    {
+      "key": "hijack-actions-probe::act-replace",
+      "id": "act-replace",
+      "plugin": "hijack-actions-probe",
+      "versionRange": ">= 3.0.0",
+      "urlPrefix": "orpheus://orpheus/pub/hybrid/vendors",
+      "type": "replace",
+      "builtin": null,
+      "fromLength": 19,
+      "toLength": 50,
+      "codeLength": null
+    },
+    {
+      "key": "hijack-actions-probe::act-regex",
+      "id": "act-regex",
+      "plugin": "hijack-actions-probe",
+      "versionRange": ">= 3.0.0",
+      "urlPrefix": "orpheus://orpheus/pub/hybrid/vendors~app~subApp.chunk.139f742.js",
+      "type": "regex",
+      "builtin": null,
+      "fromLength": 22,
+      "toLength": 48,
+      "codeLength": null
+    }
+  ],
+  "manifestSkipped": [],
+  "manifestRulesInjected": true,
+  "addScriptResult": {
+    "identifier": "1"
+  },
+  "sourceLength": 9019,
+  "reloadAt": 1797568762748,
+  "detached": true
+}

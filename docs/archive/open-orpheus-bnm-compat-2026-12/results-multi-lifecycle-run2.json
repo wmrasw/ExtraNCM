@@ -1,0 +1,655 @@
+{
+  "steps": [
+    {
+      "t": 1797553816500,
+      "name": "source-evaluated",
+      "slug": "MaterialYouTheme"
+    },
+    {
+      "t": 1797553816500,
+      "name": "source-evaluated",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797553816500,
+      "name": "source-evaluated",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797553816500,
+      "name": "onLoad",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797553816500,
+      "name": "onLoad",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797553816500,
+      "name": "onAllPluginsLoaded",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797553816676,
+      "name": "onConfig",
+      "slug": "MaterialYouTheme"
+    },
+    {
+      "t": 1797553816676,
+      "name": "onConfig",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797553816676,
+      "name": "onConfig",
+      "slug": "bnm-lifecycle-probe"
+    }
+  ],
+  "runtimeErrors": [],
+  "startedAt": 1797553816145,
+  "clientVersion": "3.1.44.205670",
+  "reactGlobals": {
+    "React": "object",
+    "ReactDOM": "object"
+  },
+  "resources": [],
+  "scriptSrcs": [
+    "https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js",
+    "https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js",
+    "https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js",
+    "https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js",
+    "https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js",
+    "https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js",
+    "https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js",
+    "https://s6.music.126.net/puzzle/puzzle@000023.js",
+    "orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js",
+    "orpheus://orpheus/pub/hybrid/170.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/10.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/164.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/212.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/22.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/172.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/174.chunk.139f742.js",
+    "https://acstatic-dun.126.net/2.7.5_af2952a4/watchman.min.js",
+    "orpheus://orpheus/pub/hybrid/105.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/193.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/199.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/201.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/198.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/196.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/197.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/194.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/90.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/73.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/119.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/200.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/195.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/135.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/21.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/95.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/25.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/3.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/11.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/39.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/173.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/23.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/171.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/202.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/8.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/169.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/227.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/vendors~app~subApp.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/vendors~app.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/0.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/7.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/app.chunk.139f742.js"
+  ],
+  "channelPresent": true,
+  "storeProbe": {
+    "found": true,
+    "stateKeys": [
+      "router",
+      "@@dva",
+      "$$MainWindow",
+      "historyList",
+      "dbPlayingList",
+      "sidebar",
+      "fmPlaying",
+      "download",
+      "playingList",
+      "abtest",
+      "configCenter",
+      "assignedAudioEffect",
+      "playing",
+      "audioEffect",
+      "host",
+      "app",
+      "setting",
+      "page:homePage",
+      "page:banners",
+      "page:ranklist",
+      "page:verticalZone",
+      "page:vinylPage",
+      "page:vinylEffect",
+      "async:miniProgram",
+      "async:listenTogetherPlayer",
+      "async:listenTogetherPlayList",
+      "async:listenTogetherPlayStatus",
+      "async:h5Page",
+      "async:action",
+      "async:update"
+    ],
+    "playingKeys": [
+      "playingMode",
+      "lastPlayingMode",
+      "isCanHeartBeat",
+      "isChangePlayAllToAiMode",
+      "playingSpeed",
+      "playingSpeedTrack",
+      "playingVolume",
+      "commentNumber",
+      "redStarNumber",
+      "resourceCommentThreadId",
+      "trackFileType",
+      "trackQualitySizeMap",
+      "resourceMvId",
+      "soundQualityBeforeTrial",
+      "resourceIsTryType",
+      "resourceIsCloudSong",
+      "freeTrialInfo",
+      "freeTrialPrivilege",
+      "resourceIsFullTryType",
+      "volumeDelta",
+      "playId",
+      "restoreResource",
+      "resourceTrackId",
+      "onlineResourceId",
+      "isTryVoice",
+      "playingState",
+      "resourceDuration",
+      "isLoadingFirst",
+      "curPlaying",
+      "curTrack",
+      "curVoice",
+      "resourceType",
+      "resourceCoverUrl",
+      "resourceFeeValue",
+      "resourceFlagValue",
+      "resourcePrivilege",
+      "resourcePayed",
+      "resourceName",
+      "resourceAlbumId",
+      "resourceArtists",
+      "resourceRadioName",
+      "playingLyricLineNumber",
+      "playingLyric",
+      "resourcePlayingQuality",
+      "trackMvResolutions",
+      "trackMvCurResolution",
+      "trackMvCommentThreadId",
+      "trackMvCommentNumber",
+      "loadingSeekDuration",
+      "vipTrialConfig",
+      "audioEffect",
+      "isPlayingVideo",
+      "showTrackSoundQualityPopup",
+      "playCount",
+      "cachedTrackMap",
+      "cachedVoiceMap",
+      "isEnableSpeedTrack",
+      "curPlayingWithUpdateTimeLimit",
+      "rightSource",
+      "podcastCtrp"
+    ],
+    "playingState": 1,
+    "playId": null,
+    "curTrackType": "object",
+    "resourceTrackId": null,
+    "hasCurPlaying": false,
+    "volume": 1
+  },
+  "legacyNativeCmderType": "object",
+  "webpackJsonpPresent": true,
+  "fetchLog": [
+    {
+      "url": "orpheus://cache/?https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/44803331819/fd15/02d0/b515/24a7fa77798bfca06c9a680c16fb13bd.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/6xwcAEs9BIHsjWwOSqGeJA==/109951174097038152.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p1.music.126.net/00EHFlYP8G8qFCJPu7-qRQ==/109951172556110439.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/B8XWP32owb_QCkPN09t8FA==/109951166901940073.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/J5ySrEQwShLIf9um2e73ng==/109951172077708698.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/ECRdXzV_GL8qsBKetdTs7w==/109951172103663133.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/l0fQ-x1CVsb9bAciX8_lWw==/7792238906890673.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/eV1Zlf2_YB3sg_phm7Jpbg==/109951163549223256.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/fOv1icutWVi70oJMZarC0Q==/109951166316308520.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/w_dQGRIr934JxztlpZSg_Q==/109951174471608314.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/sTyYWA-cgXUM-h66CPJJdg==/6006632023186900.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "http://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?xnos=1&imageView=&thumbnail=450y450",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?imageView=&thumbnail=60y60&type=webp&rotate=360&tostatic=0",
+      "status": 200,
+      "ok": true
+    }
+  ],
+  "cspMeta": "Content-Security-Policy=script-src 'self' 'unsafe-inline' 'unsafe-eval' unpkg.fn.netease.com 163.com http://localhost:2000 https://s6.music.126.net http://localhost https://*.gdt.qq.com https://wr.da.netease.com https://beacon.cdn.qq.com https://mi.gdt.qq.com https://sdk.e.qq.com https://acstatic-dun.126.net https://ac.dun.163yun.com https://nstool.netease.com 163.com https://*.163.com https://cstaticdun.126.net https://cstatic.dun.163yun.com orpheus:; connect-src orpheus://orpheus/style/res/ orpheus://localmusic/lyric",
+  "appConf": "{\"windowUUID\":\"04KSEV\",\"domain\":\"https://music.163.com\",\"apiDomain\":\"https://interfacepc.music.163.com\",\"useHttps\":true,\"auto_use_https\":true,\"encryptResponse\":true,\"deviceId\":\"7DF755EA8BB70E762E63BF269708EB296C7A366B5005C80E7C7D\",\"os\":\"pc\",\"clientSign\":\"1C:1A:7D:1B:76:8C@@@414135335F444439425F323133345F344144455F344145465F343644315F413838415F41454538@@@@@@abaa421c4f914106036b77732f2181a3889ee837f0441c6ef75b895182f0139f\",\"appver\":\"3.1.44.205670\",\"osver\":\"Microsoft-Windows-11--build-22631-64bit\",",
+  "locationAtProbe": "orpheus://orpheus/pub/app.html",
+  "storeProbe2": {
+    "curTrackPreview": null,
+    "curTrackKeys": null,
+    "curPlayingKeys": null,
+    "curPlayingTrackId": null,
+    "playingListKeys": [
+      "curPlayingList",
+      "lastPlayingList",
+      "updateNumber",
+      "addTip",
+      "replaceTip",
+      "wantMore",
+      "moreRcmdSepIndex",
+      "updateOnRcmdEmpty",
+      "isShowRcmdPlaylist",
+      "showRcmdMorePop",
+      "isPurePlayingList",
+      "latestUid",
+      "curPlayingListChorusMap",
+      "resourcedownBeat"
+    ]
+  },
+  "legacyProbe": {
+    "keys": [
+      "_envAdapter",
+      "_isProduction"
+    ],
+    "callType": "function",
+    "appendType": "function",
+    "adapter": true,
+    "adapterCall": true
+  },
+  "legacyGetPlayedTime": {
+    "playedAudioTime": 0,
+    "playedTime": 0,
+    "result": true
+  },
+  "channelGetPlayedTime": [
+    {
+      "playedAudioTime": 0,
+      "playedTime": 0,
+      "result": true
+    }
+  ],
+  "channelCalls": [
+    "storage.savetofile",
+    "app.log",
+    "network.aegisEncrypt",
+    "network.fetch",
+    "network.fetch",
+    "browser.getCookies",
+    "network.fetch",
+    "network.fetch",
+    "app.log",
+    "storage.readfromfile",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "app.statisV2",
+    "storage.readfromfile",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "storage.savetofile",
+    "storage.savetofile",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "storage.savetofile",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "app.log",
+    "network.aegisEncrypt",
+    "storage.exectransaction",
+    "app.log",
+    "network.fetch",
+    "storage.exectransaction",
+    "storage.execsql",
+    "audioplayer.switchEffect",
+    "app.log",
+    "app.log",
+    "os.isFileExist",
+    "app.log",
+    "storage.downloadscanner",
+    "app.log",
+    "app.log",
+    "storage.readfromfile",
+    "player.removeAll",
+    "app.log",
+    "player.setMiniPlayerState",
+    "player.setInfo",
+    "app.log",
+    "app.log",
+    "trayicon.setToolTip",
+    "winhelper.setWindowTitle",
+    "winhelper.updateMenu",
+    "app.log",
+    "app.setCefNativeTransparentMinibarBackdropEnabled",
+    "winhelper.updateMenu",
+    "app.setThumbnail",
+    "app.setCefNativeTransparentMinibarBackdropEnabled",
+    "app.log",
+    "player.addListElement",
+    "app.setThumbnail",
+    "player.setCover"
+  ],
+  "bridgePresent": true,
+  "syncBridgePresent": true,
+  "nativeReads": [],
+  "reactInfoBefore": {
+    "ReactVersion": "16.14.0",
+    "ReactDOMVersion": "16.14.0",
+    "hType": "undefined",
+    "hIsReactCreate": false,
+    "fIsReactFragment": false
+  },
+  "reactInfoAfter": {
+    "hIsReactCreate": true,
+    "fIsReactFragment": true
+  },
+  "reactElemProbe": {
+    "keys": [
+      "$$typeof",
+      "type",
+      "key",
+      "ref",
+      "props",
+      "_owner"
+    ],
+    "types": [
+      "$$typeof:symbol",
+      "type:string",
+      "key:object",
+      "ref:object",
+      "props:object",
+      "_owner:object"
+    ],
+    "symForType": "function",
+    "symVal": "Symbol(react.element)",
+    "elemType": "symbol",
+    "elemTypeStr": "Symbol(react.element)",
+    "eq": true,
+    "json": "{\"type\":\"div\",\"key\":null,\"ref\":null,\"props\":{\"children\":\"x\"},\"_owner\":null}",
+    "tag": "[object Object]"
+  },
+  "reactRenderTest": {
+    "ok": true,
+    "html": "a<span>b</span>"
+  },
+  "betterncmNativeInstalled": true,
+  "betterncmInstalled": true,
+  "fsBridgeSelfTest": {
+    "before": false,
+    "after": true,
+    "text": "hello-from-bridge",
+    "removed": true
+  },
+  "mountFileTestError": "Error: Error invoking remote method 'bnm-compat:bridge': Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'",
+  "pluginCount": 4,
+  "preloadErrors": [],
+  "loadedPluginsBefore": [],
+  "styleCountBefore": 10,
+  "disabledPluginsAtStart": [
+    "ncm-comment-filter"
+  ],
+  "pluginResults": [
+    {
+      "index": 0,
+      "slug": "MaterialYouTheme",
+      "name": "Material You",
+      "version": "v1.0.4",
+      "sourceEvaluated": true,
+      "onLoadInvoked": false,
+      "onLoadCount": 0,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRedefine": true,
+      "loadedPluginsRegistered": true,
+      "configElementTag": "DIV",
+      "configElementId": null,
+      "configHtml": "<div><span style=\"font-size: 16px;\">打开设置面板 </span><button>打开</button></div>",
+      "configButtons": [
+        "打开"
+      ],
+      "loadEventDispatched": true
+    },
+    {
+      "index": 1,
+      "slug": "advanced-playbar",
+      "name": "AdvancedPlayBar",
+      "version": "1.3.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRegistered": true,
+      "configElementTag": "DIV",
+      "configElementId": null,
+      "configHtml": "<div style=\"padding: 6px 4px;\"><div class=\"apb-panel\" style=\"--apb-ui: #808080; --apb-ui-rgb: 128, 128, 128; --apb-ui-fg: #ffffff;\"><style>.apb-panel {\n  --apb-ui: #ec4141; --apb-ui-rgb: 236, 65, 65; --apb-ui-fg: #fff;\n  --apb-line: rgba(128, 128, 128, 0.16);\n  --apb-fill: rgba(128, 128, 128, 0.07);\n  --apb-ctl: rgba(128, 128, 128, 0.16);\n  max-width: 660px; padding: 4px 0 24px;\n  font-family: inherit; font-size: 14px; line-height: 1.5; color: inherit; text-align: left;\n}\n.apb-panel *, .apb-panel *::before, .apb-panel *::after { box-sizing: border-box; }\n.apb-panel button { font: inherit; color: inherit; margin: 0; }\n.apb-panel button:focus, .apb-panel input:focus { outline: none; }\n.apb-panel button:focus-visible, .apb-panel input:focus-visible { outline: 2px solid rgba(var(--apb-ui-rgb), 0.55); outline-offset: 2px; }\n.apb-panel .apb-head { display: flex; align-items: baseline; gap: 8px; }\n.apb-panel .apb-title { font-size: 20px; font-weight: 700; letter-spacing: 0.01em; }\n.apb-panel .apb-ver { font-size: 12px; opacity: 0.5; font-variant-numeric: tabular-nums; }\n.apb-panel .apb-section { margin-top: 22px; }\n.apb-panel .apb-section-title { font-size: 12.5px; font-weight: 600; opaci",
+      "configButtons": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "跟随主题",
+        "自选颜色",
+        "跟随颜色来源",
+        "自选颜色",
+        "保持原版",
+        "自选颜色",
+        "不干预",
+        "自选颜色",
+        "原色 #FF3A3A",
+        "恢复默认",
+        "源码仓库",
+        "问题反馈"
+      ],
+      "loadEventDispatched": true
+    },
+    {
+      "index": 2,
+      "slug": "ncm-comment-filter",
+      "name": "NCMCommentFilter",
+      "version": "0.2.5",
+      "skipped": "disabled"
+    },
+    {
+      "index": 3,
+      "slug": "bnm-lifecycle-probe",
+      "name": "BNM Lifecycle Probe",
+      "version": "1.0.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": true,
+      "onConfigInvoked": true,
+      "loadedPluginsRegistered": true,
+      "configElementTag": "DIV",
+      "configElementId": "bnm-lifecycle-config",
+      "configHtml": "<div id=\"bnm-lifecycle-config\">lifecycle probe config</div>",
+      "configButtons": [],
+      "loadEventDispatched": true
+    }
+  ],
+  "loadedPluginsAfter": [
+    "MaterialYouTheme",
+    "advanced-playbar",
+    "bnm-lifecycle-probe"
+  ],
+  "multiLoadOrder": [
+    "MaterialYouTheme",
+    "advanced-playbar",
+    "bnm-lifecycle-probe"
+  ],
+  "lastLoadedPlugin": "bnm-lifecycle-probe",
+  "domAfter": {
+    "styleCount": 23,
+    "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light apb-active",
+    "htmlClass": "minibar-shown",
+    "mdTokenOverride": true,
+    "mdThemeType": "light",
+    "mdScheme": "dynamic-default-auto",
+    "styleIds": [
+      "md-token-override",
+      "apb-style"
+    ],
+    "advancedPlayBar": true,
+    "advancedPlayBarStyle": true,
+    "commentFilterStyle": false,
+    "commentFilterGlobal": false,
+    "materialYouBody": true,
+    "globalKeys": [
+      "__bnmCompatBridge",
+      "__BNM_POC_RESULTS__",
+      "__bnmCompat",
+      "__advancedPlayBar"
+    ]
+  },
+  "lifecycleTest": {
+    "postReload": true,
+    "loadedPlugins": [
+      "MaterialYouTheme",
+      "advanced-playbar",
+      "bnm-lifecycle-probe"
+    ],
+    "disabled": [
+      "ncm-comment-filter"
+    ],
+    "skipped": [
+      {
+        "index": 2,
+        "slug": "ncm-comment-filter",
+        "name": "NCMCommentFilter",
+        "version": "0.2.5",
+        "skipped": "disabled"
+      }
+    ],
+    "dom": {
+      "styleCount": 23,
+      "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light apb-active",
+      "htmlClass": "minibar-shown",
+      "mdTokenOverride": true,
+      "mdThemeType": "light",
+      "mdScheme": "dynamic-default-auto",
+      "styleIds": [
+        "md-token-override",
+        "apb-style"
+      ],
+      "advancedPlayBar": true,
+      "advancedPlayBarStyle": true,
+      "commentFilterStyle": false,
+      "commentFilterGlobal": false,
+      "materialYouBody": true,
+      "globalKeys": [
+        "__bnmCompatBridge",
+        "__BNM_POC_RESULTS__",
+        "__bnmCompat",
+        "__advancedPlayBar"
+      ]
+    },
+    "probe": {
+      "loadCallCount": 1,
+      "allLoadedCount": 1,
+      "timerTicks": 1,
+      "unloadCount": 0,
+      "disposeCount": 0,
+      "cleanups": 0,
+      "createdAt": 1797553816500,
+      "domPresent": true,
+      "allLoadedSlugs": [
+        "MaterialYouTheme",
+        "advanced-playbar",
+        "bnm-lifecycle-probe"
+      ],
+      "loadResolved": true
+    },
+    "expectedLoaded": [
+      "MaterialYouTheme",
+      "advanced-playbar",
+      "bnm-lifecycle-probe"
+    ],
+    "disabledCleared": true
+  },
+  "completedAt": 1797553816677
+}

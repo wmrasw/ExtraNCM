@@ -1,0 +1,19 @@
+2026-12-17T15:35:06.681Z bridge handler registered
+2026-12-17T15:35:06.683Z activate {"pid":21976,"app":"0.22.3","electron":"45.7.0","windows":1}
+2026-12-17T15:35:06.683Z waiting for main window {"tickCount":1,"windows":[{"url":"","loading":true}]}
+2026-12-17T15:35:07.188Z main window still loading {"tickCount":2}
+2026-12-17T15:35:07.690Z inject start {"url":"orpheus://orpheus/pub/app.html","scriptLength":66071}
+2026-12-17T15:35:07.742Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:35:07.953Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:35:08.153Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:35:08.206Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:35:08.283Z bridge ok {"op":"readFileText","result":"hello-from-bridge"}
+2026-12-17T15:35:08.305Z bridge ok {"op":"remove","result":true}
+2026-12-17T15:35:08.331Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:35:08.350Z bridge ok {"op":"exists","result":false}
+2026-12-17T15:35:08.366Z bridge ok {"op":"mkdir","result":true}
+2026-12-17T15:35:08.461Z bridge ok {"op":"writeFileText","result":true}
+2026-12-17T15:35:09.551Z bridge ok {"op":"exists","result":true}
+2026-12-17T15:35:11.558Z injection resolved {"returnedType":"string","sample":"{\"steps\":[{\"t\":1797521708348,\"name\":\"source-evaluated\"},{\"t\":1797521708349,\"name\":\"onLoad\"},{\"t\":1797521708349,\"name\":\"onConfig\"}],\"runtimeErrors\":[],\"startedAt\":1797521707741,\"clientVersion\":\"3.1.44.205670\",\"reactGlobals\":{\"React\":\"object\",\"ReactDOM\":\"object\"},\"resources\":[],\"scriptSrcs\":[\"https://ac.dun.163.com/v2/config/js?pn=YD00000558929251&cvk=09907412103222cb522b6244d47e2839&cb=__wmjsonp_2e80bde0&t=1797521707491\",\"https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js\",\"https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js\",\"https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js\",\"https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js\",\"https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js\",\"https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js\",\"https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js\",\"https://s6.music.126.net/puzzle/puzzle@000023.js\",\"orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js\",\"orpheus://orpheus"}
+2026-12-17T15:35:11.559Z summary {"onConfigInvoked":true,"configHtml":"<div style=\"padding: 18px; line-height: 1.8; max-width: 760px;\"><h2>日推本地记录</h2><p><a href=\"https://github.com/Etern17y1337/NCM-daily-recommend-history\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"margin-right: 16px;\">查看源码</a><a href=\"https://github.com/Etern17y1337/NCM-daily-recommend-history/issues\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"margin-right: 16px;\">反馈问题</a></p><label><input type=\"checkbox\"><span> 自动清除过期本地记录</span></label><div><label>自动保存时长<input type=\"number\" min=\"1\" step=\"1\" style=\"width: 100px; margin: 0px 6px;\"><span>天</span></label></div><button type=\"button\">保存设置</button><span role=\"status\" style=\"margin-left: 8px;\"></span><p class=\"dh-retention-current\">当前保留最近 30 天</p><p>打开“历史日推”会补存最近五个官方历史日期。当天推荐在打开“每日推荐”时保存。</p><p class=\"dh-status\">已连接，点开每日推荐后自动记录</p><p class=\"dh-account\">当前账号 4940968469 · 已记录 0 天</p><button style=\"padding: 6px 14px; border-radius: 6px; cursor: pointer;\">导出本地记录备份</button><p class=\"dh-export-path\"></p><details><summary class=\"dh-dates-summary\" style=\"cursor: pointer;\">已保存日期</summary><div class=\"dh-dates\" style=\"white-space: pre-line;\" data-summary=\"\">暂无本地记录。打开“历史日推”补存最近的官方记录，打开“每日推荐”保存当天歌曲。</div></details><p>关闭自动清除后仍会继续保存。启用清除并缩短天数会"}
+2026-12-17T15:35:14.167Z screenshot saved {"bytes":656985,"size":{"width":1586,"height":981}}

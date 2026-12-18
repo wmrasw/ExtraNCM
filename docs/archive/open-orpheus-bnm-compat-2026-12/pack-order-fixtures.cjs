@@ -1,0 +1,5 @@
+const fs=require("fs"),{zipSync}=require("fflate");
+const b="C:/Users/su/Documents/NextNCM/runtime/review/bnm-compat-poc/";
+const files=["05-bnm-order-dependent-1.0.0.plugin","06-bnm-order-after-1.0.0.plugin","07-bnm-order-prereq-1.0.0.plugin","08-bnm-order-before-1.0.0.plugin","09-bnm-order-missing-1.0.0.plugin","10-bnm-order-cycle-a-1.0.0.plugin","11-bnm-order-cycle-b-1.0.0.plugin"], slugs=["bnm-order-dependent","bnm-order-after","bnm-order-prereq","bnm-order-before","bnm-order-missing","bnm-order-cycle-a","bnm-order-cycle-b"];
+for(let i=0;i<files.length;i++){const d=b+"order-fixtures/"+slugs[i];const z=zipSync({"manifest.json":fs.readFileSync(d+"/manifest.json"),"main.js":fs.readFileSync(d+"/main.js")});fs.writeFileSync(b+"order-fixtures/"+files[i],Buffer.from(z));fs.copyFileSync(b+"order-fixtures/"+files[i],b+"oo-plugin/fixture/plugins/"+files[i]);}
+console.log("packed+copied",files.length);

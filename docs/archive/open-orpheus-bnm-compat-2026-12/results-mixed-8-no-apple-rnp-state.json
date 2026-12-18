@@ -1,0 +1,42 @@
+{
+  "enabled": true,
+  "mode": "startup",
+  "startedAt": 1797573565499,
+  "attached": true,
+  "pageEnabled": true,
+  "manifestRulesSelected": 2,
+  "manifestRules": [
+    {
+      "key": "RefinedNowPlayingNext::orpheus://orpheus/pub/core::0",
+      "id": null,
+      "plugin": "RefinedNowPlayingNext",
+      "versionRange": ">= 2.10.4",
+      "urlPrefix": "orpheus://orpheus/pub/core",
+      "type": "replace",
+      "builtin": null,
+      "fromLength": 61,
+      "toLength": 136,
+      "codeLength": null
+    },
+    {
+      "key": "RefinedNowPlayingNext::redux-dispatch-hook",
+      "id": "redux-dispatch-hook",
+      "plugin": "RefinedNowPlayingNext",
+      "versionRange": ">= 3.1.11",
+      "urlPrefix": "orpheus://orpheus/pub/hybrid/vendors",
+      "type": "replace",
+      "builtin": null,
+      "fromLength": 19,
+      "toLength": 48,
+      "codeLength": null
+    }
+  ],
+  "manifestSkipped": [],
+  "manifestRulesInjected": true,
+  "addScriptResult": {
+    "identifier": "1"
+  },
+  "sourceLength": 8501,
+  "reloadAt": 1797573565564,
+  "detached": true
+}

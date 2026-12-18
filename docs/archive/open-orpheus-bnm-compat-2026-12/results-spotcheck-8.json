@@ -1,0 +1,1475 @@
+{
+  "steps": [
+    {
+      "t": 1797563786518,
+      "name": "source-evaluated",
+      "slug": "MaterialYouTheme"
+    },
+    {
+      "t": 1797563786518,
+      "name": "source-evaluated",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797563786519,
+      "name": "source-evaluated",
+      "slug": "ncm-comment-filter"
+    },
+    {
+      "t": 1797563786519,
+      "name": "source-evaluated",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797563786523,
+      "name": "source-evaluated",
+      "slug": "BGEnhanced"
+    },
+    {
+      "t": 1797563786524,
+      "name": "source-evaluated",
+      "slug": "TinyNCM"
+    },
+    {
+      "t": 1797563786525,
+      "name": "source-evaluated",
+      "slug": "daily-recommend-history-30"
+    },
+    {
+      "t": 1797563786533,
+      "name": "source-evaluated",
+      "slug": "AppleNowPlaying"
+    },
+    {
+      "t": 1797563786533,
+      "name": "onLoad",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797563787177,
+      "name": "onLoad",
+      "slug": "ncm-comment-filter"
+    },
+    {
+      "t": 1797563787177,
+      "name": "onLoad",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797563787180,
+      "name": "onLoad",
+      "slug": "BGEnhanced"
+    },
+    {
+      "t": 1797563787181,
+      "name": "onLoad",
+      "slug": "daily-recommend-history-30"
+    },
+    {
+      "t": 1797563787202,
+      "name": "onLoad",
+      "slug": "AppleNowPlaying"
+    },
+    {
+      "t": 1797563787202,
+      "name": "onAllPluginsLoaded",
+      "slug": "bnm-lifecycle-probe"
+    },
+    {
+      "t": 1797563787449,
+      "name": "onConfigUi",
+      "slug": "MaterialYouTheme"
+    },
+    {
+      "t": 1797563787652,
+      "name": "onConfigUi",
+      "slug": "MaterialYouTheme"
+    },
+    {
+      "t": 1797563787737,
+      "name": "onConfigUi",
+      "slug": "advanced-playbar"
+    },
+    {
+      "t": 1797563787931,
+      "name": "onConfigUi",
+      "slug": "ncm-comment-filter"
+    },
+    {
+      "t": 1797563788123,
+      "name": "onConfigUi",
+      "slug": "ncm-comment-filter"
+    },
+    {
+      "t": 1797563788382,
+      "name": "onConfigUi",
+      "slug": "BGEnhanced"
+    },
+    {
+      "t": 1797563790906,
+      "name": "onConfigUi",
+      "slug": "daily-recommend-history-30"
+    }
+  ],
+  "runtimeErrors": [
+    "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.",
+    "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data."
+  ],
+  "startedAt": 1797563785928,
+  "clientVersion": "3.1.44.205670",
+  "reactGlobals": {
+    "React": "object",
+    "ReactDOM": "object"
+  },
+  "resources": [],
+  "scriptSrcs": [
+    "https://s6.music.126.net/static_public/675aa9b8e4e4cb00a14c1e38_675aa9b8e4e4cb00a14c1e39/hybrid/app.bundle.8754fc1%2C1e5272a.js",
+    "https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js",
+    "https://s6.music.126.net/static_public/610bae4d6da542c74db55926/20240115.js",
+    "https://s6.music.126.net/static_public/5c25ca49ac1f4d2d427da0fa/1.4.11/musicapm.min.js",
+    "https://st.music.163.com/encrypt-validator/musicfrontencryptvalidator.min.js",
+    "https://st.music.163.com/encrypt-sdk/musicfrontencryptsdk.min.js",
+    "https://st.music.163.com/desktopapmsdk/desktopApmSdk-0.0.11.js",
+    "https://s6.music.126.net/puzzle/puzzle@000023.js",
+    "orpheus://orpheus/pub/vendor/@cloudmusic-desktop/vendors-rudio@0.1.x/vendors-rudio.pc-new.production.js",
+    "orpheus://orpheus/pub/hybrid/170.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/10.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/164.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/212.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/22.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/172.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/174.chunk.139f742.js",
+    "https://acstatic-dun.126.net/2.7.5_af2952a4/watchman.min.js",
+    "orpheus://orpheus/pub/hybrid/3.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/11.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/39.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/105.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/193.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/199.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/201.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/198.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/196.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/197.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/194.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/90.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/73.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/119.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/200.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/195.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/135.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/21.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/95.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/25.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/173.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/23.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/171.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/202.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/8.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/169.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/227.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/vendors~app~subApp.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/vendors~app.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/0.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/7.chunk.139f742.js",
+    "orpheus://orpheus/pub/hybrid/app.chunk.139f742.js"
+  ],
+  "channelPresent": true,
+  "storeProbe": {
+    "found": true,
+    "stateKeys": [
+      "router",
+      "@@dva",
+      "$$MainWindow",
+      "historyList",
+      "dbPlayingList",
+      "sidebar",
+      "fmPlaying",
+      "download",
+      "playingList",
+      "abtest",
+      "configCenter",
+      "assignedAudioEffect",
+      "playing",
+      "audioEffect",
+      "host",
+      "app",
+      "setting",
+      "page:vinylPage",
+      "page:vinylEffect",
+      "page:homePage",
+      "page:banners",
+      "page:ranklist",
+      "page:verticalZone",
+      "async:miniProgram",
+      "async:listenTogetherPlayer",
+      "async:listenTogetherPlayList",
+      "async:listenTogetherPlayStatus",
+      "async:h5Page",
+      "async:action",
+      "async:update"
+    ],
+    "playingKeys": [
+      "playingMode",
+      "lastPlayingMode",
+      "isCanHeartBeat",
+      "isChangePlayAllToAiMode",
+      "playingSpeed",
+      "playingSpeedTrack",
+      "playingVolume",
+      "commentNumber",
+      "redStarNumber",
+      "resourceCommentThreadId",
+      "trackFileType",
+      "trackQualitySizeMap",
+      "resourceMvId",
+      "soundQualityBeforeTrial",
+      "resourceIsTryType",
+      "resourceIsCloudSong",
+      "freeTrialInfo",
+      "freeTrialPrivilege",
+      "resourceIsFullTryType",
+      "volumeDelta",
+      "playId",
+      "restoreResource",
+      "resourceTrackId",
+      "onlineResourceId",
+      "isTryVoice",
+      "playingState",
+      "resourceDuration",
+      "isLoadingFirst",
+      "curPlaying",
+      "curTrack",
+      "curVoice",
+      "resourceType",
+      "resourceCoverUrl",
+      "resourceFeeValue",
+      "resourceFlagValue",
+      "resourcePrivilege",
+      "resourcePayed",
+      "resourceName",
+      "resourceAlbumId",
+      "resourceArtists",
+      "resourceRadioName",
+      "playingLyricLineNumber",
+      "playingLyric",
+      "resourcePlayingQuality",
+      "trackMvResolutions",
+      "trackMvCurResolution",
+      "trackMvCommentThreadId",
+      "trackMvCommentNumber",
+      "loadingSeekDuration",
+      "vipTrialConfig",
+      "audioEffect",
+      "isPlayingVideo",
+      "showTrackSoundQualityPopup",
+      "playCount",
+      "cachedTrackMap",
+      "cachedVoiceMap",
+      "isEnableSpeedTrack",
+      "curPlayingWithUpdateTimeLimit",
+      "rightSource",
+      "podcastCtrp"
+    ],
+    "playingState": 1,
+    "playId": null,
+    "curTrackType": "object",
+    "resourceTrackId": null,
+    "hasCurPlaying": false,
+    "volume": 1
+  },
+  "legacyNativeCmderType": "object",
+  "webpackJsonpPresent": true,
+  "fetchLog": [
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/6xwcAEs9BIHsjWwOSqGeJA==/109951174097038152.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/T1K0vZ288s71_MKr3KJK5g==/109951169869151339.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p1.music.126.net/00EHFlYP8G8qFCJPu7-qRQ==/109951172556110439.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/fOv1icutWVi70oJMZarC0Q==/109951166316308520.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/zRTyeFg2x8mt8HWqzc4Zfg==/109951163735848191.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/KtexzSKurI9ABDHzWP9qqA==/109951172629858456.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/4z8lyr1u5oAIAgVfs_iEZA==/109951164949046314.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/Ug58YindHZpdws9nAHDUxw==/18782957139326195.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/ds9HbBVNmdu0BaAuXx9avg==/109951167764713115.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/vQB4fvJ9ukLPs5iYnBF81Q==/109951169067992248.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/zBSHHAO9b0aa6A-h72ouQA==/109951164852406494.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/fOv1icutWVi70oJMZarC0Q==/109951166316308520.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/DPldUPlpwiXuXm5PZCTmAA==/18873117091341320.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/aziEMK1LW9VO3HTSRvz7Eg==/109951165055779336.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/-2hazLbdYWM0nUrVB26q_A==/109951165750074310.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/woUX2EWaXVFYhY3x59lQyg==/109951171828182864.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/sh_lq7dejEnZpIYdhC2mVw==/109951166120074642.jpg?imageView=&thumbnail=213y213&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/E2vaQOqAlKebYwy9T5nR6g==/109951174422182631.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p3.music.126.net/l07UsITftVMAw8iyWJXl7A==/109951174149127171.jpg?imageView=&thumbnail=174y174&type=webp&rotate=0&tostatic=0&xnos=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "http://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?xnos=1&imageView=&thumbnail=450y450",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?http://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?imageView=&thumbnail=60y60&type=webp&rotate=360&tostatic=0",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "http://clientlog.music.163.com/api/feedback/weblog/sys",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "http://clientlog.music.163.com/api/feedback/weblog/sys",
+      "via": "network.fetch",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?xnos=1&imageView=&thumbnail=450y450",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "orpheus://cache/?https://p4.music.126.net/y3qorVAdeuIGJxqXASzOKg==/788349837138875.jpg?imageView=&thumbnail=60y60&type=webp&rotate=360&tostatic=0",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/22831812.ttml",
+      "status": 404,
+      "ok": false
+    },
+    {
+      "url": "https://music.163.com/api/song/detail/?ids=%5B%2222831812%22%5D",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "https://music.163.com/api/song/detail/?ids=%5B%2222831812%22%5D",
+      "via": "network.fetch",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://amll-ttml-db.stevexmh.net/ncm/22831812",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "https://music.163.com/api/song/lyric/v1?id=22831812&lv=0&tv=0&rv=0&kv=0&yv=0&ytv=0&yrv=0&cp=false",
+      "error": "TypeError: Failed to fetch"
+    },
+    {
+      "url": "https://music.163.com/api/song/lyric/v1?id=22831812&lv=0&tv=0&rv=0&kv=0&yv=0&ytv=0&yrv=0&cp=false",
+      "via": "network.fetch",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://amll-ttml-db.stevexmh.net/ncm/22831812",
+      "via": "network.fetch",
+      "status": 404,
+      "ok": false
+    },
+    {
+      "url": "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/refs/heads/main/ncm-lyrics/22831812.ttml",
+      "status": 404,
+      "ok": false
+    }
+  ],
+  "cspMeta": "Content-Security-Policy=script-src 'self' 'unsafe-inline' 'unsafe-eval' unpkg.fn.netease.com 163.com http://localhost:2000 https://s6.music.126.net http://localhost https://*.gdt.qq.com https://wr.da.netease.com https://beacon.cdn.qq.com https://mi.gdt.qq.com https://sdk.e.qq.com https://acstatic-dun.126.net https://ac.dun.163yun.com https://nstool.netease.com 163.com https://*.163.com https://cstaticdun.126.net https://cstatic.dun.163yun.com orpheus:; connect-src orpheus://orpheus/style/res/ orpheus://localmusic/lyric",
+  "appConf": "{\"windowUUID\":\"SDBHAD\",\"domain\":\"https://music.163.com\",\"apiDomain\":\"https://interfacepc.music.163.com\",\"useHttps\":true,\"auto_use_https\":true,\"encryptResponse\":true,\"deviceId\":\"7DF755EA8BB70E762E63BF269708EB296C7A366B5005C80E7C7D\",\"os\":\"pc\",\"clientSign\":\"1C:1A:7D:1B:76:8C@@@414135335F444439425F323133345F344144455F344145465F343644315F413838415F41454538@@@@@@abaa421c4f914106036b77732f2181a3889ee837f0441c6ef75b895182f0139f\",\"appver\":\"3.1.44.205670\",\"osver\":\"Microsoft-Windows-11--build-22631-64bit\",",
+  "locationAtProbe": "orpheus://orpheus/pub/app.html",
+  "storeProbe2": {
+    "curTrackPreview": null,
+    "curTrackKeys": null,
+    "curPlayingKeys": null,
+    "curPlayingTrackId": null,
+    "playingListKeys": [
+      "curPlayingList",
+      "lastPlayingList",
+      "updateNumber",
+      "addTip",
+      "replaceTip",
+      "wantMore",
+      "moreRcmdSepIndex",
+      "updateOnRcmdEmpty",
+      "isShowRcmdPlaylist",
+      "showRcmdMorePop",
+      "isPurePlayingList",
+      "latestUid",
+      "curPlayingListChorusMap",
+      "resourcedownBeat"
+    ]
+  },
+  "legacyProbe": {
+    "keys": [
+      "_envAdapter",
+      "_isProduction"
+    ],
+    "callType": "function",
+    "appendType": "function",
+    "adapter": true,
+    "adapterCall": true
+  },
+  "legacyGetPlayedTime": {
+    "playedAudioTime": 0,
+    "playedTime": 0,
+    "result": true
+  },
+  "channelGetPlayedTime": [
+    {
+      "playedAudioTime": 0,
+      "playedTime": 0,
+      "result": true
+    }
+  ],
+  "channelCalls": [
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "network.fetch",
+    "storage.readfromfile",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "app.log",
+    "network.aegisEncrypt",
+    "network.fetch",
+    "network.fetch",
+    "network.aegisEncrypt",
+    "storage.savetofile",
+    "app.log",
+    "network.fetch",
+    "network.fetch",
+    "app.log",
+    "storage.readfromfile",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "browser.setCookie",
+    "browser.setCookie",
+    "network.fetch",
+    "network.fetch",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "app.statisV2",
+    "storage.readfromfile",
+    "network.fetch",
+    "storage.savetofile",
+    "storage.savetofile",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "storage.exectransaction",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "storage.savetofile",
+    "storage.exectransaction",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.aegisEncrypt",
+    "network.fetch",
+    "desktop.support",
+    "desktop.support",
+    "desktop.support",
+    "desktop.support",
+    "desktop.support",
+    "app.log",
+    "app.log",
+    "musiclibrary.observeLibrary",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "musiclibrary.addLibrary",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.log",
+    "network.aegisEncrypt",
+    "app.log",
+    "app.log",
+    "player.setSMTCEnable",
+    "network.fetch",
+    "app.log",
+    "storage.savetofile",
+    "app.log",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "network.aegisEncrypt",
+    "app.log",
+    "network.fetch",
+    "desktop.support",
+    "app.log",
+    "app.log",
+    "app.log",
+    "network.fetch",
+    "network.fetch",
+    "network.fetch",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "app.log",
+    "storage.execsql",
+    "app.log",
+    "storage.downloadscanner",
+    "app.log",
+    "storage.setPlayCacheConfig",
+    "storage.playCacheInfo",
+    "app.log",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "app.statisV2",
+    "audioplayer.switchEffect",
+    "app.log",
+    "app.log",
+    "os.isFileExist",
+    "app.log",
+    "browser.getFullCookies",
+    "app.log",
+    "app.log"
+  ],
+  "bridgePresent": true,
+  "syncBridgePresent": true,
+  "nativeReads": [
+    {
+      "path": "C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\04-BGEnhanced/index.css",
+      "length": 7115
+    }
+  ],
+  "reactInfoBefore": {
+    "ReactVersion": "16.14.0",
+    "ReactDOMVersion": "16.14.0",
+    "hType": "undefined",
+    "hIsReactCreate": false,
+    "fIsReactFragment": false
+  },
+  "reactInfoAfter": {
+    "hIsReactCreate": true,
+    "fIsReactFragment": true
+  },
+  "reactElemProbe": {
+    "keys": [
+      "$$typeof",
+      "type",
+      "key",
+      "ref",
+      "props",
+      "_owner"
+    ],
+    "types": [
+      "$$typeof:symbol",
+      "type:string",
+      "key:object",
+      "ref:object",
+      "props:object",
+      "_owner:object"
+    ],
+    "symForType": "function",
+    "symVal": "Symbol(react.element)",
+    "elemType": "symbol",
+    "elemTypeStr": "Symbol(react.element)",
+    "eq": true,
+    "json": "{\"type\":\"div\",\"key\":null,\"ref\":null,\"props\":{\"children\":\"x\"},\"_owner\":null}",
+    "tag": "[object Object]"
+  },
+  "reactRenderTest": {
+    "ok": true,
+    "html": "a<span>b</span>"
+  },
+  "betterncmNativeInstalled": true,
+  "betterncmInstalled": true,
+  "fsBridgeSelfTest": {
+    "before": false,
+    "after": true,
+    "text": "hello-from-bridge",
+    "removed": true
+  },
+  "mountFileTestError": "Error: Error invoking remote method 'bnm-compat:bridge': Error: ENOENT: no such file or directory, open 'C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\plugins\\bnm-compat-poc\\fixture\\unpacked\\00-MaterialYouTheme\\index.css'",
+  "pluginCount": 8,
+  "preloadErrors": [],
+  "loadOrderInfo": {
+    "scanned": [
+      "MaterialYouTheme",
+      "advanced-playbar",
+      "ncm-comment-filter",
+      "bnm-lifecycle-probe",
+      "BGEnhanced",
+      "TinyNCM",
+      "daily-recommend-history-30",
+      "AppleNowPlaying"
+    ],
+    "sorted": [
+      "MaterialYouTheme",
+      "advanced-playbar",
+      "ncm-comment-filter",
+      "bnm-lifecycle-probe",
+      "BGEnhanced",
+      "TinyNCM",
+      "daily-recommend-history-30",
+      "AppleNowPlaying"
+    ],
+    "cyclic": [],
+    "missing": [],
+    "warnings": []
+  },
+  "loadedPluginsBefore": [],
+  "styleCountBefore": 10,
+  "disabledPluginsAtStart": [],
+  "pluginResults": [
+    {
+      "index": 0,
+      "slug": "MaterialYouTheme",
+      "name": "Material You",
+      "version": "v1.0.4",
+      "sourceEvaluated": true,
+      "onLoadInvoked": false,
+      "onLoadCount": 0,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRedefine": true,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true,
+      "onConfigCount": 2,
+      "configElementTag": "DIV",
+      "configElementId": null,
+      "configHtml": "<div><span style=\"font-size: 16px;\">打开设置面板 </span><button>打开</button></div>",
+      "configButtons": [
+        "打开"
+      ]
+    },
+    {
+      "index": 1,
+      "slug": "advanced-playbar",
+      "name": "AdvancedPlayBar",
+      "version": "1.3.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true,
+      "onConfigCount": 1,
+      "configElementTag": "DIV",
+      "configElementId": null,
+      "configHtml": "<div style=\"padding: 6px 4px;\"><div class=\"apb-panel\" style=\"--apb-ui: #808080; --apb-ui-rgb: 128, 128, 128; --apb-ui-fg: #ffffff;\"><style>.apb-panel {\n  --apb-ui: #ec4141; --apb-ui-rgb: 236, 65, 65; --apb-ui-fg: #fff;\n  --apb-line: rgba(128, 128, 128, 0.16);\n  --apb-fill: rgba(128, 128, 128, 0.07);\n  --apb-ctl: rgba(128, 128, 128, 0.16);\n  max-width: 660px; padding: 4px 0 24px;\n  font-family: inherit; font-size: 14px; line-height: 1.5; color: inherit; text-align: left;\n}\n.apb-panel *, .apb-panel *::before, .apb-panel *::after { box-sizing: border-box; }\n.apb-panel button { font: inherit; color: inherit; margin: 0; }\n.apb-panel button:focus, .apb-panel input:focus { outline: none; }\n.apb-panel button:focus-visible, .apb-panel input:focus-visible { outline: 2px solid rgba(var(--apb-ui-rgb), 0.55); outline-offset: 2px; }\n.apb-panel .apb-head { display: flex; align-items: baseline; gap: 8px; }\n.apb-panel .apb-title { font-size: 20px; font-weight: 700; letter-spacing: 0.01em; }\n.apb-panel .apb-ver { font-size: 12px; opacity: 0.5; font-variant-numeric: tabular-nums; }\n.apb-panel .apb-section { margin-top: 22px; }\n.apb-panel .apb-section-title { font-size: 12.5px; font-weight: 600; opaci",
+      "configButtons": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "跟随主题",
+        "自选颜色",
+        "跟随颜色来源",
+        "自选颜色",
+        "保持原版",
+        "自选颜色",
+        "不干预",
+        "自选颜色",
+        "原色 #FF3A3A",
+        "恢复默认",
+        "源码仓库",
+        "问题反馈"
+      ]
+    },
+    {
+      "index": 2,
+      "slug": "ncm-comment-filter",
+      "name": "NCMCommentFilter",
+      "version": "0.2.5",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true,
+      "onConfigCount": 2,
+      "configElementTag": "SECTION",
+      "configElementId": null,
+      "configHtml": "<section class=\"ncmcf-settings\" aria-label=\"NCMCommentFilter 设置\">\n        <style>\n          .ncmcf-settings{padding:16px;line-height:1.6;color:inherit;font-family:inherit}\n          .ncmcf-settings h2{margin:0 0 8px;font-size:20px}\n          .ncmcf-settings p{margin:8px 0}\n          .ncmcf-settings nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}\n          .ncmcf-settings a{display:inline-block;padding:8px 12px;border:1px solid currentColor;\n            border-radius:5px;color:inherit;text-decoration:underline;text-underline-offset:3px}\n          .ncmcf-settings a:focus-visible{outline:2px solid currentColor;outline-offset:3px}\n        </style>\n        <h2>NCMCommentFilter</h2>\n        <p>作者：Hentilix</p>\n        <p>按当前账号的用户黑名单过滤专辑和单曲评论。开关和刷新黑名单按钮位于评论区的过滤面板。</p>\n        <nav aria-label=\"源码与反馈\">\n          <a href=\"https://github.com/Hentilix/NCMCommentFilter\">源代码仓库</a>\n          <a href=\"https://github.com/Hentilix/NCMCommentFilter/issues\">问题反馈</a>\n        </nav>\n        <p>链接将在外部浏览器中打开。</p></section>",
+      "configButtons": []
+    },
+    {
+      "index": 3,
+      "slug": "bnm-lifecycle-probe",
+      "name": "BNM Lifecycle Probe",
+      "version": "1.0.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": true,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 4,
+      "slug": "BGEnhanced",
+      "name": "BGEnhanced",
+      "version": "0.3.8",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true,
+      "onConfigCount": 1,
+      "configElementTag": "DIV",
+      "configElementId": null,
+      "configHtml": "<div><div class=\"BGEnhanced-Config\"><div class=\"buttons\"><span class=\"full expand-h u-ibtn5\"><span class=\"ico\"><svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 24 24\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" d=\"M0 0h24v24H0z\"></path><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z\"></path></svg></span><span class=\"content\"><span class=\"btn\">视频</span><span class=\"btn\">CSS</span><span class=\"btn\">图片</span><span class=\"btn\">随机二次元</span><span class=\"btn\">必应每日</span><span class=\"btn\">当前封面</span><span class=\"btn\">随机抽选</span><span class=\"btn\">在线图片</span><span class=\"btn\">遮罩背景</span></span></span><span class=\"extendable u-ibtn5\"><span class=\"ico\"><svg stroke=\"currentColor\" fill=\"currentColor\" stroke-width=\"0\" viewBox=\"0 0 24 24\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"none\" d=\"M0 0h24v24H0z\"></path><path d=\"M21 2H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H3V4h18v12z\"></path></svg></span><span class=\"content\"><span class=\"btn false\">覆盖</span><span class=\"btn enabled\">覆盖居中</span><span class=\"btn false\">拉伸</span></span></span></div><div class=\"univers",
+      "configButtons": []
+    },
+    {
+      "index": 5,
+      "slug": "TinyNCM",
+      "name": "TinyNCM",
+      "version": "1.0.3",
+      "sourceEvaluated": true,
+      "onLoadInvoked": false,
+      "onLoadCount": 0,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    },
+    {
+      "index": 6,
+      "slug": "daily-recommend-history-30",
+      "name": "日推本地记录30天",
+      "version": "2.2.1",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": true,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true,
+      "onConfigCount": 1,
+      "configElementTag": "DIV",
+      "configElementId": null,
+      "configHtml": "<div style=\"padding: 18px; line-height: 1.8; max-width: 760px;\"><h2>日推本地记录</h2><p><a href=\"https://github.com/Etern17y1337/NCM-daily-recommend-history\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"margin-right: 16px;\">查看源码</a><a href=\"https://github.com/Etern17y1337/NCM-daily-recommend-history/issues\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"margin-right: 16px;\">反馈问题</a></p><label><input type=\"checkbox\"><span> 自动清除过期本地记录</span></label><div><label>自动保存时长<input type=\"number\" min=\"1\" step=\"1\" style=\"width: 100px; margin: 0px 6px;\"><span>天</span></label></div><button type=\"button\">保存设置</button><span role=\"status\" style=\"margin-left: 8px;\"></span><p class=\"dh-retention-current\">当前保留最近 30 天</p><p>打开“历史日推”会补存最近五个官方历史日期。当天推荐在打开“每日推荐”时保存。</p><p class=\"dh-status\">已连接，点开每日推荐后自动记录</p><p class=\"dh-account\">当前账号 4940968469 · 已记录 0 天</p><button style=\"padding: 6px 14px; border-radius: 6px; cursor: pointer;\">导出本地记录备份</button><p class=\"dh-export-path\"></p><details><summary class=\"dh-dates-summary\" style=\"cursor: pointer;\">已保存日期</summary><div class=\"dh-dates\" style=\"white-space: pre-line;\" data-summary=\"\">暂无本地记录。打开“历史日推”补存最近的官方记录，打开“每日推荐”保存当天歌曲。</div></details><p>关闭自动清除后仍会继续保存。启用清除并缩短天数会",
+      "configButtons": [
+        "保存设置",
+        "导出本地记录备份"
+      ]
+    },
+    {
+      "index": 7,
+      "slug": "AppleNowPlaying",
+      "name": "AppleNowPlaying",
+      "version": "0.6.0",
+      "sourceEvaluated": true,
+      "onLoadInvoked": true,
+      "onLoadCount": 1,
+      "onAllLoadedInvoked": false,
+      "onConfigInvoked": false,
+      "loadedPluginsRegistered": true,
+      "onConfigDeclared": true,
+      "loadEventDispatched": true
+    }
+  ],
+  "loadedPluginsAfter": [
+    "MaterialYouTheme",
+    "advanced-playbar",
+    "ncm-comment-filter",
+    "bnm-lifecycle-probe",
+    "BGEnhanced",
+    "TinyNCM",
+    "daily-recommend-history-30",
+    "AppleNowPlaying"
+  ],
+  "multiLoadOrder": [
+    "MaterialYouTheme",
+    "advanced-playbar",
+    "ncm-comment-filter",
+    "bnm-lifecycle-probe",
+    "BGEnhanced",
+    "TinyNCM",
+    "daily-recommend-history-30",
+    "AppleNowPlaying"
+  ],
+  "orderProbe": null,
+  "lastLoadedPlugin": "AppleNowPlaying",
+  "domAfter": {
+    "styleCount": 30,
+    "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active apple-now-playing-replace-native",
+    "htmlClass": "",
+    "mdTokenOverride": true,
+    "mdThemeType": "light",
+    "mdScheme": "dynamic-default-auto",
+    "styleIds": [
+      "md-token-override",
+      "ncmcf-comment-filter-style",
+      "apb-style"
+    ],
+    "advancedPlayBar": true,
+    "advancedPlayBarStyle": true,
+    "commentFilterStyle": true,
+    "commentFilterGlobal": true,
+    "materialYouBody": true,
+    "bgEnhancedBody": true,
+    "bgEnhancedDom": true,
+    "bgEnhancedStyleCount": 1,
+    "appleReplaceNativeBody": true,
+    "appleLaunch": true,
+    "applePage": true,
+    "applePageClass": "",
+    "dailyHistoryNote": false,
+    "globalKeys": [
+      "__bnmCompatBridge",
+      "__BNM_POC_RESULTS__",
+      "__bnmCompat",
+      "__advancedPlayBar",
+      "NCMCommentFilterApi",
+      "NCMCommentFilter"
+    ]
+  },
+  "configHostInstalled": true,
+  "uiTest": {
+    "onConfigInvokedBeforeOpen": [
+      {
+        "slug": "MaterialYouTheme",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "advanced-playbar",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "ncm-comment-filter",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "bnm-lifecycle-probe",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "BGEnhanced",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "TinyNCM",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "daily-recommend-history-30",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "AppleNowPlaying",
+        "invoked": false,
+        "count": 0
+      }
+    ],
+    "arcoProbe": {
+      "globalArco": "undefined",
+      "arcoClassNodes": 0
+    },
+    "launcherFound": true,
+    "theme": {
+      "light": true,
+      "bg": "rgb(234, 234, 238)",
+      "fg": "rgba(59, 58, 59, 0.8)"
+    },
+    "openedByLauncher": true,
+    "opened": true,
+    "modalBox": {
+      "width": 960,
+      "height": 589,
+      "x": 49,
+      "y": 33
+    },
+    "initialSnapshot": {
+      "installed": true,
+      "open": true,
+      "selected": "MaterialYouTheme",
+      "title": "Material You",
+      "meta": "v1.0.4 · MaterialYouTheme",
+      "state": "已加载",
+      "status": "已加载 · 配置界面已挂载",
+      "modal": {
+        "width": 960,
+        "height": 589
+      },
+      "navCount": 8,
+      "navNames": [
+        "Material You",
+        "AdvancedPlayBar",
+        "NCMCommentFilter",
+        "BNM Lifecycle Probe",
+        "BGEnhanced",
+        "TinyNCM",
+        "日推本地记录30天",
+        "AppleNowPlaying"
+      ],
+      "navMeta": [
+        "v1.0.4 · 已加载",
+        "v1.3.0 · 已加载",
+        "v0.2.5 · 已加载",
+        "v1.0.0 · 已加载",
+        "v0.3.8 · 已加载",
+        "v1.0.3 · 已加载",
+        "v2.2.1 · 已加载",
+        "v0.6.0 · 已加载"
+      ],
+      "configChildCount": 1,
+      "configHtmlLen": 75,
+      "emptyHidden": true,
+      "theme": {
+        "light": true,
+        "bg": "rgb(234, 234, 238)",
+        "fg": "rgba(59, 58, 59, 0.8)"
+      },
+      "bodyLightClass": true
+    },
+    "configs": [
+      {
+        "slug": "MaterialYouTheme",
+        "selected": "MaterialYouTheme",
+        "title": "Material You",
+        "childCount": 1,
+        "htmlLen": 75,
+        "firstClass": "",
+        "hasApbPanel": false,
+        "hasNcmcfSettings": false,
+        "hasMaterialYouOpenButton": true,
+        "onConfigCount": 2,
+        "status": "已加载 · 配置界面已挂载"
+      },
+      {
+        "slug": "advanced-playbar",
+        "selected": "advanced-playbar",
+        "title": "AdvancedPlayBar",
+        "childCount": 1,
+        "htmlLen": 14247,
+        "firstClass": "",
+        "hasApbPanel": true,
+        "hasNcmcfSettings": false,
+        "hasMaterialYouOpenButton": false,
+        "onConfigCount": 1,
+        "status": "已加载 · 配置界面已挂载"
+      },
+      {
+        "slug": "ncm-comment-filter",
+        "selected": "ncm-comment-filter",
+        "title": "NCMCommentFilter",
+        "childCount": 1,
+        "htmlLen": 1023,
+        "firstClass": "ncmcf-settings",
+        "hasApbPanel": false,
+        "hasNcmcfSettings": true,
+        "hasMaterialYouOpenButton": false,
+        "onConfigCount": 1,
+        "status": "已加载 · 配置界面已挂载"
+      }
+    ],
+    "onConfigInvokedAfterConfigs": [
+      {
+        "slug": "MaterialYouTheme",
+        "invoked": true,
+        "count": 2
+      },
+      {
+        "slug": "advanced-playbar",
+        "invoked": true,
+        "count": 1
+      },
+      {
+        "slug": "ncm-comment-filter",
+        "invoked": true,
+        "count": 1
+      },
+      {
+        "slug": "bnm-lifecycle-probe",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "BGEnhanced",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "TinyNCM",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "daily-recommend-history-30",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "AppleNowPlaying",
+        "invoked": false,
+        "count": 0
+      }
+    ],
+    "closedByButton": true,
+    "reopenedByLauncher": true,
+    "reopenSnapshot": {
+      "installed": true,
+      "open": true,
+      "selected": "ncm-comment-filter",
+      "title": "NCMCommentFilter",
+      "meta": "v0.2.5 · ncm-comment-filter",
+      "state": "已加载",
+      "status": "已加载 · 配置界面已挂载",
+      "modal": {
+        "width": 960,
+        "height": 589
+      },
+      "navCount": 8,
+      "navNames": [
+        "Material You",
+        "AdvancedPlayBar",
+        "NCMCommentFilter",
+        "BNM Lifecycle Probe",
+        "BGEnhanced",
+        "TinyNCM",
+        "日推本地记录30天",
+        "AppleNowPlaying"
+      ],
+      "navMeta": [
+        "v1.0.4 · 已加载",
+        "v1.3.0 · 已加载",
+        "v0.2.5 · 已加载",
+        "v1.0.0 · 已加载",
+        "v0.3.8 · 已加载",
+        "v1.0.3 · 已加载",
+        "v2.2.1 · 已加载",
+        "v0.6.0 · 已加载"
+      ],
+      "configChildCount": 1,
+      "configHtmlLen": 1023,
+      "emptyHidden": true,
+      "theme": {
+        "light": true,
+        "bg": "rgb(234, 234, 238)",
+        "fg": "rgba(59, 58, 59, 0.8)"
+      },
+      "bodyLightClass": true
+    },
+    "onConfigInvokedAfterReopen": [
+      {
+        "slug": "MaterialYouTheme",
+        "invoked": true,
+        "count": 2
+      },
+      {
+        "slug": "advanced-playbar",
+        "invoked": true,
+        "count": 1
+      },
+      {
+        "slug": "ncm-comment-filter",
+        "invoked": true,
+        "count": 2
+      },
+      {
+        "slug": "bnm-lifecycle-probe",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "BGEnhanced",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "TinyNCM",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "daily-recommend-history-30",
+        "invoked": false,
+        "count": 0
+      },
+      {
+        "slug": "AppleNowPlaying",
+        "invoked": false,
+        "count": 0
+      }
+    ],
+    "spotCheck": {
+      "bgRowFound": true,
+      "bgConfigChildCount": 1,
+      "cssButtonFound": 1,
+      "bgPreviousLC": null,
+      "swalInputFound": true,
+      "swalConfirmFound": true,
+      "bgListLength": 1,
+      "bgList": [
+        {
+          "type": "_CSSBackground",
+          "id": "0rNND4N5Lqou",
+          "current": false,
+          "css": "linear-gradient(45deg, #ff3b30, #34c759)"
+        }
+      ],
+      "bgListAfterAdd": [
+        {
+          "type": "_CSSBackground",
+          "id": "0rNND4N5Lqou",
+          "current": false,
+          "css": "linear-gradient(45deg, #ff3b30, #34c759)"
+        }
+      ],
+      "bgBlockCount": 1,
+      "bgBlockButtonCount": 3,
+      "bgListAfterSelect": [
+        {
+          "type": "_CSSBackground",
+          "id": "0rNND4N5Lqou",
+          "current": true,
+          "css": "linear-gradient(45deg, #ff3b30, #34c759)"
+        }
+      ],
+      "bgLocalStorage": "[{\"current\":true,\"id\":\"0rNND4N5Lqou\",\"css\":\"linear-gradient(45deg, #ff3b30, #34c759)\",\"type\":\"_CSSBackground\"}]",
+      "bgDomChildCount": 2,
+      "bgFirstStyle": "transform: scale(1); filter: blur(0px) brightness(1);",
+      "bgComputed": "none",
+      "bgGradientElCount": 1,
+      "bgGradientStyle": "width: 100%; height: 100%; background: linear-gradient(45deg, rgb(255, 59, 48), rgb(52, 199, 89));",
+      "bgGradientComputed": "linear-gradient(45deg, rgb(255, 59, 48), rgb(52, 199, 89))",
+      "bgLocalStorageRestored": true,
+      "dailyRowFound": true,
+      "dailyConfigChildCount": 1,
+      "exportButtonFound": true,
+      "exportText": "已导出：C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\userdata/daily-history-exports/daily-history-4940968469-2026-12-18.json",
+      "exportFile": "C:\\Users\\su\\AppData\\Roaming\\open-orpheus\\userdata/daily-history-exports/daily-history-4940968469-2026-12-18.json",
+      "exportFileExists": true,
+      "exportFileCleaned": true
+    },
+    "appleLauncherFound": true,
+    "appleAfterOpen": {
+      "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active apple-now-playing-replace-native",
+      "page": true,
+      "pageClass": "is-active",
+      "styleCount": 31,
+      "dom": {
+        "styleCount": 31,
+        "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active apple-now-playing-replace-native",
+        "htmlClass": "minibar-shown",
+        "mdTokenOverride": true,
+        "mdThemeType": "light",
+        "mdScheme": "dynamic-default-auto",
+        "styleIds": [
+          "md-token-override",
+          "ncmcf-comment-filter-style",
+          "apb-style",
+          "bnm-compat-config-host-style"
+        ],
+        "advancedPlayBar": true,
+        "advancedPlayBarStyle": true,
+        "commentFilterStyle": true,
+        "commentFilterGlobal": true,
+        "materialYouBody": true,
+        "bgEnhancedBody": true,
+        "bgEnhancedDom": true,
+        "bgEnhancedStyleCount": 1,
+        "appleReplaceNativeBody": true,
+        "appleLaunch": true,
+        "applePage": true,
+        "applePageClass": "is-active",
+        "dailyHistoryNote": false,
+        "globalKeys": [
+          "__bnmCompatBridge",
+          "__BNM_POC_RESULTS__",
+          "__bnmCompat",
+          "__advancedPlayBar",
+          "NCMCommentFilterApi",
+          "NCMCommentFilter"
+        ]
+      },
+      "textLen": 300,
+      "textSample": "Bye Bye Love (Nu Jazz Mix)\nDJMAX — DJ MAX PORTABLE 2 O.S.T\n0:24\n极高\n-3:38\nFeel the sun light shining down on me\n感受阳光洒落我身\nLet's speed it up up right let's all just groove tonight\n加速节奏 今夜共舞狂欢\nSee the falling stars down coming from up high\n看流星自高空坠落\nI'm falling in love and I'm feeling fine\n我坠入爱河 心绪翩跹\n文\nA",
+      "hasLyricError": false,
+      "hasPureMusic": false,
+      "hasLoading": false
+    },
+    "final": {
+      "installed": true,
+      "open": false,
+      "selected": "daily-recommend-history-30",
+      "title": "日推本地记录30天",
+      "meta": "v2.2.1 · daily-recommend-history-30",
+      "state": "已加载",
+      "status": "已加载 · 配置界面已挂载",
+      "modal": {
+        "width": 0,
+        "height": 0
+      },
+      "navCount": 8,
+      "navNames": [
+        "Material You",
+        "AdvancedPlayBar",
+        "NCMCommentFilter",
+        "BNM Lifecycle Probe",
+        "BGEnhanced",
+        "TinyNCM",
+        "日推本地记录30天",
+        "AppleNowPlaying"
+      ],
+      "navMeta": [
+        "v1.0.4 · 已加载",
+        "v1.3.0 · 已加载",
+        "v0.2.5 · 已加载",
+        "v1.0.0 · 已加载",
+        "v0.3.8 · 已加载",
+        "v1.0.3 · 已加载",
+        "v2.2.1 · 已加载",
+        "v0.6.0 · 已加载"
+      ],
+      "configChildCount": 1,
+      "configHtmlLen": 1335,
+      "emptyHidden": true,
+      "theme": {
+        "light": true,
+        "bg": "rgb(234, 234, 238)",
+        "fg": "rgba(59, 58, 59, 0.8)"
+      },
+      "bodyLightClass": false
+    },
+    "finalDom": {
+      "styleCount": 31,
+      "bodyClass": "material-you-theme md-dynamic-theme md-dynamic-theme-auto md-light BGEnhanced apb-active apple-now-playing-replace-native",
+      "htmlClass": "minibar-shown",
+      "mdTokenOverride": true,
+      "mdThemeType": "light",
+      "mdScheme": "dynamic-default-auto",
+      "styleIds": [
+        "md-token-override",
+        "ncmcf-comment-filter-style",
+        "apb-style",
+        "bnm-compat-config-host-style"
+      ],
+      "advancedPlayBar": true,
+      "advancedPlayBarStyle": true,
+      "commentFilterStyle": true,
+      "commentFilterGlobal": true,
+      "materialYouBody": true,
+      "bgEnhancedBody": true,
+      "bgEnhancedDom": true,
+      "bgEnhancedStyleCount": 1,
+      "appleReplaceNativeBody": true,
+      "appleLaunch": true,
+      "applePage": true,
+      "applePageClass": "is-active",
+      "dailyHistoryNote": false,
+      "globalKeys": [
+        "__bnmCompatBridge",
+        "__BNM_POC_RESULTS__",
+        "__bnmCompat",
+        "__advancedPlayBar",
+        "NCMCommentFilterApi",
+        "NCMCommentFilter"
+      ]
+    }
+  },
+  "runtimeErrorDetails": [
+    {
+      "t": 1797563789352,
+      "message": "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.",
+      "stack": "SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.\n    at wr (eval at <anonymous> (:521:21), <anonymous>:4:166569)\n    at Sr (eval at <anonymous> (:521:21), <anonymous>:4:168034)\n    at t (https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js:1:9146)",
+      "filename": "https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js",
+      "lineno": 1,
+      "colno": 9169
+    },
+    {
+      "t": 1797563790198,
+      "message": "Uncaught SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.",
+      "stack": "SecurityError: Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The canvas has been tainted by cross-origin data.\n    at wr (eval at <anonymous> (:521:21), <anonymous>:4:166569)\n    at Sr (eval at <anonymous> (:521:21), <anonymous>:4:168034)\n    at t (https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js:1:9146)",
+      "filename": "https://s6.music.126.net/static_public/5e7dd9894cb30d2fd378f94f/2.15.0/music-corona.min.js",
+      "lineno": 1,
+      "colno": 9169
+    }
+  ],
+  "proxyStart": 4,
+  "completedAt": 1797563794575
+}

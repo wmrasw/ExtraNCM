@@ -1,0 +1,19 @@
+{
+  "manifest_version": 1,
+  "name": "BNM Order Missing",
+  "slug": "bnm-order-missing",
+  "version": "1.0.0",
+  "author": "wmrasw",
+  "description": "Dependency-order probe for Open Orpheus compat PoC",
+  "type": "extension",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "requirements": [
+    "bnm-order-not-installed"
+  ]
+}

@@ -280,3 +280,9 @@
 - 结果：loaded 8、applied=1；点击 `.miniVinylWrapper` 后 `#rnp-view` 恢复（afterMiniVinylClick.rnpViewId=true）；`ncm.play()` 后 55 行 `.rnp-lyrics-line`，view text 含歌词；pluginErrors 空；runtimeErrors 3 条 MaterialYou SecurityError。
 - 对照证实：9 插件组合的 RNP now-playing 失败来自 AppleNowPlaying 对同一 mini-bar click 的 capture 抢占（其 handleVinyl → stopImmediatePropagation），不是其它插件或 hijack 引擎；换序无效。两者应视作**互斥的 now-playing 替代插件**；PoC 没有冲突提示/强制互斥（产品化项，未做）。
 - 证据：`results-mixed-8-no-apple-rnp.json`、`-state.json`、`log-through-mixed-8-no-apple-rnp.txt`、`screenshot-mixed-8-no-apple-rnp.png`（未提交）。
+
+### 8.26 PoC 归档（2026-12-18）
+
+- 把原来只在本机 `runtime/review/bnm-compat-poc/`（gitignored）的 PoC 冻结复制到 `docs/archive/open-orpheus-bnm-compat-2026-12/`：约 180 个文件 / 21.5MB；包括 `oo-plugin/` 源码、`startup-hijack-template.js`、各轮 `results-*.json` / `log-through-*.txt` / `screenshot-*.png`、探针 fixture 源、安装/清理脚本、原 `README.md`（存为 RUNBOOK.md）和归档说明 README。
+- 未分发：`candidates/` 与 `oo-plugin/fixture/` 的第三方 .plugin zip、`backup/` 数据库备份、`bootstrap.js.corrupted`；`EXCLUDED-THIRD-PARTY.json` 有 path/bytes/sha256 便于重新取得。自建 fixture（04/lifecycle、bnm-poc）有源可重建。docs/README 索引与 roadmap 已加链接。
+- §8.1–8.25 中的“未提交”指当时状态；归档后对应证据已在上述目录。PoC 结束后的 profile 仍是清理状态（4 插件 fixture，插件目录/启用行为空）。

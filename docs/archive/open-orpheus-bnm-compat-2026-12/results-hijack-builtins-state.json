@@ -1,0 +1,40 @@
+{
+  "enabled": true,
+  "mode": "startup",
+  "startedAt": 1797568246764,
+  "attached": true,
+  "pageEnabled": true,
+  "manifestRulesSelected": 2,
+  "manifestRules": [
+    {
+      "key": "hijack-builtin-probe::builtin-redux",
+      "id": "builtin-redux",
+      "plugin": "hijack-builtin-probe",
+      "versionRange": ">= 3.0.0",
+      "urlPrefix": "orpheus://orpheus/pub/hybrid/vendors",
+      "type": "replace",
+      "builtin": "builtin:redux-dispatch-hook",
+      "fromLength": 19,
+      "toLength": 48
+    },
+    {
+      "key": "hijack-builtin-probe::builtin-lyrics",
+      "id": "builtin-lyrics",
+      "plugin": "hijack-builtin-probe",
+      "versionRange": ">= 3.0.0",
+      "urlPrefix": "orpheus://orpheus/pub/hybrid/app.chunk",
+      "type": "replace",
+      "builtin": "builtin:lyrics-hook",
+      "fromLength": 27,
+      "toLength": 262
+    }
+  ],
+  "manifestSkipped": [],
+  "manifestRulesInjected": true,
+  "addScriptResult": {
+    "identifier": "1"
+  },
+  "sourceLength": 6385,
+  "reloadAt": 1797568246811,
+  "detached": true
+}
