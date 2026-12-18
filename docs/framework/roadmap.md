@@ -137,7 +137,8 @@
 - [x] 应用 RNP 真 hijack 规则 + 加载 RNP 3.0.2（2026-12-18）：从 manifest 取 `>=3.1.11` 的 replace（sagaEffects.put → rnpDispatchHook），`hijackRuleApplied=1`、module 1976、delta +29、rnpDispatchHook 被调 5 次；5 插件 loaded（含 RefinedNowPlayingNext），body 加 refined-now-playing/rnp-system-light，runtimeErrors=[]（§8.19）。
 - [x] 最简 manifest hijacks 聚合（2026-12-18）：从 fixture 插件 manifest 读取 hijacks，按当前 3.1.44.205670 版本门选 2 条 RNP 规则；用 document.currentScript.src 做 URL 前缀过滤（core 规则 urlSeen=false，vendors 规则 applied=1）；替换 module 1976；5 loaded、runtimeErrors=[]（§8.20）。
 - [x] builtin: 规则展开（2026-12-18）：从 data/hijack-builtins.json 解析 builtin:redux-dispatch-hook 与 builtin:lyrics-hook，合成 manifest 两条规则 urlSeen=true/fromMatched=1/applied=1，hijackRuleApplied=2，synthetic plugin loaded，runtimeErrors=[]（§8.21）。
-- 后续：已有最简聚合（版本门 + URL 前缀 + replace + builtin 展开），但 wrap-export、多插件多用例、RNP core 规则（当前 payload 无匹配）、真实 now-playing/歌词功能、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
+- [x] v1 hijack 四种动作补齐（2026-12-18）：replace/regex 按 module factory source 应用，prepend/append 按 chunk URL 匹配执行；合成 manifest 4 条规则全部 applied=1，hijackRuleApplied=4，flagsEnd 四项均 1，loaded 5、runtimeErrors=[]（§8.22）。
+- 后续：v1 hijacks 的最简链路（manifest→版本门→URL→四动作→builtin）已通；仍缺 wrap-export、负向版本测试、多插件多用例、RNP core 无匹配替代、真实 now-playing/歌词功能、dry-run/回退诊断；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

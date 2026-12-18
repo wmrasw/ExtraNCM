@@ -249,3 +249,11 @@
 - 结果：`hijackRulesSelected=2`；两条均 urlSeen=true、fromMatched=1、applied=1 → `hijackRuleApplied=2`。最后一条 builtin-lyrics 命中 module 370、delta +235；rnpDispatchHook 被调 5 次；onProcessLyrics 的 stub 调用 0 次（本轮未触发歌词管线，不能证明该 hook 实际生效）；synthetic plugin 正常 loaded（5 插件）、runtimeErrors=[]、styleCount 24。
 - 限制：只做了 builtin 的显式 from/to 展开（未使用 builtin.chunks 推断 URL，未做版本不匹配负测）；`wrap-export`、真实歌词/now-playing UI、dry-run/回退仍缺；聚合仍是 PoC 配置路径。
 - 证据：`results-hijack-builtins.json`、`-state.json`、`log-through-hijack-builtins.txt`、`screenshot-hijack-builtins.png`（未提交）。
+
+### 8.22 v1 hijack 四种动作补齐：replace / regex / prepend / append（2026-12-18）
+
+- 聚合器现在接受 replace/regex（from/to）和 prepend/append（code）：replace 用 split/join，regex 用 `new RegExp(from,'g')`；模块 factory source 逐条应用（不再只第一条，递归更新 src），prepend/append 在 URL 匹配的 chunk push 层处理：prepend 在调用原 callback 前 `eval`，append 用 `setTimeout(0)` 延后执行（近似“chunk 之后”，非严格脚本结束点）。
+- 用合成插件 `hijack-actions-probe` 测 4 条规则：chunk170 prepend（改 `window.__OO_ACTION_PREPEND__`）、chunk212 append、vendors~app~subApp chunk 上的 regex（用 `"sagaEffects\\.put"\\)\\,` 匹配 sagaEffects.put → 注入 `window.__OO_ACTION_REGEX__=1,`）与 replace（注入 `window.__OO_ACTION_REPLACE__=1,`）。
+- 结果：selected=4；四条规则均 urlSeen=true；prepend/append applied=1；regex/replace fromMatched=1 applied=1；`hijackRuleApplied=4`、appliedEnd=4；`hijackActionFlagsEnd` 四项全 1；loaded 5；runtimeErrors=[]；probe 1814→1858。
+- 注意：regex 作用于 module factory 源码而不是整个 chunk 文本；prepend/append 是 chunk 级近似（append 用 setTimeout 0）。仍缺：wrap-export（不是 v1 hijack）、版本不匹配负向实测、多插件与 RNP 真实页面、dry-run/回退。
+- 证据：`results-hijack-actions.json`、`-state.json`、`log-through-hijack-actions.txt`、`screenshot-hijack-actions.png`（未提交）。
