@@ -231,5 +231,13 @@
 - 在 accessor hook 的 patchChunk 里对 factory 的 `Function.prototype.toString` 找 from，命中后 split/join → `new Function("return (" + patched + ")")` 替换原 factory：`hijackRuleApplied=1`、module `1976`、delta `+29`、ruleError null；`hijackModuleProbe` 1687→1848，loaded 4，runtimeErrors=[]。
 - 在 startup 里放 `window.rnpDispatchHook` stub：被调用 5 次（first `"n"`）——说明这条真实 replace 注入的调用确实发生。
 - 再把 RNP 3.0.2 作为第 5 个插件放入 fixture：loaded 5（含 RefinedNowPlayingNext）、`domAfter.bodyClass` 含 `refined-now-playing rnp-system-light`、styleCount 38、pluginErrors 空、runtimeErrors=[]。说明真实 RNP 的 source eval/onLoad 通过，并已挂上页面 class。
-- 限制：仍是手工取一条规则、按 from 匹配，并无版本区间/URL 前缀的规则引擎；RNP 的 core 规则未匹配，真实 now-playing/歌词页面未逐项验证。
+- 限制：仍是手工取一条规则、按 from 匹配，并无版本区间/URL 前缀的规则引擎；RNP 的 core 规则未匹配，真实 now-playing/歌词页面未逐项验证。（§8.20 已接上最简聚合）
 - 证据：`results-hijack-rule-rnp.json`、`results-hijack-rule-rnp-5plugin.json` 及 state/log/screenshot（未提交）。
+
+### 8.20 最简 manifest hijacks 聚合：版本门 + URL 前缀 + 规则统计（2026-12-18）
+
+- 在 PoC main 加 `collectManifestHijackRules(clientVersion)`：读 fixture 所有插件 manifest 的 `hijacks`（版本区间 → URL 前缀 → rule），用简单数字版本比较判断区间；当前 3.1.44.205670 从 RNP 选中 2 条（`>= 2.10.4` 的 core 规则、`>= 3.1.11` 的 vendors 规则），skipped=0。规则 JSON 注入 startup template（`__OO_HIJACK_RULES_JSON__` 占位）。
+- startup 模板在每个 webpackJsonp push 用 `document.currentScript.src` 取 chunk URL（失败时 stack 回退，另记 `webpackPushUrls`），只对 URL 前缀匹配的规则做 from 匹配/replace；每条规则统计 urlSeen/fromMatched/applied/error。
+- 结果（RNP 第 5 插件）：`hijackRulesSelected=2`；`RefinedNowPlayingNext::orpheus://orpheus/pub/core::0` → urlSeen=false、fromMatched=0、applied=0；`RefinedNowPlayingNext::redux-dispatch-hook` → urlSeen=true、fromMatched=1、applied=1；module 1976、delta +29、rnpDispatchHook 调 5 次。loaded 5、runtimeErrors=[]、probe 1708→1856、wrapped 2009、wrappedRemaining 2160=total 2160、pushLog 40、unique URL 39、styleCount 38、body 有 refined-now-playing/rnp-system-light。
+- 也就是说，manifest → 版本门 → URL 前缀 → module → replace 这条**最简**链路已接上。仍未做：`builtin:` 展开、`wrap-export`、版本不匹配的负向实测、多插件/多动作、RNP core 无匹配的替代方案、真实 now-playing/歌词功能、dry-run/回退；规则聚合目前是 PoC 配置路径，不在正式插件管理器里。
+- 证据：`results-hijack-manifest-rules.json`、`-state.json`、`log-through-hijack-manifest-rules.txt`、`screenshot-hijack-manifest-rules.png`（未提交）。
