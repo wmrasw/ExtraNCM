@@ -44,5 +44,5 @@
 
 - 路线不变：先完成 Windows 官方客户端 + BetterNCM 插件生态的闭环；
 - 保持观察：[landscape.md](landscape.md) 记录其进展；
-- 2026-12-18：兼容层 PoC 进展见 [landscape.md](landscape.md) §8；多插件加载/生命周期已做（§8.8），可见配置宿主与启停面板已做（§8.9）；不进入 1.x 主线，不改 1.1.3 范围；cleanup tracker 已做（§8.11），requirements/loadAfter/loadBefore 依赖排序已做（§8.12）；多插件 8 插件回归已做（§8.13），cleanup 边界探针与两个已知错误定位见 §8.14；若继续，进入 PoC 收尾/按需修插件自身问题；
+- 2026-12-18：兼容层 PoC 进展见 [landscape.md](landscape.md) §8；多插件加载/生命周期已做（§8.8），可见配置宿主与启停面板已做（§8.9）；不进入 1.x 主线，不改 1.1.3 范围；cleanup tracker 已做（§8.11），requirements/loadAfter/loadBefore 依赖排序已做（§8.12）；多插件 8 插件回归已做（§8.13），cleanup 边界探针与两个已知错误定位见 §8.14；真实功能抽查与 PoC 收尾见 §8.15（本轮 PoC 已收口，不进入 1.x 主线）；
 - 不做：整体迁移 Electron、为 Open Orpheus 重写插件系统、现在发布适配器。

@@ -130,7 +130,8 @@
 - [x] 依赖排序（2026-12-18）：按 Windows `plugin-order.js` 做稳定拓扑排序；requirements/loadAfter 作前置、loadBefore 反转边；缺失忽略并记录、成环回退原序并记录（§8.12）。
 - [x] 8 插件同实例回归（2026-12-18）：在 3 个真实基础插件 + lifecycle probe 上加入 BGEnhanced、TinyNCM、daily-recommend-history-30、AppleNowPlaying；8 loaded，7 个 onConfig 在宿主挂载，AppleNowPlaying 页面可打开；无新增 runtime error（§8.13）。
 - [x] cleanup 边界与已知错误定位（2026-12-18）：cleanup probe 证实 sync 资源已清、异步 style 残留（Windows 同步边界）、native remove 被调用；TinyNCM = 旧 skin.ls.css 404，MaterialYou = 跨域封面 getImageData；均非兼容层字段缺失（§8.14）。
-- [ ] 若继续：PoC 收尾/结论；按需处理插件自身旧问题；hijack 不优先，v2 `ctx.*` 不做。
+- [x] 真实功能抽查 + PoC 收尾（2026-12-18）：BGEnhanced 通过 config 宿主实际创建并选中 CSS 背景、daily-recommend-history-30 导出、AppleNowPlaying 歌词文本验证；PoC 在此收口（§8.15）。
+- 后续：没有排期；若产品化再另立任务。hijack 不优先，v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

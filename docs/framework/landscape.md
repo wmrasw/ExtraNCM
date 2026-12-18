@@ -190,3 +190,14 @@
 - 证实盲区：await 后新增的 style/timer 不在 tracker 范围（Windows 同语义，仅同步阶段）；需要插件自己管异步资源。native 订阅 remove 路径可走通。
 - TinyNCM 旧错：fetchLog 显示 `orpheus://orpheus/style/res/less/default/css/skin.ls.css` → HTTP 404；其 `(await text()).match(colorCSSRegex).map` 因 null 抛 unhandledrejection。不是 compat 字段缺失，是 Open Orpheus 0.22.3 没有这个旧资源路径。
 - MaterialYou 旧错：runtimeErrorDetails 栈仍为 `wr → Sr → music-corona.min.js` 的跨域封面 getImageData；非宿主调用。两项都未修，已定位；测试完 cleanup-probe 与 lifecycle-test 撤下，默认 4 插件。证据：`results-cleanup-probe-boundary.json`、`log-through-cleanup-probe-boundary.txt`（未提交）。
+
+### 8.15 真实功能抽查 + PoC 收尾（2026-12-18）
+
+- 8 插件同实例（3 真实基础 + lifecycle probe + BGEnhanced/TinyNCM/daily-recommend-history-30/AppleNowPlaying）下做真实操作，不再只看加载标记：
+  - BGEnhanced：在 config 宿主选它 → 点 CSS 背景类型 → SweetAlert 输入 `linear-gradient(45deg,#ff3b30,#34c759)` → 确认；backgroundList length 1（type `_CSSBackground`），点击该卡片的最后一个 .btn（select）后 current=true；`.BGEnhanced-BackgoundDom` 内元素 style/computed backgroundImage 确为 `linear-gradient(45deg, rgb(255,59,48), rgb(52,199,89))`。本地存储 backgroundlist 临时写入后恢复为 null。
+  - daily-recommend-history-30：host 的 config 有导出按钮；点击后 `.dh-export-path` 显示 `已导出：…/daily-history-4940968469-2026-12-18.json`，bridge exists=true；验证后删除文件（cleaned=true，导出目录为空）。
+  - AppleNowPlaying：点 launcher 后 page is-active，textLen=300，含歌词 “Feel the sun light shining down on me / 感受阳光洒落我身…”；hasLyricError=false、hasLoading=false。
+- 本轮 runtimeErrors 仅 2 条 MaterialYou 跨域封面 getImageData SecurityError；其它正常。
+- **PoC 到此收尾**：已证明外部 main-realm 插件形式的 BetterNCM v1 兼容层可行，覆盖 ncm 播放/seek、fs/fetch、多插件生命周期、配置宿主（Windows onConfig 语义）、cleanup tracker、依赖排序、8 插件同实例与上述真实操作。
+- 未做（不进入本轮）：hijack（仍暂后）、安装/管理器入口、cleanup 异步盲区自动处理、Open Orpheus 原生 `configuration` 页面接入（选了 Windows 式页内浮层）、TinyNCM 旧 skin.ls.css 404 与 MaterialYou 跨域取色两个插件/环境旧问题。产品化与否待单独决策。
+- 证据：`results-spotcheck-8.json`、`screenshot-spotcheck-8.png`、`log-through-spotcheck-8.txt`（未提交）；测试后额外插件/测试计划已撤下，默认 4 插件。
