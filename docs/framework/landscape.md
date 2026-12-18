@@ -224,3 +224,12 @@
 - 结果：`webpackRuntimePushCaptured=true`、preRuntimeCount=0、webpackPushCount=12、`hijackModuleWrapped=2002`、`hijackModuleProbe=1701`（bootstrap 时）→ `1856`（结束）、last module "583"、`webpackWrappedRemaining=2160=webpackModulesRemaining`、4 loaded、runtimeErrors=[]。
 - 这说明 factory 包装原语已打通：被包装的 module factory 在真实模块加载时被调用约 1856 次。**仍未做**：v1 `hijacks` 规则格式（版本区间 / URL 前缀 / prepend|append|replace|regex）、对具体模块行为的修改（目前只加计数 marker）、dry-run/诊断/回退、RefinedNowPlaying 的 builtin 规则；也仍依赖 webpack 运行时结构并需要一次启动 reload。
 - 证据：`results-startup-accessor-hook.json`、`results-startup-accessor-hook-state.json`、`log-through-startup-accessor-hook.txt`、`screenshot-startup-accessor-hook.png`（未提交）。
+
+### 8.19 应用 RNP 真 hijack 规则 + 加载 RefinedNowPlayingNext 3.0.2（2026-12-18）
+
+- 从 RNP 3.0.2 manifest 的真实 `hijacks` 取规则（`>= 3.1.11` → `orpheus://orpheus/pub/hybrid/vendors` → replace `"sagaEffects.put"),` → `"sagaEffects.put"),window?.rnpDispatchHook?.(n),`）。另一条 `>= 2.10.4` → `orpheus://orpheus/pub/core` 的规则在当前 payload 中找不到匹配（无该文件和 from 片段），未应用。
+- 在 accessor hook 的 patchChunk 里对 factory 的 `Function.prototype.toString` 找 from，命中后 split/join → `new Function("return (" + patched + ")")` 替换原 factory：`hijackRuleApplied=1`、module `1976`、delta `+29`、ruleError null；`hijackModuleProbe` 1687→1848，loaded 4，runtimeErrors=[]。
+- 在 startup 里放 `window.rnpDispatchHook` stub：被调用 5 次（first `"n"`）——说明这条真实 replace 注入的调用确实发生。
+- 再把 RNP 3.0.2 作为第 5 个插件放入 fixture：loaded 5（含 RefinedNowPlayingNext）、`domAfter.bodyClass` 含 `refined-now-playing rnp-system-light`、styleCount 38、pluginErrors 空、runtimeErrors=[]。说明真实 RNP 的 source eval/onLoad 通过，并已挂上页面 class。
+- 限制：仍是手工取一条规则、按 from 匹配，并无版本区间/URL 前缀的规则引擎；RNP 的 core 规则未匹配，真实 now-playing/歌词页面未逐项验证。
+- 证据：`results-hijack-rule-rnp.json`、`results-hijack-rule-rnp-5plugin.json` 及 state/log/screenshot（未提交）。
