@@ -140,4 +140,13 @@
 - 加载阶段：source eval → 注册 `window.loadedPlugins[slug]` → onLoad → onAllPluginsLoaded → await onLoad Promise（最多 3s）→ onConfig → dispatch load。修了 MaterialYouTheme 预先在 `window.loadedPlugins` 定义只读 getter 的冲突（`Object.defineProperty` 替换）。“loadedPlugins” 现在按文件名顺序稳定。
 - 四插件同实例（三个真实 + lifecycle probe）：loadedPlugins = [MaterialYouTheme, advanced-playbar, ncm-comment-filter, bnm-lifecycle-probe]；styleCount 24，bodyClass 含 material-you-theme…apb-active，styleIds 含 md-token-override / ncmcf-comment-filter-style / apb-style；advancedPlayBar=true、NCMCommentFilter=true、三插件 onConfig 均返回 DOM；runtimeErrors=[]。
 - 生命周期 probe：onLoad/onAllPluginsLoaded/onConfig 全部触发；`unloadPlugin('bnm-lifecycle-probe')` 调用 onUnload + dispose 两次（cleanup 幂等=1），隐藏 DOM 被移除，loadedPlugins 4→3；`disablePlugin('ncm-comment-filter')` 后 loadedPlugins 剩 theme + playbar，disabled 写入 localStorage。页面重载由 main 的 did-finish-load 监听再次注入：run2 的 disabledAtStart=[ncm-comment-filter]，loadedPlugins = [MaterialYouTheme, advanced-playbar, bnm-lifecycle-probe]，ncm-comment-filter 被 skip，commentFilterStyle/global=false，theme/playbar 仍正常。测试后清掉 disabled，下一次启动 4 个全部恢复。
-- 已知限制：按文件名排序，不含 `requirements/loadAfter` 依赖排序；没有自动 cleanup tracker，卸载只走插件自己的 onUnload/dispose（ncm-comment-filter 未注册 unload，禁用后样式需重载页面才消失）；配置宿主仍未做。证据：`results-multi-smoke.json`、`results-multi-lifecycle-run1.json`、`results-multi-lifecycle-run2.json`、`screenshot-multi-smoke.png`（未提交）。
+- 已知限制：按文件名排序，不含 `requirements/loadAfter` 依赖排序；没有自动 cleanup tracker，卸载只走插件自己的 onUnload/dispose（ncm-comment-filter 未注册 unload，禁用后样式需重载页面才消失）；当时配置宿主仍未做（后续 §8.9 已补）。证据：`results-multi-smoke.json`、`results-multi-lifecycle-run1.json`、`results-multi-lifecycle-run2.json`、`screenshot-multi-smoke.png`（未提交）。
+
+### 8.9 可见配置宿主 + 启停面板（2026-12-18）
+
+- 页面可用 `window.arco`（undefined）和 `[class*="arco-"]`（0 节点）→ **没有 Arco Design**；用自带的轻量 CSS 仿 Arco 外观（#165dff 主色、浅灰侧栏、4px 圆角、白底 modal），不引外部组件库。CSS 在 `config-host.css`，由 main 注入 `input.configHostCss`。
+- 右下浮动 BNM 按钮（`#bnm-compat-open-config`）打开 modal：左侧 4 插件列表（名称/版本/已加载/已禁用）+ 每项禁用/启用按钮，右侧显示当前插件的 onConfig 返回 DOM（实际节点，不 innerHTML 克隆），底部状态 + 重载页面按钮；支持 × / 遮罩 / Esc 关闭，launcher 重开。
+- UI 实测：modal 960×589 CSS px；MaterialYou 配置（“打开设置面板” button, htmlLen 75）、AdvancedPlayBar 配置（`.apb-panel` true, htmlLen 14247）、NCMCommentFilter 配置（`.ncmcf-settings` true, htmlLen 1023）依次切出；关闭→launcher 重开正常。
+- 启停 UI：点 NCMCommentFilter 的“禁用”→ loaded 变 [MaterialYouTheme, advanced-playbar, bnm-lifecycle-probe]，disabled 列表持久化，该行变“已禁用”、配置区为空；之后再点“启用”→ 页面 reload → main 重新注入 → 4 插件全部加载回来（disabled=[]）。整个 enable reload 的 postReload 结果 runtimeErrors=[]。
+- 备注：首次 UI disable run 的 runtimeErrors 有 1 条 MaterialYouTheme 的 `getImageData` SecurityError（跨域封面 taint；宿主代码不调用 getImageData），reload 后的 run 为 0；未继续深挖。开关/禁用仍依赖 reload 兜底，还未接 onConfigChange 自动保存。
+- 证据：`results-config-host.json`、`screenshot-config-host.png`、`results-config-host-enable-reload.json`、`log-through-config-host-enable-reload.txt`（未提交）。
