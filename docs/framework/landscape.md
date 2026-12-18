@@ -182,3 +182,11 @@
 - 8 插件下 UI 禁 NCMCommentFilter：loaded 7，styleIds 去掉 ncmcf-comment-filter-style（其它 style 仍在）；mdTokenOverride/advanced/bgEnhanced/apple 标记仍 true；cleanup {timers:52,intervals:1,listeners:13,nodes:1}，无 reload。随后启用→reload→8 loaded、disabled=[]。
 - 限制：只做结构/配置/关键页面级检查，未逐一重测所有功能（如背景图实际显示、日推 export、TinyNCM 交互）；TinyNCM 配置报错仍在。
 - 测试后四插件从 fixture/plugins 撤下（默认回 4 插件）；证据：`results-multi-regression-8.json`、`results-multi-regression-8-ui.json`、`results-multi-regression-8-cleanup.json`、`screenshot-multi-regression-8.png`、`screenshot-multi-regression-8-ui.png`（未提交）。
+
+### 8.14 cleanup 边界探针 + 两个已知错误定位（2026-12-18）
+
+- 临时 cleanup-probe：onLoad 同步加 style、listener、setTimeout、setInterval、rAF、legacyNativeCmder.appendRegisterCall；再返回 60ms 后加异步 style 和 timeout 的 Promise。lifecycle unload 它。
+- 结果：cleanupBefore = cleanup = {timers:2, intervals:1, rafs:1, listeners:1, nativeSubs:1, nodes:1}；sync style 清除、async style（`bnm-cleanup-async-style`）仍在；unload 后再 dispatch 同一事件 listenerFired 仍=1（listener 已移除）；syncIntervalTicks 300ms 后仍=1（interval 已停）；nativeRemove 为 true 且包装的 removeRegisterCall 被调用 1 次；onUnload hook 也调用。
+- 证实盲区：await 后新增的 style/timer 不在 tracker 范围（Windows 同语义，仅同步阶段）；需要插件自己管异步资源。native 订阅 remove 路径可走通。
+- TinyNCM 旧错：fetchLog 显示 `orpheus://orpheus/style/res/less/default/css/skin.ls.css` → HTTP 404；其 `(await text()).match(colorCSSRegex).map` 因 null 抛 unhandledrejection。不是 compat 字段缺失，是 Open Orpheus 0.22.3 没有这个旧资源路径。
+- MaterialYou 旧错：runtimeErrorDetails 栈仍为 `wr → Sr → music-corona.min.js` 的跨域封面 getImageData；非宿主调用。两项都未修，已定位；测试完 cleanup-probe 与 lifecycle-test 撤下，默认 4 插件。证据：`results-cleanup-probe-boundary.json`、`log-through-cleanup-probe-boundary.txt`（未提交）。
