@@ -291,5 +291,5 @@
 
 - 新建公开仓库 <https://github.com/wmrasw/ExtraNCM-OpenOrpheus>（初始 commit `0d16813`，branch master，CI success）：pre-alpha scaffold，不是 release。
 - 内容：README、docs（STATUS/scope/architecture/roadmap/README）、AGENTS/CONTRIBUTING/NOTICE、Apache-2.0 + CC BY 4.0、`plugin/` 基线（从本仓 archive 复制：main.mjs/bootstrap-multi.js/preload.cjs/config-host.css/metadata.json/startup-hijack-template.js）、npm check/check:links、GitHub Actions CI。
-- 主仓不加入产品代码；后续产品化在独立仓做。支持范围初稿：Open Orpheus 0.22.3 / Windows x64 / payload 3.1.44.205670；首先做安装卸载、版本守卫、RNP×AppleNowPlaying 冲突、受支持插件子集验收。
+- 主仓不加入产品代码；后续产品化在独立仓做。支持范围初稿：Open Orpheus 0.22.3 / Windows x64 / payload 3.1.44.205670；首先做安装卸载、版本守卫、受支持插件子集验收；冲突按主仓 `incompatibleWith` 模型只透传作者声明，不做核心特判（RNP 与 AppleNowPlaying 的实测冲突两者均未声明，只作文档记录）。
 - 仓库描述/homepage 指回本仓 PoC 归档；topics: open-orpheus, betterncm, plugin-framework, electron。
