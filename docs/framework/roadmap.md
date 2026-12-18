@@ -131,7 +131,8 @@
 - [x] 8 插件同实例回归（2026-12-18）：在 3 个真实基础插件 + lifecycle probe 上加入 BGEnhanced、TinyNCM、daily-recommend-history-30、AppleNowPlaying；8 loaded，7 个 onConfig 在宿主挂载，AppleNowPlaying 页面可打开；无新增 runtime error（§8.13）。
 - [x] cleanup 边界与已知错误定位（2026-12-18）：cleanup probe 证实 sync 资源已清、异步 style 残留（Windows 同步边界）、native remove 被调用；TinyNCM = 旧 skin.ls.css 404，MaterialYou = 跨域封面 getImageData；均非兼容层字段缺失（§8.14）。
 - [x] 真实功能抽查 + PoC 收尾（2026-12-18）：BGEnhanced 通过 config 宿主实际创建并选中 CSS 背景、daily-recommend-history-30 导出、AppleNowPlaying 歌词文本验证；PoC 在此收口（§8.15）。
-- 后续：没有排期；若产品化再另立任务。hijack 不优先，v2 `ctx.*` 不做。
+- [x] hijack 可行性探针（2026-12-18）：Debugger 能暂停 app.chunk 并 getScriptSource，但 `setScriptSource` 返回 “functionality no longer available”（V8 已禁用 live edit）；该路线不通，未应用 marker（§8.16）。
+- 后续：hijack 未实现（需改走 startup/webpackJsonp 或协议响应改写路线，未尝试）；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

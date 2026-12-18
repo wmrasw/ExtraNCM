@@ -201,3 +201,10 @@
 - **PoC 到此收尾**：已证明外部 main-realm 插件形式的 BetterNCM v1 兼容层可行，覆盖 ncm 播放/seek、fs/fetch、多插件生命周期、配置宿主（Windows onConfig 语义）、cleanup tracker、依赖排序、8 插件同实例与上述真实操作。
 - 未做（不进入本轮）：hijack（仍暂后）、安装/管理器入口、cleanup 异步盲区自动处理、Open Orpheus 原生 `configuration` 页面接入（选了 Windows 式页内浮层）、TinyNCM 旧 skin.ls.css 404 与 MaterialYou 跨域取色两个插件/环境旧问题。产品化与否待单独决策。
 - 证据：`results-spotcheck-8.json`、`screenshot-spotcheck-8.png`、`log-through-spotcheck-8.txt`（未提交）；测试后额外插件/测试计划已撤下，默认 4 插件。
+
+### 8.16 hijack Debugger 探针：setScriptSource 被 V8 禁用（2026-12-18）
+
+- 在 main 加了 opt-in hijack probe（`fixture/hijack-test.json`）：`webContents.debugger.attach('1.3')` → `Debugger.enable` → `setBreakpointByUrl({urlRegex: app.chunk…, lineNumber:0})` → reload → `Debugger.paused` → `getScriptSource` → 在 sourceMappingURL 前 append marker → `setScriptSource` → resume → detach。
+- 成功部分：breakpoint 设置在 app.chunk（重载后 scriptParsed id=138，URL 正确），reload 后在 line 0 命中 paused；`getScriptSource` 拿到 5,402,033 字符的 app.chunk 源码（开头为 webpackJsonp.push）。第一次 paused 事件的 callFrame 缺 url/scriptId，导致 Invalid parameters；用 `scriptParsed` 的 scriptId/location.scriptId 回退后拿到 source。
+- 阻断：`Debugger.setScriptSource` 返回 ServerError **`setScriptSource functionality no longer available`** —— 当前 Chrome/V8 已禁用 live edit（CDP 文档也标 deprecated）。marker 未应用：注入后 `hijackProbe:null`，4 插件仍正常加载、runtimeErrors=[]（catch 中 resume/detach 后普通注入继续）。
+- 结论：ExtraNCM 的 CDP Debugger 源码改写路线（路线 E）不能原样带到这个 Open Orpheus 版本。可选的剩余路线：startup pre-script / webpackJsonp hook / 协议响应改写，均未尝试；hijack 仍未实现。证据：`results-hijack-probe.json`、`log-through-hijack-probe.txt`、`results-hijack-probe-postinject.json`（未提交）。
