@@ -128,7 +128,8 @@
 - [x] 可见配置宿主与启停面板（2026-12-18）：页内浮层（`bnm-compat-open-config`，仿 Arco 轻量 CSS）；4 插件列表、三个真实插件的 onConfig DOM 挂载、UI 禁用/启用并联动重载（§8.9）；已按 Windows config-page 语义改为按需 onConfig + 主题适配（§8.10）。
 - [x] 自动 cleanup tracker（2026-12-18）：timer/interval/rAF、EventTarget 监听、native 订阅、head 新节点；在 source/onLoad/onAllPluginsLoaded/onConfig 阶段收集，卸载时清掉；NCMCommentFilter 禁用后 style 立即消失（无需 reload；§8.11）。
 - [x] 依赖排序（2026-12-18）：按 Windows `plugin-order.js` 做稳定拓扑排序；requirements/loadAfter 作前置、loadBefore 反转边；缺失忽略并记录、成环回退原序并记录（§8.12）。
-- [ ] 若继续：多插件全量回归（AppleNowPlaying/BGEnhanced/TinyNCM/daily-recommend-history + 当前三插件）、cleanup tracker 异步盲区/原生订阅实测、MaterialYou cover error；hijack 不优先，v2 `ctx.*` 不做。
+- [x] 8 插件同实例回归（2026-12-18）：在 3 个真实基础插件 + lifecycle probe 上加入 BGEnhanced、TinyNCM、daily-recommend-history-30、AppleNowPlaying；8 loaded，7 个 onConfig 在宿主挂载，AppleNowPlaying 页面可打开；无新增 runtime error（§8.13）。
+- [ ] 若继续：cleanup tracker 异步盲区 / native 订阅实测、MaterialYou cover SecurityError、TinyNCM 配置 unhandledrejection；hijack 不优先，v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

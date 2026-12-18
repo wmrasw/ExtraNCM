@@ -173,3 +173,12 @@
 - main 增加 `sortPluginInputs`（按 Windows `plugin-order.js` 的稳定拓扑）：`requirements` 和 `loadAfter` 作为前置边，`loadBefore` 反转前置边；无依赖保持扫描顺序；缺失引用忽略并记 missing，成环把剩余项按原顺序回退并记 cyclic。`loadOrderInfo` 写入结果。
 - 11 插件测试（4 现有 + 7 order probe）：scanned 的 `bnm-order-dependent`/`bnm-order-after` 在 `bnm-order-prereq` 之前且 `bnm-order-before` 在之后；sorted 变为 …before → prereq → dependent → after → missing → cycle-a → cycle-b。`cyclic=[cycle-a,cycle-b]`、`missing=[bnm-order-not-installed]`，warnings 两条都在；11 个 loadedPlugins / orderProbe eval+load 都是该顺序；runtimeErrors=[]。
 - 测试完把 7 个 order fixtures 从 active `fixture/plugins` 撤下（留在 `order-fixtures/`，可用 `pack-order-fixtures.cjs` 重新 stage）；默认仍是 4 插件 smoke。证据：`results-dependency-order.json`、`screenshot-dependency-order.png`、`log-through-dependency-order.txt`（未提交）。
+
+### 8.13 8 插件同实例回归（2026-12-18）
+
+- 临时把 BGEnhanced 0.3.8、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、AppleNowPlaying 0.6.0 加入 fixture（3 真实基础 + lifecycle probe = 8）。加载序：MaterialYouTheme → advanced-playbar → ncm-comment-filter → bnm-lifecycle-probe → BGEnhanced → TinyNCM → daily-recommend-history-30 → AppleNowPlaying。
+- 普通运行：8 个 loaded，source eval 全 true，6 个 onLoad 触发（MaterialYouTheme、TinyNCM 无 onLoad）；runtimeErrors=[]；styleCount 30，body 同时带 material-you-theme / BGEnhanced / apb-active / apple-now-playing-replace-native；mdTokenOverride、advancedPlayBar、commentFilterStyle、bgEnhancedBody/DOM、appleLaunch/applePage 均 true。
+- UI 回归：host 列表 8 项，7 个 onConfig 均挂载（htmlLen 75/14247/1023/2083/2138/1219/6280）；点 AppleNowPlaying launcher 后 #apple-now-playing-page.is-active，截图显示 Apple 播放页。出现 2 条已知非阻断 runtime error：TinyNCM 的 unhandledrejection（单测时已见）与 MaterialYouTheme 封面 getImageData SecurityError。无新增冲突。
+- 8 插件下 UI 禁 NCMCommentFilter：loaded 7，styleIds 去掉 ncmcf-comment-filter-style（其它 style 仍在）；mdTokenOverride/advanced/bgEnhanced/apple 标记仍 true；cleanup {timers:52,intervals:1,listeners:13,nodes:1}，无 reload。随后启用→reload→8 loaded、disabled=[]。
+- 限制：只做结构/配置/关键页面级检查，未逐一重测所有功能（如背景图实际显示、日推 export、TinyNCM 交互）；TinyNCM 配置报错仍在。
+- 测试后四插件从 fixture/plugins 撤下（默认回 4 插件）；证据：`results-multi-regression-8.json`、`results-multi-regression-8-ui.json`、`results-multi-regression-8-cleanup.json`、`screenshot-multi-regression-8.png`、`screenshot-multi-regression-8-ui.png`（未提交）。
