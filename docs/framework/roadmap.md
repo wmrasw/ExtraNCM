@@ -124,7 +124,8 @@
 ## Open Orpheus 兼容层（研究，不计入 1.x）
 
 - [x] 可行性 PoC（2026-12-17–18，Open Orpheus 0.22.3 / Windows）：外部 main-realm 插件注入 BetterNCM v1 runtime，跑通 MaterialYouTheme、AdvancedPlayBar、NCMCommentFilter、daily-recommend-history-30、BGEnhanced、AppleNowPlaying，包含 ncm 播放/seek、fs 桥、CORS fetch fallback 与歌词渲染。
-- [ ] 若继续：先做多插件加载/生命周期，再做可见配置宿主、启停持久化；hijack 不优先，v2 `ctx.*` 不做。
+- [x] 多插件加载/生命周期（2026-12-18）：main 扫描 `fixture/plugins/*.plugin`；bootstrap-multi 按文件序加载、独立 plugin context/hooks、loadedPlugins 注册、onAllPluginsLoaded/onConfig；同实例 MaterialYouTheme + AdvancedPlayBar + NCMCommentFilter + lifecycle probe；unload/disable 与页面重载恢复已验证（§8.8）。
+- [ ] 若继续：可见配置宿主、启停 UI 与持久化；hijack 不优先，v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

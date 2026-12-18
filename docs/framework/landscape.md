@@ -133,3 +133,11 @@
 - 调试中修了一个实现 bug：AppleNowPlaying 把 URL 对象传给 fetch，而 fallback 的 URL 归一化只取 string/input.url，导致提前 rejected；补上 `String(input)` 后正常。
 - 复测：`Futurism` 的状态从“歌词获取失败”变为 **纯音乐**（network.fetch 返回 200 的纯音乐 JSON）；随后用 `ncm.next()` 逐首找歌词，最终停在 `Bye Bye Love (Nu Jazz Mix)`（22831812）上，页面已显示同步歌词与译文（`Feel the sun light shining down on me…`），截图证明确实渲染。
 - 备注：`.apple-now-playing-status` 的 textContent 仍可能读到“正在加载歌词…”，但页面 innerText/截图已有歌词；此状态节点不是可靠的成功标志。测试中 ncm.next 自动开始播放，结束前已用 ncm.pause() 暂停；证据：`results-apple-lyrics-fixed.json` / `screenshot-apple-lyrics-fixed.png`（未提交）。
+
+### 8.8 多插件加载与生命周期（2026-12-18）
+
+- main 现在扫描 `fixture/plugins/*.plugin`（按文件名排序；目录为空时退回 `active.plugin`），逐个解包并传 `{plugins:[...]}`；重复 slug / 解析失败进入 `preloadErrors`。新 `bootstrap-multi.js` 共享 ncm/fs/fetch prelude，逐插件创建独立 `plugin`（EventTarget、logger、按 slug 的 config/storage、hooks）。
+- 加载阶段：source eval → 注册 `window.loadedPlugins[slug]` → onLoad → onAllPluginsLoaded → await onLoad Promise（最多 3s）→ onConfig → dispatch load。修了 MaterialYouTheme 预先在 `window.loadedPlugins` 定义只读 getter 的冲突（`Object.defineProperty` 替换）。“loadedPlugins” 现在按文件名顺序稳定。
+- 四插件同实例（三个真实 + lifecycle probe）：loadedPlugins = [MaterialYouTheme, advanced-playbar, ncm-comment-filter, bnm-lifecycle-probe]；styleCount 24，bodyClass 含 material-you-theme…apb-active，styleIds 含 md-token-override / ncmcf-comment-filter-style / apb-style；advancedPlayBar=true、NCMCommentFilter=true、三插件 onConfig 均返回 DOM；runtimeErrors=[]。
+- 生命周期 probe：onLoad/onAllPluginsLoaded/onConfig 全部触发；`unloadPlugin('bnm-lifecycle-probe')` 调用 onUnload + dispose 两次（cleanup 幂等=1），隐藏 DOM 被移除，loadedPlugins 4→3；`disablePlugin('ncm-comment-filter')` 后 loadedPlugins 剩 theme + playbar，disabled 写入 localStorage。页面重载由 main 的 did-finish-load 监听再次注入：run2 的 disabledAtStart=[ncm-comment-filter]，loadedPlugins = [MaterialYouTheme, advanced-playbar, bnm-lifecycle-probe]，ncm-comment-filter 被 skip，commentFilterStyle/global=false，theme/playbar 仍正常。测试后清掉 disabled，下一次启动 4 个全部恢复。
+- 已知限制：按文件名排序，不含 `requirements/loadAfter` 依赖排序；没有自动 cleanup tracker，卸载只走插件自己的 onUnload/dispose（ncm-comment-filter 未注册 unload，禁用后样式需重载页面才消失）；配置宿主仍未做。证据：`results-multi-smoke.json`、`results-multi-lifecycle-run1.json`、`results-multi-lifecycle-run2.json`、`screenshot-multi-smoke.png`（未提交）。

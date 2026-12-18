@@ -2,7 +2,7 @@
 
 > 结论（2026-12-08）：**暂不作为下一步**；列为“可选长期适配项”，先满足触发条件再评估。
 >
-> **2026-12-18 进度更新**：已完成 Windows / Open Orpheus 0.22.3 的 BetterNCM v1 兼容层 PoC（外部 main-realm 插件，不改 Open Orpheus 本体），证明了 DOM/CSS、页面 store/播放、fs、CORS fetch fallback 等可行。仍是单插件实验性 PoC，未做多插件生命周期、配置宿主和 hijack，不随 1.1.3 发布，也不改变“不发布适配器”的决策。详见 [landscape.md](landscape.md) §8。
+> **2026-12-18 进度更新**：已完成 Windows / Open Orpheus 0.22.3 的 BetterNCM v1 兼容层 PoC（外部 main-realm 插件，不改 Open Orpheus 本体），证明了 DOM/CSS、页面 store/播放、fs、CORS fetch fallback 等可行。已完成多插件加载/生命周期（4 插件同实例、unload/disable/重载恢复），仍无配置宿主和 hijack，不随 1.1.3 发布，也不改变“不发布适配器”的决策。详见 [landscape.md](landscape.md) §8。
 
 ## 1. 为什么不是现在
 
@@ -44,5 +44,5 @@
 
 - 路线不变：先完成 Windows 官方客户端 + BetterNCM 插件生态的闭环；
 - 保持观察：[landscape.md](landscape.md) 记录其进展；
-- 2026-12-18：兼容层 PoC 进展见 [landscape.md](landscape.md) §8；不进入 1.x 主线，不改 1.1.3 范围；若继续，先做多插件生命周期/配置宿主；
+- 2026-12-18：兼容层 PoC 进展见 [landscape.md](landscape.md) §8；多插件加载/生命周期已做（§8.8）；不进入 1.x 主线，不改 1.1.3 范围；若继续，下一步配置宿主；
 - 不做：整体迁移 Electron、为 Open Orpheus 重写插件系统、现在发布适配器。
