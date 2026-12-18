@@ -679,11 +679,18 @@ export function startHost(opts) {
     try {
       if (route === '/api/diagnostics') { sendJSON(res, 200, Object.assign({ ok: true }, opts.getDiagnostics())); return; }
     if (route === '/api/context') { sendJSON(res, 200, opts.getContext()); return; }
-    if (route === '/api/snapshot') {
+      if (route === '/api/snapshot') {
       try { sendJSON(res, 200, typeof opts.getSnapshot === 'function' ? opts.getSnapshot() : { ok: true, context: opts.getContext(), plugins: opts.getPlugins(), hijacks: opts.getHijackStatus() }); }
       catch (e) { sendJSON(res, 500, { ok: false, error: String((e && e.message) || e) }); }
       return;
     }
+      if (route === '/api/open-orpheus/overview' && req.method === 'GET') {
+        try {
+          const provider = opts.getOpenOrpheusOverview;
+          sendJSON(res, 200, typeof provider === 'function' ? provider() : { ok: true, available: false, reason: 'provider-not-configured', message: 'Open Orpheus 宿主提供器未配置' });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/plugins') { sendJSON(res, 200, opts.getPlugins()); return; }
       if (route === '/api/plugins/changelog') {
         try {

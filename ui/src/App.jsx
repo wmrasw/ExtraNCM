@@ -3,6 +3,7 @@ import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout
 import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { validateConfigValue, toColorPickerValue } from './config-validate.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate } from './state-sync.js';
+import OpenOrpheusHostView from './OpenOrpheusHostView.jsx';
 
 const { Row, Col } = Grid;
 const { Text } = Typography;
@@ -10,7 +11,7 @@ const Sider = Layout.Sider;
 const TabPane = Tabs.TabPane;
 
 const TYPE_LABEL = { extension: '扩展', theme: '主题', dependency: '依赖', library: '库' };
-const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', settings: '设置', about: '关于' };
+const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', openorpheus: 'Open Orpheus 宿主', settings: '设置', about: '关于' };
 const PERM_INFO = {
   'files': { title: '读写插件数据目录', scope: '仅允许访问 plugin-data/<slug>/' },
   'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
@@ -1634,6 +1635,7 @@ export default function App() {
     if (view === 'config') return configView;
     if (view === 'market') return marketView;
     if (view === 'diagnostics') return <DiagnosticsView notify={notify} />;
+    if (view === 'openorpheus') return <OpenOrpheusHostView notify={notify} />;
     if (view === 'about') return aboutView;
     return settingsView;
   };
@@ -1649,6 +1651,12 @@ export default function App() {
           <Menu.Item key="config">配置</Menu.Item>
           <Menu.Item key="market">市场</Menu.Item>
           <Menu.Item key="diagnostics">诊断</Menu.Item>
+          <Menu.Item key="openorpheus" style={{ padding: '0 8px', fontSize: 13 }}>
+            <span style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Open Orpheus 宿主</span>
+              <span className="ncm-oo-menu-hint">只读</span>
+            </span>
+          </Menu.Item>
           <Menu.Item key="settings">设置</Menu.Item>
         </Menu>
         <div className="ncm-sider-footer">
@@ -1671,6 +1679,11 @@ export default function App() {
               <div className="ncm-title">{VIEW_TITLE[view]}</div>
               <Button key="refresh-about" onClick={() => loadAbout(true)} loading={aboutLoading}>刷新</Button>
             </>
+          ) : view === 'openorpheus' ? (
+            <>
+              <div className="ncm-title">{VIEW_TITLE[view]}</div>
+              <Tag color="arcoblue">只读接入</Tag>
+            </>
           ) : (
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}</div>
@@ -1690,11 +1703,15 @@ export default function App() {
             <div className="ncm-config-page">{configFrameStatus.state === 'error' ? configPageError({ height: '100%' }) : renderConfigPageFrame({ width: '100%', height: '100%', border: 0, display: 'block', background: '#17181b' })}</div>
           ) : (
             <div className="ncm-content">
-            {error ? <Card style={{ marginBottom: 16 }}><Text type="danger">连接失败：{error}</Text></Card> : null}
-            {ctx && ctx.safeMode ? <Alert type="info" style={{ marginBottom: 12 }} content="安全模式已开启：插件不会加载。关闭后自动恢复。" /> : null}
-            {ctx && ctx.crashed ? <Alert type="error" style={{ marginBottom: 12 }} content="检测到渲染进程崩溃（最近一次）。建议开启安全模式排查，或导出诊断。" /> : null}
-            {ctx && ctx.lastLaunchError ? <Alert type="warning" style={{ marginBottom: 12 }} content={'最近一次客户端启动失败：' + ctx.lastLaunchError} /> : null}
-            {ctx && !ctx.attached ? <Alert type="warning" style={{ marginBottom: 16 }} content={(ctx.clientRunning ? '客户端正在运行，但没有以调试端口启动：插件不会运行。点右上角「以注入模式重启」即可。' : '客户端未运行：点右上角「以注入模式重启」启动并注入，或先手动打开客户端。') + (ctx.attachError ? ' 附加错误：' + ctx.attachError : '')} /> : null}
+            {view !== 'openorpheus' ? (
+              <>
+                {error ? <Card style={{ marginBottom: 16 }}><Text type="danger">连接失败：{error}</Text></Card> : null}
+                {ctx && ctx.safeMode ? <Alert type="info" style={{ marginBottom: 12 }} content="安全模式已开启：插件不会加载。关闭后自动恢复。" /> : null}
+                {ctx && ctx.crashed ? <Alert type="error" style={{ marginBottom: 12 }} content="检测到渲染进程崩溃（最近一次）。建议开启安全模式排查，或导出诊断。" /> : null}
+                {ctx && ctx.lastLaunchError ? <Alert type="warning" style={{ marginBottom: 12 }} content={'最近一次客户端启动失败：' + ctx.lastLaunchError} /> : null}
+                {ctx && !ctx.attached ? <Alert type="warning" style={{ marginBottom: 16 }} content={(ctx.clientRunning ? '客户端正在运行，但没有以调试端口启动：插件不会运行。点右上角「以注入模式重启」即可。' : '客户端未运行：点右上角「以注入模式重启」启动并注入，或先手动打开客户端。') + (ctx.attachError ? ' 附加错误：' + ctx.attachError : '')} /> : null}
+              </>
+            ) : null}
             {view === 'plugins' ? pluginsView : otherView()}
             </div>
           )}

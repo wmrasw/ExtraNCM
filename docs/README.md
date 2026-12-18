@@ -73,6 +73,7 @@ docs/
 | [framework/folder-open.md](framework/folder-open.md) | 打开目录调用链 |
 | [framework/native-plugins.md](framework/native-plugins.md) | native DLL 插件限制 |
 | [framework/host-portability.md](framework/host-portability.md) | Open Orpheus 可移植性（含 2026-12-18 PoC 状态） |
+| [framework/open-orpheus-host.md](framework/open-orpheus-host.md) | 主管理器 Open Orpheus 只读宿主接入（2026-12-19 垂直切片） |
 | [framework/landscape.md](framework/landscape.md) | 同类项目观察（含 Open Orpheus 兼容层 PoC） |
 
 ## 质量与兼容

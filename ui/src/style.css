@@ -105,3 +105,13 @@ body { background: #17181b; }
 .arco-message-wrapper {
   z-index: 1005 !important;
 }
+
+/* Open Orpheus 宿主（只读）视图 */
+.ncm-oo-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid #2a2b31; border-radius: 6px; background: #1b1c21; }
+.ncm-oo-banner-title { font-size: 18px; font-weight: 600; line-height: 1.5; color: #e8e8ea; }
+.ncm-oo-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 16px; }
+.ncm-oo-err { padding: 8px 10px; border: 1px solid #2a2b31; border-radius: 6px; background: #1b1c21; }
+.ncm-oo-usage { margin: 8px 0 0; padding-left: 20px; line-height: 1.9; color: #d9dde3; }
+.ncm-oo-pre { margin: 0; padding: 10px 12px; max-height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-all; background: #17181b; border: 1px solid #2a2b31; border-radius: 6px; color: #d9dde3; font: 12px/1.6 Consolas, "Cascadia Mono", monospace; }
+.ncm-oo-menu-hint { display: inline-block; margin-left: 4px; padding: 0 3px; border: 1px solid #3a3b42; border-radius: 3px; color: #9aa0a6; font-size: 10px; line-height: 15px; font-weight: 400; flex-shrink: 0; }
+@media (max-width: 1000px) { .ncm-oo-menu-hint { display: none; } }

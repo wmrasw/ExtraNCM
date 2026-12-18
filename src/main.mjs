@@ -31,6 +31,7 @@ import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.m
 import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { createFileLogger } from './host/log-file.mjs';
+import { readOpenOrpheusOverview } from './host/open-orpheus-host.mjs';
 import { atomicWriteFileSync } from './host/atomic.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
@@ -1333,6 +1334,7 @@ host = await startHost({
   noteManagerPresence: () => { lastManagerSeen = Date.now(); noClientSince = 0; },
   onConfigWrite: (key) => { if (String(key) === 'app.managerHotkey') applyGlobalHotkey(); },
   getContext: context,
+  getOpenOrpheusOverview: () => readOpenOrpheusOverview(),
   getSnapshot: snapshotPayload,
   getDiagnostics: diagnosticsReport,
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
