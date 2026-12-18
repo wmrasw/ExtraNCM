@@ -94,7 +94,7 @@
 
 ## 外部宿主研究（不属 ExtraNCM 支持范围）
 
-- Open Orpheus 兼容层 PoC（2026-12-17–18，Open Orpheus 0.22.3 / Windows）：外部 main-realm 插件把 BetterNCM v1 runtime 注入页面；已跑通 MaterialYouTheme、AdvancedPlayBar、NCMCommentFilter、daily-recommend-history-30、BGEnhanced、AppleNowPlaying（含 ncm 播放/seek、fs 桥、CORS fetch 代理与歌词渲染）等。已完成多插件加载/生命周期（4 插件同实例、unload/disable/重载恢复，见 landscape §8.8），以及可见配置宿主与启停面板（仿 Arco 样式；onConfig 按需调用、主题跟随，见 §8.9–8.10）；仍无 hijack，不随 1.1.3 发布、不构成支持承诺；详见 [landscape.md](framework/landscape.md) §8。
+- Open Orpheus 兼容层 PoC（2026-12-17–18，Open Orpheus 0.22.3 / Windows）：外部 main-realm 插件把 BetterNCM v1 runtime 注入页面；已跑通 MaterialYouTheme、AdvancedPlayBar、NCMCommentFilter、daily-recommend-history-30、BGEnhanced、AppleNowPlaying（含 ncm 播放/seek、fs 桥、CORS fetch 代理与歌词渲染）等。已完成多插件加载/生命周期（4 插件同实例、unload/disable/重载恢复，见 landscape §8.8），以及可见配置宿主与启停面板（仿 Arco 样式；onConfig 按需调用、主题跟随，见 §8.9–8.10；禁用时自动清理插件 timer/listener/head 节点，见 §8.11）；仍无 hijack，不随 1.1.3 发布、不构成支持承诺；详见 [landscape.md](framework/landscape.md) §8。
 
 ## 权威文档
 

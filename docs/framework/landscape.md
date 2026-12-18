@@ -140,7 +140,7 @@
 - 加载阶段：source eval → 注册 `window.loadedPlugins[slug]` → onLoad → onAllPluginsLoaded → await onLoad Promise（最多 3s）→ onConfig → dispatch load。修了 MaterialYouTheme 预先在 `window.loadedPlugins` 定义只读 getter 的冲突（`Object.defineProperty` 替换）。“loadedPlugins” 现在按文件名顺序稳定。
 - 四插件同实例（三个真实 + lifecycle probe）：loadedPlugins = [MaterialYouTheme, advanced-playbar, ncm-comment-filter, bnm-lifecycle-probe]；styleCount 24，bodyClass 含 material-you-theme…apb-active，styleIds 含 md-token-override / ncmcf-comment-filter-style / apb-style；advancedPlayBar=true、NCMCommentFilter=true、三插件 onConfig 均返回 DOM；runtimeErrors=[]。
 - 生命周期 probe：onLoad/onAllPluginsLoaded/onConfig 全部触发；`unloadPlugin('bnm-lifecycle-probe')` 调用 onUnload + dispose 两次（cleanup 幂等=1），隐藏 DOM 被移除，loadedPlugins 4→3；`disablePlugin('ncm-comment-filter')` 后 loadedPlugins 剩 theme + playbar，disabled 写入 localStorage。页面重载由 main 的 did-finish-load 监听再次注入：run2 的 disabledAtStart=[ncm-comment-filter]，loadedPlugins = [MaterialYouTheme, advanced-playbar, bnm-lifecycle-probe]，ncm-comment-filter 被 skip，commentFilterStyle/global=false，theme/playbar 仍正常。测试后清掉 disabled，下一次启动 4 个全部恢复。
-- 已知限制：按文件名排序，不含 `requirements/loadAfter` 依赖排序；没有自动 cleanup tracker，卸载只走插件自己的 onUnload/dispose（ncm-comment-filter 未注册 unload，禁用后样式需重载页面才消失）；当时配置宿主仍未做（后续 §8.9 已补）。证据：`results-multi-smoke.json`、`results-multi-lifecycle-run1.json`、`results-multi-lifecycle-run2.json`、`screenshot-multi-smoke.png`（未提交）。
+- 已知限制：按文件名排序，不含 `requirements/loadAfter` 依赖排序；（§8.8 当时）没有自动 cleanup tracker，卸载只走插件自己的 onUnload/dispose（§8.11 已补；NCMCommentFilter 的样式现在禁用即可移除）；当时配置宿主仍未做（§8.9 已补）。证据：`results-multi-smoke.json`、`results-multi-lifecycle-run1.json`、`results-multi-lifecycle-run2.json`、`screenshot-multi-smoke.png`（未提交）。
 
 ### 8.9 可见配置宿主 + 启停面板（2026-12-18）
 
@@ -158,3 +158,12 @@
 - 补了 Windows 版 `clientTheme()`/`colorLuma()` 亮度判断：本轮页面 light（bg rgb(234,234,238)，fg rgba(59,58,59,.8)），overlay data-theme=light，并临时给 body 加 `ncm-light-theme`（关闭移除）；深色覆盖 CSS 已写但未在深色页面实测。
 - 复测三配置均正常挂载（htmlLen 75 / 14247 / 1023；`.apb-panel`、`.ncmcf-settings` true）；UI 禁用→loaded 3，UI 启用→reload→loaded 4（postEnableReload）。同轮仍出现 MaterialYouTheme `getImageData` SecurityError，`runtimeErrorDetails` 栈为 `wr→Sr→music-corona.min.js`（跨域封面取色），非宿主代码；reload 后的 run runtimeErrors=0。
 - 证据：`results-config-host-lazy.json`、`screenshot-config-host-lazy.png`、`log-through-config-host-lazy.txt`、`results-config-host-lazy-enable-reload.json`（未提交）。
+
+### 8.11 自动 cleanup tracker（2026-12-18）
+
+- 按 Windows 版 `src/page/runtime/cleanup.js` 加了 `createCleanupTracker(slug)`：追踪 `setTimeout` / `setInterval` / `requestAnimationFrame`、`EventTarget.addEventListener`、`legacyNativeCmder.appendRegisterCall`、`document.head` 新节点（MutationObserver）。
+- source eval、onLoad、onAllPluginsLoaded、按需 onConfig 的调用期都 begin/end；卸载时先走插件自己的 onUnload/dispose，再 `tracker.run()` 清 timer/interval/raf/listener/nativeSub/head 节点，并记录 `summary.cleanupBeforeUnload`/`cleanup` 计数。
+- 调试中修了一个点：MutationObserver 回调是异步的，在 end() 里直接 disconnect 会丢同步新增的节点；改为先 `takeRecords()` 再 disconnect（修前 nodes=0、style 未清；修后 nodes=1、style 被清）。
+- UI 禁 NCMCommentFilter（不 reload）实测：cleanup = {timers:38, intervals:1, rafs:0, listeners:13, nativeSubs:0, nodes:1}；styleIds 从 [md-token-override, ncmcf-comment-filter-style, apb-style, bnm-compat-config-host-style] 变为 [md-token-override, apb-style, bnm-compat-config-host-style]（styleCount 26→24），commentFilterStyle true→false；theme/playbar 的 mdTokenOverride/advancedPlayBar 仍 true。该轮日志只有一次 inject start + result，无 reload。
+- 仍保留的 JS 全局（`NCMCommentFilter` / `NCMCommentFilterApi`）不会被 tracker 删除；Windows 版同样不自动回滚全局。仅追踪同步阶段（Windows 语义），异步回调里后加的资源仍需插件自查。之后 UI 启用→reload→4 插件恢复 loaded、disabled=[]。
+- 证据：`results-cleanup-tracker.json`、`screenshot-cleanup-tracker.png`、`log-through-cleanup-tracker.txt`（未提交）。
