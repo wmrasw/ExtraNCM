@@ -208,3 +208,11 @@
 - 成功部分：breakpoint 设置在 app.chunk（重载后 scriptParsed id=138，URL 正确），reload 后在 line 0 命中 paused；`getScriptSource` 拿到 5,402,033 字符的 app.chunk 源码（开头为 webpackJsonp.push）。第一次 paused 事件的 callFrame 缺 url/scriptId，导致 Invalid parameters；用 `scriptParsed` 的 scriptId/location.scriptId 回退后拿到 source。
 - 阻断：`Debugger.setScriptSource` 返回 ServerError **`setScriptSource functionality no longer available`** —— 当前 Chrome/V8 已禁用 live edit（CDP 文档也标 deprecated）。marker 未应用：注入后 `hijackProbe:null`，4 插件仍正常加载、runtimeErrors=[]（catch 中 resume/detach 后普通注入继续）。
 - 结论：ExtraNCM 的 CDP Debugger 源码改写路线（路线 E）不能原样带到这个 Open Orpheus 版本。可选的剩余路线：startup pre-script / webpackJsonp hook / 协议响应改写，均未尝试；hijack 仍未实现。证据：`results-hijack-probe.json`、`log-through-hijack-probe.txt`、`results-hijack-probe-postinject.json`（未提交）。
+
+### 8.17 startup pre-script + webpackJsonp hook（2026-12-18）
+
+- 路线 E 被 `setScriptSource` 禁用后，改用成功 attach 的 debugger 做 `Page.enable` → `Page.addScriptToEvaluateOnNewDocument`（startup source）→ reload。
+- startup pre-script 可行：重载后用普通注入读到 `startupProbe=1`、`startupReadyState='loading'`（脚本在 document-start 跑），4 插件正常加载、runtimeErrors=[]。注意注入门若在 reload 后固定等 2.5s 才放行，MaterialYouTheme 会因跨域封面 `getImageData` 在 source eval 阶段失败（3 loaded，可复现）；在 `did-finish-load` 放行后恢复 4 loaded、无错。
+- 在 startup 脚本里 hook `window.webpackJsonp.push`：观察到 32 次 chunk push、共 2160 个 module（例：[12] 1181、[37] 8、[31,24,224] 791），`__OO_WEBPACK_HOOK_ERR__=null`，页面/4 插件正常。
+- 尝试全量 factory 包装：`hijackModuleWrapped=2043`，载入后 `webpackWrappedRemaining=2160=webpackModulesRemaining`（包装仍在），页面正常、runtimeErrors=[]；但 `hijackModuleProbe` 在注入时和结束时都 null——没有观察到任何 wrapped factory 被调用。单独包装 module 0 同样没有 marker。
+- 结论：startup pre-script 与 webpackJsonp hook 的插入/观察可行，但尚未证明能影响真实模块行为（怎么绕过 webpack 运行时的实际调用路径未解）；不能声称 hijack 已通。证据：`results-startup-probe.json`、`results-startup-webpack-hook.json`、`results-startup-module-wrap.json` 及相关 state/log（未提交）。
