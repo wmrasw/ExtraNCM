@@ -167,3 +167,9 @@
 - UI 禁 NCMCommentFilter（不 reload）实测：cleanup = {timers:38, intervals:1, rafs:0, listeners:13, nativeSubs:0, nodes:1}；styleIds 从 [md-token-override, ncmcf-comment-filter-style, apb-style, bnm-compat-config-host-style] 变为 [md-token-override, apb-style, bnm-compat-config-host-style]（styleCount 26→24），commentFilterStyle true→false；theme/playbar 的 mdTokenOverride/advancedPlayBar 仍 true。该轮日志只有一次 inject start + result，无 reload。
 - 仍保留的 JS 全局（`NCMCommentFilter` / `NCMCommentFilterApi`）不会被 tracker 删除；Windows 版同样不自动回滚全局。仅追踪同步阶段（Windows 语义），异步回调里后加的资源仍需插件自查。之后 UI 启用→reload→4 插件恢复 loaded、disabled=[]。
 - 证据：`results-cleanup-tracker.json`、`screenshot-cleanup-tracker.png`、`log-through-cleanup-tracker.txt`（未提交）。
+
+### 8.12 依赖排序：requirements / loadAfter / loadBefore（2026-12-18）
+
+- main 增加 `sortPluginInputs`（按 Windows `plugin-order.js` 的稳定拓扑）：`requirements` 和 `loadAfter` 作为前置边，`loadBefore` 反转前置边；无依赖保持扫描顺序；缺失引用忽略并记 missing，成环把剩余项按原顺序回退并记 cyclic。`loadOrderInfo` 写入结果。
+- 11 插件测试（4 现有 + 7 order probe）：scanned 的 `bnm-order-dependent`/`bnm-order-after` 在 `bnm-order-prereq` 之前且 `bnm-order-before` 在之后；sorted 变为 …before → prereq → dependent → after → missing → cycle-a → cycle-b。`cyclic=[cycle-a,cycle-b]`、`missing=[bnm-order-not-installed]`，warnings 两条都在；11 个 loadedPlugins / orderProbe eval+load 都是该顺序；runtimeErrors=[]。
+- 测试完把 7 个 order fixtures 从 active `fixture/plugins` 撤下（留在 `order-fixtures/`，可用 `pack-order-fixtures.cjs` 重新 stage）；默认仍是 4 插件 smoke。证据：`results-dependency-order.json`、`screenshot-dependency-order.png`、`log-through-dependency-order.txt`（未提交）。
