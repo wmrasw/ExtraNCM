@@ -136,7 +136,8 @@
 - [x] push accessor 拦截 webpack runtime 赋值（2026-12-18）：用 `Object.defineProperty(t,'push',{get,set})` 截获 `t.push = d`，在 d 将 modules copy 到内部 map 之前包装 factories；`captured=true`、`wrapped=2002`、`hijackModuleProbe=1701→1856`、4 loaded、runtimeErrors=[]（§8.18）。
 - [x] 应用 RNP 真 hijack 规则 + 加载 RNP 3.0.2（2026-12-18）：从 manifest 取 `>=3.1.11` 的 replace（sagaEffects.put → rnpDispatchHook），`hijackRuleApplied=1`、module 1976、delta +29、rnpDispatchHook 被调 5 次；5 插件 loaded（含 RefinedNowPlayingNext），body 加 refined-now-playing/rnp-system-light，runtimeErrors=[]（§8.19）。
 - [x] 最简 manifest hijacks 聚合（2026-12-18）：从 fixture 插件 manifest 读取 hijacks，按当前 3.1.44.205670 版本门选 2 条 RNP 规则；用 document.currentScript.src 做 URL 前缀过滤（core 规则 urlSeen=false，vendors 规则 applied=1）；替换 module 1976；5 loaded、runtimeErrors=[]（§8.20）。
-- 后续：已有最简聚合（版本门 + URL 前缀 + replace），但 builtin 展开、wrap-export、多插件多用例、RNP core 规则（当前 payload 无匹配）、真实 now-playing/歌词功能、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
+- [x] builtin: 规则展开（2026-12-18）：从 data/hijack-builtins.json 解析 builtin:redux-dispatch-hook 与 builtin:lyrics-hook，合成 manifest 两条规则 urlSeen=true/fromMatched=1/applied=1，hijackRuleApplied=2，synthetic plugin loaded，runtimeErrors=[]（§8.21）。
+- 后续：已有最简聚合（版本门 + URL 前缀 + replace + builtin 展开），但 wrap-export、多插件多用例、RNP core 规则（当前 payload 无匹配）、真实 now-playing/歌词功能、dry-run/回退诊断未做；Debugger 路线被 V8 禁用，协议响应改写未尝试；没有排期；若产品化再另立任务。v2 `ctx.*` 不做。
 - 证据、边界与未做项见 [landscape.md](landscape.md) §8；不进入 1.1.3 发布范围。
 
 ## 明确不做

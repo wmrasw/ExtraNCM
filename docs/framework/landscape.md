@@ -241,3 +241,11 @@
 - 结果（RNP 第 5 插件）：`hijackRulesSelected=2`；`RefinedNowPlayingNext::orpheus://orpheus/pub/core::0` → urlSeen=false、fromMatched=0、applied=0；`RefinedNowPlayingNext::redux-dispatch-hook` → urlSeen=true、fromMatched=1、applied=1；module 1976、delta +29、rnpDispatchHook 调 5 次。loaded 5、runtimeErrors=[]、probe 1708→1856、wrapped 2009、wrappedRemaining 2160=total 2160、pushLog 40、unique URL 39、styleCount 38、body 有 refined-now-playing/rnp-system-light。
 - 也就是说，manifest → 版本门 → URL 前缀 → module → replace 这条**最简**链路已接上。仍未做：`builtin:` 展开、`wrap-export`、版本不匹配的负向实测、多插件/多动作、RNP core 无匹配的替代方案、真实 now-playing/歌词功能、dry-run/回退；规则聚合目前是 PoC 配置路径，不在正式插件管理器里。
 - 证据：`results-hijack-manifest-rules.json`、`-state.json`、`log-through-hijack-manifest-rules.txt`、`screenshot-hijack-manifest-rules.png`（未提交）。
+
+### 8.21 builtin: 规则展开成功（2026-12-18）
+
+- 把仓库 `data/hijack-builtins.json` 复制到 PoC fixture，`collectManifestHijackRules` 现在遇 `rule: "builtin:…"` 会展开成真实 from/to；`builtin:lyrics-hook` 一条 from 在 app.chunk 中，`builtin:redux-dispatch-hook` 在 vendors~app~subApp 中。
+- 用合成插件 `hijack-builtin-probe` 的 manifest 测试：`>=3.0.0` → vendors → `{rule:"builtin:redux-dispatch-hook",id:"builtin-redux"}`；app.chunk → `{rule:"builtin:lyrics-hook",id:"builtin-lyrics"}`。
+- 结果：`hijackRulesSelected=2`；两条均 urlSeen=true、fromMatched=1、applied=1 → `hijackRuleApplied=2`。最后一条 builtin-lyrics 命中 module 370、delta +235；rnpDispatchHook 被调 5 次；onProcessLyrics 的 stub 调用 0 次（本轮未触发歌词管线，不能证明该 hook 实际生效）；synthetic plugin 正常 loaded（5 插件）、runtimeErrors=[]、styleCount 24。
+- 限制：只做了 builtin 的显式 from/to 展开（未使用 builtin.chunks 推断 URL，未做版本不匹配负测）；`wrap-export`、真实歌词/now-playing UI、dry-run/回退仍缺；聚合仍是 PoC 配置路径。
+- 证据：`results-hijack-builtins.json`、`-state.json`、`log-through-hijack-builtins.txt`、`screenshot-hijack-builtins.png`（未提交）。
