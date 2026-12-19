@@ -75,6 +75,7 @@
 - 接口：`GET /api/open-orpheus/adapter/latest`（GitHub releases 列表归一化取最高版本，带 zip digest）；`POST /api/open-orpheus/adapter/inspect-local-binary`；`POST .../install-local-binary`；`POST .../install-release {tagName}`（下载 zip → size/sha256 校验 → 安装）；`POST .../adapter/uninstall`；`POST /api/open-orpheus/open-folder {kind}`（模式无关）。
 - UI：本地 zip → inspect 确认 Modal（当前/新版本、文件数、大小；更新/降级/同版本提示）→ 安装；「检查更新」→最新版本/发布时间/更新说明（`<details>`）→ 与当前版本比较，已最新则标签，否则确认后 `install-release`；「卸载兼容层插件」danger 确认 Modal。安装/卸载后提示 **完全退出并重启 Open Orpheus**；首次安装需在 Manage Open Orpheus → Plugin Manager 启用 ExtraNCM OpenOrpheus。管理器不修改 Open Orpheus 设置数据库。
 - 实测：真实 alpha5 zip inspect → install 成功（`previousVersion:0.1.0-alpha.5`，`preserved` 保留 alpha-* / control.json，随后 overview 仍 controlled/injected/loaded 6）；UI 真实页面显示 alpha.5 已安装、通道已连接、注入已、6/6，并「检查更新」显示最新 v0.1.0-alpha.5 / 已是最新。假数据验证过本地 zip 的更新/降级确认、release 安装、卸载 modal 与目录按钮。
+- 真机完整 lifecycle：`adapter/uninstall` → installed:false、available:false(reason adapter-not-installed)、control:false、用户插件仍 6；`adapter/install-release v0.1.0-alpha.5` → installed:true、available:false(reason adapter-results-missing)、loaded 0；重启 Open Orpheus → control:true、injected:true、loaded 6、error 0。
 
 ## 剩余占位
 
