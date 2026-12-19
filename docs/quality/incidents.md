@@ -1,5 +1,15 @@
 # 事故与规则（Incidents & Rules）
 
+## 2026-12-19 · 官方模式「已注入」却显示未注入（双 host）
+
+**现象**：官方客户端模式里插件已加载（旧 host 的 `attached:true`），但管理器仍提示「客户端正在运行，但没有以调试端口启动：插件不会运行」，注入状态显示未注入。
+
+**原因**：安装版 1.1.3 host（pid 36240，port 57101，CDP 52518）与源码 1.1.4 host（pid 14476，port 64280）并存；1.1.3 host 启动了客户端并注入。1.1.4 host 在客户端未运行时进入 host-only，其轮询只探测 currentCdpPort/9223，不会重新调用 `findClientDebugPort()`，所以一直 `attached:false`；它又和旧 host 看到同一个 `cloudmusic.exe`，于是出现 `clientRunning:true && attached:false`。host 单例锁在各自 app root 的 `runtime/host.lock`，跨版本不互斥。
+
+**修复**：客户端 poll 循环在 `!attached` 且距上次 attach 尝试 >15s 时，每 10 秒限频发现客户端实际调试端口并挂载；随后人工结束残留 1.1.3 host、由 1.1.4 host `/api/client/start` 重新启动客户端并注入 3/3。回归：外部以 `--remote-debugging-port=59641` 启动 cloudmusic → ~4s 后 `attached:true`、`cdpPort:59641`、loaded 3/3。
+
+**规则**：发版/验证后确认只剩一个 host（`npm test` 的 stop 脚本只杀源码 node 进程，不可假定会清安装版 host）；跨版本 host 单例锁后续需移到用户数据目录。
+
 ## 2026-12-17 · 重字体插件同实例 dev reload 误触发 loader 自动重启
 
 **现象**：3.1.41 / 3.1.44 同装 P0 10（含 3 个重字体）时，`npm run smoke` 的 `v2-smoke` dev reload 刚清空页面，loader 健康 watchdog 即以 `page root empty after load` 触发 `recoverRuntime`、自动重启客户端；3.1.44 smoke 16/17（`v2 runtime 未加载`）。

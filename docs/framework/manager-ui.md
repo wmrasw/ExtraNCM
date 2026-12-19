@@ -183,3 +183,11 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 页面空闲时不再产生轮询请求；诊断页的 5 秒 `/api/diagnostics` 轮询只在诊断页挂载期间运行。
 - 隔离真机验证（源码 host + 2 插件）：首次加载只请求 `/api/snapshot`；空闲 10 秒页面 API 请求数为 0；通过 host API 禁用/启用 `theme-accent` 后页面由宿主快照推送更新为“已禁用”/恢复，期间页面无请求；点击顶部“刷新”发出 `/api/snapshot`；页面 `/api/manager/presence` 请求数为 0。
 - 回归测试：`test/manager-state-sync.test.mjs`（payload 解析、消息前缀、revision 去重、无重复页面心跳）。
+
+## 官方模式：客户端随机 CDP 端口的晚到发现（2026-12-19）
+
+- 现象：管理器显示「客户端正在运行，但没有以调试端口启动」，但同一时间另一 host 已注入（`attached:true`）。
+- 根因：用户侧同时存在安装版 1.1.3 与源码 1.1.4 host；1.1.3 host 以随机端口 52518 启动了客户端并注入，1.1.4 host 在客户端启动前已进入 host-only，轮询只查 `currentCdpPort` / 9223，没有调用 `findClientDebugPort()`。两个 host 都看到同一个 `cloudmusic.exe`，一个 `attached:true`、一个 `false`。
+- 修复：客户端轮询在 `!attached && 距上次 attach 尝试 >15s` 时，每 10 秒限频调用 `findClientDebugPort()`，把实际随机端口并入候选后 `startLoaderOnPort(p)`。实测：客户端以 59641 端口外部启动 → ~4 秒后 context `attached:true`、`cdpPort:59641`、loaded 3/3；`已注入`。
+- 现场清理：结束残留 1.1.3 host 和其 cloudmusic 子进程，重启单一 1.1.4 host；`/api/client/start` 重新启动并注入 3/3。
+- 遗留：host 单例锁 `runtime/host.lock` 仍按 app root 分目录，跨版本并存仍可能发生；需要后续把锁提升到用户数据目录。

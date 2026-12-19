@@ -1607,6 +1607,7 @@ probeClientFileVersion();
 
 let attachAttemptAt = 0;
 let stableAttachedSince = 0;
+let lastDebugPortProbeAt = 0;
 const port = await initialCdpPort();
 if (HOST_ONLY && !isClientRunning()) {
   currentCdpPort = 9223;
@@ -1639,8 +1640,14 @@ setInterval(async function () {
     }
     if (!attached && Date.now() - attachAttemptAt > 15000) {
       const candidates = [];
-      if (currentCdpPort) candidates.push(currentCdpPort);
-      if (candidates.indexOf(9223) < 0) candidates.push(9223);
+      const addCandidate = function (p) { if (p && candidates.indexOf(p) < 0) candidates.push(p); };
+      // 客户端可能由另一实例/旧版本以随机调试端口启动；此时不能只认 9223。
+      if (Date.now() - lastDebugPortProbeAt > 10000) {
+        lastDebugPortProbeAt = Date.now();
+        try { addCandidate(await findClientDebugPort()); } catch (e) {}
+      }
+      addCandidate(currentCdpPort);
+      addCandidate(9223);
       for (const p of candidates) {
         if (!(await cdpAlive(p))) continue;
         if (!(await cdpPageReady(p))) { log('客户端已启动，等待 app.html 加载完成后再注入'); continue; }

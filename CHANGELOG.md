@@ -6,6 +6,10 @@
 
 - 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试，`npm test` 229 pass。
 
+### Fixed
+
+- 官方客户端模式：客户端由另一个实例/旧版本以随机 `--remote-debugging-port` 启动时，未注入轮询只探测旧端口与 9223，界面会显示「客户端正在运行，但没有以调试端口启动」而实际已被旧 host 注入。现在 `!attached` 时每 10 秒限频 `findClientDebugPort()`，发现实际端口后重新挂载；实测外部以 59641 端口启动 → ~4 秒 `attached=true`、loaded 3/3。
+
 ## [1.1.4] - 2026-12-19
 
 > 新增 Open Orpheus 管理模式（设置页在「官方客户端 / Open Orpheus」间切换，复用插件、配置、市场、诊断页）；新增 Orpheus 页管理兼容层插件安装/更新/卸载；支持 OO v1 插件本地安装卸载、市场安装、旧版配置占位、重启客户端与停用后状态刷新；统一两模式术语与诊断排版。
