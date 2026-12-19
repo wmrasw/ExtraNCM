@@ -99,7 +99,7 @@
 | 13 | [HideLyric](./docs/compatibility/notes.md#hidelyric) | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
 | 14 | [LyricBarNext](./docs/compatibility/notes.md#lyricbarnext) | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ⚠️ | 主题/设置正常；播放页收起后切页会闪出再收起，之后切页不再显示，直到重新打开/收起播放页（插件 keep-alive 状态机 bug，见 notes） |
-| 16 | [material-u-theme-ncmv3](./docs/compatibility/notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ⚠️ | 主题生效；设置入口在对象/数组型旧配置下不渲染：v1.0.8 读回 `custom-scheme` / `custom-dynamic-theme-color` 后再次 `JSON.parse` 抛错（插件侧；非 3.1.41 页面结构/框架问题）。修法见 notes，框架不加兼容；Leafmy v1.0.4 对照正常 |
+| 16 | [material-u-theme-ncmv3](./docs/compatibility/notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ⚠️ | 主题生效；设置入口在对象/数组型旧配置下不渲染：v1.0.8 读回 `custom-scheme` / `custom-dynamic-theme-color` 后再次 `JSON.parse` 抛错（插件侧；非 3.1.41 页面结构/框架问题）。配置保持为 JSON 字符串时设置面板正常（12-19 v1.0.8 重装复验）；修法见 notes，框架不加兼容；Leafmy v1.0.4 对照正常 |
 | 17 | [MiniLyrics](./docs/compatibility/notes.md#minilyrics) | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
 | 18 | [PluginMarket](./docs/compatibility/notes.md#pluginmarket) | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
 | 19 | [rnp-video-background](./docs/compatibility/notes.md#rnp-video-background) | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |

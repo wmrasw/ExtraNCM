@@ -320,6 +320,8 @@ https://music.163.com/song?id=26115988&uct2=U2FsdGVkX1...
 - 把这两项按 JSON 字符串写回配置后，设置入口出现、设置面板可打开（3 个分区），刷新后仍正常；该操作仅用于确认归因，不是框架补丁。只改其中一项不完整，另一处同样会报错。
 - 对照 Leafmy 的 `MaterialYouTheme` v1.0.4：它没有磁盘配置缓存，读 localStorage 原字符串，因此设置入口正常。给 `loadedPlugins.MaterialYouTheme` 加回别名（去掉 RNP 的 `no-material-you-theme` 类）仍不显示按钮，可排除 RNP 检测与本问题有关。
 
+**2026-12-19 复验：** 该故障可逆，取决于配置值形态。12-17 排障时把 `material-you-theme-config.json` 的 `custom-scheme` / `custom-dynamic-theme-color` 按 JSON 字符串写回后，文件一直保持字符串形态。12-19 22:37 卸载 Leafmy v1.0.4 并重装官方 v1.0.8 后，v1.0.8 读到字符串值，设置入口与「Material You Theme (NCM v3)」设置面板正常显示。v1.0.8 bundle 仍调用 `JSON.parse(getSetting("custom-scheme"...))` / `JSON.parse(getSetting("custom-dynamic-theme-color"...))`，代码未修；若文件被写回对象/数组形态，设置入口仍会消失。所以不是「现在突然好了」，是配置文件正好已修成字符串形态。
+
 修复方向（插件侧，框架不为其加兼容）：
 
 - 读取 `custom-scheme` / `custom-dynamic-theme-color` 时兼容两种类型：`typeof value === 'string'` 才 `JSON.parse`；已是对象/数组直接使用。
