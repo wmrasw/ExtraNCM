@@ -31,15 +31,23 @@
 
 - v1 manifest 富化新增：`description`、`authorLink`（`author_link(s)`）、`homepage`、`repository`（`repo`/`source.repo`）、`entry`（`injects.Main[0].file`/`startup_script`）、`file`、`fileSize`、`requireRestart`、`betterNcmVersion`、`ncmVersionReq`、`ncm3Compatible`。
 - 详情 Drawer 两种模式统一样式：都显示 `API 版本`（OO 下映射为 v1）、类型、slug、版本、作者、需要重启、来源、入口、完整文件路径、文件大小、状态；`Hijack` 行也统一按原逻辑显示（`未应用`）。OO 下额外有真简介、作者链接、主页/源码。把 OO 专属的「宿主 / 协议」和「BetterNCM 要求 / 客户端版本要求」行去掉（不再使用 BetterNCM 品牌字段；manifest 字段仍保留在数据里）。
-- 详情按钮区两种模式都有 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件`/`重启客户端` 仍为占位提示，配置入口不显示。
+- 详情按钮区两种模式都有 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件` 已启用（见下）；`重启客户端` 仍为占位提示，配置入口不显示。
 - `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→适配器目录），`manager` 仍为管理器目录；其它 kind 拒绝。原生模式原逻辑不变。
 - 设置「文件位置」在 OO 模式下增加 `打开日志目录` 并更新描述；诊断「路径」Card 增加 `打开插件目录` / `打开日志目录` / `打开适配器目录` 三个按钮（都走同一个 `openFolder`）。
+
+## 本地安装 / 卸载（2026-12-19 第 3 步）
+
+- 三个 token 保护接口：`POST /api/open-orpheus/plugins/inspect-local-binary?filename=…`（原始字节流/≤64 MB，zip+manifest 校验）、`POST .../install-local-binary?filename=…`、`POST /api/open-orpheus/plugins/uninstall {slug}`。
+- 安装校验：zip 用 `safeUnzip`；必须有根 `manifest.json`、`manifest_version === 1`、`name`、`version`；slug 来自 manifest 或文件名 fallback 并限定 `[A-Za-z0-9._-]`；文件名不能含路径分隔符且必须以 `.plugin` 结尾；slug 同名的旧 `.plugin` 文件会被安全替换（`atomicWriteFileSync` 写入后删除旧文件），同文件名属于其他 slug 会被拒绝。
+- UI 两个模式共用同一个 `安装本地插件` 文件选择 + 原确认 Modal（权限/可执行/Hijack 等原字段保留）；OO 下若 `existing` 存在显示「已安装同名 slug 插件…会替换」告警；成功后调用 `{action:"reload"}` 并 1s/3s/6s 刷新。若自动重载失败，toast 会明确说「已安装，但自动重载失败，请手动点重载主页面」。
+- 详情 `卸载插件` 在 OO 下启用：复用原 `uninstallTarget` Modal，OO 文案显示要删除的 `.plugin` 文件与「不可撤销、不会清理由插件自己在客户端内保存的数据」，隐藏 ExtraNCM 的「保留配置和插件数据」Checkbox；确认后调用 uninstall 接口 → 自动 reload → 1/3/6s 刷新。只按扫描结果删 slug 对应文件，不接受前端传路径。
+- 其它：`重启客户端` 仍为占位；配置/市场页仍为占位。未做依赖/权限校验（v1 无此语义）。
 
 ## 占位（开发状态，后续再改）
 
 - `配置` / `市场`：各自用原 `Placeholder` 组件显示 `Open Orpheus 模式 · …（占位）` 的骨架页，不引入新样式；配置说明 v1 插件配置仍在 BNM 浮窗。
 - `设置`：保留原 ExtraNCM 专属设置（快捷键/开发者选项/客户端路径等）及样式；OO 模式顶部显示 info Alert。`文件位置` 已按 hostMode 指向 OO 目录（插件/数据/日志/适配器可打开，manager 仍为管理器目录）；其余未适配动作为占位。
-- 插件页：`安装本地插件` OO 下 disabled 占位；`卸载插件` 仍占位；`打开目录` 与详情里的 `打开插件目录` 已接可用；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
+- 插件页：`安装本地插件` 与详情 `卸载插件` 已接（见上）；`打开目录` 与详情里的 `打开插件目录` 已接可用；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
 - `关于` 页保留。
 
 ## Backend / 数据
@@ -52,11 +60,12 @@
 
 ## 验证（2026-12-19）
 
-- `node --test test/open-orpheus-host.test.mjs`：10 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单）；
-- `npm test`：220 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
-- 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` disabled；
+- `node --test test/open-orpheus-host.test.mjs`：12 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单 + 安装/替换/卸载校验 + 插件路由）；
+- `npm test`：222 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
+- 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` 已启用；
 - 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原风格占位页；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
+- 真机安装/卸载 smoke（token 接口）：inspect `Manager-Smoke-0.0.1.plugin` → install → reload → loaded 7 / error 0 / smoke loaded；uninstall → removed 文件 → reload → loaded 6 / disabled [] / error 0；插件目录恢复原 6 个 `.plugin`；临时文件已删。
 - 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.4、guard 通过、control online、PID 18332、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。
 - 真机 `详情`：BGEnhanced 显示简介、API 版本 v1、入口 index.js、完整文件路径、52 KB，Hijack 行与原生同格式；点 `打开插件目录` 打开 `...\open-orpheus\extrancm-openorheus\plugins` 的资源管理器（6 个 `.plugin`），随后关闭。
 - 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。

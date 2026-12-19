@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import http from 'node:http';
 import { zipSync, strToU8 } from 'fflate';
-import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, openOrpheusPaths, resolveOpenOrpheusFolder, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
+import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, openOrpheusPaths, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
 import { startHost } from '../src/host/server.mjs';
 
 function makeDataDir() {
@@ -242,4 +242,72 @@ test('open orpheus folder resolver only returns the allowlisted client directori
   assert.equal(resolveOpenOrpheusFolder('manager', { dataDir: root }), null);
   assert.equal(resolveOpenOrpheusFolder('../plugins', { dataDir: root }), null);
   assert.equal(resolveOpenOrpheusFolder('', { dataDir: root }), null);
+});
+
+function testV1PluginZip(manifest, extra) {
+  return Buffer.from(zipSync(Object.assign({ 'manifest.json': strToU8(JSON.stringify(manifest)) }, extra || { 'main.js': strToU8('') })));
+}
+
+test('open orpheus provider: validates, installs (including replace) and uninstalls local v1 .plugin files', () => {
+  const { root } = makeDataDir();
+  const dir = openOrpheusPaths({ dataDir: root }).userPluginsDir;
+  const buf = testV1PluginZip({ manifest_version: 1, name: 'Local Test', slug: 'local-test', version: '1.2.3', author: 'Tester', description: 'local plugin', type: 'extension' });
+  const info = inspectOpenOrpheusPluginBuffer(buf, 'Local-Test-1.2.3.plugin', { dataDir: root });
+  assert.equal(info.name, 'Local Test');
+  assert.equal(info.slug, 'local-test');
+  assert.equal(info.version, '1.2.3');
+  assert.equal(info.author, 'Tester');
+  assert.equal(info.description, 'local plugin');
+  assert.equal(info.manifestVersion, 1);
+  assert.equal(info.file, 'Local-Test-1.2.3.plugin');
+  assert.ok(info.fileSize > 0);
+  assert.equal(info.existing, null);
+  const installed = installOpenOrpheusPluginBuffer(buf, 'Local-Test-1.2.3.plugin', { dataDir: root });
+  assert.equal(installed.ok, true);
+  assert.equal(installed.slug, 'local-test');
+  assert.equal(installed.filePath, join(dir, 'Local-Test-1.2.3.plugin'));
+  assert.ok(existsSync(installed.filePath));
+  const second = inspectOpenOrpheusPluginBuffer(buf, 'Local-Test-1.2.3.plugin', { dataDir: root });
+  assert.equal(second.existing.file, 'Local-Test-1.2.3.plugin');
+  const buf2 = testV1PluginZip({ manifest_version: 1, name: 'Local Test', slug: 'local-test', version: '1.2.4' });
+  const replaced = installOpenOrpheusPluginBuffer(buf2, 'Local-Test-1.2.4.plugin', { dataDir: root });
+  assert.ok(replaced.removed.includes('Local-Test-1.2.3.plugin'));
+  assert.equal(existsSync(join(dir, 'Local-Test-1.2.3.plugin')), false);
+  assert.ok(existsSync(join(dir, 'Local-Test-1.2.4.plugin')));
+  const uninstalled = uninstallOpenOrpheusPlugin('local-test', { dataDir: root });
+  assert.deepEqual(uninstalled.removed, ['Local-Test-1.2.4.plugin']);
+  assert.equal(existsSync(join(dir, 'Local-Test-1.2.4.plugin')), false);
+  assert.throws(() => uninstallOpenOrpheusPlugin('local-test', { dataDir: root }), /未找到已安装的插件/);
+  assert.throws(() => inspectOpenOrpheusPluginBuffer(buf, '../escape.plugin', { dataDir: root }), /路径分隔符/);
+  assert.throws(() => inspectOpenOrpheusPluginBuffer(testV1PluginZip({ manifest_version: 2, name: 'Bad', slug: 'bad2', version: '1.0.0' }), 'bad2.plugin', { dataDir: root }), /manifest_version: 1/);
+  assert.throws(() => inspectOpenOrpheusPluginBuffer(Buffer.from('not a zip'), 'bad3.plugin', { dataDir: root }), /插件包无效/);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('host server: Open Orpheus plugin inspect/install/uninstall routes are token protected and call providers', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'extrancm-oo-plugin-routes-'));
+  const token = 'test-token';
+  const calls = [];
+  const host = await startHost({ token, uiDir: root, localDir: root,
+    inspectOpenOrpheusPlugin: (buf, fileName) => { calls.push(['inspect', buf.length, fileName]); return { ok: true, slug: 'x' }; },
+    installOpenOrpheusPlugin: (buf, fileName) => { calls.push(['install', buf.length, fileName]); return { ok: true, slug: 'x' }; },
+    uninstallOpenOrpheusPlugin: (slug) => { calls.push(['uninstall', slug]); return { ok: true, slug, removed: [] }; },
+  });
+  try {
+    const base = 'http://127.0.0.1:' + host.port;
+    const denied = await fetch(base + '/api/open-orpheus/plugins/uninstall', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug: 'x' }) });
+    assert.equal(denied.status, 401);
+    const auth = { 'x-extrancm-token': token };
+    const insp = await fetch(base + '/api/open-orpheus/plugins/inspect-local-binary?filename=a.plugin', { method: 'POST', headers: auth, body: Buffer.from('abc') }).then((r) => r.json());
+    assert.equal(insp.ok, true);
+    assert.equal(insp.result.slug, 'x');
+    const inst = await fetch(base + '/api/open-orpheus/plugins/install-local-binary?filename=a.plugin', { method: 'POST', headers: auth, body: Buffer.from('abcd') }).then((r) => r.json());
+    assert.equal(inst.ok, true);
+    const un = await fetch(base + '/api/open-orpheus/plugins/uninstall', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, auth), body: JSON.stringify({ slug: 'x' }) }).then((r) => r.json());
+    assert.equal(un.ok, true);
+    assert.equal(un.result.slug, 'x');
+    assert.deepEqual(calls.map((x) => x[0]), ['inspect', 'install', 'uninstall']);
+    assert.equal(calls[0][1], 3);
+    assert.equal(calls[1][1], 4);
+  } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
 });

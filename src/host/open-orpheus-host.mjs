@@ -3,11 +3,14 @@
 // The snapshot view is always available from the adapter's published files.
 // When the adapter exposes its token-protected loopback control channel, the
 // overview is enriched with live state and reload/plugin-toggle capabilities.
-// Config editing, install/uninstall and market remain unsupported.
+// Local v1 .plugin inspect/install/uninstall is supported by the manager
+// through the allowlisted plugin directory. Config editing and market remain unsupported.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
+import { safeUnzip } from '../shared/zip.mjs';
+import { atomicWriteFileSync } from './atomic.mjs';
 
 export const OPEN_ORPHEUS_ADAPTER_ID = 'com.wmrasw.extrancm-openorpheus';
 
@@ -102,13 +105,18 @@ function readV1Manifest(file) {
   } catch { return null; }
 }
 
+function v1SlugOf(meta, file) {
+  const fromMeta = meta && typeof meta.slug === 'string' ? meta.slug.trim() : '';
+  return fromMeta || fallbackSlugFromFileName(file);
+}
+
 function manifestBySlugFor(pluginFilesDir) {
   const out = new Map();
   for (const file of listPluginFiles(pluginFilesDir)) {
     const full = path.join(pluginFilesDir, file);
     const meta = readV1Manifest(full);
     if (!meta) continue;
-    const slug = typeof meta.slug === 'string' && meta.slug ? meta.slug : fallbackSlugFromFileName(file);
+    const slug = v1SlugOf(meta, file);
     let fileSize = 0;
     try { fileSize = fs.statSync(full).size; } catch {}
     if (slug) out.set(slug, { meta, file, fileSize });
@@ -159,6 +167,107 @@ export function resolveOpenOrpheusFolder(kind, opts = {}) {
   if (key === 'logs') return path.dirname(paths.logFile);
   const map = { plugins: 'userPluginsDir', data: 'dataDir', adapter: 'adapterDir' };
   return map[key] ? paths[map[key]] : null;
+}
+
+const OPEN_ORPHEUS_PLUGIN_MAX_BYTES = 64 * 1024 * 1024;
+
+function normalizeV1UploadFileName(fileName) {
+  const raw = String(fileName || '').trim();
+  if (!raw) throw new Error('缺少插件文件名');
+  if (/[\\/]/.test(raw)) throw new Error('插件文件名不能包含路径分隔符');
+  if (!/\.plugin$/i.test(raw)) throw new Error('插件文件名必须以 .plugin 结尾');
+  if (raw.length > 180 || /[\u0000-\u001f<>:"|?*]/.test(raw)) throw new Error('插件文件名无效');
+  return raw;
+}
+
+function parseV1PluginBuffer(buffer, fileName) {
+  const input = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer || []);
+  if (!input.byteLength) throw new Error('空文件');
+  if (input.byteLength > OPEN_ORPHEUS_PLUGIN_MAX_BYTES) throw new Error('插件包过大（上限 64 MB）');
+  const safeName = normalizeV1UploadFileName(fileName);
+  let entries;
+  try { entries = safeUnzip(input); } catch (e) { throw new Error('插件包无效: ' + String((e && e.message) || e)); }
+  const raw = entries['manifest.json'];
+  if (!raw) throw new Error('插件包缺少 manifest.json');
+  let meta;
+  try { meta = JSON.parse(strFromU8(raw)); } catch { throw new Error('manifest.json 不是有效 JSON'); }
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('manifest.json 内容无效');
+  if (Number(meta.manifest_version) !== 1) throw new Error('仅支持 manifest_version: 1 的 v1 .plugin');
+  const name = String(meta.name || '').trim();
+  const version = String(meta.version || '').trim();
+  if (!name) throw new Error('manifest 缺少 name');
+  if (!version) throw new Error('manifest 缺少 version');
+  const slug = v1SlugOf(meta, safeName);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(slug)) throw new Error('manifest slug 无效：' + slug);
+  return { meta, name, version, slug, fileName: safeName, buffer: input };
+}
+
+function v1InstallInfo(parsed, opts = {}) {
+  const paths = openOrpheusPaths(opts || {});
+  const existing = manifestBySlugFor(paths.userPluginsDir).get(parsed.slug) || null;
+  const dest = path.join(paths.userPluginsDir, parsed.fileName);
+  let destSlug = '';
+  try { const destMeta = readV1Manifest(dest); if (destMeta) destSlug = v1SlugOf(destMeta, parsed.fileName); } catch {}
+  if (destSlug && destSlug !== parsed.slug) throw new Error('目标文件名已被另一个插件占用：' + parsed.fileName + '（' + destSlug + '）');
+  return {
+    name: parsed.name, slug: parsed.slug, version: parsed.version,
+    author: parsed.meta.author ? String(parsed.meta.author) : '',
+    description: parsed.meta.description ? String(parsed.meta.description) : '',
+    type: normalizeV1Type(parsed.meta), manifestVersion: 1, apiVersion: 1,
+    fileSize: parsed.buffer.byteLength, file: parsed.fileName,
+    permissions: [], requirements: [], incompatibleWith: [], executables: [], hasExecutables: false, hijackCount: 0,
+    existing: existing ? { file: existing.file, name: String(existing.meta && existing.meta.name || existing.file), version: String(existing.meta && existing.meta.version || '') } : null,
+  };
+}
+
+/** Validate a local .plugin for Open Orpheus without writing or executing it. */
+export function inspectOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
+  return v1InstallInfo(parseV1PluginBuffer(buffer, fileName), opts || {});
+}
+
+/** Install a validated v1 .plugin into the Open Orpheus user plugin directory. */
+export function installOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
+  const parsed = parseV1PluginBuffer(buffer, fileName);
+  const info = v1InstallInfo(parsed, opts || {});
+  const paths = openOrpheusPaths(opts || {});
+  const dir = paths.userPluginsDir;
+  const dest = path.join(dir, parsed.fileName);
+  fs.mkdirSync(dir, { recursive: true });
+  const old = manifestBySlugFor(dir).get(parsed.slug) || null;
+  atomicWriteFileSync(dest, parsed.buffer);
+  manifestMetaCache.delete(dest);
+  const removed = [];
+  for (const file of listPluginFiles(dir)) {
+    if (file === parsed.fileName) continue;
+    const meta = readV1Manifest(path.join(dir, file));
+    if (!meta) continue;
+    if (v1SlugOf(meta, file) !== parsed.slug) continue;
+    if (path.resolve(path.join(dir, file)).toLowerCase() === path.resolve(dest).toLowerCase()) continue;
+    try { fs.rmSync(path.join(dir, file), { force: true }); removed.push(file); manifestMetaCache.delete(path.join(dir, file)); } catch {}
+  }
+  return { ok: true, slug: parsed.slug, name: parsed.name, version: parsed.version, file: parsed.fileName, filePath: dest, replaced: old ? old.file : '', removed, info };
+}
+
+/** Delete all installed .plugin files that map to a slug. Path is derived by scanning. */
+export function uninstallOpenOrpheusPlugin(slug, opts = {}) {
+  const wanted = String(slug || '').trim();
+  if (!wanted) throw new Error('缺少插件 slug');
+  const paths = openOrpheusPaths(opts || {});
+  const dir = paths.userPluginsDir;
+  const files = [];
+  for (const file of listPluginFiles(dir)) {
+    const full = path.join(dir, file);
+    const meta = readV1Manifest(full);
+    if (meta && v1SlugOf(meta, file) === wanted) files.push(file);
+  }
+  if (!files.length) throw new Error('未找到已安装的插件：' + wanted);
+  const removed = [];
+  for (const file of files) {
+    fs.rmSync(path.join(dir, file), { force: true });
+    manifestMetaCache.delete(path.join(dir, file));
+    removed.push(file);
+  }
+  return { ok: true, slug: wanted, removed };
 }
 
 export function resolveOpenOrpheusDataDir({ env = process.env, dataDir } = {}) {

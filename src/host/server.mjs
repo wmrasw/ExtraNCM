@@ -698,6 +698,34 @@ export function startHost(opts) {
         } catch (e) { sendRouteError(res, e); }
         return;
       }
+      if (route === '/api/open-orpheus/plugins/inspect-local-binary' && req.method === 'POST') {
+        try {
+          if (typeof opts.inspectOpenOrpheusPlugin !== 'function') throw new Error('Open Orpheus 安装校验器未配置');
+          const buf = await readRawBody(req, 64 * 1024 * 1024);
+          if (!buf.length) throw new Error('空文件');
+          const filename = url.searchParams.get('filename') || '';
+          sendJSON(res, 200, { ok: true, result: await opts.inspectOpenOrpheusPlugin(buf, filename) });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/plugins/install-local-binary' && req.method === 'POST') {
+        try {
+          if (typeof opts.installOpenOrpheusPlugin !== 'function') throw new Error('Open Orpheus 安装器未配置');
+          const buf = await readRawBody(req, 64 * 1024 * 1024);
+          if (!buf.length) throw new Error('空文件');
+          const filename = url.searchParams.get('filename') || '';
+          sendJSON(res, 200, { ok: true, result: await opts.installOpenOrpheusPlugin(buf, filename) });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/plugins/uninstall' && req.method === 'POST') {
+        try {
+          if (typeof opts.uninstallOpenOrpheusPlugin !== 'function') throw new Error('Open Orpheus 卸载器未配置');
+          const body = await readBody(req);
+          sendJSON(res, 200, { ok: true, result: await opts.uninstallOpenOrpheusPlugin(String(body.slug || '')) });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/open-orpheus/action' && req.method === 'POST') {
         try {
           if (typeof opts.runOpenOrpheusAction !== 'function') throw new Error('Open Orpheus 控制通道未配置');

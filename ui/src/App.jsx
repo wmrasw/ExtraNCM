@@ -603,6 +603,20 @@ export default function App() {
     });
   };
 
+  // 安装/卸载 OO 本地插件后，通过控制通道请求重载主页面；失败不阻断后续快照刷新。
+  const reloadOpenOrpheusAfterPluginChange = async (label) => {
+    try {
+      const r = await apiPost('/api/open-orpheus/action', { action: 'reload' });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '重载失败');
+      if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '重载失败');
+      notify.success('已请求重载 Open Orpheus 主页面');
+      return true;
+    } catch (e) {
+      notify.error(label + '，但自动重载 Open Orpheus 主页面失败：' + ((e && e.message) || e) + '；请稍后手动点击「重载主页面」。');
+      return false;
+    }
+  };
+
   useEffect(() => {
     const webview = window.chrome && window.chrome.webview;
     if (!webview || typeof webview.addEventListener !== 'function') return undefined;
@@ -1088,6 +1102,22 @@ export default function App() {
     } catch (e) { notify.error('卸载失败：' + e.message + timeoutSuffix(e)); }
     finally { setMarketBusy(''); setUninstallKeepData(false); endBusy(); }
   };
+  const uninstallOpenOrpheusPlugin = async (slug) => {
+    if (!beginBusy('正在卸载 ' + slug, '正在删除 Open Orpheus 插件文件并重载主页面…')) { notify.info('已有操作正在进行'); return; }
+    setMarketBusy(slug);
+    try {
+      const r = await apiPost('/api/open-orpheus/plugins/uninstall', { slug }, { timeoutMs: 60000 });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '卸载失败');
+      const res = r.result || {};
+      if (res.ok === false) throw new Error(res.error || '卸载失败');
+      const removed = Array.isArray(res.removed) ? res.removed : [];
+      notify.success('已卸载 ' + (res.slug || slug) + (removed.length ? '（已删除插件文件：' + removed.join('、') + '）' : ''));
+      await reloadOpenOrpheusAfterPluginChange('插件已卸载');
+      scheduleHostReload([1000, 3000, 6000]);
+      await load();
+    } catch (e) { notify.error('卸载失败：' + ((e && e.message) || e)); }
+    finally { setMarketBusy(''); setUninstallKeepData(false); endBusy(); }
+  };
   const cleanupStorageResidue = async () => {
     if (!storageResidue) return;
     try {
@@ -1282,6 +1312,17 @@ export default function App() {
     if (!beginBusy('正在安装本地插件', '正在写入插件文件并检查槽位…')) { notify.info('已有操作正在进行'); return; }
     setLocalInstalling(true);
     try {
+      if (isOpenOrpheusMode) {
+        const r = await apiPostBinary('/api/open-orpheus/plugins/install-local-binary?filename=' + encodeURIComponent(filename), file, { timeoutMs: 300000 });
+        if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
+        const res = r.result || {};
+        if (res.ok === false) throw new Error(res.error || '安装失败');
+        notify.success('已安装本地插件 ' + (res.slug || filename) + (res.replaced ? '（已替换旧文件：' + res.replaced + '）' : ''));
+        await reloadOpenOrpheusAfterPluginChange('插件已安装');
+        scheduleHostReload([1000, 3000, 6000]);
+        await load();
+        return;
+      }
       const r = await apiPostBinary('/api/plugins/install-local-binary?filename=' + encodeURIComponent(filename), file, { timeoutMs: 300000 });
       if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
       const res = r.result || {};
@@ -1298,7 +1339,8 @@ export default function App() {
     setLocalInstalling(true);
     let pending = null;
     try {
-      const insp = await apiPostBinary('/api/plugins/inspect-local-binary?filename=' + encodeURIComponent(file.name), file, { timeoutMs: 120000 });
+      const inspectPath = isOpenOrpheusMode ? '/api/open-orpheus/plugins/inspect-local-binary' : '/api/plugins/inspect-local-binary';
+      const insp = await apiPostBinary(inspectPath + '?filename=' + encodeURIComponent(file.name), file, { timeoutMs: 120000 });
       if (!insp || !insp.ok) throw new Error((insp && insp.error) || '插件包检查失败');
       const info = insp.result || {};
       pending = { filename: file.name, file: file, manifest: info };
@@ -1320,9 +1362,7 @@ export default function App() {
         <Tabs
           activeTab={tab}
           onChange={(k) => setTab(k)}
-          extra={isOpenOrpheusMode ? (
-            <Button disabled title="Open Orpheus 模式暂未接入本地安装，先占位">安装本地插件</Button>
-          ) : (
+          extra={(
             <>
               <input ref={localPluginInput} type="file" accept=".plugin" style={{ display: 'none' }} onChange={(e) => installLocalPlugin(e.target.files && e.target.files[0])} />
               <Button loading={localInstalling} onClick={() => localPluginInput.current && localPluginInput.current.click()}>安装本地插件</Button>
@@ -2142,11 +2182,7 @@ export default function App() {
               <Button onClick={reloadPage} disabled={clientBusy}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
               <Button onClick={() => openFolder('plugins')}>打开插件目录</Button>
               {detail.requireRestart ? <Button status="warning" onClick={restartClient} disabled={clientBusy}>重启客户端</Button> : null}
-              {detail.source !== 'dev' ? (
-                isOpenOrpheusMode
-                  ? <Button status="danger" onClick={() => notifyOOModePlaceholder('卸载插件')}>卸载插件</Button>
-                  : <Button status="danger" onClick={() => { setUninstallKeepData(false); setUninstallTarget(detail); }}>卸载插件</Button>
-              ) : null}
+              {detail.source !== 'dev' ? <Button status="danger" onClick={() => { setUninstallKeepData(false); setUninstallTarget(detail); }}>卸载插件</Button> : null}
             </Space>
           </div>
         ) : null}
@@ -2235,6 +2271,13 @@ export default function App() {
           const missingDeps = declaredDeps.filter(function (dep) { return !(plugins || []).some(function (p) { return p.slug === dep; }); });
           return (
             <div>
+              {isOpenOrpheusMode && m.existing ? (
+                <Alert
+                  type="warning"
+                  style={{ marginBottom: 12 }}
+                  content={'已安装同名 slug 插件（' + (m.existing.file || '未知文件') + ' / ' + (m.existing.version || '未声明') + '），安装后会替换其插件文件。'}
+                />
+              ) : null}
               <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
                 {[
                   ['名称', m.name || m.slug || '-'],
@@ -2259,6 +2302,7 @@ export default function App() {
                 return lines.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
               })()}
               <div className="ncm-muted" style={{ marginTop: 10 }}>本地插件文件未经市场来源校验，请只安装可信来源的插件包。</div>
+              {isOpenOrpheusMode ? <div className="ncm-muted" style={{ marginTop: 6 }}>安装后会自动重载 Open Orpheus 主页面。</div> : null}
             </div>
           );
         })() : null}
@@ -2296,6 +2340,11 @@ export default function App() {
           const p = uninstallTarget;
           setUninstallTarget(null);
           if (!p) return;
+          if (isOpenOrpheusMode) {
+            await uninstallOpenOrpheusPlugin(p.slug);
+            setDetail(null);
+            return;
+          }
           await uninstallMarketPlugin(p.slug, uninstallKeepData);
           setDetail(null);
         }}
@@ -2305,14 +2354,23 @@ export default function App() {
         okButtonProps={{ status: 'danger' }}
       >
         {uninstallTarget ? (
-          <div>
-            <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
-            <div className="ncm-muted" style={{ marginTop: 8 }}>{keepUninstallBackup ? '插件文件会移动到 ExtraNCM/_uninstalled，可手动恢复。' : '插件文件将被永久删除，不可恢复。'}被其他插件依赖时卸载会被拒绝。</div>
-            <div style={{ marginTop: 12 }}>
-              <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
+          isOpenOrpheusMode ? (
+            <div>
+              <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
+              <div style={{ marginTop: 8 }}>
+                将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 并重载 Open Orpheus 主页面。此操作不可撤销（不会清理客户端内由插件自行保存的数据）。
+              </div>
             </div>
-            <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会删除插件配置、密钥、权限、plugin-data 和框架缓存的插件存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
-          </div>
+          ) : (
+            <div>
+              <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
+              <div className="ncm-muted" style={{ marginTop: 8 }}>{keepUninstallBackup ? '插件文件会移动到 ExtraNCM/_uninstalled，可手动恢复。' : '插件文件将被永久删除，不可恢复。'}被其他插件依赖时卸载会被拒绝。</div>
+              <div style={{ marginTop: 12 }}>
+                <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
+              </div>
+              <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会删除插件配置、密钥、权限、plugin-data 和框架缓存的插件存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
+            </div>
+          )
         ) : null}
       </Modal>
       <Modal
