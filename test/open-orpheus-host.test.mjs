@@ -282,9 +282,12 @@ test('open orpheus provider: validates, installs (including replace) and uninsta
   assert.ok(replaced.removed.includes('Local-Test-1.2.3.plugin'));
   assert.equal(existsSync(join(dir, 'Local-Test-1.2.3.plugin')), false);
   assert.ok(existsSync(join(dir, 'Local-Test-1.2.4.plugin')));
-  const uninstalled = uninstallOpenOrpheusPlugin('local-test', { dataDir: root });
+  const uninstalled = uninstallOpenOrpheusPlugin('local-test', { dataDir: root, keepBackup: true });
   assert.deepEqual(uninstalled.removed, ['Local-Test-1.2.4.plugin']);
   assert.equal(existsSync(join(dir, 'Local-Test-1.2.4.plugin')), false);
+  assert.equal(uninstalled.backedUp.length, 1);
+  assert.equal(uninstalled.backedUp[0], join(root, 'extrancm-openorheus', '_uninstalled', 'Local-Test-1.2.4.plugin'));
+  assert.ok(existsSync(uninstalled.backedUp[0]));
   assert.throws(() => uninstallOpenOrpheusPlugin('local-test', { dataDir: root }), /未找到已安装的插件/);
   assert.throws(() => inspectOpenOrpheusPluginBuffer(buf, '../escape.plugin', { dataDir: root }), /路径分隔符/);
   assert.throws(() => inspectOpenOrpheusPluginBuffer(testV1PluginZip({ manifest_version: 2, name: 'Bad', slug: 'bad2', version: '1.0.0' }), 'bad2.plugin', { dataDir: root }), /manifest_version: 1/);

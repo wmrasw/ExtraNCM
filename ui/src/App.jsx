@@ -799,12 +799,11 @@ export default function App() {
   };
 
   const toggleKeepUninstallBackup = async (on) => {
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('开发者选项'); return; }
     setKeepUninstallBackup(on);
     try {
       const r = await apiPost('/api/app/config', { op: 'write', key: 'app.keepUninstallBackup', value: !!on });
       if (!r.ok) throw new Error(r.error || '保存失败');
-      notify.success(on ? '已开启：卸载时保留插件文件备份' : '已关闭：卸载会永久删除插件文件');
+      notify.success(on ? (isOpenOrpheusMode ? '已开启：卸载时把插件文件备份到 Open Orpheus 的 extrancm-openorheus/_uninstalled' : '已开启：卸载时保留插件文件备份') : '已关闭：卸载会永久删除插件文件');
     } catch (e) { setKeepUninstallBackup(!on); notify.error('保存失败：' + e.message); }
   };
 
@@ -862,12 +861,11 @@ export default function App() {
   };
 
   const saveSettings = async () => {
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('管理器快捷键'); return; }
     setSettingsSaving(true);
     try {
       const r = await apiPost('/api/app/config', { op: 'write', key: 'app.managerHotkey', value: settingsHotkey.trim() });
       if (!r.ok) throw new Error(r.error || '保存失败');
-      notify.success('已保存；客户端内 5 秒内生效');
+      notify.success(isOpenOrpheusMode ? '已保存；管理器快捷键立即生效' : '已保存；客户端内 5 秒内生效');
     } catch (e) { notify.error('保存失败：' + e.message); }
     finally { setSettingsSaving(false); }
   };
@@ -1103,7 +1101,7 @@ export default function App() {
     finally { setMarketBusy(''); setUninstallKeepData(false); endBusy(); }
   };
   const uninstallOpenOrpheusPlugin = async (slug) => {
-    if (!beginBusy('正在卸载 ' + slug, '正在删除 Open Orpheus 插件文件并重载主页面…')) { notify.info('已有操作正在进行'); return; }
+    if (!beginBusy('正在卸载 ' + slug, keepUninstallBackup ? '正在备份 Open Orpheus 插件文件并重载主页面…' : '正在删除 Open Orpheus 插件文件并重载主页面…')) { notify.info('已有操作正在进行'); return; }
     setMarketBusy(slug);
     try {
       const r = await apiPost('/api/open-orpheus/plugins/uninstall', { slug }, { timeoutMs: 60000 });
@@ -1111,7 +1109,8 @@ export default function App() {
       const res = r.result || {};
       if (res.ok === false) throw new Error(res.error || '卸载失败');
       const removed = Array.isArray(res.removed) ? res.removed : [];
-      notify.success('已卸载 ' + (res.slug || slug) + (removed.length ? '（已删除插件文件：' + removed.join('、') + '）' : ''));
+      const backedUp = Array.isArray(res.backedUp) ? res.backedUp : [];
+      notify.success('已卸载 ' + (res.slug || slug) + (backedUp.length ? '（已备份到 _uninstalled）' : (removed.length ? '（已删除插件文件：' + removed.join('、') + '）' : '')));
       await reloadOpenOrpheusAfterPluginChange('插件已卸载');
       scheduleHostReload([1000, 3000, 6000]);
       await load();
@@ -1625,7 +1624,7 @@ export default function App() {
         <Alert
           type="info"
           style={{ marginTop: 16 }}
-          content="当前为 Open Orpheus 模式；「文件位置」的打开目录已指向 Open Orpheus，其余 ExtraNCM 专属设置暂未适配，保留占位，后续接入。"
+          content="当前为 Open Orpheus 模式：「文件位置」、管理器快捷键与卸载备份为两种模式共用；客户端路径、客户端内悬浮面板为原生客户端功能，Open Orpheus 模式下已隐藏。"
         />
       ) : null}
       <Card style={{ marginTop: 16 }} title="文件位置">
@@ -1645,20 +1644,31 @@ export default function App() {
           <Input style={{ width: 260 }} value={settingsHotkey} onChange={setSettingsHotkey} placeholder="Ctrl+Alt+Shift+M" />
           <Button type="primary" loading={settingsSaving} onClick={saveSettings}>保存</Button>
         </Space>
-        <div className="ncm-muted" style={{ marginTop: 8 }}>保存后客户端内 5 秒内生效（无需重载）。</div>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>{isOpenOrpheusMode ? '保存后立即生效（无需重载）。' : '保存后客户端内 5 秒内生效（无需重载）。'}</div>
       </Card>
       <Card style={{ marginTop: 16 }} title="开发者选项">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Switch checked={keepUninstallBackup} onChange={toggleKeepUninstallBackup} />
           <span>卸载插件时保留文件备份到 _uninstalled</span>
         </div>
-        <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭：卸载会永久删除插件文件。仅插件开发者需要留档时开启。</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
-          <Switch checked={showClientPanel} onChange={toggleShowClientPanel} />
-          <span>显示客户端内悬浮面板（排查用）</span>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>
+          {isOpenOrpheusMode
+            ? '默认关闭：卸载会永久删除插件文件。Open Orpheus 模式下开启会备份到 extrancm-openorheus/_uninstalled（并反映在卸载确认中）；仅插件开发者需要留档时开启。'
+            : '默认关闭：卸载会永久删除插件文件。仅插件开发者需要留档时开启。'}
         </div>
-        <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭，框架不修改客户端界面；开启后重载客户端页面，才会出现旧版「插件」悬浮按钮。</div>
+        {isOpenOrpheusMode ? (
+          <div className="ncm-muted" style={{ marginTop: 16 }}>客户端内悬浮面板仅原生客户端适用。</div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
+              <Switch checked={showClientPanel} onChange={toggleShowClientPanel} />
+              <span>显示客户端内悬浮面板（排查用）</span>
+            </div>
+            <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭，框架不修改客户端界面；开启后重载客户端页面，才会出现旧版「插件」悬浮按钮。</div>
+          </>
+        )}
       </Card>
+      {!isOpenOrpheusMode ? (
       <Card style={{ marginTop: 16 }} title="网易云客户端路径">
         <div className="ncm-muted" style={{ marginBottom: 10 }}>
           {ctx && ctx.clientPathFound ? '已找到客户端：' + ctx.clientPath : '尚未找到 cloudmusic.exe，请自动检测或手动选择。'}
@@ -1677,6 +1687,7 @@ export default function App() {
           <Button onClick={reloadPage} disabled={clientBusy}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
         </Space>
       </Card>
+      ) : null}
     </>
   );
 
@@ -2375,9 +2386,15 @@ export default function App() {
           isOpenOrpheusMode ? (
             <div>
               <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
-              <div style={{ marginTop: 8 }}>
-                将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 并重载 Open Orpheus 主页面。此操作不可撤销（不会清理客户端内由插件自行保存的数据）。
-              </div>
+              {keepUninstallBackup ? (
+                <div style={{ marginTop: 8 }}>
+                  将把插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 移动到 Open Orpheus 的 extrancm-openorheus/_uninstalled 并重载 Open Orpheus 主页面。可在该目录手动恢复。
+                </div>
+              ) : (
+                <div style={{ marginTop: 8 }}>
+                  将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 并重载 Open Orpheus 主页面。此操作不可撤销（不会清理客户端内由插件自行保存的数据）。
+                </div>
+              )}
             </div>
           ) : (
             <div>

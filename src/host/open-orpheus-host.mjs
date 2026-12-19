@@ -261,13 +261,25 @@ export function uninstallOpenOrpheusPlugin(slug, opts = {}) {
     if (meta && v1SlugOf(meta, file) === wanted) files.push(file);
   }
   if (!files.length) throw new Error('未找到已安装的插件：' + wanted);
+  const keepBackup = opts.keepBackup === true;
+  const backupDir = keepBackup ? path.join(paths.dataDir, 'extrancm-openorheus', '_uninstalled') : '';
+  if (keepBackup) fs.mkdirSync(backupDir, { recursive: true });
   const removed = [];
+  const backedUp = [];
   for (const file of files) {
-    fs.rmSync(path.join(dir, file), { force: true });
-    manifestMetaCache.delete(path.join(dir, file));
+    const full = path.join(dir, file);
+    if (keepBackup) {
+      let dest = path.join(backupDir, file);
+      if (fs.existsSync(dest)) dest = path.join(backupDir, file + '.' + Date.now());
+      fs.renameSync(full, dest);
+      backedUp.push(dest);
+    } else {
+      fs.rmSync(full, { force: true });
+    }
+    manifestMetaCache.delete(full);
     removed.push(file);
   }
-  return { ok: true, slug: wanted, removed };
+  return { ok: true, slug: wanted, removed, backedUp };
 }
 
 export function resolveOpenOrpheusDataDir({ env = process.env, dataDir } = {}) {

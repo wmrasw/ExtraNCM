@@ -50,10 +50,18 @@
 - health `capabilities.pluginConfig` 决定 `host.capabilities.pluginConfig`（adapter alpha.5+）；`pluginInstall` 亦标 true（本地安装/卸载已接）。OO 配置列表顶部有说明 Alert；`配置方式` OO 标签为「客户端内窗口」，原生仍原样。
 - 六插件 onConfig 实测 6/6 打开 `已加载 · 配置界面已挂载`；详见 adapter `docs/open-config-evidence.md`。
 
+## 设置与卸载备份（2026-12-19 第 5 步）
+
+- 设置页按 hostMode 收口：**文件位置、管理器快捷键、卸载时保留插件文件备份**是两种模式共用设置，OO 下全部可用；`saveSettings` / `toggleKeepUninstallBackup` 的 OO placeholder 守卫已去掉。
+- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅原生客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/适配器目录。顶部 OO Alert 改为说明哪些共用、哪些原生专属并隐藏。
+- OO 卸载 honored `app.keepUninstallBackup`：main.mjs 把该设置作为 `keepBackup` 传给 `uninstallOpenOrpheusPlugin`；开启时把 `.plugin` 移动到 `<dataDir>/extrancm-openorheus/_uninstalled/`（同名已存在加时间后缀）并返回 `backedUp[]`；关闭时才 rm。
+- OO 卸载确认 Modal 随设置切换：开启时显示会把文件移动到 extrancm-openorheus/_uninstalled 并可手动恢复；关闭时保留“删除不可撤销”文案。成功 toast：开启备份显示「已备份到 _uninstalled」，否则显示「已删除插件文件：…」。
+- 实测：app.keepUninstallBackup=true → install/uninstall `Manager-Backup-Smoke-0.0.1.plugin` → uninstall.result.backedUp 有文件、原 plugins 下文件消失、备份文件存在于 `_uninstalled`；reload → loaded 6 / error 0；随后删除备份并恢复设置 false。
+
 ## 仍为占位（开发状态，后续再改）
 
 - `市场`：用原 `Placeholder` 组件显示 `Open Orpheus 模式 · 市场（占位）` 的骨架页，不引入新样式。
-- `设置`：保留原 ExtraNCM 专属设置（快捷键/开发者选项/客户端路径等）及样式；OO 模式顶部显示 info Alert。`文件位置` 已按 hostMode 指向 OO 目录（插件/数据/日志/适配器可打开，manager 仍为管理器目录）；其余未适配动作为占位。
+- `重启客户端`（详情里 requireRestart 时）仍为占位提示；原生专属客户端路径/悬浮面板在 OO 下已隐藏。
 - 插件页：`安装本地插件` 与详情 `卸载插件` 已接（见上）；`打开目录` 与详情里的 `打开插件目录` 已接可用；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
 - `关于` 页保留。
 

@@ -1357,7 +1357,7 @@ host = await startHost({
   runOpenOrpheusAction: (body) => runOpenOrpheusAction(body),
   inspectOpenOrpheusPlugin: (buffer, fileName) => inspectOpenOrpheusPluginBuffer(buffer, fileName),
   installOpenOrpheusPlugin: async (buffer, fileName) => installOpenOrpheusPluginBuffer(buffer, fileName),
-  uninstallOpenOrpheusPlugin: async (slug) => uninstallOpenOrpheusPlugin(slug),
+  uninstallOpenOrpheusPlugin: async (slug) => uninstallOpenOrpheusPlugin(slug, { keepBackup: !!fsApi.configRead('app.keepUninstallBackup', false) }),
   getSnapshot: snapshotPayload,
   getDiagnostics: diagnosticsReport,
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
