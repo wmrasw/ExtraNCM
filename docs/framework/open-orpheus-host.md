@@ -16,8 +16,8 @@
 - Open Orpheus 专属对象：`兼容层插件`（原 UI 的「适配器 / adapter」）、`兼容层插件目录`（adapterDir）、`Open Orpheus 版本`（原「宿主版本」）、`控制模式`（原「宿主模式」）、`兼容层能力`（原「宿主能力」）。
 - `插件目录` 指 userPluginsDir；`兼容层插件目录` 指 adapterDir，二者不再混叫。
 - `重载客户端页面` 同时用于官方客户端与 Open Orpheus；OO 的「重载主页面」旧文案已移除。
-- 市场在 OO 仍仅接受 v1 插件：`v2 插件（不支持）` 是唯一保留的 OO 兼容性专用文案；权限提示统一为「v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝」。
-- 仍未统一的 OO 专属词/语义差异（`控制通道`、`控制模式`、`配置方式：客户端内窗口` 等）待用户确认。
+- v2 支持仍未完成（不是刻意不支持）：OO 市场不再对 v2 做额外标注/前置拦截，沿用官方 `marketCompatibility` 文案与过滤；权限提示统一为「v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝」。
+- 用户已确认：保留 `控制通道` / `控制模式` / `版本守卫` / `兼容层能力` 等 OO 诊断词；配置方式改回官方 `旧版应用内` 标签 + 官方旧版占位页 + `打开应用旧配置窗口` 按钮；重启 modal 保留 `重启 Open Orpheus？`；`已安装 · 等待启用` 状态待定（位置：Orpheus 页兼容层插件 Card 状态行，仅在已安装但缺 `alpha-results.json` 时显示）。
 
 ## 复用原插件页（Open Orpheus 模式）
 
@@ -54,15 +54,15 @@
 
 ## 配置页（Open Orpheus 模式，2026-12-19 第 4 步）
 
-- 恢复原 `configView`（不再占位）：`hasConfigPage` 来自 adapter results 的 `onConfigDeclared`（当前六插件全 true）；原配置列表显示 6 项、`配置方式: 客户端内窗口` Tag、顶部搜索可过滤。
-- 点「配置」→ `POST /api/open-orpheus/action {action:"open-config", slug}` → adapter `controlOpenConfig` 调页面 `window.__bnmCompat.configHost.open(slug)` → 已在 Open Orpheus 内的兼容层 onConfig 配置窗口打开并聚焦主窗口；不重载页面、不新建第二套配置 UI。详情 Drawer 的「打开配置」同样走此 action。
-- health `capabilities.pluginConfig` 决定 `host.capabilities.pluginConfig`（adapter alpha.5+）；`pluginInstall` 亦标 true（本地安装/卸载已接）。OO 配置列表顶部有说明 Alert；`配置方式` OO 标签为「客户端内窗口」，原生仍原样。
+- 恢复原 `configView`：`hasConfigPage` 来自 adapter results 的 `onConfigDeclared`（当前六插件全 true）；原配置列表显示 6 项、顶部搜索可过滤。
+- 2026-12-19 对齐官方流程：`配置方式` 统一为 `旧版应用内`；点「配置」不再直接弹 Open Orpheus 窗口，而是进入官方旧版占位页（「该插件使用旧版应用内设置页」+ `打开应用旧配置窗口` 按钮）。点该按钮走 `openConfigPageFor` → OO 分支 `POST /api/open-orpheus/action {action:"open-config", slug}` → adapter `controlOpenConfig` 调页面 `window.__bnmCompat.configHost.open(slug)`，在 Open Orpheus 内的 onConfig 配置窗口打开。详情 Drawer 的「打开配置」同样先进入占位页。
+- health `capabilities.pluginConfig` 决定 `host.capabilities.pluginConfig`（adapter alpha.5+）；`pluginInstall` 亦标 true（本地安装/卸载已接）。OO 配置列表顶部有说明 Alert；页脚沿用官方文案。
 - 六插件 onConfig 实测 6/6 打开 `已加载 · 配置界面已挂载`；详见 adapter `docs/open-config-evidence.md`。
 
 ## 市场页（Open Orpheus 模式，2026-12-19 第 6 步）
 
 - 删除 OO 市场 placeholder，原 `marketView` 直接复用：sources / index / preview 走现有接口；view=market 时两种模式都 `loadMarket()`。
-- `marketCompatibilityForHost`：只对 OO 的 v2 条目额外返回 blocked（`v2 插件（不支持）`），其余沿用原 `marketCompatibility` 的官方口径：`3.x 兼容` / `索引未声明 3.x` / `非 3.x（不兼容）` / `原生插件（不支持）`；筛选标签与说明也统一回官方文本。
+- 市场兼容性沿用原 `marketCompatibility` 的官方口径：`3.x 兼容` / `索引未声明 3.x` / `非 3.x（不兼容）` / `原生插件（不支持）`；筛选标签与说明也统一回官方文本。v2 支持未完成，不做额外标注与前置拦截。
 - `GET /api/open-orpheus/market/plan`：复用 `market.planInstall`，但 installedList 来自 OO snapshot、`ignoreSlots:true` → 不返回 pluginsToDisable/conflicts；保留 blocked / native / 权限 / 可执行检查。
 - `POST /api/open-orpheus/market/install`：`market.prepareOpenOrpheusInstall` 复用 `resolvePlan` + `downloadPackage`（size/sha 校验）并强制 `manifest_version:1`；main 预校验后逐个调 `installOpenOrpheusPluginBuffer`（依赖递归），返回 installed；UI 自动 reload → load / loadMarket。不调用 `/api/market/install`，不碰 ExtraNCM 插件目录。
 - 市场行“卸载”在 OO → 复用 OO uninstallTarget Modal → `/api/open-orpheus/plugins/uninstall` → reload → loadMarket。
@@ -115,7 +115,7 @@
 - `npm test`：227 pass / 0 fail；`npm run check`：158 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
 - 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载客户端页面`/刷新；`安装本地插件` 已启用；
 - 真机 Switch：BGEnhanced 切换 → 兼容层插件日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
-- 真机 `配置` 显示原配置列表 6 项（客户端内窗口 Tag/说明 Alert），点 BGEnhanced 配置 → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
+- 真机 `配置` 显示原配置列表 6 项（`旧版应用内` Tag/说明 Alert）；点 BGEnhanced 配置 → 官方旧版占位页 → 点 `打开应用旧配置窗口` → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
 - 真机安装/卸载 smoke（token 接口）：inspect `Manager-Smoke-0.0.1.plugin` → install → reload → loaded 7 / error 0 / smoke loaded；uninstall → removed 文件 → reload → loaded 6 / disabled [] / error 0；插件目录恢复原 6 个 `.plugin`；临时文件已删。
 - 真机市场 smoke：packed-github 源 → plan/install `HideScrollbar 2.0.2` → reload loaded 7 / error 0 → uninstall → reload loaded 6 / error 0；真实市场页 96 条 / 87 可用 / 已安装 6。
 - 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.5、guard 通过、control online、PID 21088、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。

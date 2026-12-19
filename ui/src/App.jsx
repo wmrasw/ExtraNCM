@@ -477,10 +477,6 @@ export default function App() {
     };
   }, [messageApi, notificationApi]);
   const isOpenOrpheusMode = hostMode === 'open-orpheus';
-  const marketCompatibilityForHost = (entry) => {
-    if (isOpenOrpheusMode && entry && !entry.native && isV2MarketEntry(entry)) return { level: 'blocked', text: 'v2 插件（不支持）' };
-    return marketCompatibility(entry);
-  };
   const notifyOOModePlaceholder = (label) => notify.info('Open Orpheus 暂未接入' + (label ? '「' + label + '」' : '') + '，先占位');
   useEffect(function () { return function () { if (notifyTimerRef.current !== null) { clearTimeout(notifyTimerRef.current); notifyTimerRef.current = null; } }; }, []);
   useEffect(() => {
@@ -1200,7 +1196,7 @@ export default function App() {
   };
 
   const installMarketPlugin = async (entry, confirmed) => {
-    const compat = marketCompatibilityForHost(entry);
+    const compat = marketCompatibility(entry);
     if (compat.level === 'blocked') { notify.error('不支持安装：' + compat.text); return; }
     if (compat.level === 'legacy' && !confirmed) { setInstallConfirmEntry(entry); return; }
     if (!beginBusy('正在解析安装计划', '正在读取依赖、权限和插件包信息…')) { notify.info('已有操作正在进行'); return; }
@@ -1385,7 +1381,6 @@ export default function App() {
 
   const openConfigFor = async (plugin) => {
     if (!plugin) return;
-    if (isOpenOrpheusMode) { await openOpenOrpheusConfig(plugin); return; }
     setConfigSlug(plugin.slug);
     setCfgValues(Object.assign({}, schemaDefaults(plugin), plugin.config || {}));
     setSecretKeys([]);
@@ -1556,7 +1551,7 @@ export default function App() {
   const marketUpdateBlocked = (r, inst) => {
     if (!inst) return false;
     if (verCmp(inst.version, r.version) >= 0) return false;
-    return !!(inst.ncm3Compatible === true && marketCompatibilityForHost(r).level !== 'ok');
+    return !!(inst.ncm3Compatible === true && marketCompatibility(r).level !== 'ok');
   };
   const marketUpdatable = (r) => {
     const inst = plugins.find((p) => p.slug === r.slug);
@@ -1571,7 +1566,7 @@ export default function App() {
   const marketMatches = (r, skipType, skipCompat) => {
     const type = String(r.type || 'extension').toLowerCase();
     if (!skipType && marketType !== 'all' && type !== marketType) return false;
-    const compat = marketCompatibilityForHost(r).level;
+    const compat = marketCompatibility(r).level;
     if (!skipCompat) {
       if (marketCompat === 'v2') { if (!isV2MarketEntry(r)) return false; }
       else if (marketCompat === 'available') { if (compat === 'blocked') return false; }
@@ -1596,7 +1591,7 @@ export default function App() {
   const marketTypeCounts = { all: marketTypeRows.length, extension: 0, theme: 0, dependency: 0, library: 0 };
   marketTypeRows.forEach((r) => { const k = String(r.type || 'extension').toLowerCase(); if (Object.prototype.hasOwnProperty.call(marketTypeCounts, k)) marketTypeCounts[k]++; });
   const marketCompatCounts = { available: 0, ok: 0, legacy: 0, blocked: 0, v2: 0 };
-  marketCompatRows.forEach((r) => { const k = marketCompatibilityForHost(r).level; if (isV2MarketEntry(r)) marketCompatCounts.v2++; if (k === 'ok' || k === 'legacy') { marketCompatCounts.available++; marketCompatCounts[k]++; } else if (k === 'blocked') marketCompatCounts.blocked++; });
+  marketCompatRows.forEach((r) => { const k = marketCompatibility(r).level; if (isV2MarketEntry(r)) marketCompatCounts.v2++; if (k === 'ok' || k === 'legacy') { marketCompatCounts.available++; marketCompatCounts[k]++; } else if (k === 'blocked') marketCompatCounts.blocked++; });
   const marketTypeOptions = [
     { label: '全部 (' + marketTypeCounts.all + ')', value: 'all' },
     { label: '扩展 (' + marketTypeCounts.extension + ')', value: 'extension' },
@@ -1627,7 +1622,7 @@ export default function App() {
 
   const marketView = (
     <>
-      {isOpenOrpheusMode ? <Alert type="info" style={{ marginBottom: 12 }} content="Open Orpheus 模式：沿用当前插件源与市场；安装会写入 Open Orpheus 插件目录并自动重载。仅支持 v1 插件，v2 / 原生插件不可用。" /> : null}
+      {isOpenOrpheusMode ? <Alert type="info" style={{ marginBottom: 12 }} content="Open Orpheus 模式：沿用当前插件源与市场；安装会写入 Open Orpheus 插件目录并自动重载。" /> : null}
       {marketError ? <Alert type="error" style={{ marginBottom: 12 }} content={'市场：' + marketError} /> : null}
       <Card style={{ marginTop: 16 }} title="插件源" extra={<Button size="mini" onClick={() => setMarketSourcesExpanded((v) => !v)}>{marketSourcesExpanded ? '收起' : '管理插件源 (' + marketSources.length + ')'}</Button>}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -1707,7 +1702,7 @@ export default function App() {
           columns={[
             { title: '预览', width: 72, align: 'left', render: (_, r) => (r.preview || r.description) ? <Button size="mini" onClick={() => setPreviewEntry(r)}>预览</Button> : <Button size="mini" disabled title="没有预览图和描述">预览</Button> },
             { title: '插件', dataIndex: 'name', width: 292, align: 'left', render: (v, r) => {
-  const compat = marketCompatibilityForHost(r);
+  const compat = marketCompatibility(r);
   return (
     <div>
       <div style={{ color: '#e8e8ea', fontWeight: 600 }}>{v}</div>
@@ -1733,7 +1728,7 @@ export default function App() {
               const blockedUpdate = !!(inst && hasUpdate && marketUpdateBlocked(r, inst));
               return (
                 <Space size={6}>
-                  {!inst ? <Button size="mini" type="primary" disabled={marketCompatibilityForHost(r).level === 'blocked'} loading={marketBusy === r.slug} onClick={() => installMarketPlugin(r)}>安装</Button> : null}
+                  {!inst ? <Button size="mini" type="primary" disabled={marketCompatibility(r).level === 'blocked'} loading={marketBusy === r.slug} onClick={() => installMarketPlugin(r)}>安装</Button> : null}
                   {inst && hasUpdate ? <Button size="mini" status={blockedUpdate ? 'warning' : undefined} type={blockedUpdate ? undefined : 'primary'} loading={marketBusy === r.slug} onClick={() => installMarketPlugin(r)}>更新</Button> : null}
                   {inst ? <Button size="mini" onClick={() => { setUninstallKeepData(false); if (isOpenOrpheusMode) setUninstallTarget(inst); else setMarketUninstallTarget(r); }}>卸载</Button> : null}
                 </Space>
@@ -2182,7 +2177,7 @@ export default function App() {
         <Alert
           type="info"
           style={{ marginBottom: 12 }}
-          content="Open Orpheus 模式：插件配置由 onConfig 提供；点击「配置」会在 Open Orpheus 客户端内打开兼容层配置窗口。"
+          content="Open Orpheus 模式：插件配置由 onConfig 提供；点击「配置」进入旧版应用内设置页，再点「打开应用旧配置窗口」在 Open Orpheus 内打开。"
         />
       ) : null}
       <Table
@@ -2196,13 +2191,13 @@ export default function App() {
               <div className="ncm-muted">{r.slug} · {TYPE_LABEL[r.type] || r.type || '扩展'}</div>
             </div>
           ) },
-          { title: '配置方式', width: 150, render: (_, r) => r.configSchema ? <Tag color="arcoblue">标准配置</Tag> : (r.configPage ? <Tag color="purple">自定义页</Tag> : (r.apiVersion === 2 ? <Tag color="orange">v2 未声明</Tag> : (isOpenOrpheusMode ? <Tag color="purple">客户端内窗口</Tag> : <Tag color="gray">旧版应用内</Tag>))) },
+          { title: '配置方式', width: 150, render: (_, r) => r.configSchema ? <Tag color="arcoblue">标准配置</Tag> : (r.configPage ? <Tag color="purple">自定义页</Tag> : (r.apiVersion === 2 ? <Tag color="orange">v2 未声明</Tag> : <Tag color="gray">旧版应用内</Tag>)) },
           { title: '运行状态', width: 120, render: (_, r) => ((runtimeStatus.loaded || []).includes(r.slug) ? <Tag color="green">已加载</Tag> : <Tag color="gray">未加载</Tag>) },
           { title: '操作', width: 120, render: (_, r) => <Button size="mini" type="primary" onClick={() => openConfigFor(r)}>配置</Button> }
         ]}
       />
       {!configCandidates.length ? <div className="ncm-muted" style={{ padding: '24px 8px', textAlign: 'center' }}>没有可配置的插件。</div> : null}
-      <div className="ncm-footer ncm-muted">{isOpenOrpheusMode ? '配置由 Open Orpheus 内的兼容层配置窗口提供；可在「插件」页查看全部插件。' : '部分插件没有提供配置界面，因此不会显示在这里；可在「插件」页查看全部插件。'}</div>
+      <div className="ncm-footer ncm-muted">部分插件没有提供配置界面，因此不会显示在这里；可在「插件」页查看全部插件。</div>
     </>
   );
   const otherView = () => {

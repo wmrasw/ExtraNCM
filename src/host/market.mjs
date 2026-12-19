@@ -571,7 +571,6 @@ export function createMarket(opts) {
     const packages = [];
     for (const entry of plan) {
       const pkg = await downloadPackage(entry, idx.baseUrl);
-      if (Number(pkg.manifest.manifest_version) !== 1) throw new Error('仅支持 v1 .plugin: ' + entry.slug);
       packages.push({ slug: entry.slug, name: String(pkg.manifest.name || entry.name), version: String(pkg.manifest.version || entry.version), fileName: pkg.fileName, buffer: pkg.buffer });
     }
     return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), packages };
