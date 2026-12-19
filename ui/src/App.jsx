@@ -486,7 +486,7 @@ export default function App() {
     if (entry.ncm3Compatible === true) return { level: 'ok', text: 'v1 兼容' };
     return { level: 'legacy', text: '索引未声明 3.x' };
   };
-  const notifyOOModePlaceholder = (label) => notify.info('Open Orpheus 模式暂未接入' + (label ? '「' + label + '」' : '') + '，先占位');
+  const notifyOOModePlaceholder = (label) => notify.info('Open Orpheus 暂未接入' + (label ? '「' + label + '」' : '') + '，先占位');
   useEffect(function () { return function () { if (notifyTimerRef.current !== null) { clearTimeout(notifyTimerRef.current); notifyTimerRef.current = null; } }; }, []);
   useEffect(() => {
     apiGet('/api/update/state').then((r) => {
@@ -921,7 +921,7 @@ export default function App() {
       setFirstRunPath((prev) => Object.assign({}, prev, { open: false }));
       setRestartConfirmOpen(false);
       setHostMode(next);
-      notify.success(next === 'open-orpheus' ? '已切换到 Open Orpheus 模式' : '已切换到 ExtraNCM 模式');
+      notify.success(next === 'open-orpheus' ? '已切换到 Open Orpheus' : '已切换到官方客户端');
     } catch (e) {
       notify.error('切换管理模式失败：' + ((e && e.message) || e));
     } finally {
@@ -1849,7 +1849,7 @@ export default function App() {
             disabled={!hostMode || !!hostModeSwitch || hostMode === 'extrancm'}
             onClick={() => switchHostMode('extrancm')}
           >
-            原生客户端（ExtraNCM）{hostMode === 'extrancm' ? ' · 当前' : ''}
+            官方客户端{hostMode === 'extrancm' ? ' · 当前' : ''}
           </Button>
           <Button
             type={hostMode === 'open-orpheus' ? 'primary' : undefined}
@@ -1861,7 +1861,7 @@ export default function App() {
           </Button>
         </Space>
         <div className="ncm-muted" style={{ marginTop: 10 }}>
-          当前模式：{hostMode === 'open-orpheus' ? 'Open Orpheus 客户端' : (hostMode === 'extrancm' ? '原生客户端（ExtraNCM）' : '读取中…')}
+          当前模式：{hostMode === 'open-orpheus' ? 'Open Orpheus' : (hostMode === 'extrancm' ? '官方客户端' : '读取中…')}
           {hostMode === 'open-orpheus' ? '（复用原插件页、配置页、市场页与诊断页）' : ''}
         </div>
       </Card>
@@ -1869,7 +1869,7 @@ export default function App() {
         <Alert
           type="info"
           style={{ marginTop: 16 }}
-          content="当前为 Open Orpheus 模式：「文件位置」、管理器快捷键与卸载备份为两种模式共用；客户端路径、客户端内悬浮面板为原生客户端功能，Open Orpheus 模式下已隐藏。"
+          content="当前为 Open Orpheus 模式：「文件位置」、管理器快捷键与卸载备份为两种模式共用；客户端路径、客户端内悬浮面板为官方客户端功能，Open Orpheus 模式下已隐藏。"
         />
       ) : null}
       <Card style={{ marginTop: 16 }} title="文件位置">
@@ -1902,7 +1902,7 @@ export default function App() {
             : '默认关闭：卸载会永久删除插件文件。仅插件开发者需要留档时开启。'}
         </div>
         {isOpenOrpheusMode ? (
-          <div className="ncm-muted" style={{ marginTop: 16 }}>客户端内悬浮面板仅原生客户端适用。</div>
+          <div className="ncm-muted" style={{ marginTop: 16 }}>客户端内悬浮面板仅官方客户端适用。</div>
         ) : (
           <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
@@ -2253,7 +2253,7 @@ export default function App() {
             </>
           ) : view === 'about' ? (
             <>
-              <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus 模式</Tag> : null}</div>
+              <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus</Tag> : null}</div>
               <Button key="refresh-about" onClick={() => loadAbout(true)} loading={aboutLoading}>刷新</Button>
             </>
           ) : view === 'orpheus' ? (
@@ -2263,7 +2263,7 @@ export default function App() {
             </>
           ) : (
             <>
-              <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus 模式</Tag> : null}</div>
+              <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus</Tag> : null}</div>
               <Space>
                 {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
                 <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>

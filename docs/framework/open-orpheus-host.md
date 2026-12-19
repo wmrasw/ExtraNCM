@@ -5,7 +5,7 @@
 
 ## 模式切换
 
-- 「设置 → 管理模式」Card（位于设置页最上方）两个按钮：`原生客户端（ExtraNCM）` 与 `Open Orpheus`；当前模式按钮 primary、文案带「· 当前」，切换中 loading/禁用。
+- 「设置 → 管理模式」Card（位于设置页最上方）两个按钮：`官方客户端` 与 `Open Orpheus`；当前模式按钮 primary、文案带「· 当前」，切换中 loading/禁用。用户可见模式名固定为 `官方客户端` 与 `Open Orpheus`（`app.managerHostMode` 持久化值仍为 `extrancm` / `open-orpheus`）。
 - 当前模式存主 manager 配置 `app.managerHostMode`（`extrancm` 默认；`open-orpheus` 为 Open Orpheus 模式）。
 - 侧栏保持原顺序：插件 / 配置 / 市场 / 诊断 / 设置 / 关于；**不再有「Open Orpheus 宿主」独立菜单**。旧 `ui/src/OpenOrpheusHostView.jsx` 与 `.ncm-oo-*` CSS 已删。
 - 切换成功后重置 snapshot gate、清空旧 snapshot / configSlug / detail / 搜索，view 回「插件」，按新 hostMode 重新加载（不用整页 reload）。
@@ -32,7 +32,7 @@
 - v1 manifest 富化新增：`description`、`authorLink`（`author_link(s)`）、`homepage`、`repository`（`repo`/`source.repo`）、`entry`（`injects.Main[0].file`/`startup_script`）、`file`、`fileSize`、`requireRestart`、`betterNcmVersion`、`ncmVersionReq`、`ncm3Compatible`。
 - 详情 Drawer 两种模式统一样式：都显示 `API 版本`（OO 下映射为 v1）、类型、slug、版本、作者、需要重启、来源、入口、完整文件路径、文件大小、状态；`Hijack` 行也统一按原逻辑显示（`未应用`）。OO 下额外有真简介、作者链接、主页/源码。把 OO 专属的「宿主 / 协议」和「BetterNCM 要求 / 客户端版本要求」行去掉（不再使用 BetterNCM 品牌字段；manifest 字段仍保留在数据里）。
 - 详情按钮区两种模式都有 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件` 已启用（见下）；`重启客户端` 已接（见下），配置入口不显示。
-- `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→适配器目录），`manager` 仍为管理器目录；其它 kind 拒绝。原生模式原逻辑不变。
+- `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→适配器目录），`manager` 仍为管理器目录；其它 kind 拒绝。官方客户端模式原逻辑不变。
 - 设置「文件位置」在 OO 模式下增加 `打开日志目录` 并更新描述；诊断「路径」Card 增加 `打开插件目录` / `打开日志目录` / `打开适配器目录` 三个按钮（都走同一个 `openFolder`）。
 
 ## 本地安装 / 卸载（2026-12-19 第 3 步）
@@ -62,14 +62,14 @@
 ## 设置与卸载备份（2026-12-19 第 5 步）
 
 - 设置页按 hostMode 收口：**文件位置、管理器快捷键、卸载时保留插件文件备份**是两种模式共用设置，OO 下全部可用；`saveSettings` / `toggleKeepUninstallBackup` 的 OO placeholder 守卫已去掉。
-- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅原生客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/适配器目录。顶部 OO Alert 改为说明哪些共用、哪些原生专属并隐藏。
+- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅官方客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/适配器目录。顶部 OO Alert 改为说明哪些共用、哪些为官方客户端专属并隐藏。
 - OO 卸载 honored `app.keepUninstallBackup`：main.mjs 把该设置作为 `keepBackup` 传给 `uninstallOpenOrpheusPlugin`；开启时把 `.plugin` 移动到 `<dataDir>/extrancm-openorheus/_uninstalled/`（同名已存在加时间后缀）并返回 `backedUp[]`；关闭时才 rm。
 - OO 卸载确认 Modal 随设置切换：开启时显示会把文件移动到 extrancm-openorheus/_uninstalled 并可手动恢复；关闭时保留“删除不可撤销”文案。成功 toast：开启备份显示「已备份到 _uninstalled」，否则显示「已删除插件文件：…」。
 - 实测：app.keepUninstallBackup=true → install/uninstall `Manager-Backup-Smoke-0.0.1.plugin` → uninstall.result.backedUp 有文件、原 plugins 下文件消失、备份文件存在于 `_uninstalled`；reload → loaded 6 / error 0；随后删除备份并恢复设置 false。
 
 ## Orpheus 页：兼容层插件生命周期（2026-12-19 第 7 步）
 
-- 左侧新增独立 **Orpheus** 页（位于 诊断 与 设置 之间，**仅在 Open Orpheus 模式显示；原生模式隐藏该入口**）；页面只管理 **ExtraNCM OpenOrpheus 兼容层插件（adapter）本身**，不是 v1 用户插件。
+- 左侧新增独立 **Orpheus** 页（位于 诊断 与 设置 之间，**仅在 Open Orpheus 模式显示；官方客户端模式隐藏该入口**）；页面只管理 **ExtraNCM OpenOrpheus 兼容层插件（adapter）本身**，不是 v1 用户插件。
 - 页头只有「Orpheus + 刷新」；独立请求 `GET /api/open-orpheus/overview`（不依赖 ctx），进入页面后 5 秒轮询、离开停止。展示：已安装/未安装/等待启用、版本、适配器 ID/名称、宿主版本、控制通道、注入状态、loadedCount/pluginCount、适配器目录、用户插件目录。
 - 后端 lifecycle 模块 `src/host/open-orpheus-adapter.mjs`：zip 校验（metadata.id、严格版本、`realms` 文件、`assets/<configuration>`）、staging+rename 覆盖安装；保留 `alpha*` 日志/结果与 `control.json`；卸载只删除 adapter 目录，保留 `extrancm-openorheus/plugins`。
 - 接口：`GET /api/open-orpheus/adapter/latest`（GitHub releases 列表归一化取最高版本，带 zip digest）；`POST /api/open-orpheus/adapter/inspect-local-binary`；`POST .../install-local-binary`；`POST .../install-release {tagName}`（下载 zip → size/sha256 校验 → 安装）；`POST .../adapter/uninstall`；`POST /api/open-orpheus/open-folder {kind}`（模式无关）。
