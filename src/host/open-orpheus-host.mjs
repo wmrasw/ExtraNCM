@@ -105,10 +105,13 @@ function readV1Manifest(file) {
 function manifestBySlugFor(pluginFilesDir) {
   const out = new Map();
   for (const file of listPluginFiles(pluginFilesDir)) {
-    const meta = readV1Manifest(path.join(pluginFilesDir, file));
+    const full = path.join(pluginFilesDir, file);
+    const meta = readV1Manifest(full);
     if (!meta) continue;
     const slug = typeof meta.slug === 'string' && meta.slug ? meta.slug : fallbackSlugFromFileName(file);
-    if (slug) out.set(slug, meta);
+    let fileSize = 0;
+    try { fileSize = fs.statSync(full).size; } catch {}
+    if (slug) out.set(slug, { meta, file, fileSize });
   }
   return out;
 }
@@ -124,6 +127,38 @@ function slotsForV1Type(type) {
   if (type === 'player') return ['player'];
   if (type === 'combo') return ['theme', 'player'];
   return [];
+}
+
+function v1ManifestExtras(meta, file, fileSize) {
+  const links = meta && Array.isArray(meta.author_links) ? meta.author_links : [];
+  let entry = '';
+  try {
+    const main = meta && meta.injects ? meta.injects.Main : null;
+    const first = Array.isArray(main) ? main[0] : null;
+    if (typeof first === 'string') entry = first;
+    else if (first && typeof first.file === 'string') entry = first.file;
+  } catch {}
+  if (!entry && meta && typeof meta.startup_script === 'string') entry = meta.startup_script;
+  return {
+    description: meta && typeof meta.description === 'string' ? clip(meta.description) : '',
+    authorLink: meta && typeof meta.author_link === 'string' && meta.author_link ? meta.author_link : (links.find((x) => typeof x === 'string') || ''),
+    homepage: meta && typeof meta.homepage === 'string' ? meta.homepage : '',
+    repository: meta && typeof meta.repo === 'string' ? meta.repo : (meta && typeof meta.repository === 'string' ? meta.repository : (meta && meta.source && typeof meta.source.repo === 'string' ? meta.source.repo : '')),
+    entry,
+    file: file || '',
+    fileSize: Number.isFinite(fileSize) ? fileSize : 0,
+    requireRestart: !!(meta && meta.require_restart === true),
+    betterNcmVersion: meta && typeof meta.betterncm_version === 'string' ? meta.betterncm_version : '',
+    ncmVersionReq: meta && typeof meta['ncm-version-req'] === 'string' ? meta['ncm-version-req'] : '',
+  };
+}
+
+export function resolveOpenOrpheusFolder(kind, opts = {}) {
+  const key = String(kind || '');
+  const paths = openOrpheusPaths(opts || {});
+  if (key === 'logs') return path.dirname(paths.logFile);
+  const map = { plugins: 'userPluginsDir', data: 'dataDir', adapter: 'adapterDir' };
+  return map[key] ? paths[map[key]] : null;
 }
 
 export function resolveOpenOrpheusDataDir({ env = process.env, dataDir } = {}) {
@@ -196,8 +231,10 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
   const plugins = pluginResults.map((p) => {
     const errors = pluginErrors(p);
     const slug = String(p.slug || p.name || '');
-    const meta = manifestBySlug.get(slug) || null;
+    const minfo = manifestBySlug.get(slug) || null;
+    const meta = minfo ? minfo.meta : null;
     const type = normalizeV1Type(meta);
+    const extras = v1ManifestExtras(meta, minfo ? minfo.file : '', minfo ? minfo.fileSize : 0);
     return {
       slug,
       name: String(p.name || p.slug || slug),
@@ -206,6 +243,8 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       type,
       slots: slotsForV1Type(type),
       apiVersion: 1,
+      ...extras,
+      ncm3Compatible: meta ? meta['ncm3-compatible'] !== false : true,
       loaded: loadedSet.has(slug),
       disabled: disabledSet.has(slug) || p.skipped === 'disabled',
       sourceEvaluated: !!p.sourceEvaluated,
@@ -408,6 +447,10 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       disabled: !!p.disabled, loaded: loadedSet.has(String(p.slug || '')), apiVersion: 1, manifestVersion: 1,
       nativePlugin: false, ncm3Compatible: true, hasConfigPage: false, configSchema: null, configPage: '',
       permissions: [], hijackCount: 0, hasExecutables: false, incompatibleWith: [], requires: [], loadAfter: [], loadBefore: [],
+      description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
+      entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,
+      requireRestart: !!p.requireRestart, betterNcmVersion: String(p.betterNcmVersion || ''), ncmVersionReq: String(p.ncmVersionReq || ''),
+      ncm3Compatible: p.ncm3Compatible !== false,
       source: 'packed', error: errorText, errors: errs, fromOpenOrpheus: true,
     };
   });

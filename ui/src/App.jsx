@@ -218,7 +218,7 @@ function NativeDiagnosticsView({ notify }) {
 }
 
 
-function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh }) {
+function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh, onOpenFolder }) {
   const oo = ctx && ctx.openOrpheus && typeof ctx.openOrpheus === 'object' ? ctx.openOrpheus : null;
   const Info = ({ label, value }) => (
     <div className="ncm-row">
@@ -307,7 +307,11 @@ function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh }) {
         <Info label="日志文件" value={paths.logFile} />
         {logTail.length ? <Pre value={logTail.join('\n')} /> : <span className="ncm-muted">当前快照没有日志尾巴；等待下一次刷新，或打开日志文件查看。</span>}
       </Card>
-      <Card title="路径">
+      <Card title="路径" extra={<Space>
+        <Button onClick={() => onOpenFolder && onOpenFolder('plugins')}>打开插件目录</Button>
+        <Button onClick={() => onOpenFolder && onOpenFolder('logs')}>打开日志目录</Button>
+        <Button onClick={() => onOpenFolder && onOpenFolder('adapter')}>打开适配器目录</Button>
+      </Space>}>
         <Info label="数据目录" value={paths.dataDir} />
         <Info label="适配器目录" value={paths.adapterDir} />
         <Info label="插件目录" value={paths.userPluginsDir} />
@@ -319,8 +323,8 @@ function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh }) {
   );
 }
 
-function DiagnosticsView({ notify, hostMode, ctx, loading, onRefresh }) {
-  if (hostMode === 'open-orpheus') return <OpenOrpheusDiagnosticsView ctx={ctx} loading={loading} onRefresh={onRefresh} />;
+function DiagnosticsView({ notify, hostMode, ctx, loading, onRefresh, onOpenFolder }) {
+  if (hostMode === 'open-orpheus') return <OpenOrpheusDiagnosticsView ctx={ctx} loading={loading} onRefresh={onRefresh} onOpenFolder={onOpenFolder} />;
   return <NativeDiagnosticsView notify={notify} />;
 }
 
@@ -521,7 +525,6 @@ export default function App() {
   };
 
   const openFolder = async (kind) => {
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('打开目录'); return; }
     try {
       const r = await apiPost('/api/app/open-folder', { kind });
       if (!r.ok) throw new Error(r.error || '打开失败');
@@ -1336,7 +1339,7 @@ export default function App() {
         </Tabs>
         <Table rowKey={(r) => r.slug || r.file} columns={columns} data={filtered} pagination={false} />
       </Card>
-      <div className="ncm-footer ncm-muted">独立管理器 · 插件目录：{ctx ? ctx.pluginsDir : '-'} · <Button size="mini" title={isOpenOrpheusMode ? 'Open Orpheus 模式暂未接入，先占位' : undefined} onClick={() => openFolder('plugins')}>打开目录</Button></div>
+      <div className="ncm-footer ncm-muted">独立管理器 · 插件目录：{ctx ? ctx.pluginsDir : '-'} · <Button size="mini" onClick={() => openFolder('plugins')}>打开目录</Button></div>
     </>
   );
 
@@ -1563,17 +1566,27 @@ export default function App() {
         </Space>
         <div className="ncm-muted" style={{ marginTop: 10 }}>
           当前模式：{hostMode === 'open-orpheus' ? 'Open Orpheus 客户端' : (hostMode === 'extrancm' ? '原生客户端（ExtraNCM）' : '读取中…')}
-          {hostMode === 'open-orpheus' ? '（复用原插件页；配置、市场、诊断等暂为占位）' : ''}
+          {hostMode === 'open-orpheus' ? '（复用原插件页与诊断页；配置、市场暂为占位）' : ''}
         </div>
       </Card>
       {isOpenOrpheusMode ? (
         <Alert
           type="info"
           style={{ marginTop: 16 }}
-          content="当前为 Open Orpheus 模式；以下 ExtraNCM 专属设置暂未适配，保留占位，后续接入。"
+          content="当前为 Open Orpheus 模式；「文件位置」的打开目录已指向 Open Orpheus，其余 ExtraNCM 专属设置暂未适配，保留占位，后续接入。"
         />
       ) : null}
-      <Card style={{ marginTop: 16 }} title="文件位置"><div className="ncm-muted" style={{ marginBottom: 10 }}>插件、数据目录和导出的诊断文件。</div><Space><Button onClick={() => openFolder('plugins')}>打开插件目录</Button><Button onClick={() => openFolder('data')}>打开数据目录</Button><Button onClick={() => openFolder('manager')}>打开管理器目录</Button></Space></Card>
+      <Card style={{ marginTop: 16 }} title="文件位置">
+        <div className="ncm-muted" style={{ marginBottom: 10 }}>
+          {isOpenOrpheusMode ? 'Open Orpheus 的插件、数据目录和日志。' : '插件、数据目录和导出的诊断文件。'}
+        </div>
+        <Space>
+          <Button onClick={() => openFolder('plugins')}>打开插件目录</Button>
+          <Button onClick={() => openFolder('data')}>打开数据目录</Button>
+          {isOpenOrpheusMode ? <Button onClick={() => openFolder('logs')}>打开日志目录</Button> : null}
+          <Button onClick={() => openFolder('manager')}>打开管理器目录</Button>
+        </Space>
+      </Card>
       <Card style={{ marginTop: 16 }} title="管理器快捷键">
         <div className="ncm-muted" style={{ marginBottom: 10 }}>在客户端运行时按快捷键打开独立管理器窗口（格式如 Ctrl+Alt+Shift+M）。</div>
         <Space>
@@ -1891,7 +1904,7 @@ export default function App() {
     }
     if (view === 'config') return configView;
     if (view === 'market') return marketView;
-    if (view === 'diagnostics') return <DiagnosticsView notify={notify} hostMode={hostMode} ctx={ctx} loading={loading} onRefresh={load} />;
+    if (view === 'diagnostics') return <DiagnosticsView notify={notify} hostMode={hostMode} ctx={ctx} loading={loading} onRefresh={load} onOpenFolder={openFolder} />;
     if (view === 'about') return aboutView;
     return settingsView;
   };
@@ -1977,7 +1990,7 @@ export default function App() {
         {detail ? (
           <div>
             <div style={{ marginBottom: 16 }}><Text>{detail.description || '（无简介）'}</Text></div>
-            {detail.hijackCount ? <Alert type="warning" style={{ marginBottom: 12 }} content={detail.apiVersion === 2 ? ('该 v2 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码；客户端更新后可能失效。') : ('该 v1 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码。v1 权限仅作提示，不限制调用，请确认来源可信。')} /> : null}
+            {!isOpenOrpheusMode && detail.hijackCount ? <Alert type="warning" style={{ marginBottom: 12 }} content={detail.apiVersion === 2 ? ('该 v2 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码；客户端更新后可能失效。') : ('该 v1 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码。v1 权限仅作提示，不限制调用，请确认来源可信。')} /> : null}
             <div className="ncm-detail-grid" style={{ marginBottom: 16 }}>
               {(() => {
                 const loaded = (runtimeStatus.loaded || []).includes(detail.slug);
@@ -1988,8 +2001,8 @@ export default function App() {
                   <>
                     <div className="ncm-detail-row"><span className="ncm-detail-label">运行状态</span><span className="ncm-detail-value">{runText}</span></div>
                     {st && st.error ? <div className="ncm-detail-row"><span className="ncm-detail-label">加载错误</span><span className="ncm-detail-value" style={{ color: '#f59e0b' }}>{st.error}</span></div> : null}
-                    <div className="ncm-detail-row"><span className="ncm-detail-label">Hijack</span><span className="ncm-detail-value">{applied.length ? applied.join(', ') : '未应用'}</span></div>
-                    {detail.hijackCount ? <div className="ncm-detail-row"><span className="ncm-detail-label">声明 Hijack</span><span className="ncm-detail-value">{detail.hijackCount} 条规则{Array.isArray(detail.hijackRanges) && detail.hijackRanges.length ? '（' + detail.hijackRanges.join(', ') + '）' : ''} · {detail.apiVersion === 2 ? '已申请 client.hijack' : 'v1 无强制权限限制'}</span></div> : null}
+                    {!isOpenOrpheusMode ? <div className="ncm-detail-row"><span className="ncm-detail-label">Hijack</span><span className="ncm-detail-value">{applied.length ? applied.join(', ') : '未应用'}</span></div> : null}
+                    {!isOpenOrpheusMode && detail.hijackCount ? <div className="ncm-detail-row"><span className="ncm-detail-label">声明 Hijack</span><span className="ncm-detail-value">{detail.hijackCount} 条规则{Array.isArray(detail.hijackRanges) && detail.hijackRanges.length ? '（' + detail.hijackRanges.join(', ') + '）' : ''} · {detail.apiVersion === 2 ? '已申请 client.hijack' : 'v1 无强制权限限制'}</span></div> : null}
                     {Array.isArray(detail.launchArgs) && detail.launchArgs.length ? (
                       <div className="ncm-detail-row">
                         <span className="ncm-detail-label">启动参数</span>
@@ -2066,13 +2079,17 @@ export default function App() {
 
             <div className="ncm-detail-grid">
               {[
-                ['API 版本', detail.apiVersion === 2 ? 'v2' : 'v1'],
+                ...(isOpenOrpheusMode
+                  ? [['宿主', 'Open Orpheus'], ['协议', 'BetterNCM v1']]
+                  : [['API 版本', detail.apiVersion === 2 ? 'v2' : 'v1']]),
                 ['类型', TYPE_LABEL[detail.type] || detail.type || '扩展'],
                 ['slug', detail.slug || '-'],
 
                 ['版本', detail.version || '-'],
                 ['作者', detail.author || '-'],
                 ...(detail.forkOf ? [['Fork 自', detail.forkOf]] : []),
+                ...(isOpenOrpheusMode && detail.betterNcmVersion ? [['BetterNCM 要求', detail.betterNcmVersion]] : []),
+                ...(isOpenOrpheusMode && detail.ncmVersionReq ? [['客户端版本要求', detail.ncmVersionReq]] : []),
                 ...(detail.requireRestart ? [['需要重启', '是']] : []),
                 ['来源', detail.source === 'dev' ? '开发目录' : '插件包'],
                 ...(detail.marketSource ? [['市场源', detail.marketSource.name + '（' + detail.marketSource.baseUrl + '）']] : []),
@@ -2127,6 +2144,7 @@ export default function App() {
               <Button type="primary" disabled={!detail.ok || !!detail.nativePlugin} onClick={() => { toggle(detail); setDetail(null); }}>{detail.disabled ? '启用' : '禁用'}</Button>
               {(detail.configSchema || detail.configPage || (detail.apiVersion !== 2 && detail.hasConfigPage)) ? <Button onClick={() => { openConfigFor(detail); setDetail(null); }}>打开配置</Button> : null}
               <Button onClick={reloadPage} disabled={clientBusy}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
+              {isOpenOrpheusMode ? <Button onClick={() => openFolder('plugins')}>打开插件目录</Button> : null}
               {detail.requireRestart ? <Button status="warning" onClick={restartClient} disabled={clientBusy}>重启客户端</Button> : null}
               {detail.source !== 'dev' ? (
                 isOpenOrpheusMode

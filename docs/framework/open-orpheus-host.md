@@ -27,27 +27,36 @@
 - 内容：**运行时**（宿主/客户端版本/Electron/适配器/守卫/能力）、**控制通道**（状态、PID、启动/激活时间、mainPageUrl、active/injected/tickCount/mainPageLoading）、**注入快照**（hasResults/at/loaded/disabled/loadOrder/errorCount/errors/pluginFiles）、**运行日志**（logFile + logTail 预格式化）、**路径**（dataDir/adapterDir/userPluginsDir/resultsFile/guardFile/metadataFile）。
 - 顶部「刷新」调用当前 hostMode 的 load；「每 5 秒自动刷新」沿用 OO 轮询。`available === false` 或控制通道不可用时显示 warning；不显示 ExtraNCM 专属的「打开客户端 DevTools」「导出诊断」按钮（后续再接）。
 
+## 插件详情与目录（2026-12-19 第 2 步）
+
+- v1 manifest 富化新增：`description`、`authorLink`（`author_link(s)`）、`homepage`、`repository`（`repo`/`source.repo`）、`entry`（`injects.Main[0].file`/`startup_script`）、`file`、`fileSize`、`requireRestart`、`betterNcmVersion`、`ncmVersionReq`、`ncm3Compatible`。
+- 原详情 Drawer 在 OO 模式直接显示真简介、作者、类型、宿主 / 协议（替代「API 版本」）、BetterNCM/客户端版本要求、需要重启、入口、文件、文件大小、作者链接、主页/源码；隐藏无意义的 Hijack 提示与 Hijack 行。ExtraNCM 模式保持原样。
+- 详情按钮区 OO 模式新增 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件`/`重启客户端` 仍为占位提示，配置入口不显示。
+- `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→适配器目录），`manager` 仍为管理器目录；其它 kind 拒绝。原生模式原逻辑不变。
+- 设置「文件位置」在 OO 模式下增加 `打开日志目录` 并更新描述；诊断「路径」Card 增加 `打开插件目录` / `打开日志目录` / `打开适配器目录` 三个按钮（都走同一个 `openFolder`）。
+
 ## 占位（开发状态，后续再改）
 
 - `配置` / `市场`：各自用原 `Placeholder` 组件显示 `Open Orpheus 模式 · …（占位）` 的骨架页，不引入新样式；配置说明 v1 插件配置仍在 BNM 浮窗。
-- `设置`：保留原 ExtraNCM 专属设置（文件位置/快捷键/开发者选项/客户端路径）及样式；OO 模式下顶部显示 info Alert「暂未适配，保留占位，后续接入」，对应按钮/动作被守卫，只 notify「暂未接入，先占位」，不调用 ExtraNCM API。
-- 插件页：`安装本地插件` OO 下 disabled 占位（title 说明）；`打开目录` / `卸载插件` / 配置入口只 notify 占位；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
+- `设置`：保留原 ExtraNCM 专属设置（快捷键/开发者选项/客户端路径等）及样式；OO 模式顶部显示 info Alert。`文件位置` 已按 hostMode 指向 OO 目录（插件/数据/日志/适配器可打开，manager 仍为管理器目录）；其余未适配动作为占位。
+- 插件页：`安装本地插件` OO 下 disabled 占位；`卸载插件` 仍占位；`打开目录` 与详情里的 `打开插件目录` 已接可用；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
 - `关于` 页保留。
 
 ## Backend / 数据
 
 - `src/host/open-orpheus-host.mjs`：`readOpenOrpheusOverview/getOpenOrpheusOverview`（快照 + live control）、`buildOpenOrpheusManagerSnapshot(overview)`（兼容 snapshot 转换）、`runOpenOrpheusAction`（reload/pluginToggle）。
-- v1 manifest 富化：用 fflate 读 `extrancm-openorheus/plugins/*.plugin` 的 manifest，按 mtime+size 缓存；为 overview 插件行补 `author/type/slots`。
+- v1 manifest 富化：用 fflate 读 `extrancm-openorheus/plugins/*.plugin` 的 manifest，按 mtime+size 缓存；为 overview 插件行补 `author/type/slots` 及详情字段（`description/authorLink/homepage/repository/entry/file/fileSize/requireRestart/betterNcmVersion/ncmVersionReq` 等）。
 - 新路由 `GET /api/open-orpheus/snapshot`（与其它 `/api/*` 一样 `x-extrancm-token` 鉴权）；`startHost` 的 `getOpenOrpheusSnapshot` 由 `src/main.mjs` 注入。
 - 旧 `GET /api/open-orpheus/overview` 仍在（overview + control 数据；验证/后续诊断用），但新 UI 不直接访问。
 - 适配器控制通道不变：loopback + `control.json` token + `x-open-orpheus-control`；`reload` / `plugin-enabled` 两个 action。
 
 ## 验证（2026-12-19）
 
-- `node --test test/open-orpheus-host.test.mjs`：9 pass（manifest 富化 + snapshot builder + snapshot route 新增）；
-- `npm test`：219 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
+- `node --test test/open-orpheus-host.test.mjs`：10 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单）；
+- `npm test`：220 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
 - 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` disabled；
 - 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原风格占位页；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
 - 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.4、guard 通过、control online、PID 18332、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。
+- 真机 `详情`：BGEnhanced 显示简介、宿主 Open Orpheus、协议 BetterNCM v1、BetterNCM 要求 >=0.2.5、入口 index.js、文件/52 KB，无 Hijack 行；点 `打开插件目录` 打开 `...\open-orpheus\extrancm-openorheus\plugins` 的资源管理器（6 个 `.plugin`），随后关闭。
 - 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。

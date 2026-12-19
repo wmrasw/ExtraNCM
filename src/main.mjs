@@ -31,7 +31,7 @@ import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.m
 import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { createFileLogger } from './host/log-file.mjs';
-import { getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot } from './host/open-orpheus-host.mjs';
+import { getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, resolveOpenOrpheusFolder } from './host/open-orpheus-host.mjs';
 import { atomicWriteFileSync } from './host/atomic.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
@@ -816,8 +816,7 @@ function folderPath(kind) {
   return dir;
 }
 
-async function openFolder(kind) {
-  const dir = folderPath(kind);
+async function openDirectory(dir) {
   try {
     const out = await runPowerShell(['-File', join(ROOT, 'scripts', 'open-folder.ps1'), '-Path', dir], 15000);
     const line = String(out || '').trim().split(/\r?\n/).filter(Boolean).pop() || '{}';
@@ -835,6 +834,25 @@ async function openFolder(kind) {
   }
 }
 
+async function openFolder(kind) {
+  const requested = String(kind || 'data');
+  const hostMode = String(fsApi.configRead('app.managerHostMode', 'extrancm') || 'extrancm');
+  let dir;
+  if (hostMode === 'open-orpheus') {
+    const mapped = resolveOpenOrpheusFolder(requested);
+    if (mapped) {
+      dir = mapped;
+      if (!existsSync(dir)) throw new Error('目录不存在：' + dir);
+    } else if (requested === 'manager') {
+      dir = folderPath(requested);
+    } else {
+      throw new Error('未知目录: ' + requested);
+    }
+  } else {
+    dir = folderPath(requested);
+  }
+  return await openDirectory(dir);
+}
 function launchExternalTarget(target) {
   // 不经过 shell：Windows 用 CreateProcess 直接启动 rundll32 url.dll,FileProtocolHandler，
   // 避免 cmd.exe /c start 把 URL 里的 & | 等解析成第二条命令（命令注入/链接截断）。

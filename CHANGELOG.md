@@ -4,7 +4,7 @@
 
 ### Added
 
-- 主管理器新增 Open Orpheus「管理模式」：设置页一键切换 `原生客户端（ExtraNCM）` / `Open Orpheus`，移除独立「Open Orpheus 宿主」侧栏页与 `OpenOrpheusHostView`。Open Orpheus 模式复用原插件表格/启用开关/详情/设置（新 `GET /api/open-orpheus/snapshot` 输出与 `/api/snapshot` 相同的 context/plugins/runtime 形状，加 v1 manifest 的 author/type/slots），启停/重载走 `POST /api/open-orpheus/action`（控制通道不可达回退只读）；配置/市场保留原风格 Placeholder 占位；诊断页已接入 Open Orpheus 运行时/控制通道/注入快照/日志/路径（复用原 Card/Info 排版，补共享 `.ncm-row` 样式）；Open Orpheus 原生配置页保持轻量状态页。新增 snapshot builder/route 测试；`npm test` 219 pass；见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
+- 主管理器新增 Open Orpheus「管理模式」：设置页一键切换 `原生客户端（ExtraNCM）` / `Open Orpheus`，移除独立「Open Orpheus 宿主」侧栏页与 `OpenOrpheusHostView`。Open Orpheus 模式复用原插件表格/启用开关/详情/设置（新 `GET /api/open-orpheus/snapshot` 输出与 `/api/snapshot` 相同的 context/plugins/runtime 形状，加 v1 manifest 的 author/type/slots），启停/重载走 `POST /api/open-orpheus/action`（控制通道不可达回退只读）；配置/市场保留原风格 Placeholder 占位；诊断页已接入 Open Orpheus 运行时/控制通道/注入快照/日志/路径（复用原 Card/Info 排版，补共享 `.ncm-row` 样式）；插件详情补 v1 manifest 简介/作者/入口/文件/大小/版本要求，OO 下隐藏 Hijack 并加「打开插件目录」；`/api/app/open-folder` 按 hostMode 白名单映射 OO plugins/data/logs/adapter 目录；Open Orpheus 原生配置页保持轻量状态页。新增 snapshot builder/route 测试；`npm test` 219 pass；见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
 
 ## [1.1.3] - 2026-12-17
 

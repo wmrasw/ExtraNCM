@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import http from 'node:http';
 import { zipSync, strToU8 } from 'fflate';
-import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
+import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, openOrpheusPaths, resolveOpenOrpheusFolder, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
 import { startHost } from '../src/host/server.mjs';
 
 function makeDataDir() {
@@ -23,7 +23,7 @@ function makeDataDir() {
       { slug: 'bad', name: 'Bad Plugin', version: '2.0.0', sourceEvaluated: false, sourceError: 'source boom' },
     ],
   }));
-  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ name: 'OK Plugin', slug: 'ok', version: '1.0.0', author: 'OK Author', type: 'theme' })), 'main.js': strToU8('') })));
+  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ name: 'OK Plugin', slug: 'ok', version: '1.0.0', author: 'OK Author', type: 'theme', description: 'Theme for tests', author_links: ['https://example.test/a'], repo: 'https://example.test/repo', injects: { Main: [{ file: 'main.js' }] }, require_restart: true, betterncm_version: '>=1.3.4', 'ncm-version-req': '>=3.1.41' })), 'main.js': strToU8('') })));
   writeFileSync(join(p.userPluginsDir, 'bad-2.0.0.plugin'), 'x');
   writeFileSync(join(p.userPluginsDir, 'ignore.txt'), 'x');
   writeFileSync(p.logFile, 'line1\nline2\n');
@@ -197,6 +197,15 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(ok.author, 'OK Author');
   assert.equal(ok.type, 'theme');
   assert.deepEqual(ok.slots, ['theme']);
+  assert.equal(ok.description, 'Theme for tests');
+  assert.equal(ok.authorLink, 'https://example.test/a');
+  assert.equal(ok.repository, 'https://example.test/repo');
+  assert.equal(ok.entry, 'main.js');
+  assert.equal(ok.file, 'ok-1.0.0.plugin');
+  assert.ok(ok.fileSize > 0);
+  assert.equal(ok.requireRestart, true);
+  assert.equal(ok.betterNcmVersion, '>=1.3.4');
+  assert.equal(ok.ncmVersionReq, '>=3.1.41');
   assert.equal(ok.nativePlugin, false);
   assert.deepEqual(snap.plugins.runtime.loaded, ['ok']);
   assert.equal(snap.plugins.runtime.statuses.ok, undefined);
@@ -221,4 +230,16 @@ test('host server: GET /api/open-orpheus/snapshot uses the injected snapshot pro
     assert.equal(j.context.hostMode, 'open-orpheus');
     assert.equal(j.marker, 7);
   } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('open orpheus folder resolver only returns the allowlisted client directories', () => {
+  const root = 'C:/Users/test/AppData/Roaming/open-orpheus';
+  const paths = openOrpheusPaths({ dataDir: root });
+  assert.equal(resolveOpenOrpheusFolder('plugins', { dataDir: root }), paths.userPluginsDir);
+  assert.equal(resolveOpenOrpheusFolder('data', { dataDir: root }), paths.dataDir);
+  assert.equal(resolveOpenOrpheusFolder('adapter', { dataDir: root }), paths.adapterDir);
+  assert.equal(resolveOpenOrpheusFolder('logs', { dataDir: root }), paths.adapterDir);
+  assert.equal(resolveOpenOrpheusFolder('manager', { dataDir: root }), null);
+  assert.equal(resolveOpenOrpheusFolder('../plugins', { dataDir: root }), null);
+  assert.equal(resolveOpenOrpheusFolder('', { dataDir: root }), null);
 });
