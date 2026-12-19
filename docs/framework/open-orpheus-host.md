@@ -10,36 +10,45 @@
 - 侧栏保持原顺序：插件 / 配置 / 市场 / 诊断 / 设置 / 关于；**不再有「Open Orpheus 宿主」独立菜单**。旧 `ui/src/OpenOrpheusHostView.jsx` 与 `.ncm-oo-*` CSS 已删。
 - 切换成功后重置 snapshot gate、清空旧 snapshot / configSlug / detail / 搜索，view 回「插件」，按新 hostMode 重新加载（不用整页 reload）。
 
+### 术语口径（2026-12-19 第 9 步）
+
+- 管理器 UI 名词优先沿用官方客户端页面：`插件` / `v1 插件`、`插件目录`、`重载客户端页面`、`3.x 兼容` / `索引未声明 3.x` / `非 3.x（不兼容）`、`版本守卫`。
+- Open Orpheus 专属对象：`兼容层插件`（原 UI 的「适配器 / adapter」）、`兼容层插件目录`（adapterDir）、`Open Orpheus 版本`（原「宿主版本」）、`控制模式`（原「宿主模式」）、`兼容层能力`（原「宿主能力」）。
+- `插件目录` 指 userPluginsDir；`兼容层插件目录` 指 adapterDir，二者不再混叫。
+- `重载客户端页面` 同时用于官方客户端与 Open Orpheus；OO 的「重载主页面」旧文案已移除。
+- 市场在 OO 仍仅接受 v1 插件：`v2 插件（不支持）` 是唯一保留的 OO 兼容性专用文案；权限提示统一为「v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝」。
+- 仍未统一的 OO 专属词/语义差异（`控制通道`、`控制模式`、`配置方式：客户端内窗口` 等）待用户确认。
+
 ## 复用原插件页（Open Orpheus 模式）
 
 - `GET /api/open-orpheus/snapshot` 返回**与 `/api/snapshot` 相同形状**的 `context / plugins / runtime / hijacks`；App 仍走 `normalizeSnapshot → snapshotGate → applySnapshotState` 原链路。
 - `context.hostMode = "open-orpheus"`，含 `attached/clientRunning/clientVersion/pluginsDir/bootId/eventLoop` 等原字段；`context.openOrpheus` 带 `available/reason/message/control/...` 供提示用。
 - `plugins.plugins[]` 填成原插件对象：`ok:true`、`nativePlugin:false`、`ncm3Compatible:true`、`apiVersion:1`、`disabled`、以及从 v1 `.plugin` manifest 读出的 `author`、`type`、`slots`（MaterialYouTheme→theme，其余 extension）、版本、slug。
 - 原 `pluginsView` 未另起：统计卡、搜索、主题/扩展/已禁用 Tabs、Table、启用 Switch、详情 Drawer 都复用。
-- Open Orpheus 的 写操作仍走 `POST /api/open-orpheus/action`：Switch → `{action:"set-plugin-enabled", slug, enabled: !!p.disabled}`；头部 `重载主页面` → `{action:"reload"}`；成功后 1s / 3s 各刷新一次，失败 notify.error。
-- 头部在 OO 模式：显示 `Open Orpheus 模式` Tag；隐藏安全模式 Switch 与「以注入模式重启」；保留 搜索（仅插件页）/ 刷新 / 重载主页面；隐藏 ExtraNCM 的未注入/崩溃等告警。`ctx.openOrpheus.available === false` 时显示 warning Alert。
+- Open Orpheus 的 写操作仍走 `POST /api/open-orpheus/action`：Switch → `{action:"set-plugin-enabled", slug, enabled: !!p.disabled}`；头部 `重载客户端页面` → `{action:"reload"}`；成功后 1s / 3s 各刷新一次，失败 notify.error。
+- 头部在 OO 模式：显示 `Open Orpheus` Tag；隐藏安全模式 Switch 与「以注入模式重启」；保留 搜索（仅插件页）/ 刷新 / 重载客户端页面；隐藏 ExtraNCM 的未注入/崩溃等告警。`ctx.openOrpheus.available === false` 时显示 warning Alert。
 - OO 模式每 5 秒轮询 `/api/open-orpheus/snapshot`；忽略来自 ExtraNCM host 的 WebView2 `snapshot:` 推送（切回原生后恢复原推送）。
 
 ## 诊断页（Open Orpheus 模式）
 
 - `DiagnosticsView` 按 hostMode 分流：原生仍请求 `/api/diagnostics` 等原接口；OO 模式直接使用 `ctx.openOrpheus`（来自 `/api/open-orpheus/snapshot` 的 live 数据），不请求 ExtraNCM 诊断接口。
 - 复用原 `Card`、`ncm-row`、`Tag`、`Pre` 排版；同时补上原缺失的共享 `.ncm-row/.ncm-k/.ncm-v` CSS（标签列 + 分隔线），原诊断页和 OO 诊断页都更可读。
-- 内容：**运行时**（宿主/客户端版本/Electron/适配器/守卫/能力）、**控制通道**（状态、PID、启动/激活时间、mainPageUrl、active/injected/tickCount/mainPageLoading）、**注入快照**（hasResults/at/loaded/disabled/loadOrder/errorCount/errors/pluginFiles）、**运行日志**（logFile + logTail 预格式化）、**路径**（dataDir/adapterDir/userPluginsDir/resultsFile/guardFile/metadataFile）。
+- 内容：**运行时**（宿主/客户端版本/Electron/兼容层插件/守卫/能力）、**控制通道**（状态、PID、启动/激活时间、mainPageUrl、active/injected/tickCount/mainPageLoading）、**注入快照**（hasResults/at/loaded/disabled/loadOrder/errorCount/errors/pluginFiles）、**运行日志**（logFile + logTail 预格式化）、**路径**（dataDir/adapterDir/userPluginsDir/resultsFile/guardFile/metadataFile）。
 - 顶部「刷新」调用当前 hostMode 的 load；「每 5 秒自动刷新」沿用 OO 轮询。`available === false` 或控制通道不可用时显示 warning；不显示 ExtraNCM 专属的「打开客户端 DevTools」「导出诊断」按钮（后续再接）。
 
 ## 插件详情与目录（2026-12-19 第 2 步）
 
 - v1 manifest 富化新增：`description`、`authorLink`（`author_link(s)`）、`homepage`、`repository`（`repo`/`source.repo`）、`entry`（`injects.Main[0].file`/`startup_script`）、`file`、`fileSize`、`requireRestart`、`betterNcmVersion`、`ncmVersionReq`、`ncm3Compatible`。
 - 详情 Drawer 两种模式统一样式：都显示 `API 版本`（OO 下映射为 v1）、类型、slug、版本、作者、需要重启、来源、入口、完整文件路径、文件大小、状态；`Hijack` 行也统一按原逻辑显示（`未应用`）。OO 下额外有真简介、作者链接、主页/源码。把 OO 专属的「宿主 / 协议」和「BetterNCM 要求 / 客户端版本要求」行去掉（不再使用 BetterNCM 品牌字段；manifest 字段仍保留在数据里）。
-- 详情按钮区两种模式都有 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件` 已启用（见下）；`重启客户端` 已接（见下），配置入口不显示。
-- `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→适配器目录），`manager` 仍为管理器目录；其它 kind 拒绝。官方客户端模式原逻辑不变。
-- 设置「文件位置」在 OO 模式下增加 `打开日志目录` 并更新描述；诊断「路径」Card 增加 `打开插件目录` / `打开日志目录` / `打开适配器目录` 三个按钮（都走同一个 `openFolder`）。
+- 详情按钮区两种模式都有 `打开插件目录`；`重载客户端页面` 与启用/禁用一样走既有 action；`卸载插件` 已启用（见下）；`重启客户端` 已接（见下），配置入口不显示。
+- `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→兼容层插件目录），`manager` 仍为管理器目录；其它 kind 拒绝。官方客户端模式原逻辑不变。
+- 设置「文件位置」在 OO 模式下增加 `打开日志目录` 并更新描述；诊断「路径」Card 增加 `打开插件目录` / `打开日志目录` / `打开兼容层插件目录` 三个按钮（都走同一个 `openFolder`）。
 
 ## 本地安装 / 卸载（2026-12-19 第 3 步）
 
 - 三个 token 保护接口：`POST /api/open-orpheus/plugins/inspect-local-binary?filename=…`（原始字节流/≤64 MB，zip+manifest 校验）、`POST .../install-local-binary?filename=…`、`POST /api/open-orpheus/plugins/uninstall {slug}`。
 - 安装校验：zip 用 `safeUnzip`；必须有根 `manifest.json`、`manifest_version === 1`、`name`、`version`；slug 来自 manifest 或文件名 fallback 并限定 `[A-Za-z0-9._-]`；文件名不能含路径分隔符且必须以 `.plugin` 结尾；slug 同名的旧 `.plugin` 文件会被安全替换（`atomicWriteFileSync` 写入后删除旧文件），同文件名属于其他 slug 会被拒绝。
-- UI 两个模式共用同一个 `安装本地插件` 文件选择 + 原确认 Modal（权限/可执行/Hijack 等原字段保留）；OO 下若 `existing` 存在显示「已安装同名 slug 插件…会替换」告警；成功后调用 `{action:"reload"}` 并 1s/3s/6s 刷新。若自动重载失败，toast 会明确说「已安装，但自动重载失败，请手动点重载主页面」。
+- UI 两个模式共用同一个 `安装本地插件` 文件选择 + 原确认 Modal（权限/可执行/Hijack 等原字段保留）；OO 下若 `existing` 存在显示「已安装同名 slug 插件…会替换」告警；成功后调用 `{action:"reload"}` 并 1s/3s/6s 刷新。若自动重载失败，toast 会明确说「已安装，但自动重载失败，请手动点重载客户端页面」。
 - 详情 `卸载插件` 在 OO 下启用：复用原 `uninstallTarget` Modal，OO 文案显示要删除的 `.plugin` 文件与「不可撤销、不会清理由插件自己在客户端内保存的数据」，隐藏 ExtraNCM 的「保留配置和插件数据」Checkbox；确认后调用 uninstall 接口 → 自动 reload → 1/3/6s 刷新。只按扫描结果删 slug 对应文件，不接受前端传路径。
 - 其它：配置页见下；市场页见下；重启客户端见下。未做依赖/权限校验（v1 无此语义）。
 
@@ -53,7 +62,7 @@
 ## 市场页（Open Orpheus 模式，2026-12-19 第 6 步）
 
 - 删除 OO 市场 placeholder，原 `marketView` 直接复用：sources / index / preview 走现有接口；view=market 时两种模式都 `loadMarket()`。
-- `marketCompatibilityForHost`：OO native / v2 / `ncm3Compatible:false` → blocked；`true` → `v1 兼容`；`null` → `索引未声明 3.x`（原 `marketCompatibility` 定义保留，共 6 处调用改走 wrapper）。筛选标签 OO 改“v1 兼容”。
+- `marketCompatibilityForHost`：只对 OO 的 v2 条目额外返回 blocked（`v2 插件（不支持）`），其余沿用原 `marketCompatibility` 的官方口径：`3.x 兼容` / `索引未声明 3.x` / `非 3.x（不兼容）` / `原生插件（不支持）`；筛选标签与说明也统一回官方文本。
 - `GET /api/open-orpheus/market/plan`：复用 `market.planInstall`，但 installedList 来自 OO snapshot、`ignoreSlots:true` → 不返回 pluginsToDisable/conflicts；保留 blocked / native / 权限 / 可执行检查。
 - `POST /api/open-orpheus/market/install`：`market.prepareOpenOrpheusInstall` 复用 `resolvePlan` + `downloadPackage`（size/sha 校验）并强制 `manifest_version:1`；main 预校验后逐个调 `installOpenOrpheusPluginBuffer`（依赖递归），返回 installed；UI 自动 reload → load / loadMarket。不调用 `/api/market/install`，不碰 ExtraNCM 插件目录。
 - 市场行“卸载”在 OO → 复用 OO uninstallTarget Modal → `/api/open-orpheus/plugins/uninstall` → reload → loadMarket。
@@ -62,7 +71,7 @@
 ## 设置与卸载备份（2026-12-19 第 5 步）
 
 - 设置页按 hostMode 收口：**文件位置、管理器快捷键、卸载时保留插件文件备份**是两种模式共用设置，OO 下全部可用；`saveSettings` / `toggleKeepUninstallBackup` 的 OO placeholder 守卫已去掉。
-- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅官方客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/适配器目录。顶部 OO Alert 改为说明哪些共用、哪些为官方客户端专属并隐藏。
+- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅官方客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/兼容层插件目录。顶部 OO Alert 改为说明哪些共用、哪些为官方客户端专属并隐藏。
 - OO 卸载 honored `app.keepUninstallBackup`：main.mjs 把该设置作为 `keepBackup` 传给 `uninstallOpenOrpheusPlugin`；开启时把 `.plugin` 移动到 `<dataDir>/extrancm-openorheus/_uninstalled/`（同名已存在加时间后缀）并返回 `backedUp[]`；关闭时才 rm。
 - OO 卸载确认 Modal 随设置切换：开启时显示会把文件移动到 extrancm-openorheus/_uninstalled 并可手动恢复；关闭时保留“删除不可撤销”文案。成功 toast：开启备份显示「已备份到 _uninstalled」，否则显示「已删除插件文件：…」。
 - 实测：app.keepUninstallBackup=true → install/uninstall `Manager-Backup-Smoke-0.0.1.plugin` → uninstall.result.backedUp 有文件、原 plugins 下文件消失、备份文件存在于 `_uninstalled`；reload → loaded 6 / error 0；随后删除备份并恢复设置 false。
@@ -70,7 +79,7 @@
 ## Orpheus 页：兼容层插件生命周期（2026-12-19 第 7 步）
 
 - 左侧新增独立 **Orpheus** 页（位于 诊断 与 设置 之间，**仅在 Open Orpheus 模式显示；官方客户端模式隐藏该入口**）；页面只管理 **ExtraNCM OpenOrpheus 兼容层插件（adapter）本身**，不是 v1 用户插件。
-- 页头只有「Orpheus + 刷新」；独立请求 `GET /api/open-orpheus/overview`（不依赖 ctx），进入页面后 5 秒轮询、离开停止。展示：已安装/未安装/等待启用、版本、适配器 ID/名称、宿主版本、控制通道、注入状态、loadedCount/pluginCount、适配器目录、用户插件目录。
+- 页头只有「Orpheus + 刷新」；独立请求 `GET /api/open-orpheus/overview`（不依赖 ctx），进入页面后 5 秒轮询、离开停止。展示：已安装/未安装/等待启用、版本、兼容层插件 ID/名称、宿主版本、控制通道、注入状态、loadedCount/pluginCount、兼容层插件目录、插件目录。
 - 后端 lifecycle 模块 `src/host/open-orpheus-adapter.mjs`：zip 校验（metadata.id、严格版本、`realms` 文件、`assets/<configuration>`）、staging+rename 覆盖安装；保留 `alpha*` 日志/结果与 `control.json`；卸载只删除 adapter 目录，保留 `extrancm-openorheus/plugins`。
 - 接口：`GET /api/open-orpheus/adapter/latest`（GitHub releases 列表归一化取最高版本，带 zip digest）；`POST /api/open-orpheus/adapter/inspect-local-binary`；`POST .../install-local-binary`；`POST .../install-release {tagName}`（下载 zip → size/sha256 校验 → 安装）；`POST .../adapter/uninstall`；`POST /api/open-orpheus/open-folder {kind}`（模式无关）。
 - UI：本地 zip → inspect 确认 Modal（当前/新版本、文件数、大小；更新/降级/同版本提示）→ 安装；「检查更新」→最新版本/发布时间/更新说明（`<details>`）→ 与当前版本比较，已最新则标签，否则确认后 `install-release`；「卸载兼容层插件」danger 确认 Modal。安装/卸载后提示 **完全退出并重启 Open Orpheus**；首次安装需在 Manage Open Orpheus → Plugin Manager 启用 ExtraNCM OpenOrpheus。管理器不修改 Open Orpheus 设置数据库。
@@ -98,14 +107,14 @@
 - v1 manifest 富化：用 fflate 读 `extrancm-openorheus/plugins/*.plugin` 的 manifest，按 mtime+size 缓存；为 overview 插件行补 `author/type/slots` 及详情字段（`description/authorLink/homepage/repository/entry/file/fileSize/requireRestart/betterNcmVersion/ncmVersionReq` 等）。
 - 新路由 `GET /api/open-orpheus/snapshot`（与其它 `/api/*` 一样 `x-extrancm-token` 鉴权）；`startHost` 的 `getOpenOrpheusSnapshot` 由 `src/main.mjs` 注入。
 - 旧 `GET /api/open-orpheus/overview` 仍在（overview + control 数据；验证/后续诊断用），但新 UI 不直接访问。
-- 适配器控制通道不变：loopback + `control.json` token + `x-open-orpheus-control`；`reload` / `plugin-enabled` 两个 action。
+- 兼容层插件控制通道不变：loopback + `control.json` token + `x-open-orpheus-control`；`reload` / `plugin-enabled` 两个 action。
 
 ## 验证（2026-12-19）
 
 - `node --test test/open-orpheus-host.test.mjs`：12 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单 + 安装/替换/卸载校验 + 插件路由）；`node --test test/open-orpheus-adapter.test.mjs`：4 pass（adapter zip 校验/安装/卸载/释放版本/路由）；
 - `npm test`：227 pass / 0 fail；`npm run check`：158 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
-- 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` 已启用；
-- 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
+- 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载客户端页面`/刷新；`安装本地插件` 已启用；
+- 真机 Switch：BGEnhanced 切换 → 兼容层插件日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原配置列表 6 项（客户端内窗口 Tag/说明 Alert），点 BGEnhanced 配置 → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
 - 真机安装/卸载 smoke（token 接口）：inspect `Manager-Smoke-0.0.1.plugin` → install → reload → loaded 7 / error 0 / smoke loaded；uninstall → removed 文件 → reload → loaded 6 / disabled [] / error 0；插件目录恢复原 6 个 `.plugin`；临时文件已删。
 - 真机市场 smoke：packed-github 源 → plan/install `HideScrollbar 2.0.2` → reload loaded 7 / error 0 → uninstall → reload loaded 6 / error 0；真实市场页 96 条 / 87 可用 / 已安装 6。

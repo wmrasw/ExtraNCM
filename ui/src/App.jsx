@@ -270,32 +270,32 @@ function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh, onOpenFolder }) {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      {oo.available === false ? <Alert type="warning" content={(oo.message || 'Open Orpheus 宿主不可用') + (oo.reason ? '（' + oo.reason + '）' : '')} /> : null}
+      {oo.available === false ? <Alert type="warning" content={(oo.message || 'Open Orpheus 不可用') + (oo.reason ? '（' + oo.reason + '）' : '')} /> : null}
       {control.available === false ? <Alert type="warning" content={'控制通道不可用：' + (control.reason || '未知原因') + '。当前只能查看最近一次注入快照，启用/停用与重载暂不可用。'} /> : null}
       <Card title="运行时" extra={<Space><span className="ncm-muted">每 5 秒自动刷新</span><Button onClick={onRefresh} loading={loading}>刷新</Button></Space>}>
-        <Info label="宿主" value={(host.name || 'Open Orpheus') + (env.hostVersion ? ' ' + env.hostVersion : '')} />
-        <Info label="宿主模式" value={hostModeText} />
+        <Info label="Open Orpheus 版本" value={env.hostVersion || '-'} />
+        <Info label="控制模式" value={hostModeText} />
         <Info label="客户端版本" value={env.clientVersion} />
         <Info label="Electron" value={env.electronVersion} />
-        <Info label="适配器" value={(adapter.name || 'ExtraNCM OpenOrpheus') + (adapter.version ? ' ' + adapter.version : '')} />
-        <Info label="适配器 ID" value={adapter.id || '-'} />
-        <Info label="适配器已安装" value={adapter.installed ? '是' : '否'} />
+        <Info label="兼容层插件" value={(adapter.name || 'ExtraNCM OpenOrpheus') + (adapter.version ? ' ' + adapter.version : '')} />
+        <Info label="兼容层插件 ID" value={adapter.id || '-'} />
+        <Info label="兼容层插件已安装" value={adapter.installed ? '是' : '否'} />
         <Info label="版本守卫" value={guardText} />
         <Info label="最近快照时间" value={fmtTime(oo.generatedAt)} />
-        <Info label="宿主能力" value={enabledCaps.length ? enabledCaps.join('、') : '无'} />
+        <Info label="兼容层能力" value={enabledCaps.length ? enabledCaps.join('、') : '无'} />
         {guardErrors.length ? <div className="ncm-row"><span className="ncm-k">守卫错误</span><span className="ncm-v"><Pre value={guardErrors} /></span></div> : null}
       </Card>
       <Card title="控制通道">
         <Info label="状态" value={control.available ? '在线' : ('不可用' + (control.reason ? '：' + control.reason : ''))} />
-        <Info label="适配器 ID" value={control.adapterId || adapter.id} />
+        <Info label="兼容层插件 ID" value={control.adapterId || adapter.id} />
         <Info label="PID" value={control.pid} />
         <Info label="启动时间" value={fmtTime(control.startedAt)} />
-        <Info label="主页面地址" value={state && state.mainPageUrl} />
+        <Info label="客户端页面地址" value={state && state.mainPageUrl} />
         <Info label="已激活" value={state ? (state.active ? '是' : '否') : '-'} />
         <Info label="已注入" value={state ? (state.injected ? '是' : '否') : '-'} />
         <Info label="注入计数" value={state && state.tickCount != null ? state.tickCount : '-'} />
         <Info label="激活时间" value={fmtTime(state && state.activatedAt)} />
-        <Info label="主页面加载中" value={state ? (state.mainPageLoading ? '是' : '否') : '-'} />
+        <Info label="客户端页面加载中" value={state ? (state.mainPageLoading ? '是' : '否') : '-'} />
       </Card>
       <Card title="注入快照">
         <Info label="有结果文件" value={injection.hasResults ? '是' : '否'} />
@@ -317,14 +317,14 @@ function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh, onOpenFolder }) {
       <Card title="路径" extra={<Space>
         <Button onClick={() => onOpenFolder && onOpenFolder('plugins')}>打开插件目录</Button>
         <Button onClick={() => onOpenFolder && onOpenFolder('logs')}>打开日志目录</Button>
-        <Button onClick={() => onOpenFolder && onOpenFolder('adapter')}>打开适配器目录</Button>
+        <Button onClick={() => onOpenFolder && onOpenFolder('adapter')}>打开兼容层插件目录</Button>
       </Space>}>
         <Info label="数据目录" value={paths.dataDir} />
-        <Info label="适配器目录" value={paths.adapterDir} />
+        <Info label="兼容层插件目录" value={paths.adapterDir} />
         <Info label="插件目录" value={paths.userPluginsDir} />
         <Info label="快照结果文件" value={paths.resultsFile} />
         <Info label="版本守卫文件" value={paths.guardFile} />
-        <Info label="适配器 metadata" value={paths.metadataFile} />
+        <Info label="兼容层插件元数据" value={paths.metadataFile} />
       </Card>
     </Space>
   );
@@ -478,13 +478,8 @@ export default function App() {
   }, [messageApi, notificationApi]);
   const isOpenOrpheusMode = hostMode === 'open-orpheus';
   const marketCompatibilityForHost = (entry) => {
-    if (!isOpenOrpheusMode) return marketCompatibility(entry);
-    if (!entry) return { level: 'unknown', text: '未知' };
-    if (entry.native) return { level: 'blocked', text: '原生插件（不支持）' };
-    if (isV2MarketEntry(entry)) return { level: 'blocked', text: 'v2 插件（不支持）' };
-    if (entry.ncm3Compatible === false) return { level: 'blocked', text: '非 3.x（不兼容）' };
-    if (entry.ncm3Compatible === true) return { level: 'ok', text: 'v1 兼容' };
-    return { level: 'legacy', text: '索引未声明 3.x' };
+    if (isOpenOrpheusMode && entry && !entry.native && isV2MarketEntry(entry)) return { level: 'blocked', text: 'v2 插件（不支持）' };
+    return marketCompatibility(entry);
   };
   const notifyOOModePlaceholder = (label) => notify.info('Open Orpheus 暂未接入' + (label ? '「' + label + '」' : '') + '，先占位');
   useEffect(function () { return function () { if (notifyTimerRef.current !== null) { clearTimeout(notifyTimerRef.current); notifyTimerRef.current = null; } }; }, []);
@@ -629,16 +624,16 @@ export default function App() {
     });
   };
 
-  // 安装/卸载 OO 本地插件后，通过控制通道请求重载主页面；失败不阻断后续快照刷新。
+  // 安装/卸载 OO 本地插件后，通过控制通道请求重载客户端页面；失败不阻断后续快照刷新。
   const reloadOpenOrpheusAfterPluginChange = async (label) => {
     try {
       const r = await apiPost('/api/open-orpheus/action', { action: 'reload' });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '重载失败');
       if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '重载失败');
-      notify.success('已请求重载 Open Orpheus 主页面');
+      notify.success('已请求重载客户端页面');
       return true;
     } catch (e) {
-      notify.error(label + '，但自动重载 Open Orpheus 主页面失败：' + ((e && e.message) || e) + '；请稍后手动点击「重载主页面」。');
+      notify.error(label + '，但自动重载客户端页面失败：' + ((e && e.message) || e) + '；请稍后手动点击「重载客户端页面」。');
       return false;
     }
   };
@@ -975,7 +970,7 @@ export default function App() {
         const r = await apiPost('/api/open-orpheus/action', { action: 'set-plugin-enabled', slug: p.slug, enabled: !!p.disabled });
         if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '操作失败');
         if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '操作失败');
-        notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + '；Open Orpheus 主页面将重载');
+        notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + '；客户端页面将重载');
         scheduleHostReload([1000, 3000]);
       } catch (e) { notify.error('操作失败：' + ((e && e.message) || e)); }
       return;
@@ -1073,7 +1068,7 @@ export default function App() {
     setOrpheusLatestLoading(true); setOrpheusLatestError('');
     try {
       const r = await apiGet('/api/open-orpheus/adapter/latest', { timeoutMs: 30000 });
-      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '检查更新失败');
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '检查兼容层更新失败');
       if (!r.result) throw new Error('未返回最新版本信息');
       setOrpheusLatest(r.result);
     } catch (e) {
@@ -1085,7 +1080,7 @@ export default function App() {
 
   const inspectOrpheusAdapterFile = async (file) => {
     if (!file) return;
-    if (!beginBusy('正在检查兼容层插件', '正在读取并校验 zip 兼容层插件包…')) {
+    if (!beginBusy('正在检查兼容层插件', '正在读取并校验 ZIP 兼容层插件包…')) {
       notify.info('已有操作正在进行');
       if (orpheusAdapterInput.current) orpheusAdapterInput.current.value = '';
       return;
@@ -1128,13 +1123,13 @@ export default function App() {
   };
 
   const doUninstallOrpheusAdapter = async () => {
-    if (!beginBusy('正在卸载兼容层插件', '正在删除 ExtraNCM OpenOrpheus 适配器目录…')) { notify.info('已有操作正在进行'); return; }
+    if (!beginBusy('正在卸载兼容层插件', '正在删除 ExtraNCM OpenOrpheus 兼容层插件目录…')) { notify.info('已有操作正在进行'); return; }
     try {
       const r = await apiPost('/api/open-orpheus/adapter/uninstall', {}, { timeoutMs: 60000 });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '卸载失败');
       const res = r.result || {};
       if (res.ok === false) throw new Error(res.error || '卸载失败');
-      notify.success('已卸载兼容层插件' + (res.preservedUserPlugins ? '；用户插件已保留' : ''));
+      notify.success('已卸载兼容层插件' + (res.preservedUserPlugins ? '；插件文件已保留' : ''));
       notify.info('请完全退出并重新启动 Open Orpheus。');
       await loadOrpheusAdapter(false);
       if (isOpenOrpheusMode) await load();
@@ -1248,7 +1243,7 @@ export default function App() {
     finally { setMarketBusy(''); setUninstallKeepData(false); endBusy(); }
   };
   const uninstallOpenOrpheusPlugin = async (slug) => {
-    if (!beginBusy('正在卸载 ' + slug, keepUninstallBackup ? '正在备份 Open Orpheus 插件文件并重载主页面…' : '正在删除 Open Orpheus 插件文件并重载主页面…')) { notify.info('已有操作正在进行'); return; }
+    if (!beginBusy('正在卸载 ' + slug, keepUninstallBackup ? '正在备份 Open Orpheus 插件文件并重载客户端页面…' : '正在删除 Open Orpheus 插件文件并重载客户端页面…')) { notify.info('已有操作正在进行'); return; }
     setMarketBusy(slug);
     try {
       const r = await apiPost('/api/open-orpheus/plugins/uninstall', { slug }, { timeoutMs: 60000 });
@@ -1446,7 +1441,7 @@ export default function App() {
         const r = await apiPost('/api/open-orpheus/action', { action: 'reload' });
         if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '重载失败');
         if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '重载失败');
-        notify.success('已请求重载 Open Orpheus 主页面');
+        notify.success('已请求重载客户端页面');
         scheduleHostReload([1000, 3000]);
       } else {
         const r = await apiPost('/api/runtime/reload', {});
@@ -1611,7 +1606,7 @@ export default function App() {
   ];
   const marketCompatOptions = [
     { label: '全部可用 (' + marketCompatCounts.available + ')', value: 'available' },
-    { label: (isOpenOrpheusMode ? 'v1 兼容' : '3.x 兼容') + ' (' + marketCompatCounts.ok + ')', value: 'ok' },
+    { label: '3.x 兼容 (' + marketCompatCounts.ok + ')', value: 'ok' },
     { label: '索引未声明 (' + marketCompatCounts.legacy + ')', value: 'legacy' },
     { label: 'v2 插件 (' + marketCompatCounts.v2 + ')', value: 'v2' },
     { label: '不支持 (' + marketCompatCounts.blocked + ')', value: 'blocked' }
@@ -1632,7 +1627,7 @@ export default function App() {
 
   const marketView = (
     <>
-      {isOpenOrpheusMode ? <Alert type="info" style={{ marginBottom: 12 }} content="Open Orpheus 模式：市场沿用现有 BetterNCM v1 兼容插件源；安装会写入 Open Orpheus 插件目录并自动重载。v2 / 原生插件不可用。" /> : null}
+      {isOpenOrpheusMode ? <Alert type="info" style={{ marginBottom: 12 }} content="Open Orpheus 模式：沿用当前插件源与市场；安装会写入 Open Orpheus 插件目录并自动重载。仅支持 v1 插件，v2 / 原生插件不可用。" /> : null}
       {marketError ? <Alert type="error" style={{ marginBottom: 12 }} content={'市场：' + marketError} /> : null}
       <Card style={{ marginTop: 16 }} title="插件源" extra={<Button size="mini" onClick={() => setMarketSourcesExpanded((v) => !v)}>{marketSourcesExpanded ? '收起' : '管理插件源 (' + marketSources.length + ')'}</Button>}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -1701,9 +1696,7 @@ export default function App() {
           {(marketTab !== 'all' || marketType !== 'all' || marketCompat !== 'available' || marketSort !== 'default' || marketQuery) ? <Button size="mini" onClick={resetMarketFilters}>重置筛选</Button> : null}
         </div>
         <div className="ncm-muted" style={{ marginBottom: 10 }}>
-          {isOpenOrpheusMode
-            ? '类型与兼容性可以组合筛选；默认显示可用的 v1 插件（含索引未声明），选择「不支持」可查看 v2、原生及不兼容条目。'
-            : '类型与兼容性可以组合筛选；默认显示全部可用插件（含索引未声明），只有选择「不支持」时才显示原生/不兼容条目。'}
+          类型与兼容性可以组合筛选；默认显示全部可用插件（含索引未声明），只有选择「不支持」时才显示原生/不兼容条目。
         </div>
         {marketFiltered.length ? <Table
           rowKey="slug"
@@ -1776,7 +1769,7 @@ export default function App() {
       <>
         {orpheusLoadError ? <Alert type="error" style={{ marginBottom: 12 }} content={'读取 Open Orpheus 兼容层状态失败：' + orpheusLoadError} /> : null}
         {ov && ov.available === false && ov.message ? <Alert type="warning" style={{ marginBottom: 12 }} content={ov.message} /> : null}
-        {env.guardOk === false ? <Alert type="warning" style={{ marginBottom: 12 }} content={'环境守卫报告错误：' + ((env.guardErrors || []).join('；') || '未知')} /> : null}
+        {env.guardOk === false ? <Alert type="warning" style={{ marginBottom: 12 }} content={'版本守卫报告错误：' + ((env.guardErrors || []).join('；') || '未知')} /> : null}
         <Alert
           type="info"
           style={{ marginBottom: 12 }}
@@ -1784,27 +1777,27 @@ export default function App() {
         />
         <Card style={{ marginTop: 16 }} title="兼容层插件">
           <div className="ncm-muted" style={{ marginBottom: 12 }}>
-            ExtraNCM OpenOrpheus 兼容层插件（adapter）负责把 ExtraNCM 的插件能力接入 Open Orpheus；这里管理的是兼容层插件本身，不是 v1 用户插件。
+            ExtraNCM OpenOrpheus 兼容层插件负责把 ExtraNCM 的插件能力接入 Open Orpheus；这里管理的是兼容层插件本身，不是插件页里的 v1 插件。
           </div>
-          <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">状态</span><span className="ncm-detail-value">{!ov ? <Tag color="gray">读取中</Tag> : (!orpheusAdapterInstalled ? <Tag color="gray">未安装</Tag> : (ov.available ? <Tag color="green">已安装</Tag> : <Tag color="orange">已安装 · 等待启用</Tag>))}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">版本</span><span className="ncm-detail-value">{orpheusAdapterVersion || '-'}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">适配器名称</span><span className="ncm-detail-value">{orpheusAdapterMeta.name || '-'}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">适配器 ID</span><span className="ncm-detail-value">{orpheusAdapterMeta.id || '-'}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">宿主版本</span><span className="ncm-detail-value">{env.hostVersion || '-'}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">控制通道</span><span className="ncm-detail-value">{ctrl.available ? <Tag color="green">已连接</Tag> : <Tag color="gray">未连接</Tag>}{!ctrl.available && ctrl.reason ? <span className="ncm-muted">（{ctrl.reason}）</span> : null}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">注入状态</span><span className="ncm-detail-value">{ctrlState ? (ctrlState.injected ? <Tag color="green">已注入</Tag> : <Tag color="gray">未注入</Tag>) : <Tag color="gray">未知</Tag>}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">插件加载</span><span className="ncm-detail-value">{Number(inj.loadedCount || 0)} / {Number(inj.pluginCount || 0)}{inj.errorCount ? '（错误 ' + inj.errorCount + '）' : ''}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label">适配器目录</span><span className="ncm-detail-value">{orpheusAdapterPaths.adapterDir || '-'}</span></div>
-            <div className="ncm-detail-row"><span className="ncm-detail-label" style={{ width: 112 }}>用户插件目录</span><span className="ncm-detail-value">{orpheusAdapterPaths.userPluginsDir || '-'}</span></div>
+          <div style={{ marginBottom: 12, wordBreak: 'break-all' }} style={{ marginBottom: 12 }}>
+            <div className="ncm-row"><span className="ncm-k">状态</span><span className="ncm-v">{!ov ? <Tag color="gray">读取中</Tag> : (!orpheusAdapterInstalled ? <Tag color="gray">未安装</Tag> : (ov.available ? <Tag color="green">已安装</Tag> : <Tag color="orange">已安装 · 等待启用</Tag>))}</span></div>
+            <div className="ncm-row"><span className="ncm-k">版本</span><span className="ncm-v">{orpheusAdapterVersion || '-'}</span></div>
+            <div className="ncm-row"><span className="ncm-k">兼容层插件名称</span><span className="ncm-v">{orpheusAdapterMeta.name || '-'}</span></div>
+            <div className="ncm-row"><span className="ncm-k">兼容层插件 ID</span><span className="ncm-v">{orpheusAdapterMeta.id || '-'}</span></div>
+            <div className="ncm-row"><span className="ncm-k">Open Orpheus 版本</span><span className="ncm-v">{env.hostVersion || '-'}</span></div>
+            <div className="ncm-row"><span className="ncm-k">控制通道</span><span className="ncm-v">{ctrl.available ? <Tag color="green">在线</Tag> : <Tag color="gray">不可用</Tag>}{!ctrl.available && ctrl.reason ? <span className="ncm-muted">（{ctrl.reason}）</span> : null}</span></div>
+            <div className="ncm-row"><span className="ncm-k">注入状态</span><span className="ncm-v">{ctrlState ? (ctrlState.injected ? <Tag color="green">已注入</Tag> : <Tag color="gray">未注入</Tag>) : <Tag color="gray">未知</Tag>}</span></div>
+            <div className="ncm-row"><span className="ncm-k">插件（有效/总数）</span><span className="ncm-v">{Number(inj.loadedCount || 0)} / {Number(inj.pluginCount || 0)}{inj.errorCount ? '（错误 ' + inj.errorCount + '）' : ''}</span></div>
+            <div className="ncm-row"><span className="ncm-k">兼容层插件目录</span><span className="ncm-v">{orpheusAdapterPaths.adapterDir || '-'}</span></div>
+            <div className="ncm-row"><span className="ncm-k">插件目录</span><span className="ncm-v">{orpheusAdapterPaths.userPluginsDir || '-'}</span></div>
           </div>
           <Space wrap>
             <Button onClick={() => loadOrpheusAdapter(false)} loading={orpheusLoading}>刷新</Button>
             <input ref={orpheusAdapterInput} type="file" accept=".zip" style={{ display: 'none' }} onChange={(e) => inspectOrpheusAdapterFile(e.target.files && e.target.files[0])} />
-            <Button onClick={() => orpheusAdapterInput.current && orpheusAdapterInput.current.click()}>从本地 zip 安装…</Button>
-            <Button onClick={checkOrpheusAdapterLatest} loading={orpheusLatestLoading}>检查更新</Button>
-            <Button onClick={() => openOrpheusFolder('adapter')}>打开兼容层目录</Button>
-            <Button onClick={() => openOrpheusFolder('plugins')}>打开用户插件目录</Button>
+            <Button onClick={() => orpheusAdapterInput.current && orpheusAdapterInput.current.click()}>从本地 ZIP 安装…</Button>
+            <Button onClick={checkOrpheusAdapterLatest} loading={orpheusLatestLoading}>检查兼容层更新</Button>
+            <Button onClick={() => openOrpheusFolder('adapter')}>打开兼容层插件目录</Button>
+            <Button onClick={() => openOrpheusFolder('plugins')}>打开插件目录</Button>
             <Button onClick={() => openOrpheusFolder('logs')}>打开日志目录</Button>
           </Space>
           {orpheusAdapterInstalled ? (
@@ -1813,15 +1806,15 @@ export default function App() {
             </div>
           ) : null}
         </Card>
-        {orpheusLatestError ? <Alert type="error" style={{ marginTop: 12 }} content={'检查更新失败：' + orpheusLatestError} /> : null}
+        {orpheusLatestError ? <Alert type="error" style={{ marginTop: 12 }} content={'检查兼容层更新失败：' + orpheusLatestError} /> : null}
         {orpheusLatest ? (
-          <Card style={{ marginTop: 16 }} title="兼容层最新版本">
-            <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
-              <div className="ncm-detail-row"><span className="ncm-detail-label">最新版本</span><span className="ncm-detail-value">v{orpheusLatestVersion || '-'}{orpheusLatest.prerelease ? <Tag color="orange" style={{ marginLeft: 8 }}>预发布</Tag> : null}</span></div>
-              <div className="ncm-detail-row"><span className="ncm-detail-label">发布时间</span><span className="ncm-detail-value">{formatDateTimeValue(orpheusLatest.publishedAt)}</span></div>
-              <div className="ncm-detail-row"><span className="ncm-detail-label">当前版本</span><span className="ncm-detail-value">{orpheusAdapterVersion || '未安装'}</span></div>
-              {orpheusLatest.name ? <div className="ncm-detail-row"><span className="ncm-detail-label">Release</span><span className="ncm-detail-value">{orpheusLatest.name}{orpheusLatest.tagName ? '（' + orpheusLatest.tagName + '）' : ''}</span></div> : null}
-              {orpheusLatest.zip ? <div className="ncm-detail-row"><span className="ncm-detail-label">更新包</span><span className="ncm-detail-value">{orpheusLatest.zip.name || '-'}{(orpheusLatest.zip.size || 0) > 0 ? ' · ' + Math.round(orpheusLatest.zip.size / 1024) + ' KB' : ''}</span></div> : null}
+          <Card style={{ marginTop: 16 }} title="兼容层更新">
+            <div style={{ marginBottom: 12, wordBreak: 'break-all' }} style={{ marginBottom: 12 }}>
+              <div className="ncm-row"><span className="ncm-k">最新版本</span><span className="ncm-v">{orpheusLatestVersion || '-'}{orpheusLatest.prerelease ? <Tag color="orange" style={{ marginLeft: 8 }}>预发布</Tag> : null}</span></div>
+              <div className="ncm-row"><span className="ncm-k">发布时间</span><span className="ncm-v">{formatDateTimeValue(orpheusLatest.publishedAt)}</span></div>
+              <div className="ncm-row"><span className="ncm-k">当前版本</span><span className="ncm-v">{orpheusAdapterVersion || '未安装'}</span></div>
+              {orpheusLatest.name ? <div className="ncm-row"><span className="ncm-k">发布</span><span className="ncm-v">{orpheusLatest.name}{orpheusLatest.tagName ? '（' + orpheusLatest.tagName + '）' : ''}</span></div> : null}
+              {orpheusLatest.zip ? <div className="ncm-row"><span className="ncm-k">更新包</span><span className="ncm-v">{orpheusLatest.zip.name || '-'}{(orpheusLatest.zip.size || 0) > 0 ? ' · ' + Math.round(orpheusLatest.zip.size / 1024) + ' KB' : ''}</span></div> : null}
             </div>
             {orpheusLatest.notes ? (
               <details style={{ marginBottom: 12 }}>
@@ -1929,7 +1922,7 @@ export default function App() {
         <div className="ncm-muted" style={{ marginTop: 12 }}>管理器通过「以注入模式重启」启动客户端时自动注入；未注入时插件不会运行。</div>
         <Space style={{ marginTop: 8 }}>
           <Button status="warning" onClick={restartClient} disabled={clientBusy}>以注入模式重启客户端</Button>
-          <Button onClick={reloadPage} disabled={clientBusy}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
+          <Button onClick={reloadPage} disabled={clientBusy}>重载客户端页面</Button>
         </Space>
       </Card>
       ) : null}
@@ -2274,7 +2267,7 @@ export default function App() {
                     <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>以注入模式重启</Button>
                   </>
                 )}
-                <Button key="reload-client-page" type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
+                <Button key="reload-client-page" type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>重载客户端页面</Button>
               </Space>
             </>
           )}
@@ -2297,7 +2290,7 @@ export default function App() {
               <Alert
                 type="warning"
                 style={{ marginBottom: 16 }}
-                content={ctx.openOrpheus.message || 'Open Orpheus 宿主暂不可用：未检测到适配器或注入快照。'}
+                content={ctx.openOrpheus.message || 'Open Orpheus 暂不可用：未检测到兼容层插件或注入快照。'}
               />
             ) : null}
             {view === 'plugins' ? pluginsView : otherView()}
@@ -2359,7 +2352,7 @@ export default function App() {
                               </div>
                             );
                           })}
-                          {detail.apiVersion !== 2 ? <div className="ncm-muted" style={{ marginTop: 6 }}>v1 兼容模式：权限仅作提示，不限制调用。</div> : null}
+                          {detail.apiVersion !== 2 ? <div className="ncm-muted" style={{ marginTop: 6 }}>v1 插件：权限仅作提示，不限制调用。</div> : null}
                         </span>
                       </div>
                     ) : null}
@@ -2458,7 +2451,7 @@ export default function App() {
             <Space style={{ marginTop: 20 }}>
               <Button type="primary" disabled={!detail.ok || !!detail.nativePlugin} onClick={() => { toggle(detail); setDetail(null); }}>{detail.disabled ? '启用' : '禁用'}</Button>
               {(detail.configSchema || detail.configPage || (detail.apiVersion !== 2 && detail.hasConfigPage)) ? <Button onClick={() => { openConfigFor(detail); setDetail(null); }}>打开配置</Button> : null}
-              <Button onClick={reloadPage} disabled={clientBusy}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
+              <Button onClick={reloadPage} disabled={clientBusy}>重载客户端页面</Button>
               <Button onClick={() => openFolder('plugins')}>打开插件目录</Button>
               {detail.requireRestart ? <Button status="warning" onClick={restartClient} disabled={clientBusy}>重启客户端</Button> : null}
               {detail.source !== 'dev' ? <Button status="danger" onClick={() => { setUninstallKeepData(false); setUninstallTarget(detail); }}>卸载插件</Button> : null}
@@ -2567,8 +2560,9 @@ export default function App() {
                   ['文件大小', m.fileSize ? Math.round(m.fileSize / 1024) + ' KB' : '-']
                 ].map(([k, v]) => <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value">{String(v)}</span></div>)}
               </div>
-              <div style={{ marginBottom: 6 }}>声明权限：</div>
+              <div style={{ marginBottom: 6 }}>权限声明：</div>
               {perms.length ? <PermissionList permissions={perms} /> : <div className="ncm-muted">无声明权限</div>}
+              {perms.length && m.apiVersion !== 2 ? <div className="ncm-muted" style={{ marginTop: 6 }}>v1 插件权限仅作提示，不限制调用。</div> : null}
               {m.hasExecutables ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包包含外部可执行文件：' + (m.executables || []).join(', ') + '；请确认来源可信。'} /> : null}
               {m.hijackCount ? <Alert type="warning" style={{ marginTop: 10 }} content={'该包声明 ' + m.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码；' + (m.apiVersion === 2 ? '已申请 client.hijack 权限。' : 'v1 插件无强制权限限制，请确认来源可信。')} /> : null}
               {missingDeps.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'依赖未安装：' + missingDeps.join('、') + '；插件可能无法正常工作，请先安装对应依赖。'} /> : null}
@@ -2581,7 +2575,7 @@ export default function App() {
                 return lines.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
               })()}
               <div className="ncm-muted" style={{ marginTop: 10 }}>本地插件文件未经市场来源校验，请只安装可信来源的插件包。</div>
-              {isOpenOrpheusMode ? <div className="ncm-muted" style={{ marginTop: 6 }}>安装后会自动重载 Open Orpheus 主页面。</div> : null}
+              {isOpenOrpheusMode ? <div className="ncm-muted" style={{ marginTop: 6 }}>安装后会自动重载客户端页面。</div> : null}
             </div>
           );
         })() : null}
@@ -2638,11 +2632,11 @@ export default function App() {
               <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
               {keepUninstallBackup ? (
                 <div style={{ marginTop: 8 }}>
-                  将把插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 移动到 Open Orpheus 的 extrancm-openorheus/_uninstalled 并重载 Open Orpheus 主页面。可在该目录手动恢复。
+                  将把插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 移动到 Open Orpheus 的 extrancm-openorheus/_uninstalled 并重载客户端页面。可在该目录手动恢复。
                 </div>
               ) : (
                 <div style={{ marginTop: 8 }}>
-                  将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 并重载 Open Orpheus 主页面。此操作不可撤销（不会清理客户端内由插件自行保存的数据）。
+                  将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 并重载客户端页面。此操作不可撤销（不会清理客户端内由插件自行保存的数据）。
                 </div>
               )}
             </div>
@@ -2775,7 +2769,7 @@ export default function App() {
                     </div>
                   );
                 })}
-                <div className="ncm-muted">安装后只能使用这里声明的能力；未声明的调用会被拒绝。</div>
+                <div className="ncm-muted">v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝。</div>
               </div>
             ) : null}
             {(installPlanState.plan.pluginsToDisable || installPlanState.plan.themesToDisable || []).length ? (
@@ -2834,7 +2828,7 @@ export default function App() {
             const relVersion = String(rl.version || '');
             return (
               <div>
-                <div style={{ marginBottom: 10 }}>将从最新 Release 安装/更新 Open Orpheus 兼容层插件：</div>
+                <div style={{ marginBottom: 10 }}>将从最新发布安装/更新 Open Orpheus 兼容层插件：</div>
                 <div className="ncm-detail-grid" style={{ marginBottom: 12 }}>
                   <div className="ncm-detail-row"><span className="ncm-detail-label">名称</span><span className="ncm-detail-value">{rl.name || 'ExtraNCM OpenOrpheus'}</span></div>
                   <div className="ncm-detail-row"><span className="ncm-detail-label">版本</span><span className="ncm-detail-value">v{relVersion || '-'}{rl.prerelease ? <Tag color="orange" style={{ marginLeft: 8 }}>预发布</Tag> : null}</span></div>
@@ -2888,9 +2882,9 @@ export default function App() {
       >
         <div>确定卸载 <b>{orpheusAdapterMeta.name || 'ExtraNCM OpenOrpheus'}</b> 兼容层插件？</div>
         <div style={{ marginTop: 8, wordBreak: 'break-all' }}>
-          将删除适配器目录 <b>{orpheusAdapterPaths.adapterDir || '（适配器目录）'}</b>，并保留 extrancm-openorheus/plugins 用户插件目录中的 v1 插件文件。
+          将删除兼容层插件目录 <b>{orpheusAdapterPaths.adapterDir || '（兼容层插件目录）'}</b>，并保留 extrancm-openorheus/plugins 插件目录中的 v1 插件文件。
         </div>
-        <div className="ncm-muted" style={{ marginTop: 8, wordBreak: 'break-all' }}>用户插件目录：{orpheusAdapterPaths.userPluginsDir || '（未知）'}</div>
+        <div className="ncm-muted" style={{ marginTop: 8, wordBreak: 'break-all' }}>插件目录：{orpheusAdapterPaths.userPluginsDir || '（未知）'}</div>
         <div className="ncm-muted" style={{ marginTop: 8 }}>卸载后需要完全退出并重新启动 Open Orpheus。</div>
       </Modal>
       <Modal
