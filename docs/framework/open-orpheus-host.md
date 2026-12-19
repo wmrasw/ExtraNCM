@@ -31,7 +31,7 @@
 
 - v1 manifest 富化新增：`description`、`authorLink`（`author_link(s)`）、`homepage`、`repository`（`repo`/`source.repo`）、`entry`（`injects.Main[0].file`/`startup_script`）、`file`、`fileSize`、`requireRestart`、`betterNcmVersion`、`ncmVersionReq`、`ncm3Compatible`。
 - 详情 Drawer 两种模式统一样式：都显示 `API 版本`（OO 下映射为 v1）、类型、slug、版本、作者、需要重启、来源、入口、完整文件路径、文件大小、状态；`Hijack` 行也统一按原逻辑显示（`未应用`）。OO 下额外有真简介、作者链接、主页/源码。把 OO 专属的「宿主 / 协议」和「BetterNCM 要求 / 客户端版本要求」行去掉（不再使用 BetterNCM 品牌字段；manifest 字段仍保留在数据里）。
-- 详情按钮区两种模式都有 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件` 已启用（见下）；`重启客户端` 仍为占位提示，配置入口不显示。
+- 详情按钮区两种模式都有 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件` 已启用（见下）；`重启客户端` 已接（见下），配置入口不显示。
 - `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→适配器目录），`manager` 仍为管理器目录；其它 kind 拒绝。原生模式原逻辑不变。
 - 设置「文件位置」在 OO 模式下增加 `打开日志目录` 并更新描述；诊断「路径」Card 增加 `打开插件目录` / `打开日志目录` / `打开适配器目录` 三个按钮（都走同一个 `openFolder`）。
 
@@ -41,7 +41,7 @@
 - 安装校验：zip 用 `safeUnzip`；必须有根 `manifest.json`、`manifest_version === 1`、`name`、`version`；slug 来自 manifest 或文件名 fallback 并限定 `[A-Za-z0-9._-]`；文件名不能含路径分隔符且必须以 `.plugin` 结尾；slug 同名的旧 `.plugin` 文件会被安全替换（`atomicWriteFileSync` 写入后删除旧文件），同文件名属于其他 slug 会被拒绝。
 - UI 两个模式共用同一个 `安装本地插件` 文件选择 + 原确认 Modal（权限/可执行/Hijack 等原字段保留）；OO 下若 `existing` 存在显示「已安装同名 slug 插件…会替换」告警；成功后调用 `{action:"reload"}` 并 1s/3s/6s 刷新。若自动重载失败，toast 会明确说「已安装，但自动重载失败，请手动点重载主页面」。
 - 详情 `卸载插件` 在 OO 下启用：复用原 `uninstallTarget` Modal，OO 文案显示要删除的 `.plugin` 文件与「不可撤销、不会清理由插件自己在客户端内保存的数据」，隐藏 ExtraNCM 的「保留配置和插件数据」Checkbox；确认后调用 uninstall 接口 → 自动 reload → 1/3/6s 刷新。只按扫描结果删 slug 对应文件，不接受前端传路径。
-- 其它：`重启客户端` 仍为占位；配置页见下；市场页见下。未做依赖/权限校验（v1 无此语义）。
+- 其它：配置页见下；市场页见下；重启客户端见下。未做依赖/权限校验（v1 无此语义）。
 
 ## 配置页（Open Orpheus 模式，2026-12-19 第 4 步）
 
@@ -77,9 +77,18 @@
 - 实测：真实 alpha5 zip inspect → install 成功（`previousVersion:0.1.0-alpha.5`，`preserved` 保留 alpha-* / control.json，随后 overview 仍 controlled/injected/loaded 6）；UI 真实页面显示 alpha.5 已安装、通道已连接、注入已、6/6，并「检查更新」显示最新 v0.1.0-alpha.5 / 已是最新。假数据验证过本地 zip 的更新/降级确认、release 安装、卸载 modal 与目录按钮。
 - 真机完整 lifecycle：`adapter/uninstall` → installed:false、available:false(reason adapter-not-installed)、control:false、用户插件仍 6；`adapter/install-release v0.1.0-alpha.5` → installed:true、available:false(reason adapter-results-missing)、loaded 0；重启 Open Orpheus → control:true、injected:true、loaded 6、error 0。
 
-## 剩余占位
+## 重启客户端（2026-12-19 第 8 步）
 
-- `重启客户端`（详情里 requireRestart 时）仍为占位提示；原生专属客户端路径/悬浮面板在 OO 下已隐藏。
+- adapter alpha.6 control channel：health capabilities 增加 `restart:true`；`POST /v1/actions/restart` 返回 `{restarting:true,pid}`，350ms 后停 control bridge → `app.relaunch()` → `app.exit(0)`（保留原启动参数，实测 CDP 9222 仍可访问）。
+- provider：`CAPABILITIES.restart` 从 health 读取（旧 alpha.5 为 false）；`runOpenOrpheusAction` 允许 `restart`。
+- UI：详情 `requireRestart` 的「重启客户端」→ 确认框「重启 Open Orpheus？」→ `POST /api/open-orpheus/action {action:"restart"}` → toast → `scheduleHostReload([800,1800,3500,6000,10000,16000,24000,35000])` 刷新直到新 control 注入；capability 缺失时提示先去 Orpheus 页更新兼容层。原「以注入模式重启客户端」（原生）流程与文案保持。
+- 真机：Orpheus 页安装 alpha.6 → 重启 app → capability true；API action PID 27428→30620、loaded 6、injected true、error 0；UI 流程（日推本地记录30天 → 重启客户端）PID 30620→28332、startedAt 10:53:30.818，刷新后详情「已加载」、顶部「已注入」6/6。
+- 测试：main 227 pass / check 158；adapter 10 pass；provider 12 pass。
+
+## 其它已接项 / 边界
+
+
+- 原生专属客户端路径/悬浮面板在 OO 下已隐藏。
 - 插件页：`安装本地插件` 与详情 `卸载插件` 已接（见上）；`打开目录` 与详情里的 `打开插件目录` 已接可用；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
 - `关于` 页保留。
 

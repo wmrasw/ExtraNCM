@@ -1406,20 +1406,35 @@ export default function App() {
     } catch (e) { notify.error('操作失败：' + e.message); }
   };
 
-  const restartClient = () => { if (isOpenOrpheusMode) { notifyOOModePlaceholder('以注入模式重启客户端'); return; } if (clientBusy) return; setRestartConfirmOpen(true); };
+  const restartClient = () => {
+    if (clientBusy) return;
+    if (isOpenOrpheusMode) {
+      const caps = ctx && ctx.openOrpheus && ctx.openOrpheus.host && ctx.openOrpheus.host.capabilities;
+      if (!caps || caps.restart !== true) { notify.info('当前兼容层插件不支持重启（需要 alpha.6 或更新）；请先在 Orpheus 页更新兼容层插件'); return; }
+    }
+    setRestartConfirmOpen(true);
+  };
 
   const confirmRestartClient = async () => {
-    if (isOpenOrpheusMode) { setRestartConfirmOpen(false); notifyOOModePlaceholder('以注入模式重启客户端'); return; }
     if (clientBusy) return;
     setRestarting(true);
     setClientBusy(true);
     try {
+      if (isOpenOrpheusMode) {
+        const r = await apiPost('/api/open-orpheus/action', { action: 'restart' });
+        if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '重启失败');
+        if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '重启失败');
+        setRestartConfirmOpen(false);
+        notify.success('已请求重启 Open Orpheus，等待重新注入…');
+        scheduleHostReload([800, 1800, 3500, 6000, 10000, 16000, 24000, 35000]);
+        return;
+      }
       const r = await apiPost('/api/client/start', {});
       if (!r.ok) throw new Error(r.error || '启动失败');
       notify.success('客户端已重启并等待注入（端口 ' + r.port + '）');
       setRestartConfirmOpen(false);
       load();
-    } catch (e) { notify.error('重启失败：' + e.message); }
+    } catch (e) { notify.error('重启失败：' + ((e && e.message) || e)); }
     finally { setRestarting(false); setClientBusy(false); }
   };
 
@@ -2665,7 +2680,7 @@ export default function App() {
         ) : null}
       </Modal>
       <Modal
-        title="以注入模式重启客户端？"
+        title={isOpenOrpheusMode ? '重启 Open Orpheus？' : '以注入模式重启客户端？'}
         visible={restartConfirmOpen}
         onOk={confirmRestartClient}
         onCancel={() => setRestartConfirmOpen(false)}
@@ -2674,7 +2689,7 @@ export default function App() {
         cancelText="取消"
         okButtonProps={{ status: 'danger' }}
       >
-        <div>会关闭当前网易云音乐，并以调试端口重新启动；未保存的播放状态会丢失。</div>
+        <div>{isOpenOrpheusMode ? '会重启 Open Orpheus 并等待兼容层重新注入；期间连接会短暂断开，未保存的播放状态可能会丢失。' : '会关闭当前网易云音乐，并以调试端口重新启动；未保存的播放状态会丢失。'}</div>
       </Modal>
       <Modal
         title={previewEntry ? (previewEntry.name + ' · 预览') : '预览'}

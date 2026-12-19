@@ -25,6 +25,7 @@ const CAPABILITIES = Object.freeze({
   pluginInstall: false,
   market: false,
   reload: false,
+  restart: false,
 });
 
 const READ_ONLY_HOST = Object.freeze({
@@ -485,6 +486,7 @@ export async function getOpenOrpheusOverview(options = {}) {
     pluginConfig: probe.available && caps.pluginConfig === true,
     pluginToggle: probe.available && caps.pluginToggle === true,
     reload: probe.available && caps.reload === true,
+    restart: probe.available && caps.restart === true,
     pluginInstall: true,
   });
   const host = Object.assign({}, READ_ONLY_HOST, {
@@ -545,6 +547,10 @@ export async function runOpenOrpheusAction(input, options = {}) {
     if (typeof payload.enabled !== 'boolean') { const e = new Error('enabled 必须是布尔值'); e.statusCode = 400; throw e; }
     const result = await controlRequest(probe.descriptor, '/v1/actions/plugin-enabled', { method: 'POST', body: { slug, enabled: payload.enabled } });
     return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '切换插件状态失败'); e.statusCode = 502; throw e; })();
+  }
+  if (action === 'restart') {
+    const result = await controlRequest(probe.descriptor, '/v1/actions/restart', { method: 'POST', body: {} });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '重启 Open Orpheus 失败'); e.statusCode = 502; throw e; })();
   }
   if (action === 'open-config') {
     const slug = typeof payload.slug === 'string' ? payload.slug : '';
