@@ -69,7 +69,7 @@
 
 ## Orpheus 页：兼容层插件生命周期（2026-12-19 第 7 步）
 
-- 左侧新增独立 **Orpheus** 页（位于 诊断 与 设置 之间，两种 hostMode 都可见）；页面只管理 **ExtraNCM OpenOrpheus 兼容层插件（adapter）本身**，不是 v1 用户插件。
+- 左侧新增独立 **Orpheus** 页（位于 诊断 与 设置 之间，**仅在 Open Orpheus 模式显示；原生模式隐藏该入口**）；页面只管理 **ExtraNCM OpenOrpheus 兼容层插件（adapter）本身**，不是 v1 用户插件。
 - 页头只有「Orpheus + 刷新」；独立请求 `GET /api/open-orpheus/overview`（不依赖 ctx），进入页面后 5 秒轮询、离开停止。展示：已安装/未安装/等待启用、版本、适配器 ID/名称、宿主版本、控制通道、注入状态、loadedCount/pluginCount、适配器目录、用户插件目录。
 - 后端 lifecycle 模块 `src/host/open-orpheus-adapter.mjs`：zip 校验（metadata.id、严格版本、`realms` 文件、`assets/<configuration>`）、staging+rename 覆盖安装；保留 `alpha*` 日志/结果与 `control.json`；卸载只删除 adapter 目录，保留 `extrancm-openorheus/plugins`。
 - 接口：`GET /api/open-orpheus/adapter/latest`（GitHub releases 列表归一化取最高版本，带 zip digest）；`POST /api/open-orpheus/adapter/inspect-local-binary`；`POST .../install-local-binary`；`POST .../install-release {tagName}`（下载 zip → size/sha256 校验 → 安装）；`POST .../adapter/uninstall`；`POST /api/open-orpheus/open-folder {kind}`（模式无关）。

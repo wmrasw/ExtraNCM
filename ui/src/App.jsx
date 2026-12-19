@@ -2198,6 +2198,7 @@ export default function App() {
     </>
   );
   const otherView = () => {
+    if (view === 'orpheus' && !isOpenOrpheusMode) return pluginsView;
     if (view === 'config') return configView;
     if (view === 'market') return marketView;
     if (view === 'diagnostics') return <DiagnosticsView notify={notify} hostMode={hostMode} ctx={ctx} loading={loading} onRefresh={load} onOpenFolder={openFolder} />;
@@ -2217,7 +2218,7 @@ export default function App() {
           <Menu.Item key="config">配置</Menu.Item>
           <Menu.Item key="market">市场</Menu.Item>
           <Menu.Item key="diagnostics">诊断</Menu.Item>
-          <Menu.Item key="orpheus">Orpheus</Menu.Item>
+          {isOpenOrpheusMode ? <Menu.Item key="orpheus">Orpheus</Menu.Item> : null}
           <Menu.Item key="settings">设置</Menu.Item>
         </Menu>
         <div className="ncm-sider-footer">
