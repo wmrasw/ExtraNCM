@@ -1654,7 +1654,7 @@ export default function App() {
           <Menu.Item key="openorpheus" style={{ padding: '0 8px', fontSize: 13 }}>
             <span style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Open Orpheus 宿主</span>
-              <span className="ncm-oo-menu-hint">只读</span>
+              <span className="ncm-oo-menu-hint">接入</span>
             </span>
           </Menu.Item>
           <Menu.Item key="settings">设置</Menu.Item>
@@ -1682,7 +1682,7 @@ export default function App() {
           ) : view === 'openorpheus' ? (
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}</div>
-              <Tag color="arcoblue">只读接入</Tag>
+              <Tag color="arcoblue">宿主接入</Tag>
             </>
           ) : (
             <>

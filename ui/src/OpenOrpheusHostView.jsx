@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Space, Spin, Table, Tag } from '@arco-design/web-react';
-import { apiGet } from './api.js';
+import { Alert, Button, Card, Modal, Space, Spin, Table, Tag } from '@arco-design/web-react';
+import { apiGet, apiPost } from './api.js';
 
 const OVERVIEW_URL = '/api/open-orpheus/overview';
+const ACTION_URL = '/api/open-orpheus/action';
 const POLL_MS = 5000;
 
 const PATH_LABEL = {
@@ -41,6 +42,14 @@ const REASON_HINT = {
   'provider-not-configured': '当前管理器没有配置 Open Orpheus 宿主提供器，请确认后端版本。'
 };
 
+const CONTROL_REASON = {
+  ok: '控制通道正常',
+  'no-control-file': '未发现适配器控制通道 control.json（适配器可能未运行或尚未启用控制通道）',
+  'control-timeout': '控制通道无响应（超时）',
+  'control-unreachable': '无法连接控制通道（适配器可能未运行或已退出）',
+  'control-invalid-response': '控制通道返回了无效响应'
+};
+
 function arr(value) {
   return Array.isArray(value) ? value : [];
 }
@@ -51,6 +60,11 @@ function str(value) {
 
 function countOr(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function actionErrorText(value) {
+  if (!value || typeof value !== 'object') return '操作失败';
+  return str(value.error) || str(value.message) || '操作失败';
 }
 
 function errorMessage(entry) {
@@ -139,12 +153,15 @@ const PLUGIN_COLUMNS = [
     dataIndex: 'loaded',
     width: 110,
     align: 'left',
-    render: (_, record) => (
-      <div>
-        {record.loaded ? <Tag color="green">已加载</Tag> : <Tag color="red">失败</Tag>}
-        {record.sourceEvaluated === false ? <div className="ncm-muted" style={{ marginTop: 4 }}>源码未求值</div> : null}
-      </div>
-    )
+    render: (_, record) => {
+      if (record.disabled) return <Tag color="orange">已禁用</Tag>;
+      return (
+        <div>
+          {record.loaded ? <Tag color="green">已加载</Tag> : <Tag color="red">失败</Tag>}
+          {record.sourceEvaluated === false ? <div className="ncm-muted" style={{ marginTop: 4 }}>源码未求值</div> : null}
+        </div>
+      );
+    }
   },
   {
     title: '首个错误',
@@ -181,7 +198,12 @@ export default function OpenOrpheusHostView({ notify }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastSuccessAt, setLastSuccessAt] = useState(0);
+  const [reloading, setReloading] = useState(false);
+  const [toggleBusy, setToggleBusy] = useState({});
+  const [confirmState, setConfirmState] = useState(null);
   const seqRef = useRef(0);
+  const reloadingRef = useRef(false);
+  const timersRef = useRef([]);
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
 
@@ -217,8 +239,20 @@ export default function OpenOrpheusHostView({ notify }) {
     return () => {
       clearInterval(timer);
       seqRef.current += 1;
+      timersRef.current.forEach((id) => clearTimeout(id));
+      timersRef.current = [];
     };
   }, [load]);
+
+  const scheduleRefresh = (delays) => {
+    arr(delays).forEach((delay) => {
+      const id = setTimeout(() => {
+        timersRef.current = timersRef.current.filter((x) => x !== id);
+        load(false);
+      }, delay);
+      timersRef.current.push(id);
+    });
+  };
 
   const host = data && data.host && typeof data.host === 'object' ? data.host : {};
   const hostName = str(host.name) || 'Open Orpheus';
@@ -247,28 +281,136 @@ export default function OpenOrpheusHostView({ notify }) {
   const unavailableMessage = message || reasonHint || 'Open Orpheus 宿主当前不可用。';
   const pathKeys = PATH_ORDER.filter((key) => str(paths[key])).concat(Object.keys(paths).filter((key) => PATH_ORDER.indexOf(key) < 0 && str(paths[key])));
 
+  const controlled = str(host.mode) === 'controlled';
+  const control = data && data.control && typeof data.control === 'object' ? data.control : null;
+  const controlAvailable = !!(control && control.available === true);
+  const controlState = control && control.state && typeof control.state === 'object' ? control.state : null;
+  const controlReason = control ? str(control.reason) : '';
+  const controlReasonText = CONTROL_REASON[controlReason] || controlReason || '未知原因';
+  const pageStateText = controlState ? (controlState.injected ? '主页面已注入' : (controlState.active ? '等待注入' : '未激活')) : '状态未知';
+  const disabledSlugs = arr(injection.disabled);
+  const disabledList = disabledSlugs.length ? disabledSlugs : plugins.filter((p) => p && p.disabled).map((p) => str(p.slug));
+  const disabledCount = disabledList.length;
+  const toggleBusyAny = Object.keys(toggleBusy).length > 0;
+  const actionsBusy = reloading || toggleBusyAny;
+
+  const reloadMainPage = async () => {
+    if (reloadingRef.current) return;
+    reloadingRef.current = true;
+    setReloading(true);
+    try {
+      const r = await apiPost(ACTION_URL, { action: 'reload' });
+      if (!r || r.ok !== true) throw new Error(actionErrorText(r));
+      if (r.result && r.result.ok === false) throw new Error(actionErrorText(r.result));
+      if (notifyRef.current) notifyRef.current.success('已请求重载 Open Orpheus 主页面');
+      scheduleRefresh([1000, 3000]);
+    } catch (e) {
+      if (notifyRef.current) notifyRef.current.error('重载 Open Orpheus 主页面失败：' + (str(e && e.message) || '未知错误'));
+    } finally {
+      reloadingRef.current = false;
+      setReloading(false);
+    }
+  };
+
+  const togglePlugin = async (slug, name, enabled) => {
+    if (!slug) return;
+    setToggleBusy((prev) => Object.assign({}, prev, { [slug]: true }));
+    try {
+      const r = await apiPost(ACTION_URL, { action: 'set-plugin-enabled', slug: slug, enabled: !!enabled });
+      if (!r || r.ok !== true) throw new Error(actionErrorText(r));
+      if (r.result && r.result.ok === false) throw new Error(actionErrorText(r.result));
+      if (notifyRef.current) notifyRef.current.success((enabled ? '已请求启用 ' : '已请求禁用 ') + (str(name) || slug) + '，Open Orpheus 主页面将重载');
+      scheduleRefresh([1000, 3000]);
+    } catch (e) {
+      if (notifyRef.current) notifyRef.current.error((enabled ? '启用插件失败：' : '禁用插件失败：') + (str(e && e.message) || '未知错误'));
+    } finally {
+      setToggleBusy((prev) => {
+        const next = Object.assign({}, prev);
+        delete next[slug];
+        return next;
+      });
+    }
+  };
+
+  const confirmReload = () => {
+    setConfirmState({ kind: 'reload' });
+  };
+
+  const confirmTogglePlugin = (record) => {
+    const slug = str(record && record.slug);
+    if (!slug) return;
+    setConfirmState({ kind: 'toggle', slug: slug, name: str(record.name) || slug, enabled: !!record.disabled });
+  };
+
+  const handleConfirmOk = async () => {
+    const pending = confirmState;
+    if (!pending) return;
+    if (pending.kind === 'reload') await reloadMainPage();
+    else if (pending.kind === 'toggle') await togglePlugin(pending.slug, pending.name, pending.enabled);
+    setConfirmState(null);
+  };
+
+  const pluginColumns = PLUGIN_COLUMNS.slice();
+  if (capabilities.pluginToggle === true) {
+    pluginColumns.push({
+      title: '操作',
+      dataIndex: 'disabled',
+      width: 96,
+      align: 'left',
+      render: (_, record) => {
+        const slug = str(record && record.slug);
+        const enabling = !!(record && record.disabled);
+        const busy = !!toggleBusy[slug];
+        return (
+          <Button
+            size="mini"
+            loading={busy}
+            disabled={actionsBusy || !slug}
+            onClick={() => confirmTogglePlugin(record)}
+          >
+            {enabling ? '启用' : '禁用'}
+          </Button>
+        );
+      }
+    });
+  }
+
+  const hostModeText = controlled ? '基础控制（实验）' : '只读';
+  const hostNote = str(host.note) || (controlled
+    ? '基础控制（实验）：可重载主页面、启用/停用 v1 插件；配置编辑、安装与市场仍不支持。'
+    : '只读接入：读取 Open Orpheus 适配器最近一次注入快照。');
+
   const banner = (
     <div className="ncm-oo-banner">
       <div style={{ minWidth: 0 }}>
-        <div className="ncm-oo-banner-title">宿主：{hostName} · 只读</div>
+        <div className="ncm-oo-banner-title">宿主：{hostName} · {hostModeText}</div>
         <div className="ncm-muted" style={{ marginTop: 6, lineHeight: 1.6 }}>
-          {str(host.note) || '只读接入：读取 Open Orpheus 适配器最近一次注入快照。'}
+          {hostNote}
         </div>
       </div>
       <Space size={10} align="center" wrap>
         <span className="ncm-muted">{lastSuccessAt ? '每 5 秒自动刷新 · 上次读取 ' + fmtClock(lastSuccessAt) : '每 5 秒自动刷新'}</span>
         <Button onClick={() => load(true)} loading={refreshing}>刷新</Button>
+        {capabilities.reload === true ? (
+          <Button status="warning" onClick={confirmReload} loading={reloading} disabled={actionsBusy}>重载主页面</Button>
+        ) : null}
       </Space>
     </div>
   );
 
   const readOnlyNotice = (
     <Alert
-      type="info"
+      type={controlled ? 'warning' : 'info'}
       content={(
         <div style={{ lineHeight: 1.7 }}>
-          <div style={{ fontWeight: 600 }}>只读接入 · 本页只展示适配器最近一次注入快照</div>
-          <div>不提供插件启用/停用、配置编辑、安装/卸载或插件市场，也没有重载/注入操作。BetterNCM 插件配置仍请在客户端内通过 BNM 浮窗打开。</div>
+          <div style={{ fontWeight: 600 }}>
+            {controlled ? '基础控制（实验）· 操作经由适配器控制通道执行' : '只读接入 · 本页只展示适配器最近一次注入快照'}
+          </div>
+          <div>
+            {controlled
+              ? '基础控制（实验）：可重载主页面、启用/停用 v1 插件；配置编辑、安装/卸载、市场仍不支持。BetterNCM 插件配置仍在 BNM 浮窗。'
+              : '不提供插件启用/停用、配置编辑、安装/卸载或插件市场，也没有重载/注入操作。BetterNCM 插件配置仍请在客户端内通过 BNM 浮窗打开。'}
+          </div>
           {available ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
               {CAPABILITY_LABEL.map(([key, label]) => {
@@ -281,6 +423,38 @@ export default function OpenOrpheusHostView({ notify }) {
       )}
     />
   );
+
+  const controlCard = controlAvailable ? (
+    <Card title={'控制通道：在线 · ' + pageStateText} extra={<Tag color="green">实时</Tag>}>
+      <div className="ncm-detail-grid">
+        <KeyValue label="主页面状态">
+          {controlState ? (
+            <>
+              <Tag color={controlState.injected ? 'green' : (controlState.active ? 'orange' : 'gray')}>{pageStateText}</Tag>
+              {controlState.mainPageLoading === true ? <span className="ncm-muted"> · 页面加载中</span> : null}
+              <span className="ncm-muted"> · tick {countOr(controlState.tickCount, 0)}</span>
+              {controlState.active ? null : <span className="ncm-muted"> · 适配器未激活</span>}
+            </>
+          ) : <span className="ncm-muted">控制通道在线，但未返回实时状态。</span>}
+        </KeyValue>
+        <KeyValue label="主页面地址">
+          {controlState && controlState.mainPageUrl ? (
+            <span style={{ fontFamily: 'Consolas, "Cascadia Mono", monospace' }}>{String(controlState.mainPageUrl)}</span>
+          ) : <span className="ncm-muted">—</span>}
+        </KeyValue>
+        <KeyValue label="激活时间">{controlState && controlState.activatedAt ? fmtTime(controlState.activatedAt) : <span className="ncm-muted">—</span>}</KeyValue>
+        <KeyValue label="通道启动时间">{control.startedAt ? fmtTime(control.startedAt) : <span className="ncm-muted">—</span>}</KeyValue>
+        <KeyValue label="PID">{control.pid === null || control.pid === undefined ? <span className="ncm-muted">—</span> : String(control.pid)}</KeyValue>
+        {control.adapterId ? <KeyValue label="控制适配器">{String(control.adapterId)}</KeyValue> : null}
+      </div>
+    </Card>
+  ) : null;
+
+  const controlOfflineLine = control && !controlAvailable ? (
+    <div className="ncm-muted" style={{ lineHeight: 1.7 }}>
+      控制通道：离线 · {controlReasonText}{controlReason ? '（' + controlReason + '）' : ''}。当前仅显示只读快照，重载主页面与启用/停用插件不可用。
+    </div>
+  ) : null;
 
   const stats = (
     <div className="ncm-oo-stats">
@@ -304,6 +478,7 @@ export default function OpenOrpheusHostView({ notify }) {
         <div className="ncm-muted">已加载插件</div>
         <div className="ncm-stat" style={{ marginTop: 4 }}>{loadedCount} <span style={{ fontSize: 14, color: '#9aa0a6' }}>/ {pluginCount}</span></div>
         <div className="ncm-muted" style={{ marginTop: 4 }}>已加载 / 快照内插件总数</div>
+        {disabledCount > 0 ? <div className="ncm-muted">已禁用 {disabledCount}</div> : null}
       </Card>
       <Card>
         <div className="ncm-muted">错误数</div>
@@ -348,6 +523,11 @@ export default function OpenOrpheusHostView({ notify }) {
             <Space size={[6, 6]} wrap>{loaded.map((slug, idx) => <Tag key={String(slug) + ':' + idx} color="green">{String(slug)}</Tag>)}</Space>
           ) : <span className="ncm-muted">无</span>}
         </KeyValue>
+        <KeyValue label="已禁用列表">
+          {disabledList.length ? (
+            <Space size={[6, 6]} wrap>{disabledList.map((slug, idx) => <Tag key={String(slug) + ':' + idx} color="orange">{String(slug)}</Tag>)}</Space>
+          ) : <span className="ncm-muted">无</span>}
+        </KeyValue>
         <KeyValue label="加载顺序">
           {loadOrder.length ? loadOrder.join(' → ') : <span className="ncm-muted">无</span>}
         </KeyValue>
@@ -357,14 +537,14 @@ export default function OpenOrpheusHostView({ notify }) {
   );
 
   const pluginsCard = (
-    <Card title={'插件（已加载 ' + loadedCount + ' / 共 ' + pluginCount + '）'}>
+    <Card title={'插件（已加载 ' + loadedCount + ' / 共 ' + pluginCount + (disabledCount > 0 ? ' · 已禁用 ' + disabledCount : '') + '）'}>
       {plugins.length ? (
         <Table
           rowKey={(record, index) => (str(record && record.slug) || 'plugin') + ':' + index}
-          columns={PLUGIN_COLUMNS}
+          columns={pluginColumns}
           data={plugins}
           pagination={false}
-          scroll={{ x: 720 }}
+          scroll={{ x: 820 }}
         />
       ) : (
         <div className="ncm-muted" style={{ padding: '12px 0' }}>快照中没有插件记录。</div>
@@ -463,9 +643,9 @@ export default function OpenOrpheusHostView({ notify }) {
             <li>按 ExtraNCM-OpenOrpheus Release 的安装说明把 zip 解压到 Open Orpheus 插件目录，完整退出并重启 Open Orpheus；在 <b>Plugin Manager</b>（托盘菜单「管理 Open Orpheus」→「插件管理器」）启用 <b>ExtraNCM OpenOrpheus</b> 适配器。</li>
             <li>进入适配器配置页（Plugin Manager 中 ExtraNCM OpenOrpheus 的「插件详情与配置」→「配置」），查看环境守卫与六插件注入快照是否正常。</li>
             <li>完整退出并重启 Open Orpheus，等待适配器注入主页面并写出 alpha-results.json。</li>
-            <li>回到本页，点击上方的「刷新」查看最新快照。</li>
+            <li>回到本页，点击上方的「刷新」查看最新快照；适配器在 Open Orpheus 中运行后，控制通道会自动上线。</li>
           </ol>
-          <div className="ncm-muted" style={{ marginTop: 6 }}>本页只读取适配器快照，不会启动或控制 Open Orpheus，也不会安装插件。</div>
+          <div className="ncm-muted" style={{ marginTop: 6 }}>控制通道（重载主页面、启用/停用 v1 插件）由适配器在 Open Orpheus 中运行时自动提供；未连接时仍可查看只读快照。本页不会安装插件，也不会修改配置。</div>
         </div>
       </Card>
       {pluginFilesCard}
@@ -473,6 +653,8 @@ export default function OpenOrpheusHostView({ notify }) {
       {logTailCard}
     </>
   );
+
+  const confirmBusy = !!confirmState && (confirmState.kind === 'reload' ? reloading : !!toggleBusy[confirmState.slug]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -496,7 +678,7 @@ export default function OpenOrpheusHostView({ notify }) {
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>读取 Open Orpheus 宿主状态失败</div>
                 <div style={{ marginTop: 4, lineHeight: 1.7 }}>{error}</div>
-                <div style={{ marginTop: 4 }}>请确认 ExtraNCM 管理器 host 正在运行；若接口不存在，请更新到包含 Open Orpheus 只读接入的管理器版本。</div>
+                <div style={{ marginTop: 4 }}>请确认 ExtraNCM 管理器 host 正在运行；若接口不存在，请更新到包含 Open Orpheus 宿主接入的管理器版本。</div>
               </div>
             )}
           />
@@ -516,9 +698,30 @@ export default function OpenOrpheusHostView({ notify }) {
       {data ? (
         <>
           {readOnlyNotice}
+          {controlCard}
+          {available ? controlOfflineLine : null}
           {available ? availableContent : unavailableContent}
         </>
       ) : null}
+      <Modal
+        title={confirmState ? (confirmState.kind === 'reload' ? '重载 Open Orpheus 主页面' : (confirmState.enabled ? '启用插件' : '禁用插件')) : ''}
+        visible={!!confirmState}
+        onOk={handleConfirmOk}
+        onCancel={() => { if (!confirmBusy) setConfirmState(null); }}
+        okText={confirmState ? (confirmState.kind === 'reload' ? '重载' : (confirmState.enabled ? '启用' : '禁用')) : '确定'}
+        cancelText="取消"
+        confirmLoading={confirmBusy}
+        escToExit={!confirmBusy}
+        maskClosable={!confirmBusy}
+      >
+        {confirmState ? (
+          <div style={{ lineHeight: 1.8 }}>
+            {confirmState.kind === 'reload'
+              ? '将重载 Open Orpheus 主页面并重新注入已启用的 v1 插件，页面会短暂刷新。继续？'
+              : '将' + (confirmState.enabled ? '启用 ' : '禁用 ') + confirmState.name + ' 并重载 Open Orpheus 主页面。继续？'}
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

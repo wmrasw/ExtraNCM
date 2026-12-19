@@ -1,14 +1,18 @@
-// Read-only Open Orpheus host provider for the ExtraNCM manager.
+// Open Orpheus host provider for the ExtraNCM manager.
 //
-// This is the first multi-host vertical slice: read the adapter's published
-// snapshot files without touching the Open Orpheus install or changing any of
-// the ExtraNCM host's existing behavior. Write actions (toggle, reload, install)
-// deliberately remain unsupported until a live control channel exists.
+// The snapshot view is always available from the adapter's published files.
+// When the adapter exposes its token-protected loopback control channel, the
+// overview is enriched with live state and reload/plugin-toggle capabilities.
+// Config editing, install/uninstall and market remain unsupported.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 export const OPEN_ORPHEUS_ADAPTER_ID = 'com.wmrasw.extrancm-openorpheus';
+
+const CONTROL_FILE_NAME = 'control.json';
+const CONTROL_HEADER = 'x-open-orpheus-control';
+const CONTROL_TIMEOUT_MS = 1500;
 
 const CAPABILITIES = Object.freeze({
   pluginList: true,
@@ -138,6 +142,8 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
 
   const loaded = results ? strList(results.loadedPluginsAfter) : [];
   const loadedSet = new Set(loaded);
+  const disabled = results ? strList(results.disabledPluginsAtStart) : [];
+  const disabledSet = new Set(disabled);
   const pluginResults = results && Array.isArray(results.pluginResults) ? results.pluginResults.filter((p) => p && typeof p === 'object') : [];
   const plugins = pluginResults.map((p) => {
     const errors = pluginErrors(p);
@@ -147,12 +153,13 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       name: String(p.name || p.slug || slug),
       version: p.version == null ? '' : String(p.version),
       loaded: loadedSet.has(slug),
+      disabled: disabledSet.has(slug) || p.skipped === 'disabled',
       sourceEvaluated: !!p.sourceEvaluated,
       errors,
     };
   });
   const seen = new Set(plugins.map((p) => p.slug));
-  for (const slug of loaded) if (!seen.has(slug)) plugins.push({ slug, name: slug, version: '', loaded: true, sourceEvaluated: true, errors: [] });
+  for (const slug of loaded) if (!seen.has(slug)) plugins.push({ slug, name: slug, version: '', loaded: true, disabled: false, sourceEvaluated: true, errors: [] });
 
   const runtimeErrors = results ? strList(results.runtimeErrors).map((x) => clip(x)).filter(Boolean) : [];
   const preloadErrors = results ? strList(results.preloadErrors).map((x) => clip(x)).filter(Boolean) : [];
@@ -172,6 +179,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     pluginCount,
     loadedCount: loaded.length,
     loaded,
+    disabled,
     loadOrder: results ? strList(results.multiLoadOrder) : [],
     runtimeErrors,
     preloadErrors,
@@ -202,4 +210,126 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     paths,
     logTail,
   };
+}
+
+function controlDescriptorFor(adapterDir) {
+  const descriptor = readJsonFile(path.join(adapterDir, CONTROL_FILE_NAME));
+  if (!descriptor || typeof descriptor !== 'object') return null;
+  if (descriptor.schemaVersion !== 1 || descriptor.service !== 'extrancm-openorpheus-control') return null;
+  if (typeof descriptor.token !== 'string' || !descriptor.token) return null;
+  if (!Number.isInteger(descriptor.port) || descriptor.port <= 0 || descriptor.port > 65535) return null;
+  return descriptor;
+}
+
+async function controlRequest(descriptor, pathname, { method = 'GET', body, timeoutMs = CONTROL_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => { try { controller.abort(); } catch {} }, timeoutMs);
+  try {
+    const headers = { [CONTROL_HEADER]: descriptor.token };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    const res = await fetch('http://127.0.0.1:' + descriptor.port + pathname, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    let parsed = null;
+    try { parsed = text ? JSON.parse(text) : null; } catch {}
+    if (!res.ok) {
+      const err = new Error((parsed && parsed.error) || ('Open Orpheus 控制通道 HTTP ' + res.status));
+      err.statusCode = res.status >= 400 && res.status < 500 ? 400 : 502;
+      throw err;
+    }
+    return parsed;
+  } catch (e) {
+    if (e && e.name === 'AbortError') { const err = new Error('Open Orpheus 控制通道超时'); err.code = 'control-timeout'; throw err; }
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+async function probeOpenOrpheusControl(adapterDir, timeoutMs = CONTROL_TIMEOUT_MS) {
+  const descriptor = controlDescriptorFor(adapterDir);
+  if (!descriptor) return { available: false, reason: 'no-control-file' };
+  try {
+    const health = await controlRequest(descriptor, '/v1/health', { timeoutMs });
+    if (!health || health.ok !== true) return { available: false, reason: 'control-invalid-response' };
+    return { available: true, reason: 'ok', descriptor, health };
+  } catch (e) {
+    return { available: false, reason: e && e.code === 'control-timeout' ? 'control-timeout' : 'control-unreachable' };
+  }
+}
+
+/** Live overview: file snapshot plus the adapter control channel when reachable. */
+export async function getOpenOrpheusOverview(options = {}) {
+  const base = readOpenOrpheusOverview(options);
+  const probe = await probeOpenOrpheusControl(base.paths.adapterDir);
+  const health = probe.available ? probe.health : null;
+  const caps = health && health.capabilities && typeof health.capabilities === 'object' ? health.capabilities : {};
+  const capabilities = Object.assign({}, CAPABILITIES, {
+    pluginToggle: probe.available && caps.pluginToggle === true,
+    reload: probe.available && caps.reload === true,
+  });
+  const host = Object.assign({}, READ_ONLY_HOST, {
+    mode: probe.available ? 'controlled' : 'read-only',
+    note: probe.available
+      ? '控制通道已连接：可重载主页面、启用/停用 v1 插件；配置编辑、安装与市场仍不支持。'
+      : READ_ONLY_HOST.note,
+    capabilities,
+  });
+  const state = health && health.state && typeof health.state === 'object' ? health.state : null;
+  return Object.assign({}, base, {
+    host,
+    control: {
+      available: probe.available,
+      reason: probe.reason || 'ok',
+      startedAt: health && health.startedAt ? String(health.startedAt) : null,
+      adapterId: health && health.adapterId ? String(health.adapterId) : null,
+      pid: health && typeof health.pid === 'number' ? health.pid : null,
+      state: state ? {
+        active: !!state.active,
+        injected: !!state.injected,
+        tickCount: typeof state.tickCount === 'number' ? state.tickCount : 0,
+        activatedAt: state.activatedAt || null,
+        mainPageUrl: state.mainPageUrl || null,
+        mainPageLoading: state.mainPageLoading === undefined ? null : !!state.mainPageLoading,
+      } : null,
+    },
+  });
+}
+
+function controlUnavailableError(reason) {
+  const messages = {
+    'no-control-file': 'Open Orpheus 控制通道尚未启动（control.json 不存在）。请确认适配器已激活并运行在 Open Orpheus 中。',
+    'control-timeout': 'Open Orpheus 控制通道无响应（超时）。',
+    'control-unreachable': '无法连接 Open Orpheus 控制通道。适配器可能未运行或已退出。',
+    'control-invalid-response': 'Open Orpheus 控制通道返回了无效响应。',
+  };
+  const err = new Error(messages[reason] || ('Open Orpheus 控制通道不可用：' + (reason || 'unknown')));
+  err.statusCode = 503;
+  return err;
+}
+
+/** Run one allowlisted manager action through the adapter's control channel. */
+export async function runOpenOrpheusAction(input, options = {}) {
+  const payload = input && typeof input === 'object' ? input : {};
+  const action = typeof payload.action === 'string' ? payload.action : '';
+  const paths = openOrpheusPaths(options);
+  const probe = await probeOpenOrpheusControl(paths.adapterDir);
+  if (!probe.available) throw controlUnavailableError(probe.reason);
+
+  if (action === 'reload') {
+    const result = await controlRequest(probe.descriptor, '/v1/actions/reload', { method: 'POST', body: {} });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '重载主页面失败'); e.statusCode = 502; throw e; })();
+  }
+  if (action === 'set-plugin-enabled') {
+    const slug = typeof payload.slug === 'string' ? payload.slug : '';
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
+    if (typeof payload.enabled !== 'boolean') { const e = new Error('enabled 必须是布尔值'); e.statusCode = 400; throw e; }
+    const result = await controlRequest(probe.descriptor, '/v1/actions/plugin-enabled', { method: 'POST', body: { slug, enabled: payload.enabled } });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '切换插件状态失败'); e.statusCode = 502; throw e; })();
+  }
+  const err = new Error('不支持的 Open Orpheus 操作: ' + (action || '(empty)'));
+  err.statusCode = 400;
+  throw err;
 }

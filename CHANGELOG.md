@@ -4,7 +4,7 @@
 
 ### Added
 
-- 主管理器新增 Open Orpheus 宿主只读接入（`GET /api/open-orpheus/overview` + 侧栏「Open Orpheus 宿主」视图）：读取适配器 `alpha-results` / `alpha-guard` 快照，展示环境守卫、最近注入、插件列表/错误与路径；能力 `pluginList:true`，启停/重载/安装/市场仍为 `false`。新增 `src/host/open-orpheus-host.mjs` 与 4 条测试；见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
+- 主管理器新增 Open Orpheus 宿主接入（侧栏「Open Orpheus 宿主」）：`GET /api/open-orpheus/overview` 读取适配器 `alpha-results` / `alpha-guard` 快照，并通过适配器 loopback + token 控制通道（`control.json`）读取 `control.state`；`host.mode:"controlled"` 时开启 `reload` 与 `pluginToggle`，新增 `POST /api/open-orpheus/action`；控制通道不可达自动回退只读快照。`ui/src/OpenOrpheusHostView.jsx` 显示基础控制 banner、重载主页面、逐插件启用/禁用、disabled 状态与 live 状态卡；配置编辑/安装/市场仍不支持。新增 `src/host/open-orpheus-host.mjs` 与 7 条 provider/route 测试；见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
 
 ## [1.1.3] - 2026-12-17
 

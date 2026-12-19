@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readOpenOrpheusOverview, openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
+import http from 'node:http';
+import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
 import { startHost } from '../src/host/server.mjs';
 
 function makeDataDir() {
@@ -92,5 +93,84 @@ test('host server: GET /api/open-orpheus/overview uses the injected provider and
     assert.equal(ok.ok, true);
     assert.equal(ok.available, true);
     assert.equal(ok.marker, 42);
+  } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+function listenControl(handler) {
+  return new Promise((resolve) => {
+    const server = http.createServer(handler);
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+test('open orpheus provider: live control desk enriches overview and gates capabilities', async () => {
+  const { root, p } = makeDataDir();
+  const calls = [];
+  const control = await listenControl((req, res) => {
+    if (req.headers['x-open-orpheus-control'] !== 'tok') { res.writeHead(401, {'content-type':'application/json'}); res.end(JSON.stringify({ok:false,error:'unauthorized'})); return; }
+    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
+    let body = ''; req.on('data', (c) => body += c); req.on('end', () => {
+      calls.push([req.url, JSON.parse(body || '{}')]);
+      res.writeHead(200, {'content-type':'application/json'});
+      res.end(JSON.stringify({ ok:true, action: JSON.parse(body || '{}').action || 'relay' }));
+    });
+  });
+  try {
+    writeFileSync(join(p.adapterDir, 'control.json'), JSON.stringify({ schemaVersion:1, service:'extrancm-openorpheus-control', port: control.address().port, token:'tok', startedAt:'2026-12-19T00:00:00.000Z' }));
+    const view = await getOpenOrpheusOverview({ dataDir: root });
+    assert.equal(view.available, true);
+    assert.equal(view.control.available, true);
+    assert.equal(view.control.state.injected, true);
+    assert.equal(view.control.state.tickCount, 7);
+    assert.equal(view.host.mode, 'controlled');
+    assert.equal(view.host.capabilities.pluginToggle, true);
+    assert.equal(view.host.capabilities.reload, true);
+    assert.equal(view.host.capabilities.pluginInstall, false);
+    assert.ok(!JSON.stringify(view).includes('tok'), 'overview must not expose the control token');
+
+    const r = await runOpenOrpheusAction({ action:'reload' }, { dataDir: root });
+    assert.equal(r.ok, true);
+    assert.equal(calls[0][0], '/v1/actions/reload');
+    const t = await runOpenOrpheusAction({ action:'set-plugin-enabled', slug:'ok', enabled:false }, { dataDir: root });
+    assert.equal(t.ok, true);
+    assert.deepEqual(calls[1], ['/v1/actions/plugin-enabled', { slug:'ok', enabled:false }]);
+
+    await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-enabled', slug:'bad slug', enabled:true }, { dataDir: root }), /slug 无效/);
+    await assert.rejects(() => runOpenOrpheusAction({ action:'market-install' }, { dataDir: root }), /不支持的 Open Orpheus 操作/);
+  } finally { await new Promise((r) => control.close(r)); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('open orpheus provider: missing or dead control falls back to read-only capabilities', async () => {
+  const { root, p } = makeDataDir();
+  try {
+    let view = await getOpenOrpheusOverview({ dataDir: root });
+    assert.equal(view.available, true);
+    assert.equal(view.control.available, false);
+    assert.equal(view.control.reason, 'no-control-file');
+    assert.equal(view.host.capabilities.reload, false);
+    assert.equal(view.host.capabilities.pluginToggle, false);
+    await assert.rejects(() => runOpenOrpheusAction({ action:'reload' }, { dataDir: root }), /控制通道尚未启动/);
+
+    writeFileSync(join(p.adapterDir, 'control.json'), JSON.stringify({ schemaVersion:1, service:'extrancm-openorpheus-control', port: 1, token:'x', startedAt:'2026-12-19T00:00:00.000Z' }));
+    view = await getOpenOrpheusOverview({ dataDir: root });
+    assert.equal(view.available, true);
+    assert.equal(view.control.available, false);
+    assert.equal(view.host.capabilities.reload, false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('host server: POST /api/open-orpheus/action forwards the action body to the provider', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'extrancm-oo-action-route-'));
+  const token = 'test-token';
+  const seen = [];
+  const host = await startHost({ token, uiDir: root, localDir: root, runOpenOrpheusAction: async (body) => { seen.push(body); return { ok: true, echo: body }; } });
+  try {
+    const url = 'http://127.0.0.1:' + host.port + '/api/open-orpheus/action';
+    const denied = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'reload' }) });
+    assert.equal(denied.status, 401);
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-extrancm-token': token }, body: JSON.stringify({ action: 'set-plugin-enabled', slug: 'ok', enabled: false }) }).then((x) => x.json());
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.result, { ok: true, echo: { action: 'set-plugin-enabled', slug: 'ok', enabled: false } });
+    assert.deepEqual(seen, [{ action: 'set-plugin-enabled', slug: 'ok', enabled: false }]);
   } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
 });

@@ -106,7 +106,7 @@ body { background: #17181b; }
   z-index: 1005 !important;
 }
 
-/* Open Orpheus 宿主（只读）视图 */
+/* Open Orpheus 宿主视图 */
 .ncm-oo-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid #2a2b31; border-radius: 6px; background: #1b1c21; }
 .ncm-oo-banner-title { font-size: 18px; font-weight: 600; line-height: 1.5; color: #e8e8ea; }
 .ncm-oo-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 16px; }

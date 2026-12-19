@@ -687,7 +687,15 @@ export function startHost(opts) {
       if (route === '/api/open-orpheus/overview' && req.method === 'GET') {
         try {
           const provider = opts.getOpenOrpheusOverview;
-          sendJSON(res, 200, typeof provider === 'function' ? provider() : { ok: true, available: false, reason: 'provider-not-configured', message: 'Open Orpheus 宿主提供器未配置' });
+          sendJSON(res, 200, typeof provider === 'function' ? await provider() : { ok: true, available: false, reason: 'provider-not-configured', message: 'Open Orpheus 宿主提供器未配置' });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/action' && req.method === 'POST') {
+        try {
+          if (typeof opts.runOpenOrpheusAction !== 'function') throw new Error('Open Orpheus 控制通道未配置');
+          const body = await readBody(req);
+          sendJSON(res, 200, { ok: true, result: await opts.runOpenOrpheusAction(body || {}) });
         } catch (e) { sendRouteError(res, e); }
         return;
       }
