@@ -1,7 +1,7 @@
 # Open Orpheus 管理模式（ExtraNCM 主管理器，2026-12-19）
 
 > 2026-12-19 设计调整：移除独立「Open Orpheus 宿主」侧栏页，改为设置里的全局「管理模式」切换；Open Orpheus 模式复用原有插件页 / 设置页等 ExtraNCM 管理器界面。
-> 产品原则：**Open Orpheus 的完整管理由 ExtraNCM 管理器承担**（类似 LSPosed Manager 而不是 KernelSU WebUI）。Open Orpheus 客户端里的原生配置页保持轻量状态页（守卫、插件概览、路径、刷新），不把启停/重载/配置/市场等管理功能搬进去。
+> 产品原则：**Open Orpheus 的完整管理由 ExtraNCM 管理器承担**（类似 LSPosed Manager 而不是 KernelSU WebUI）。客户端内只保留由管理器 `open-config(slug)` 调起的单插件 onConfig 配置页；另有 `app.showClientPanel` 默认关闭、与官方同款的「插件」排障面板。启停/卸载/重载/市场/诊断等管理功能只在管理器。
 
 ## 模式切换
 
@@ -55,12 +55,13 @@
 - 详情 `卸载插件` 在 OO 下启用：复用原 `uninstallTarget` Modal，隐藏 ExtraNCM 的「保留配置和插件数据」Checkbox；确认后调用 uninstall 接口 → 自动 reload → 1/3/6s 刷新。只按扫描结果删 slug 对应文件，不接受前端传路径。2026-12-19 起增加卸载清理，见下节。
 - 其它：配置页见下；市场页见下；重启客户端见下。未做依赖/权限校验（v1 无此语义）。
 
-## 配置页（Open Orpheus 模式，2026-12-19 第 4 步）
+## 配置页（Open Orpheus 模式，2026-12-19 晚统一）
 
-- 恢复原 `configView`：`hasConfigPage` 来自 adapter results 的 `onConfigDeclared`（当前六插件全 true）；原配置列表显示 6 项、顶部搜索可过滤。
-- 2026-12-19 对齐官方流程：`配置方式` 统一为 `旧版应用内`；点「配置」不再直接弹 Open Orpheus 窗口，而是进入官方旧版占位页（「该插件使用旧版应用内设置页」+ `打开应用旧配置窗口` 按钮）。点该按钮走 `openConfigPageFor` → OO 分支 `POST /api/open-orpheus/action {action:"open-config", slug}` → adapter `controlOpenConfig` 调页面 `window.__bnmCompat.configHost.open(slug)`，在 Open Orpheus 内的 onConfig 配置窗口打开。详情 Drawer 的「打开配置」同样先进入占位页。
-- health `capabilities.pluginConfig` 决定 `host.capabilities.pluginConfig`（adapter alpha.5+）；`pluginInstall` 亦标 true（本地安装/卸载已接）。OO 配置列表顶部有说明 Alert；页脚沿用官方文案。
-- 六插件 onConfig 实测 6/6 打开 `已加载 · 配置界面已挂载`；详见 adapter `docs/open-config-evidence.md`。
+- OO 配置宿主照官方 `src/page/runtime/config-page.js` 移植成**单插件页**：640px 居中、标题「插件设置」→ `<name> · 设置`、跟随 `prefers-color-scheme` 与 `ncm-light-theme`、右上 × / Esc 关闭；只原样挂载该插件 `onConfig` 返回 DOM，保留空返回值 / 未加载 / v2 / onConfig 失败空态。
+- 删除旧 BNM 悬浮按钮以及「BetterNCM 兼容层」插件列表 modal（不再有插件数量、禁用/启用、状态栏、重载按钮）。客户端里没有常驻配置入口；入口只在管理器：配置列表 →「旧版应用内」占位 →「打开应用旧配置窗口」→ `POST /api/open-orpheus/action {action:'open-config', slug}` → adapter `controlOpenConfig` → `window.__bnmCompat.configHost.open(slug)`。
+- `window.__bnmCompat.configHost` 仍保留 `open/close/select/isOpen/getSnapshot`，供 manager action 调用/诊断；getSnapshot 的 `modal.width` 为 640、`title` 为 `<name> · 设置`、`navCount` 为 0（无侧栏）。
+- `app.showClientPanel` 不再官方客户端专属：设置页「显示客户端内悬浮面板（排查用）」在官方 / OO 都显示，默认关闭。manager-link 增加 `clientPanel` 字段（管理器写入/每次写该设置时更新）；OO adapter 从 manager-link 读取并传入 bootstrap。开启后重载 OO 页面，会在右下出现官方同款绿色「插件」悬浮按钮 → 340px 排障面板：客户端版本/注入状态/运行时版本/本地服务/插件目录/已发现/已加载 + 插件状态列表 + 刷新 / 管理器窗口 / 重载页面；默认 false 时不创建任何 DOM。
+- 管理动作仍全在管理器：插件列表、启停、卸载、重载、诊断、配置入口；adapter `enablePlugin/disablePlugin` 等控制接口保留。旧 BNM 大 modal 的 plugin list / 禁用按钮已移除。
 
 ## 市场页（Open Orpheus 模式，2026-12-19 第 6 步）
 
@@ -74,7 +75,7 @@
 ## 设置与卸载备份（2026-12-19 第 5 步）
 
 - 设置页按 hostMode 收口：**文件位置、管理器快捷键、卸载时保留插件文件备份**是两种模式共用设置，OO 下全部可用；`saveSettings` / `toggleKeepUninstallBackup` 的 OO placeholder 守卫已去掉。
-- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅官方客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/兼容层插件目录。顶部 OO 说明 Alert 已按用户要求删除。
+- OO 下隐藏「网易云客户端路径」整张 Card；文件位置仍可打开 OO 的插件/数据/日志/兼容层插件目录。顶部 OO 说明 Alert 已按用户要求删除。2026-12-19 晚起「客户端内悬浮面板」Switch 对 OO 也开放（默认关闭），不再显示“仅官方客户端适用”。
 - OO 卸载 honored `app.keepUninstallBackup`：main.mjs 把该设置作为 `keepBackup` 传给 `uninstallOpenOrpheusPlugin`；开启时把 `.plugin` 移动到 `<dataDir>/extrancm-openorheus/_uninstalled/`（同名已存在加时间后缀）并返回 `backedUp[]`；关闭时才 rm。
 - OO 卸载确认 Modal 随设置切换：开启时显示会把文件移动到 extrancm-openorheus/_uninstalled 并可手动恢复；关闭时保留“删除不可撤销”文案。成功 toast：开启备份显示「已备份到 _uninstalled」，否则显示「已删除插件文件：…」。
 - 实测：app.keepUninstallBackup=true → install/uninstall `Manager-Backup-Smoke-0.0.1.plugin` → uninstall.result.backedUp 有文件、原 plugins 下文件消失、备份文件存在于 `_uninstalled`；reload → loaded 6 / error 0；随后删除备份并恢复设置 false。
@@ -116,7 +117,7 @@
 ## 其它已接项 / 边界
 
 
-- 原生专属客户端路径/悬浮面板在 OO 下已隐藏。
+- 网易云客户端路径在 OO 下隐藏；「客户端内悬浮面板」自 2026-12-19 晚起对 OO 也开放（默认关闭，经 showClientPanel → manager-link.clientPanel 传入 adapter）。
 - 插件页：`安装本地插件` 与详情 `卸载插件` 已接（见上）；`打开目录` 与详情里的 `打开插件目录` 已接可用；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
 - `关于` 页保留。
 

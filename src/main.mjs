@@ -615,6 +615,7 @@ function managerLinkContext() {
   return {
     managerRoot: ROOT, runtimeFile: RUNTIME_FILE, managerHostExe: MANAGER_HOST_EXE,
     nodeExe: process.execPath, mainEntry: join(ROOT, 'src', 'main.mjs'), managerVersion: CORE_VERSION,
+    clientPanel: !!fsApi.configRead('app.showClientPanel', false),
   };
 }
 let lastManagerActivity = Date.now();
@@ -1396,7 +1397,10 @@ host = await startHost({
   ensurePluginFiles: ensurePluginFiles,
   noteActivity: () => { lastManagerActivity = Date.now(); },
   noteManagerPresence: () => { lastManagerSeen = Date.now(); noClientSince = 0; },
-  onConfigWrite: (key) => { if (String(key) === 'app.managerHotkey') applyGlobalHotkey(); },
+  onConfigWrite: (key) => {
+    if (String(key) === 'app.managerHotkey') applyGlobalHotkey();
+    if (String(key) === 'app.showClientPanel') { try { writeOpenOrpheusManagerLink(managerLinkContext()); } catch (e) {} }
+  },
   getContext: context,
   getOpenOrpheusOverview: () => getOpenOrpheusOverview(),
   getOpenOrpheusAdapterLatest: () => fetchLatestOpenOrpheusAdapterRelease(netFetch),

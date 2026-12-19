@@ -142,13 +142,14 @@ test('open orpheus adapter: install writes and preserves the manager-link hint',
   const root = mkdtempSync(join(tmpdir(), 'extrancm-oo-adapter-link-'));
   const p = openOrpheusPaths({ dataDir: root });
   try {
-    const manager = { managerRoot: 'C:/manager/app', runtimeFile: 'C:/manager/runtime/runtime.json', managerHostExe: 'C:/manager/manager.exe', nodeExe: 'C:/manager/node.exe', mainEntry: 'C:/manager/src/main.mjs', managerVersion: '1.1.4' };
+    const manager = { managerRoot: 'C:/manager/app', runtimeFile: 'C:/manager/runtime/runtime.json', managerHostExe: 'C:/manager/manager.exe', nodeExe: 'C:/manager/node.exe', mainEntry: 'C:/manager/src/main.mjs', managerVersion: '1.1.4', clientPanel: true };
     installOpenOrpheusAdapterZip(adapterZip('0.1.0-alpha.7'), 'adapter.zip', { dataDir: root, manager });
     const hintFile = join(p.adapterDir, 'manager-link.json');
     const hint = JSON.parse(readFileSync(hintFile, 'utf8'));
     assert.equal(hint.schemaVersion, 1);
     assert.equal(hint.managerRoot, manager.managerRoot);
     assert.equal(hint.runtimeFile, manager.runtimeFile);
+    assert.equal(hint.clientPanel, true);
     // An install without a new hint must not delete the existing management location.
     installOpenOrpheusAdapterZip(adapterZip('0.1.0-alpha.7'), 'adapter.zip', { dataDir: root });
     assert.equal(existsSync(hintFile), true);

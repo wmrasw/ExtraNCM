@@ -141,6 +141,7 @@ export function writeOpenOrpheusManagerLink(manager = {}, opts = {}) {
     nodeExe: String(m.nodeExe || ''),
     mainEntry: String(m.mainEntry || ''),
     managerVersion: String(m.managerVersion || ''),
+    clientPanel: m.clientPanel === true,
     updatedAt: new Date().toISOString(),
   };
   try { fs.writeFileSync(path.join(paths.adapterDir, OPEN_ORPHEUS_MANAGER_LINK_FILE), JSON.stringify(payload, null, 2) + '\n'); return true; } catch { return false; }
