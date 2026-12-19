@@ -4,7 +4,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import http from 'node:http';
-import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
+import { zipSync, strToU8 } from 'fflate';
+import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
 import { startHost } from '../src/host/server.mjs';
 
 function makeDataDir() {
@@ -22,7 +23,7 @@ function makeDataDir() {
       { slug: 'bad', name: 'Bad Plugin', version: '2.0.0', sourceEvaluated: false, sourceError: 'source boom' },
     ],
   }));
-  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), 'x');
+  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ name: 'OK Plugin', slug: 'ok', version: '1.0.0', author: 'OK Author', type: 'theme' })), 'main.js': strToU8('') })));
   writeFileSync(join(p.userPluginsDir, 'bad-2.0.0.plugin'), 'x');
   writeFileSync(join(p.userPluginsDir, 'ignore.txt'), 'x');
   writeFileSync(p.logFile, 'line1\nline2\n');
@@ -172,5 +173,47 @@ test('host server: POST /api/open-orpheus/action forwards the action body to the
     assert.equal(r.ok, true);
     assert.deepEqual(r.result, { ok: true, echo: { action: 'set-plugin-enabled', slug: 'ok', enabled: false } });
     assert.deepEqual(seen, [{ action: 'set-plugin-enabled', slug: 'ok', enabled: false }]);
+  } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from v1 data', () => {
+  const { root } = makeDataDir();
+  const o = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
+  const snap = buildOpenOrpheusManagerSnapshot(o);
+  assert.equal(snap.ok, true);
+  assert.equal(snap.context.hostMode, 'open-orpheus');
+  assert.equal(snap.context.hostName, 'Open Orpheus');
+  assert.equal(snap.context.attached, false);
+  assert.equal(snap.context.clientPathConfigured, true);
+  assert.equal(snap.context.pluginsDir, o.paths.userPluginsDir);
+  assert.equal(snap.plugins.plugins.length, 2);
+  const ok = snap.plugins.plugins.find((p) => p.slug === 'ok');
+  assert.equal(ok.ok, true);
+  assert.equal(ok.author, 'OK Author');
+  assert.equal(ok.type, 'theme');
+  assert.deepEqual(ok.slots, ['theme']);
+  assert.equal(ok.nativePlugin, false);
+  assert.deepEqual(snap.plugins.runtime.loaded, ['ok']);
+  assert.equal(snap.plugins.runtime.statuses.ok, undefined);
+  assert.ok(snap.plugins.runtime.statuses.bad);
+  assert.equal(snap.plugins.runtime.statuses.bad.state, 'error');
+  assert.equal(snap.hijacks.applied.length, 0);
+  assert.ok(snap.revision.startsWith('oo:'));
+  assert.ok(snap.context.eventLoop.at > 0);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('host server: GET /api/open-orpheus/snapshot uses the injected snapshot provider and token auth', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'extrancm-oo-snap-route-'));
+  const token = 'test-token';
+  const host = await startHost({ token, uiDir: root, localDir: root, getOpenOrpheusSnapshot: async () => ({ ok: true, context: { hostMode: 'open-orpheus' }, plugins: { plugins: [], runtime: { loaded: [], statuses: {} } }, hijacks: { applied: [], errors: [] }, marker: 7 }) });
+  try {
+    const url = 'http://127.0.0.1:' + host.port + '/api/open-orpheus/snapshot';
+    const denied = await fetch(url);
+    assert.equal(denied.status, 401);
+    const j = await fetch(url, { headers: { 'x-extrancm-token': token } }).then((r) => r.json());
+    assert.equal(j.ok, true);
+    assert.equal(j.context.hostMode, 'open-orpheus');
+    assert.equal(j.marker, 7);
   } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
 });

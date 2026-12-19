@@ -1,76 +1,45 @@
-# Open Orpheus 宿主接入（主管理器多宿主，2026-12-19）
+# Open Orpheus 管理模式（ExtraNCM 主管理器，2026-12-19）
 
-> 第一阶段（commit `65679cf`）是只读快照视图；第二阶段加入受 token 保护的 live control channel，打开基础写操作 `reload` / `pluginToggle`。
+> 2026-12-19 设计调整：移除独立「Open Orpheus 宿主」侧栏页，改为设置里的全局「管理模式」切换；Open Orpheus 模式复用原有插件页 / 设置页等 ExtraNCM 管理器界面。
+> 产品原则：**Open Orpheus 的完整管理由 ExtraNCM 管理器承担**（类似 LSPosed Manager 而不是 KernelSU WebUI）。Open Orpheus 客户端里的原生配置页保持轻量状态页（守卫、插件概览、路径、刷新），不把启停/重载/配置/市场等管理功能搬进去。
 
-## 范围
+## 模式切换
 
-主 ExtraNCM 管理器新增「Open Orpheus 宿主」视图：
+- 「设置 → 管理模式」Card（位于设置页最上方）两个按钮：`原生客户端（ExtraNCM）` 与 `Open Orpheus`；当前模式按钮 primary、文案带「· 当前」，切换中 loading/禁用。
+- 当前模式存主 manager 配置 `app.managerHostMode`（`extrancm` 默认；`open-orpheus` 为 Open Orpheus 模式）。
+- 侧栏保持原顺序：插件 / 配置 / 市场 / 诊断 / 设置 / 关于；**不再有「Open Orpheus 宿主」独立菜单**。旧 `ui/src/OpenOrpheusHostView.jsx` 与 `.ncm-oo-*` CSS 已删。
+- 切换成功后重置 snapshot gate、清空旧 snapshot / configSlug / detail / 搜索，view 回「插件」，按新 hostMode 重新加载（不用整页 reload）。
 
-- 快照部分：读取适配器 `alpha-results` / 版本守卫 / metadata / 日志 / `.plugin` 文件；
-- live 部分：适配器 main realm 在 loopback 端口提供的 token 保护控制通道；
-- 写操作仅 `reload`（重载主页面）与 `pluginToggle`（启用/停用 v1 插件）；配置编辑、安装/卸载、市场、v2 仍不支持；
-- 不改 ExtraNCM 既有 host API/插件/市场/配置行为；
-- 不是把所有管理器页面改造成 host 无关的抽象层（为后续步骤）。
+## 复用原插件页（Open Orpheus 模式）
 
-## 数据源与 capability
+- `GET /api/open-orpheus/snapshot` 返回**与 `/api/snapshot` 相同形状**的 `context / plugins / runtime / hijacks`；App 仍走 `normalizeSnapshot → snapshotGate → applySnapshotState` 原链路。
+- `context.hostMode = "open-orpheus"`，含 `attached/clientRunning/clientVersion/pluginsDir/bootId/eventLoop` 等原字段；`context.openOrpheus` 带 `available/reason/message/control/...` 供提示用。
+- `plugins.plugins[]` 填成原插件对象：`ok:true`、`nativePlugin:false`、`ncm3Compatible:true`、`apiVersion:1`、`disabled`、以及从 v1 `.plugin` manifest 读出的 `author`、`type`、`slots`（MaterialYouTheme→theme，其余 extension）、版本、slug。
+- 原 `pluginsView` 未另起：统计卡、搜索、主题/扩展/已禁用 Tabs、Table、启用 Switch、详情 Drawer 都复用。
+- Open Orpheus 的 写操作仍走 `POST /api/open-orpheus/action`：Switch → `{action:"set-plugin-enabled", slug, enabled: !!p.disabled}`；头部 `重载主页面` → `{action:"reload"}`；成功后 1s / 3s 各刷新一次，失败 notify.error。
+- 头部在 OO 模式：显示 `Open Orpheus 模式` Tag；隐藏安全模式 Switch 与「以注入模式重启」；保留 搜索（仅插件页）/ 刷新 / 重载主页面；隐藏 ExtraNCM 的未注入/崩溃等告警。`ctx.openOrpheus.available === false` 时显示 warning Alert。
+- OO 模式每 5 秒轮询 `/api/open-orpheus/snapshot`；忽略来自 ExtraNCM host 的 WebView2 `snapshot:` 推送（切回原生后恢复原推送）。
 
-默认数据根 `%APPDATA%\open-orpheus`，可用 `OPEN_ORPHEUS_CUSTOM_DATA_DIR` 覆盖（与适配器一致）。读取：
+## 占位（开发状态，后续再改）
 
-- `plugins/com.wmrasw.extrancm-openorpheus/metadata.json`、`alpha-guard.json`、`alpha-results.json`、`alpha.log`；
-- `extrancm-openorheus/plugins/*.plugin`；
-- 若存在 `control.json`（适配器 live control descriptor）则尝试 `GET /v1/health`。
+- `配置` / `市场` / `诊断`：各自用原 `Placeholder` 组件显示 `Open Orpheus 模式 · …（占位）` 的骨架页，不引入新样式；配置说明 v1 插件配置仍在 BNM 浮窗。
+- `设置`：保留原 ExtraNCM 专属设置（文件位置/快捷键/开发者选项/客户端路径）及样式；OO 模式下顶部显示 info Alert「暂未适配，保留占位，后续接入」，对应按钮/动作被守卫，只 notify「暂未接入，先占位」，不调用 ExtraNCM API。
+- 插件页：`安装本地插件` OO 下 disabled 占位（title 说明）；`打开目录` / `卸载插件` / 配置入口只 notify 占位；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
+- `关于` 页保留。
 
-能力由 health 决定：快照态 `pluginList:true`，`pluginToggle:false`、`reload:false`；control 可达时 `pluginToggle:true`、`reload:true`，`host.mode:"controlled"`；control 不可达/超时自动回退 `host.mode:"read-only"` 与只读 capability，页面不显示写按钮。
+## Backend / 数据
 
-## Backend API
-
-- `GET /api/open-orpheus/overview`（`x-extrancm-token` 鉴权）；
-- `POST /api/open-orpheus/action`（同 token）：`{action:"reload"}` 或 `{action:"set-plugin-enabled", slug, enabled:boolean}` → `{ok:true,result:{...}}`；
-- 新同步 return 的 `host.mode` / `host.capabilities` / `control` / `control.state`；
-- `injection.disabled`、`plugins[].disabled`（来自 `alpha-results.disabledPluginsAtStart`）；
-- `control.state = {active, injected, tickCount, activatedAt, mainPageUrl, mainPageLoading}`（仅内存 live 值）。
-
-控制通道（适配器 `plugin/control-server.mjs`）只监听 `127.0.0.1` 临时端口，descriptor `control.json` 保存随机 48-hex token（0600）；请求头 `x-open-orpheus-control`；timing-safe 比较；Host 必须 loopback；无 CORS；descriptor 在 deactivate 删除。
-
-### 返回形状（overview 摘要）
-
-```json
-{
-  "ok": true, "generatedAt": "ISO",
-  "host": { "id": "open-orpheus", "name": "Open Orpheus", "mode": "controlled|read-only", "note": "...", "capabilities": { "pluginList": true, "pluginConfig": false, "pluginToggle": true, "pluginInstall": false, "market": false, "reload": true } },
-  "available": true, "reason": "ok", "message": "",
-  "adapter": { "id": "...", "name": "...", "version": "0.1.0-alpha.4", "installed": true },
-  "environment": { "guardOk": true, "guardErrors": [], "hostVersion": "0.22.3", "electronVersion": "45.7.0", "clientVersion": "3.1.44.205670" },
-  "injection": { "hasResults": true, "at": "ISO|null", "pluginCount": 6, "loadedCount": 6, "loaded": ["..."], "disabled": [], "loadOrder": ["..."], "runtimeErrors": [], "sourceErrors": [], "errorCount": 0, "errors": [] },
-  "plugins": [{ "slug": "...", "name": "...", "version": "...", "loaded": true, "disabled": false, "sourceEvaluated": true, "errors": [] }],
-  "control": { "available": true, "reason": "ok", "startedAt": "ISO", "adapterId": "...", "pid": 1234, "state": { "active": true, "injected": true, "tickCount": 6, "mainPageUrl": "...", "mainPageLoading": false } },
-  "paths": { "dataDir": "...", "adapterDir": "...", "userPluginsDir": "...", "logFile": "...", "resultsFile": "..." },
-  "logTail": ["..."]
-}
-```
-
-`available:false`（`data-dir-missing` / `adapter-not-installed` / `adapter-results-missing`）仍返回 `ok:true`，附 message 与路径，供 UI 给安装/启用提示。
-
-## 管理 UI（`ui/src/OpenOrpheusHostView.jsx`）
-
-- 侧栏「Open Orpheus 宿主」；标题 + 中性 Tag「宿主接入」；
-- controlled：banner「基础控制（实验）」，`重载主页面` 按钮（确认框）、插件表「操作」列（禁用/启用，确认框）；
-- read-only：banner「只读」，无写按钮；能力 Tag 变灰；control 离线原因小字；
-- 插件状态：`已禁用`（橙）优先，其次 `已加载`（绿），否则 `失败`（红）；
-- 展示控制通道 live 卡片（在线 · 已注入/等待注入 · tick · startedAt · pid）与 disabled 列表；
-- 插件表按 `host.capabilities` 判能力；动作成功后 1s / 3s 各刷新一次；有请求进行中状态；失败显示错误，不误报成功。
+- `src/host/open-orpheus-host.mjs`：`readOpenOrpheusOverview/getOpenOrpheusOverview`（快照 + live control）、`buildOpenOrpheusManagerSnapshot(overview)`（兼容 snapshot 转换）、`runOpenOrpheusAction`（reload/pluginToggle）。
+- v1 manifest 富化：用 fflate 读 `extrancm-openorheus/plugins/*.plugin` 的 manifest，按 mtime+size 缓存；为 overview 插件行补 `author/type/slots`。
+- 新路由 `GET /api/open-orpheus/snapshot`（与其它 `/api/*` 一样 `x-extrancm-token` 鉴权）；`startHost` 的 `getOpenOrpheusSnapshot` 由 `src/main.mjs` 注入。
+- 旧 `GET /api/open-orpheus/overview` 仍在（overview + control 数据；验证/后续诊断用），但新 UI 不直接访问。
+- 适配器控制通道不变：loopback + `control.json` token + `x-open-orpheus-control`；`reload` / `plugin-enabled` 两个 action。
 
 ## 验证（2026-12-19）
 
-- `node --test test/open-orpheus-host.test.mjs`：7 pass（snapshot 构造、missing、live enrich/gating、dead-control fallback、overview route、action route）；
-- `npm test`：217 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：760 modules transformed；
-- 真机：Open Orpheus 0.22.3 + alpha.4 适配器，control server pid 37552/port 49662；provider 记到 `host.mode:"controlled"`、`control.state.injected:true`、loaded 6；最终 alpha.4 **zip** 覆盖安装复验（pid 18332 / port 62399）同样 controlled + loaded 6 + error 0；
-- `reload` → 5s 后 tickCount 1、loaded 6、injection at 更新；禁用 `ncm-comment-filter` → loaded 5 + `disabled:["ncm-comment-filter"]` + 行 disabled；再启用 → loaded 6 + disabled []；runtimeErrors 0；
-- 用构建后 UI + 最小 live host（真实 `/api/open-orpheus/overview` + `/api/open-orpheus/action`，`/api/snapshot` 为桩）在浏览器实测：基础控制 banner、重载确认框（触发 run5）、禁用 BGEnhanced → 5/6 已禁用 1 → 启用 → 6/6 恢复；console 0 条；
-- 真机完整 host 验收：`npm run manager` 启动真实 ExtraNCM host + WebView2 管理器 → 侧栏「Open Orpheus 宿主」→ 页面显示「基础控制（实验）」、`控制通道：在线 · 主页面已注入`（tick 3）、PID 18332、6/6 loaded，能力标签 pluginToggle/reload 为「支持」；管理器窗口截图确认；
-- 相关实证：`wmrasw/ExtraNCM-OpenOrpheus` 的 alpha.4 release/control-channel evidence。
-
-## 安全边界 / 后续
-
-- 控制通道只支持 loopback + random token；token 只在 adapter 目录的 `control.json` 中，不出现在 API 响应；
-- 仍不支持配置编辑、安装/卸载、市场；后续可以继续把更多 ExtraNCM host 页面 host-provider 化，或加 live action。
+- `node --test test/open-orpheus-host.test.mjs`：9 pass（manifest 富化 + snapshot builder + snapshot route 新增）；
+- `npm test`：219 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
+- 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` disabled；
+- 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
+- 真机 `配置` 显示原风格占位页；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
+- 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。

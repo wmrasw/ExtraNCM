@@ -691,6 +691,13 @@ export function startHost(opts) {
         } catch (e) { sendRouteError(res, e); }
         return;
       }
+      if (route === '/api/open-orpheus/snapshot' && req.method === 'GET') {
+        try {
+          if (typeof opts.getOpenOrpheusSnapshot !== 'function') throw new Error('Open Orpheus 快照提供器未配置');
+          sendJSON(res, 200, await opts.getOpenOrpheusSnapshot());
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/open-orpheus/action' && req.method === 'POST') {
         try {
           if (typeof opts.runOpenOrpheusAction !== 'function') throw new Error('Open Orpheus 控制通道未配置');

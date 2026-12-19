@@ -18,7 +18,7 @@
 | 项 | 状态 |
 |---|---|
 | `npm run check` | 156 文件 0 失败 |
-| `npm test` | 217 pass / 0 fail |
+| `npm test` | 219 pass / 0 fail |
 | helper 权限/归属 | 真机探针（3.1.44，helper 0.4.0）：v2 带票据调用 `app.captureScreen` 被拒（仅允许 `overlay.*`）；A 占用 overlay/FFT 时 B 收到明确占用错误；A close 后 B 可接管；A 禁用/页面重载后 owner 自动释放、B 可接管；`/api/helper/status` 返回 capabilities 与 owners；v1 原始通道保持兼容；owner 状态机在 `src/host/helper-ownership.mjs`，5 条单测覆盖首占/busy/close/stop/卸载释放/v1 抢占/互不干扰 |
 | v2 兼容桥守卫 | 旧版配置页：v2 `onConfig` 忽略 + 开发者提醒 + 渲染器拒绝；v1 旧配置页仍可渲染（真机探针）。其余：真机探针（3.1.44）：10 项高风险 v1 调用被 `EXTRANCM_V2_COMPAT_BLOCKED` 拦截且未触达原始实现；`readConfig`/`findApiFunction` 首次调用输出 `[v2-compat]` 开发者提醒（重复调用不刷屏）；`ncm`/`services`/`app` 只读/`dom`/`require` 正常；v1 探针原始 `exec`/`fs`/`host`/`native fs`/`betterncmFetch` 仍可用且读文件成功；两个示例与纯主题无回归 |
 | 官方市场插件 | 1.0.0 安装版从官方源安装 `spectrum-overlay 1.1.1`（权限 `audio.fft`）：FFT 正常运行（streamId 1/2，播放中 bins 非零 max≈0.085）、HUD canvas 1588×144、调试浮窗与 Ctrl+Alt+Shift+S 切换正常；禁用后 `audioFft` owner 释放、HUD 移除，重新启用重新占用；卸载后文件/数据/owner 清理，管理器检测到插件遗留 localStorage key；测试用插件与残留已清理，安装版恢复仅 player-takeover 2.0.0 / theme-accent 2.0.0 |
@@ -96,7 +96,7 @@
 
 - Open Orpheus 兼容层 PoC（2026-12-17–18，Open Orpheus 0.22.3 / Windows）：外部 main-realm 插件把 BetterNCM v1 runtime 注入页面；已跑通 MaterialYouTheme、AdvancedPlayBar、NCMCommentFilter、daily-recommend-history-30、BGEnhanced、AppleNowPlaying（含 ncm 播放/seek、fs 桥、CORS fetch 代理与歌词渲染）等。已完成多插件加载/生命周期（4 插件同实例、unload/disable/重载恢复，见 landscape §8.8），以及可见配置宿主与启停面板（仿 Arco 样式；onConfig 按需调用、主题跟随，见 §8.9–8.10；禁用时自动清理插件 timer/listener/head 节点，见 §8.11；并补 requirements/loadAfter/loadBefore 稳定拓扑排序，见 §8.12；完成 8 插件同实例回归（含 BGEnhanced/AppleNowPlaying/TinyNCM/日推），见 §8.13；定位 cleanup 同步边界与 TinyNCM/MaterialYou 两个旧错误；真实功能抽查与 PoC 收尾见 §8.15，PoC 已收口；hijack Debugger 探针被 setScriptSource 禁用阻断，见 §8.16；startup pre-script + webpackJsonp hook 可插入但未证实真实工厂调用，见 §8.17；用 push accessor 拦截 runtime 赋值后 factory 包装已生效（probe 1701→1856），见 §8.18；应用 RNP 真 hijack 规则（module 1976）并加载 RNP 3.0.2 共 5 插件正常，见 §8.19；最简 manifest hijack 聚合（版本门 + URL 前缀）见 §8.20；builtin: 展开已做（两条 builtin 各 applied=1），见 §8.21；v1 四种动作 replace/regex/prepend/append 已做（全部 applied=1），见 §8.22；RNP now-playing 实测通过（#rnp-view、55 行歌词；补 getSucceededHijacks），见 §8.23；9 插件组合回归发现 RNP/AppleNowPlaying 点击冲突、版本门负向测试通过，见 §8.24；去掉 AppleNowPlaying 后 8 插件 + RNP 恢复 55 行歌词，见 §8.25；源码/证据已归档到 docs/archive/open-orpheus-bnm-compat-2026-12/，见 §8.26；独立产品化仓库 ExtraNCM-OpenOrpheus 已建（pre-alpha scaffold），见 §8.27）；不随 1.1.3 发布、不构成支持承诺；详见 [landscape.md](framework/landscape.md) §8。
 
-- Open Orpheus 产品化 / 主管理器宿主接入（2026-12-19）：适配器仓已发布 `v0.1.0-alpha.4`（受 token 保护的 loopback control channel：health / reload / pluginToggle；六插件 loaded 6）；主管理器新增 `src/host/open-orpheus-host.mjs`、`GET /api/open-orpheus/overview`、`POST /api/open-orpheus/action` 与「Open Orpheus 宿主」视图：snapshot 只读回退 + live control（`host.mode:"controlled"`、`pluginToggle:true`/`reload:true`、`control.state`）。仍不支持配置编辑/安装/市场；不重构现有 ExtraNCM host API。真实 host manager 已按 `npm run manager` 启动并人工确认基础控制页。设计与验证见 [framework/open-orpheus-host.md](framework/open-orpheus-host.md)。
+- Open Orpheus 产品化 / 主管理器「管理模式」（2026-12-19）：适配器仓已发布 `v0.1.0-alpha.4`（受 token 保护的 loopback control channel：health / reload / pluginToggle；六插件 loaded 6）；主管理器改为设置页「管理模式」全局切换（`app.managerHostMode` = `extrancm` | `open-orpheus`），移除独立「Open Orpheus 宿主」侧栏页；Open Orpheus 模式复用原插件表格/开关/详情（新 `GET /api/open-orpheus/snapshot` 兼容原 snapshot 形状 + v1 manifest author/type/slots），写操作走 `POST /api/open-orpheus/action`；配置/市场/诊断暂为原风格占位。Open Orpheus 原生配置页保持轻量状态页。设计与验证见 [framework/open-orpheus-host.md](framework/open-orpheus-host.md)。
 
 ## 权威文档
 

@@ -3,7 +3,6 @@ import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout
 import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { validateConfigValue, toColorPickerValue } from './config-validate.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate } from './state-sync.js';
-import OpenOrpheusHostView from './OpenOrpheusHostView.jsx';
 
 const { Row, Col } = Grid;
 const { Text } = Typography;
@@ -11,7 +10,7 @@ const Sider = Layout.Sider;
 const TabPane = Tabs.TabPane;
 
 const TYPE_LABEL = { extension: '扩展', theme: '主题', dependency: '依赖', library: '库' };
-const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', openorpheus: 'Open Orpheus 宿主', settings: '设置', about: '关于' };
+const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', settings: '设置', about: '关于' };
 const PERM_INFO = {
   'files': { title: '读写插件数据目录', scope: '仅允许访问 plugin-data/<slug>/' },
   'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
@@ -224,6 +223,8 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [view, setView] = useState('plugins');
+  const [hostMode, setHostMode] = useState(null);
+  const [hostModeSwitch, setHostModeSwitch] = useState('');
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState(null);
@@ -268,6 +269,8 @@ export default function App() {
   const [applyingUpdate, setApplyingUpdate] = useState(false);
   const snapshotGateRef = useRef(null);
   if (!snapshotGateRef.current) snapshotGateRef.current = createSnapshotGate();
+  const hostModeSwitchRef = useRef('');
+  const hostActionTimersRef = useRef([]);
   const [updateMeta, setRollbackState] = useState(null);
   const applyWatchdogRef = useRef(null);
   const downloadPollRef = useRef(null);
@@ -345,6 +348,8 @@ export default function App() {
       info: function (m) { enqueue('info', m); }
     };
   }, [messageApi, notificationApi]);
+  const isOpenOrpheusMode = hostMode === 'open-orpheus';
+  const notifyOOModePlaceholder = (label) => notify.info('Open Orpheus 模式暂未接入' + (label ? '「' + label + '」' : '') + '，先占位');
   useEffect(function () { return function () { if (notifyTimerRef.current !== null) { clearTimeout(notifyTimerRef.current); notifyTimerRef.current = null; } }; }, []);
   useEffect(() => {
     apiGet('/api/update/state').then((r) => {
@@ -409,6 +414,7 @@ export default function App() {
   };
 
   const openFolder = async (kind) => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('打开目录'); return; }
     try {
       const r = await apiPost('/api/app/open-folder', { kind });
       if (!r.ok) throw new Error(r.error || '打开失败');
@@ -433,30 +439,66 @@ export default function App() {
     if (snap.hijacks) setHijackStatus(snap.hijacks);
   }, []);
 
-  // 主状态统一走 /api/snapshot：首次加载、手动刷新与宿主推送共享同一 payload 与 revision 去重。
+  // 主状态按全局 hostMode 走对应主机的 snapshot：ExtraNCM 用 /api/snapshot，Open Orpheus 用兼容形状的
+  // /api/open-orpheus/snapshot。首次加载、手动刷新与宿主推送共享同一 payload 与 revision 去重。
   // 每次 load 在 gate 里领一个递增令牌（先发后至的并发响应不再应用）；快照先后用
   // context.bootId + eventLoop.samples/at 比较（revision 是内容 hash，只用于去重，不能比较先后）。
   const load = useCallback(async () => {
+    if (!hostMode) return;
     const gate = snapshotGateRef.current;
     const loadToken = gate.beginLoad();
     const revisionAtStart = gate.revision;
     setLoading(true); setError('');
     try {
-      const raw = await apiGet('/api/snapshot');
+      const raw = await apiGet(hostMode === 'open-orpheus' ? '/api/open-orpheus/snapshot' : '/api/snapshot');
+      if (snapshotGateRef.current !== gate) return;
       if (!gate.isLatestLoad(loadToken)) return;
       const snap = normalizeSnapshot(raw);
       if (!snap) throw new Error((raw && raw.error) || '加载状态失败');
       if (gate.shouldApply(snap)) applySnapshotState(snap);
     } catch (e) {
+      if (snapshotGateRef.current !== gate) return;
       if (gate.isLatestLoad(loadToken) && gate.revision === revisionAtStart) setError(String((e && e.message) || e));
-    } finally { if (gate.isLatestLoad(loadToken)) setLoading(false); }
-  }, [applySnapshotState]);
+    } finally { if (snapshotGateRef.current === gate && gate.isLatestLoad(loadToken)) setLoading(false); }
+  }, [applySnapshotState, hostMode]);
 
   useEffect(() => { load(); }, [load]);
+  // 管理模式保存在 app config；读取完成前 hostMode 为 null，不加载任何主机的 snapshot。
+  useEffect(() => {
+    let cancelled = false;
+    apiPost('/api/app/config', { op: 'read', key: 'app.managerHostMode', def: 'extrancm' })
+      .then((r) => {
+        if (cancelled) return;
+        const value = r && r.ok ? String(r.result || '') : '';
+        setHostMode(value === 'open-orpheus' ? 'open-orpheus' : 'extrancm');
+      })
+      .catch(() => { if (!cancelled) setHostMode('extrancm'); });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Open Orpheus 模式没有 WebView2 推送，每 5 秒主动拉一次兼容快照。
+  useEffect(() => {
+    if (hostMode !== 'open-orpheus') return undefined;
+    const timer = setInterval(() => { load(); }, 5000);
+    return () => clearInterval(timer);
+  }, [hostMode, load]);
+
+  const scheduleHostReload = (delays) => {
+    (delays || [1000, 3000]).forEach((ms) => {
+      const timer = setTimeout(() => {
+        hostActionTimersRef.current = hostActionTimersRef.current.filter((x) => x !== timer);
+        load();
+      }, ms);
+      hostActionTimersRef.current.push(timer);
+    });
+  };
+
   useEffect(() => {
     const webview = window.chrome && window.chrome.webview;
     if (!webview || typeof webview.addEventListener !== 'function') return undefined;
     const onSnapshot = function (event) {
+      // WebView2 的 snapshot: 推送永远来自 ExtraNCM host；Open Orpheus 模式必须忽略。
+      if (hostMode !== 'extrancm') return;
       const snap = parseSnapshotMessage(event.data);
       if (!snap || !snapshotGateRef.current.shouldApply(snap)) return;
       applySnapshotState(snap);
@@ -464,7 +506,7 @@ export default function App() {
     };
     webview.addEventListener('message', onSnapshot);
     return function () { webview.removeEventListener('message', onSnapshot); };
-  }, [applySnapshotState]);
+  }, [applySnapshotState, hostMode]);
 
 
   useEffect(() => {
@@ -485,7 +527,7 @@ export default function App() {
     return () => { cancelled = true; };
   }, [previewEntry]);
 
-  useEffect(() => { if (view === 'market') loadMarket(); }, [view]);
+  useEffect(() => { if (view === 'market' && !isOpenOrpheusMode) loadMarket(); }, [view, isOpenOrpheusMode]);
 
 
   useEffect(() => {
@@ -538,6 +580,7 @@ export default function App() {
   }, [view]);
 
   useEffect(() => () => stopDownloadPoll(), []);
+  useEffect(() => () => { hostActionTimersRef.current.forEach((id) => clearTimeout(id)); hostActionTimersRef.current = []; }, []);
   useEffect(() => () => { if (applyWatchdogRef.current) clearTimeout(applyWatchdogRef.current); }, []);
 
   const checkForUpdates = async () => {
@@ -632,6 +675,7 @@ export default function App() {
   };
 
   const toggleKeepUninstallBackup = async (on) => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('开发者选项'); return; }
     setKeepUninstallBackup(on);
     try {
       const r = await apiPost('/api/app/config', { op: 'write', key: 'app.keepUninstallBackup', value: !!on });
@@ -641,6 +685,7 @@ export default function App() {
   };
 
   const toggleShowClientPanel = async (on) => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('开发者选项'); return; }
     setShowClientPanel(on);
     try {
       const r = await apiPost('/api/app/config', { op: 'write', key: 'app.showClientPanel', value: on });
@@ -650,6 +695,7 @@ export default function App() {
   };
 
   const autoDetectClientPath = async (setter) => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('客户端路径'); return ''; }
     try {
       const r = await apiGet('/api/client/detect');
       if (!r.ok) throw new Error(r.error || '自动检测失败');
@@ -661,6 +707,7 @@ export default function App() {
     } catch (e) { notify.error('自动检测失败：' + e.message); return ''; }
   };
   const browseClientPath = async (setter) => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('客户端路径'); return ''; }
     setClientPathPicking(true);
     try {
       const r = await apiPost('/api/client/pick-path', {}, { timeoutMs: 120000 });
@@ -672,6 +719,7 @@ export default function App() {
     finally { setClientPathPicking(false); }
   };
   const persistClientPath = async (path, source) => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('客户端路径'); return false; }
     const value = String(path || '').trim();
     if (!value) { notify.error('请先选择 cloudmusic.exe'); return false; }
     setClientPathSaving(true);
@@ -690,6 +738,7 @@ export default function App() {
   };
 
   const saveSettings = async () => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('管理器快捷键'); return; }
     setSettingsSaving(true);
     try {
       const r = await apiPost('/api/app/config', { op: 'write', key: 'app.managerHotkey', value: settingsHotkey.trim() });
@@ -697,6 +746,40 @@ export default function App() {
       notify.success('已保存；客户端内 5 秒内生效');
     } catch (e) { notify.error('保存失败：' + e.message); }
     finally { setSettingsSaving(false); }
+  };
+
+  const switchHostMode = async (next) => {
+    if (hostModeSwitchRef.current || !hostMode || next === hostMode) return;
+    if (next !== 'extrancm' && next !== 'open-orpheus') return;
+    hostModeSwitchRef.current = next;
+    setHostModeSwitch(next);
+    try {
+      const r = await apiPost('/api/app/config', { op: 'write', key: 'app.managerHostMode', value: next });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '保存失败');
+      hostActionTimersRef.current.forEach((id) => clearTimeout(id));
+      hostActionTimersRef.current = [];
+      snapshotGateRef.current = createSnapshotGate();
+      firstRunInit.current = false;
+      setView('plugins');
+      setConfigSlug(null);
+      setDetail(null);
+      setTab('all');
+      setQ('');
+      setError('');
+      setCtx(null);
+      setPlugins([]);
+      setRuntimeStatus({ loaded: [], statuses: {} });
+      setHijackStatus({ applied: [], errors: [] });
+      setFirstRunPath((prev) => Object.assign({}, prev, { open: false }));
+      setRestartConfirmOpen(false);
+      setHostMode(next);
+      notify.success(next === 'open-orpheus' ? '已切换到 Open Orpheus 模式' : '已切换到 ExtraNCM 模式');
+    } catch (e) {
+      notify.error('切换管理模式失败：' + ((e && e.message) || e));
+    } finally {
+      hostModeSwitchRef.current = '';
+      setHostModeSwitch('');
+    }
   };
 
   const slotsOf = (p) => (Array.isArray(p && p.slots) ? p.slots : []);
@@ -739,6 +822,16 @@ export default function App() {
 
   const toggle = async (p) => {
     const next = !p.disabled;
+    if (isOpenOrpheusMode) {
+      try {
+        const r = await apiPost('/api/open-orpheus/action', { action: 'set-plugin-enabled', slug: p.slug, enabled: !!p.disabled });
+        if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '操作失败');
+        if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '操作失败');
+        notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + '；Open Orpheus 主页面将重载');
+        scheduleHostReload([1000, 3000]);
+      } catch (e) { notify.error('操作失败：' + ((e && e.message) || e)); }
+      return;
+    }
     try {
       const r = await apiPost('/api/plugins/toggle', { slug: p.slug, disabled: next });
       const disabledPlugins = (r && r.state && (r.state.disabledPlugins || r.state.disabledThemes)) || [];
@@ -901,8 +994,9 @@ export default function App() {
     setCfgValues(Object.assign({}, (r && r.config) || {}));
     setSecretKeys([]);
     const slug = r && r.slug ? String(r.slug) : '';
-    setChangelogState({ open: false, loading: !!slug, slug: slug, text: '', filename: '', available: false, truncated: false, error: '' });
-    if (slug) {
+    const skipExtraLookups = isOpenOrpheusMode;
+    setChangelogState({ open: false, loading: !skipExtraLookups && !!slug, slug: slug, text: '', filename: '', available: false, truncated: false, error: '' });
+    if (slug && !skipExtraLookups) {
       apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
       apiGet('/api/plugins/changelog?slug=' + encodeURIComponent(slug)).then((res) => {
         const result = res && res.result;
@@ -921,6 +1015,7 @@ export default function App() {
 
   const saveConfigFor = async (plugin) => {
     if (!plugin) return;
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置'); return; }
     setCfgSaving(true);
     try {
       const props = (plugin.configSchema && plugin.configSchema.properties) || {};
@@ -980,6 +1075,7 @@ export default function App() {
   };
   const openConfigPageFor = async (plugin) => {
     if (!plugin) return;
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置'); return; }
     try {
       const r = await apiPost('/api/runtime/config-page', { slug: plugin.slug });
       try {
@@ -995,6 +1091,7 @@ export default function App() {
 
   const openConfigFor = (plugin) => {
     if (!plugin) return;
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置'); return; }
     setConfigSlug(plugin.slug);
     setCfgValues(Object.assign({}, schemaDefaults(plugin), plugin.config || {}));
     setSecretKeys([]);
@@ -1002,6 +1099,7 @@ export default function App() {
     apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
   };
   const toggleSafeMode = async (on) => {
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('安全模式'); return; }
     try {
       await apiPost('/api/safety/mode', { safeMode: on });
       notify.success(on ? '已开启安全模式（插件不会加载）' : '已关闭安全模式（插件将自动加载）');
@@ -1009,9 +1107,10 @@ export default function App() {
     } catch (e) { notify.error('操作失败：' + e.message); }
   };
 
-  const restartClient = () => { if (clientBusy) return; setRestartConfirmOpen(true); };
+  const restartClient = () => { if (isOpenOrpheusMode) { notifyOOModePlaceholder('以注入模式重启客户端'); return; } if (clientBusy) return; setRestartConfirmOpen(true); };
 
   const confirmRestartClient = async () => {
+    if (isOpenOrpheusMode) { setRestartConfirmOpen(false); notifyOOModePlaceholder('以注入模式重启客户端'); return; }
     if (clientBusy) return;
     setRestarting(true);
     setClientBusy(true);
@@ -1028,8 +1127,19 @@ export default function App() {
   const reloadPage = async () => {
     if (clientBusy) return;
     setClientBusy(true);
-    try { const r = await apiPost('/api/runtime/reload', {}); if (r && r.reloaded) notify.success('已请求重载客户端页面'); else notify.error('重载失败：客户端未注入'); }
-    catch (e) { notify.error('重载失败：' + e.message); }
+    try {
+      if (isOpenOrpheusMode) {
+        const r = await apiPost('/api/open-orpheus/action', { action: 'reload' });
+        if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '重载失败');
+        if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '重载失败');
+        notify.success('已请求重载 Open Orpheus 主页面');
+        scheduleHostReload([1000, 3000]);
+      } else {
+        const r = await apiPost('/api/runtime/reload', {});
+        if (r && r.reloaded) notify.success('已请求重载客户端页面'); else notify.error('重载失败：客户端未注入');
+      }
+    }
+    catch (e) { notify.error('重载失败：' + ((e && e.message) || e)); }
     finally { setClientBusy(false); }
   };
 
@@ -1100,7 +1210,9 @@ export default function App() {
         <Tabs
           activeTab={tab}
           onChange={(k) => setTab(k)}
-          extra={(
+          extra={isOpenOrpheusMode ? (
+            <Button disabled title="Open Orpheus 模式暂未接入本地安装，先占位">安装本地插件</Button>
+          ) : (
             <>
               <input ref={localPluginInput} type="file" accept=".plugin" style={{ display: 'none' }} onChange={(e) => installLocalPlugin(e.target.files && e.target.files[0])} />
               <Button loading={localInstalling} onClick={() => localPluginInput.current && localPluginInput.current.click()}>安装本地插件</Button>
@@ -1117,7 +1229,7 @@ export default function App() {
         </Tabs>
         <Table rowKey={(r) => r.slug || r.file} columns={columns} data={filtered} pagination={false} />
       </Card>
-      <div className="ncm-footer ncm-muted">独立管理器 · 插件目录：{ctx ? ctx.pluginsDir : '-'} · <Button size="mini" onClick={() => openFolder('plugins')}>打开目录</Button></div>
+      <div className="ncm-footer ncm-muted">独立管理器 · 插件目录：{ctx ? ctx.pluginsDir : '-'} · <Button size="mini" title={isOpenOrpheusMode ? 'Open Orpheus 模式暂未接入，先占位' : undefined} onClick={() => openFolder('plugins')}>打开目录</Button></div>
     </>
   );
 
@@ -1320,7 +1432,41 @@ export default function App() {
 
   const settingsView = (
     <>
-      <Card title="文件位置"><div className="ncm-muted" style={{ marginBottom: 10 }}>插件、数据目录和导出的诊断文件。</div><Space><Button onClick={() => openFolder('plugins')}>打开插件目录</Button><Button onClick={() => openFolder('data')}>打开数据目录</Button><Button onClick={() => openFolder('manager')}>打开管理器目录</Button></Space></Card>
+      <Card title="管理模式">
+        <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
+          选择 ExtraNCM 管理器要管理哪个客户端；切换后页面会重新载入该模式的数据。一般只需要选择你实际使用的一种客户端。
+        </div>
+        <Space wrap>
+          <Button
+            type={hostMode === 'extrancm' ? 'primary' : undefined}
+            loading={hostModeSwitch === 'extrancm'}
+            disabled={!hostMode || !!hostModeSwitch || hostMode === 'extrancm'}
+            onClick={() => switchHostMode('extrancm')}
+          >
+            原生客户端（ExtraNCM）{hostMode === 'extrancm' ? ' · 当前' : ''}
+          </Button>
+          <Button
+            type={hostMode === 'open-orpheus' ? 'primary' : undefined}
+            loading={hostModeSwitch === 'open-orpheus'}
+            disabled={!hostMode || !!hostModeSwitch || hostMode === 'open-orpheus'}
+            onClick={() => switchHostMode('open-orpheus')}
+          >
+            Open Orpheus{hostMode === 'open-orpheus' ? ' · 当前' : ''}
+          </Button>
+        </Space>
+        <div className="ncm-muted" style={{ marginTop: 10 }}>
+          当前模式：{hostMode === 'open-orpheus' ? 'Open Orpheus 客户端' : (hostMode === 'extrancm' ? '原生客户端（ExtraNCM）' : '读取中…')}
+          {hostMode === 'open-orpheus' ? '（复用原插件页；配置、市场、诊断等暂为占位）' : ''}
+        </div>
+      </Card>
+      {isOpenOrpheusMode ? (
+        <Alert
+          type="info"
+          style={{ marginTop: 16 }}
+          content="当前为 Open Orpheus 模式；以下 ExtraNCM 专属设置暂未适配，保留占位，后续接入。"
+        />
+      ) : null}
+      <Card style={{ marginTop: 16 }} title="文件位置"><div className="ncm-muted" style={{ marginBottom: 10 }}>插件、数据目录和导出的诊断文件。</div><Space><Button onClick={() => openFolder('plugins')}>打开插件目录</Button><Button onClick={() => openFolder('data')}>打开数据目录</Button><Button onClick={() => openFolder('manager')}>打开管理器目录</Button></Space></Card>
       <Card style={{ marginTop: 16 }} title="管理器快捷键">
         <div className="ncm-muted" style={{ marginBottom: 10 }}>在客户端运行时按快捷键打开独立管理器窗口（格式如 Ctrl+Alt+Shift+M）。</div>
         <Space>
@@ -1356,7 +1502,7 @@ export default function App() {
         <div className="ncm-muted" style={{ marginTop: 12 }}>管理器通过「以注入模式重启」启动客户端时自动注入；未注入时插件不会运行。</div>
         <Space style={{ marginTop: 8 }}>
           <Button status="warning" onClick={restartClient} disabled={clientBusy}>以注入模式重启客户端</Button>
-          <Button onClick={reloadPage} disabled={clientBusy}>重载客户端页面</Button>
+          <Button onClick={reloadPage} disabled={clientBusy}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
         </Space>
       </Card>
     </>
@@ -1632,10 +1778,14 @@ export default function App() {
     </>
   );
   const otherView = () => {
+    if (isOpenOrpheusMode) {
+      if (view === 'config') return <Placeholder title="Open Orpheus 模式 · 配置（占位）" desc="开发状态：暂未接入；v1 插件配置仍在 Open Orpheus 客户端的 BNM 浮窗中。" />;
+      if (view === 'market') return <Placeholder title="Open Orpheus 模式 · 市场（占位）" desc="开发状态：暂未接入；当前仅复用原插件页查看已安装插件与启停。" />;
+      if (view === 'diagnostics') return <Placeholder title="Open Orpheus 模式 · 诊断（占位）" desc="开发状态：暂未接入；适配器日志与注入快照后续接入。" />;
+    }
     if (view === 'config') return configView;
     if (view === 'market') return marketView;
     if (view === 'diagnostics') return <DiagnosticsView notify={notify} />;
-    if (view === 'openorpheus') return <OpenOrpheusHostView notify={notify} />;
     if (view === 'about') return aboutView;
     return settingsView;
   };
@@ -1651,12 +1801,6 @@ export default function App() {
           <Menu.Item key="config">配置</Menu.Item>
           <Menu.Item key="market">市场</Menu.Item>
           <Menu.Item key="diagnostics">诊断</Menu.Item>
-          <Menu.Item key="openorpheus" style={{ padding: '0 8px', fontSize: 13 }}>
-            <span style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Open Orpheus 宿主</span>
-              <span className="ncm-oo-menu-hint">接入</span>
-            </span>
-          </Menu.Item>
           <Menu.Item key="settings">设置</Menu.Item>
         </Menu>
         <div className="ncm-sider-footer">
@@ -1676,24 +1820,23 @@ export default function App() {
             </>
           ) : view === 'about' ? (
             <>
-              <div className="ncm-title">{VIEW_TITLE[view]}</div>
+              <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus 模式</Tag> : null}</div>
               <Button key="refresh-about" onClick={() => loadAbout(true)} loading={aboutLoading}>刷新</Button>
-            </>
-          ) : view === 'openorpheus' ? (
-            <>
-              <div className="ncm-title">{VIEW_TITLE[view]}</div>
-              <Tag color="arcoblue">宿主接入</Tag>
             </>
           ) : (
             <>
-              <div className="ncm-title">{VIEW_TITLE[view]}</div>
+              <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus 模式</Tag> : null}</div>
               <Space>
-                {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
+                {(view === 'plugins' || (view === 'config' && !isOpenOrpheusMode)) ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
                 <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
-                <span key="safe-label" className="ncm-muted ncm-safe-label">安全模式</span>
-                <Switch key="safe-mode" checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />
-                <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>以注入模式重启</Button>
-                <Button key="reload-client-page" type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>重载客户端页面</Button>
+                {isOpenOrpheusMode ? null : (
+                  <>
+                    <span key="safe-label" className="ncm-muted ncm-safe-label">安全模式</span>
+                    <Switch key="safe-mode" checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />
+                    <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>以注入模式重启</Button>
+                  </>
+                )}
+                <Button key="reload-client-page" type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
               </Space>
             </>
           )}
@@ -1703,14 +1846,21 @@ export default function App() {
             <div className="ncm-config-page">{configFrameStatus.state === 'error' ? configPageError({ height: '100%' }) : renderConfigPageFrame({ width: '100%', height: '100%', border: 0, display: 'block', background: '#17181b' })}</div>
           ) : (
             <div className="ncm-content">
-            {view !== 'openorpheus' ? (
+            {error ? <Card style={{ marginBottom: 16 }}><Text type="danger">连接失败：{error}</Text></Card> : null}
+            {!isOpenOrpheusMode ? (
               <>
-                {error ? <Card style={{ marginBottom: 16 }}><Text type="danger">连接失败：{error}</Text></Card> : null}
                 {ctx && ctx.safeMode ? <Alert type="info" style={{ marginBottom: 12 }} content="安全模式已开启：插件不会加载。关闭后自动恢复。" /> : null}
                 {ctx && ctx.crashed ? <Alert type="error" style={{ marginBottom: 12 }} content="检测到渲染进程崩溃（最近一次）。建议开启安全模式排查，或导出诊断。" /> : null}
                 {ctx && ctx.lastLaunchError ? <Alert type="warning" style={{ marginBottom: 12 }} content={'最近一次客户端启动失败：' + ctx.lastLaunchError} /> : null}
                 {ctx && !ctx.attached ? <Alert type="warning" style={{ marginBottom: 16 }} content={(ctx.clientRunning ? '客户端正在运行，但没有以调试端口启动：插件不会运行。点右上角「以注入模式重启」即可。' : '客户端未运行：点右上角「以注入模式重启」启动并注入，或先手动打开客户端。') + (ctx.attachError ? ' 附加错误：' + ctx.attachError : '')} /> : null}
               </>
+            ) : null}
+            {isOpenOrpheusMode && ctx && ctx.openOrpheus && ctx.openOrpheus.available === false ? (
+              <Alert
+                type="warning"
+                style={{ marginBottom: 16 }}
+                content={ctx.openOrpheus.message || 'Open Orpheus 宿主暂不可用：未检测到适配器或注入快照。'}
+              />
             ) : null}
             {view === 'plugins' ? pluginsView : otherView()}
             </div>
@@ -1870,9 +2020,13 @@ export default function App() {
             <Space style={{ marginTop: 20 }}>
               <Button type="primary" disabled={!detail.ok || !!detail.nativePlugin} onClick={() => { toggle(detail); setDetail(null); }}>{detail.disabled ? '启用' : '禁用'}</Button>
               {(detail.configSchema || detail.configPage || (detail.apiVersion !== 2 && detail.hasConfigPage)) ? <Button onClick={() => { openConfigFor(detail); setDetail(null); }}>打开配置</Button> : null}
-              <Button onClick={reloadPage} disabled={clientBusy}>重载客户端页面</Button>
+              <Button onClick={reloadPage} disabled={clientBusy}>{isOpenOrpheusMode ? '重载主页面' : '重载客户端页面'}</Button>
               {detail.requireRestart ? <Button status="warning" onClick={restartClient} disabled={clientBusy}>重启客户端</Button> : null}
-              {detail.source !== 'dev' ? <Button status="danger" onClick={() => { setUninstallKeepData(false); setUninstallTarget(detail); }}>卸载插件</Button> : null}
+              {detail.source !== 'dev' ? (
+                isOpenOrpheusMode
+                  ? <Button status="danger" onClick={() => notifyOOModePlaceholder('卸载插件')}>卸载插件</Button>
+                  : <Button status="danger" onClick={() => { setUninstallKeepData(false); setUninstallTarget(detail); }}>卸载插件</Button>
+              ) : null}
             </Space>
           </div>
         ) : null}

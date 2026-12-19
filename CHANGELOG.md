@@ -4,7 +4,7 @@
 
 ### Added
 
-- 主管理器新增 Open Orpheus 宿主接入（侧栏「Open Orpheus 宿主」）：`GET /api/open-orpheus/overview` 读取适配器 `alpha-results` / `alpha-guard` 快照，并通过适配器 loopback + token 控制通道（`control.json`）读取 `control.state`；`host.mode:"controlled"` 时开启 `reload` 与 `pluginToggle`，新增 `POST /api/open-orpheus/action`；控制通道不可达自动回退只读快照。`ui/src/OpenOrpheusHostView.jsx` 显示基础控制 banner、重载主页面、逐插件启用/禁用、disabled 状态与 live 状态卡；配置编辑/安装/市场仍不支持。新增 `src/host/open-orpheus-host.mjs` 与 7 条 provider/route 测试；见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
+- 主管理器新增 Open Orpheus「管理模式」：设置页一键切换 `原生客户端（ExtraNCM）` / `Open Orpheus`，移除独立「Open Orpheus 宿主」侧栏页与 `OpenOrpheusHostView`。Open Orpheus 模式复用原插件表格/启用开关/详情/设置（新 `GET /api/open-orpheus/snapshot` 输出与 `/api/snapshot` 相同的 context/plugins/runtime 形状，加 v1 manifest 的 author/type/slots），启停/重载走 `POST /api/open-orpheus/action`（控制通道不可达回退只读）；配置/市场/诊断先以原风格 Placeholder 占位；Open Orpheus 原生配置页保持轻量状态页。新增 snapshot builder/route 测试；`npm test` 219 pass；见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
 
 ## [1.1.3] - 2026-12-17
 

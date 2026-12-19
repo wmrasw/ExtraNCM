@@ -52,7 +52,7 @@ test('snapshot gate dedupes equal revisions and accepts changes/empty revisions'
 });
 
 test('manager state sync uses snapshot for load + push and removes duplicate page heartbeat', () => {
-  assert.match(app, /apiGet\('\/api\/snapshot'\)/);
+  assert.match(app, /apiGet\(hostMode === 'open-orpheus' \? '\/api\/open-orpheus\/snapshot' : '\/api\/snapshot'\)/);
   assert.match(app, /parseSnapshotMessage\(event\.data\)/);
   assert.match(app, /createSnapshotGate\(\)/);
   assert.doesNotMatch(app, /apiGet\('\/api\/context'\)/);

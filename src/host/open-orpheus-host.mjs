@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { unzipSync, strFromU8 } from 'fflate';
 
 export const OPEN_ORPHEUS_ADAPTER_ID = 'com.wmrasw.extrancm-openorpheus';
 
@@ -79,6 +80,52 @@ function tailLines(file, maxLines = 30) {
   } catch { return []; }
 }
 
+const manifestMetaCache = new Map();
+
+function fallbackSlugFromFileName(file) {
+  return path.basename(file).replace(/\.plugin$/i, '').replace(/^\d+[-_]/, '').replace(/-\d[\w.-]*$/, '') || path.basename(file);
+}
+
+function readV1Manifest(file) {
+  try {
+    const st = fs.statSync(file);
+    const cached = manifestMetaCache.get(file);
+    if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) return cached.meta;
+    let meta = null;
+    try {
+      const entries = unzipSync(new Uint8Array(fs.readFileSync(file)), { filter: (f) => f.name === 'manifest.json' || f.name === './manifest.json' });
+      const raw = entries['manifest.json'] || entries['./manifest.json'];
+      if (raw) { const m = JSON.parse(strFromU8(raw)); if (m && typeof m === 'object') meta = m; }
+    } catch {}
+    manifestMetaCache.set(file, { mtimeMs: st.mtimeMs, size: st.size, meta });
+    return meta;
+  } catch { return null; }
+}
+
+function manifestBySlugFor(pluginFilesDir) {
+  const out = new Map();
+  for (const file of listPluginFiles(pluginFilesDir)) {
+    const meta = readV1Manifest(path.join(pluginFilesDir, file));
+    if (!meta) continue;
+    const slug = typeof meta.slug === 'string' && meta.slug ? meta.slug : fallbackSlugFromFileName(file);
+    if (slug) out.set(slug, meta);
+  }
+  return out;
+}
+
+function normalizeV1Type(meta) {
+  const type = meta && typeof meta.type === 'string' ? meta.type.toLowerCase() : '';
+  if (type === 'theme' || type === 'player' || type === 'combo' || type === 'library') return type;
+  return 'extension';
+}
+
+function slotsForV1Type(type) {
+  if (type === 'theme') return ['theme'];
+  if (type === 'player') return ['player'];
+  if (type === 'combo') return ['theme', 'player'];
+  return [];
+}
+
 export function resolveOpenOrpheusDataDir({ env = process.env, dataDir } = {}) {
   if (typeof dataDir === 'string' && dataDir.trim()) return path.resolve(dataDir);
   const custom = env && env.OPEN_ORPHEUS_CUSTOM_DATA_DIR;
@@ -118,6 +165,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
   const results = readJsonFile(paths.resultsFile);
   const resultMtimeMs = statMtimeMs(paths.resultsFile);
   const pluginFiles = listPluginFiles(paths.userPluginsDir);
+  const manifestBySlug = manifestBySlugFor(paths.userPluginsDir);
   const logTail = tailLines(paths.logFile);
 
   const dataDirExists = fs.existsSync(paths.dataDir);
@@ -148,10 +196,16 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
   const plugins = pluginResults.map((p) => {
     const errors = pluginErrors(p);
     const slug = String(p.slug || p.name || '');
+    const meta = manifestBySlug.get(slug) || null;
+    const type = normalizeV1Type(meta);
     return {
       slug,
       name: String(p.name || p.slug || slug),
       version: p.version == null ? '' : String(p.version),
+      author: meta && meta.author != null ? String(meta.author) : '',
+      type,
+      slots: slotsForV1Type(type),
+      apiVersion: 1,
       loaded: loadedSet.has(slug),
       disabled: disabledSet.has(slug) || p.skipped === 'disabled',
       sourceEvaluated: !!p.sourceEvaluated,
@@ -159,7 +213,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     };
   });
   const seen = new Set(plugins.map((p) => p.slug));
-  for (const slug of loaded) if (!seen.has(slug)) plugins.push({ slug, name: slug, version: '', loaded: true, disabled: false, sourceEvaluated: true, errors: [] });
+  for (const slug of loaded) if (!seen.has(slug)) plugins.push({ slug, name: slug, version: '', author: '', type: 'extension', slots: [], apiVersion: 1, loaded: true, disabled: false, sourceEvaluated: true, errors: [] });
 
   const runtimeErrors = results ? strList(results.runtimeErrors).map((x) => clip(x)).filter(Boolean) : [];
   const preloadErrors = results ? strList(results.preloadErrors).map((x) => clip(x)).filter(Boolean) : [];
@@ -332,4 +386,63 @@ export async function runOpenOrpheusAction(input, options = {}) {
   const err = new Error('不支持的 Open Orpheus 操作: ' + (action || '(empty)'));
   err.statusCode = 400;
   throw err;
+}
+
+// Build the same snapshot shape the original ExtraNCM manager UI already consumes.
+// This is the main seam for reusing plugins/config/diagnostics views in Open Orpheus mode.
+export function buildOpenOrpheusManagerSnapshot(overview) {
+  const o = overview && typeof overview === 'object' ? overview : {};
+  const inj = o.injection && typeof o.injection === 'object' ? o.injection : {};
+  const ctrl = o.control && typeof o.control === 'object' ? o.control : {};
+  const state = ctrl.state && typeof ctrl.state === 'object' ? ctrl.state : null;
+  const loaded = strList(inj.loaded);
+  const loadedSet = new Set(loaded);
+  const rows = Array.isArray(o.plugins) ? o.plugins : [];
+  const plugins = rows.map((p) => {
+    const errs = Array.isArray(p.errors) ? p.errors : [];
+    const errorText = errs.length ? String(errs[0].message || '') : '';
+    return {
+      ok: true, slug: String(p.slug || ''), name: String(p.name || p.slug || ''), version: String(p.version || ''),
+      author: String(p.author || ''), type: p.type === 'theme' || p.type === 'player' || p.type === 'combo' || p.type === 'library' ? p.type : 'extension',
+      slots: Array.isArray(p.slots) ? strList(p.slots) : [],
+      disabled: !!p.disabled, loaded: loadedSet.has(String(p.slug || '')), apiVersion: 1, manifestVersion: 1,
+      nativePlugin: false, ncm3Compatible: true, hasConfigPage: false, configSchema: null, configPage: '',
+      permissions: [], hijackCount: 0, hasExecutables: false, incompatibleWith: [], requires: [], loadAfter: [], loadBefore: [],
+      source: 'packed', error: errorText, errors: errs, fromOpenOrpheus: true,
+    };
+  });
+  const statuses = {};
+  for (const p of plugins) {
+    const err = p.errors && p.errors.length ? String(p.errors[0].message || '') : '';
+    if (err) statuses[p.slug] = { state: 'error', error: err };
+    else if (!p.loaded && !p.disabled) statuses[p.slug] = { state: 'error', error: '插件未加载' };
+  }
+  const generatedMs = Date.parse(o.generatedAt || '') || Date.now();
+  const bootId = 'open-orpheus:' + String(ctrl.startedAt || o.adapter && o.adapter.version || 'unknown');
+  const context = {
+    hostMode: 'open-orpheus', hostName: 'Open Orpheus',
+    clientVersion: String(o.environment && o.environment.clientVersion || ''),
+    attached: !!(state && state.injected), clientRunning: !!(state && state.active),
+    safeMode: false, crashed: false, lastLaunchError: '',
+    clientPath: '', clientPathFound: false, clientPathConfigured: true,
+    pluginsDir: String(o.paths && o.paths.userPluginsDir || ''),
+    dataDir: String(o.paths && o.paths.dataDir || ''), dataPath: String(o.paths && o.paths.dataDir || ''),
+    runtimeVersion: String(o.adapter && o.adapter.version || ''), hostVersion: String(o.environment && o.environment.hostVersion || ''),
+    adapterVersion: String(o.adapter && o.adapter.version || ''), guardOk: o.environment ? o.environment.guardOk : null,
+    bootId,
+    eventLoop: { at: generatedMs, samples: generatedMs },
+    openOrpheus: {
+      available: !!o.available, reason: o.reason || '', message: o.message || '',
+      controlAvailable: !!ctrl.available, controlReason: ctrl.reason || '', control: ctrl,
+      adapter: o.adapter || {}, environment: o.environment || {}, injection: inj, host: o.host || {},
+      paths: o.paths || {}, pluginFiles: o.pluginFiles || [], logTail: o.logTail || [], generatedAt: o.generatedAt || '',
+    },
+  };
+  return {
+    ok: true,
+    revision: 'oo:' + String(o.generatedAt || '') + ':' + String(state && state.tickCount || 0),
+    context,
+    plugins: { plugins, runtime: { loaded, statuses } },
+    hijacks: { applied: [], errors: [] },
+  };
 }
