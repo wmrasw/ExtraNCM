@@ -570,7 +570,10 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
   const inj = o.injection && typeof o.injection === 'object' ? o.injection : {};
   const ctrl = o.control && typeof o.control === 'object' ? o.control : {};
   const state = ctrl.state && typeof ctrl.state === 'object' ? ctrl.state : null;
-  const loaded = strList(inj.loaded);
+  const attached = !!(state && state.injected);
+  // A deactivated adapter leaves the last alpha-results.json on disk. Those results are not
+  // current load state: only trust loaded/status fields while the live control confirms injection.
+  const loaded = attached ? strList(inj.loaded) : [];
   const loadedSet = new Set(loaded);
   const rows = Array.isArray(o.plugins) ? o.plugins : [];
   const plugins = rows.map((p) => {
@@ -591,17 +594,22 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
     };
   });
   const statuses = {};
-  for (const p of plugins) {
-    const err = p.errors && p.errors.length ? String(p.errors[0].message || '') : '';
-    if (err) statuses[p.slug] = { state: 'error', error: err };
-    else if (!p.loaded && !p.disabled) statuses[p.slug] = { state: 'error', error: '插件未加载' };
+  if (attached) {
+    for (const p of plugins) {
+      const err = p.errors && p.errors.length ? String(p.errors[0].message || '') : '';
+      if (err) statuses[p.slug] = { state: 'error', error: err };
+      else if (!p.loaded && !p.disabled) statuses[p.slug] = { state: 'error', error: '插件未加载' };
+    }
   }
   const generatedMs = Date.parse(o.generatedAt || '') || Date.now();
-  const bootId = 'open-orpheus:' + String(ctrl.startedAt || o.adapter && o.adapter.version || 'unknown');
+  // Session identity follows the latest injection, not the control endpoint: disabling the adapter
+  // (or a transient control timeout) must not look like a new host session, otherwise the snapshot
+  // gate rejects it once a previous disconnected session was already seen. New injection => new id.
+  const bootId = 'open-orpheus:' + String(inj.at || ctrl.startedAt || (o.adapter && o.adapter.version) || 'unknown');
   const context = {
     hostMode: 'open-orpheus', hostName: 'Open Orpheus',
     clientVersion: String(o.environment && o.environment.clientVersion || ''),
-    attached: !!(state && state.injected), clientRunning: !!(state && state.active),
+    attached: attached, clientRunning: !!(state && state.active),
     safeMode: false, crashed: false, lastLaunchError: '',
     clientPath: '', clientPathFound: false, clientPathConfigured: true,
     pluginsDir: String(o.paths && o.paths.userPluginsDir || ''),

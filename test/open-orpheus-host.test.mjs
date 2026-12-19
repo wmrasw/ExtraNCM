@@ -7,6 +7,7 @@ import http from 'node:http';
 import { zipSync, strToU8 } from 'fflate';
 import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, openOrpheusPaths, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
 import { startHost } from '../src/host/server.mjs';
+import { normalizeSnapshot, createSnapshotGate } from '../ui/src/state-sync.js';
 
 function makeDataDir() {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-oo-provider-'));
@@ -220,14 +221,52 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(ok.betterNcmVersion, '>=1.3.4');
   assert.equal(ok.ncmVersionReq, '>=3.1.41');
   assert.equal(ok.nativePlugin, false);
-  assert.deepEqual(snap.plugins.runtime.loaded, ['ok']);
-  assert.equal(snap.plugins.runtime.statuses.ok, undefined);
-  assert.ok(snap.plugins.runtime.statuses.bad);
-  assert.equal(snap.plugins.runtime.statuses.bad.state, 'error');
+  // Without a live control channel, old alpha-results are history only: the manager snapshot must
+  // not claim plugins are loaded or turn every unloaded plugin into a load error.
+  assert.equal(snap.context.attached, false);
+  assert.deepEqual(snap.plugins.runtime.loaded, []);
+  assert.deepEqual(snap.plugins.runtime.statuses, {});
+  assert.equal(snap.plugins.plugins.find((p) => p.slug === 'ok').loaded, false);
   assert.equal(snap.hijacks.applied.length, 0);
+
+  const activeOverview = Object.assign({}, o, {
+    generatedAt: new Date(3000).toISOString(),
+    control: { available: true, startedAt: '2026-12-19T00:00:07.000Z', state: { active: true, injected: true, tickCount: 7 } },
+  });
+  const activeSnap = buildOpenOrpheusManagerSnapshot(activeOverview);
+  assert.equal(activeSnap.context.attached, true);
+  assert.equal(activeSnap.context.bootId, snap.context.bootId);
+  assert.equal(activeSnap.context.bootId, 'open-orpheus:' + o.injection.at);
+  assert.deepEqual(activeSnap.plugins.runtime.loaded, ['ok']);
+  assert.equal(activeSnap.plugins.runtime.statuses.ok, undefined);
+  assert.ok(activeSnap.plugins.runtime.statuses.bad);
+  assert.equal(activeSnap.plugins.runtime.statuses.bad.state, 'error');
   assert.ok(snap.revision.startsWith('oo:'));
   assert.ok(snap.context.eventLoop.at > 0);
   rmSync(root, { recursive: true, force: true });
+});
+
+test('open orpheus snapshot: deactivated adapter does not get rejected as a seen host session', () => {
+  const { root } = makeDataDir();
+  try {
+    const base = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
+    const withState = (generatedAt, control) => buildOpenOrpheusManagerSnapshot(Object.assign({}, base, { generatedAt, control }));
+    const active1 = withState(new Date(3000).toISOString(), { available: true, startedAt: '2026-12-19T00:00:07.000Z', state: { active: true, injected: true, tickCount: 7 } });
+    const detached1 = withState(new Date(4000).toISOString(), { available: false, startedAt: null, state: null });
+    const active2 = withState(new Date(5000).toISOString(), { available: true, startedAt: '2026-12-19T00:00:07.000Z', state: { active: true, injected: true, tickCount: 8 } });
+    const detached2 = withState(new Date(6000).toISOString(), { available: false, startedAt: null, state: null });
+    assert.equal(detached1.context.attached, false);
+    assert.deepEqual(detached1.plugins.runtime.loaded, []);
+    // Same session id across the active/detached transition (latest injection), so the gate does
+    // not treat a later disconnect as an old seen bootId and reject it.
+    assert.equal(detached2.context.bootId, active2.context.bootId);
+    const gate = createSnapshotGate();
+    for (const snap of [active1, detached1, active2, detached2]) {
+      const normalized = normalizeSnapshot(snap);
+      assert.ok(normalized);
+      assert.equal(gate.shouldApply(normalized), true);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('host server: GET /api/open-orpheus/snapshot uses the injected snapshot provider and token auth', async () => {

@@ -1774,7 +1774,7 @@ export default function App() {
             ExtraNCM OpenOrpheus 兼容层插件负责把 ExtraNCM 的插件能力接入 Open Orpheus。
           </div>
           <div style={{ marginBottom: 12, wordBreak: 'break-all' }}>
-            <div className="ncm-row"><span className="ncm-k">状态</span><span className="ncm-v">{!ov ? <Tag color="gray">读取中</Tag> : (!orpheusAdapterInstalled ? <Tag color="gray">未安装</Tag> : (ov.available ? <Tag color="green">已安装</Tag> : <Tag color="orange">已安装 · 等待启用</Tag>))}</span></div>
+            <div className="ncm-row"><span className="ncm-k">状态</span><span className="ncm-v">{!ov ? <Tag color="gray">读取中</Tag> : (!orpheusAdapterInstalled ? <Tag color="gray">未安装</Tag> : (ov.available && ctrl.available ? <Tag color="green">已安装</Tag> : <Tag color="orange">已安装 · 等待启用</Tag>))}</span></div>
             <div className="ncm-row"><span className="ncm-k">版本</span><span className="ncm-v">{orpheusAdapterVersion || '-'}</span></div>
             <div className="ncm-row"><span className="ncm-k">兼容层插件名称</span><span className="ncm-v">{orpheusAdapterMeta.name || '-'}</span></div>
             <div className="ncm-row"><span className="ncm-k">兼容层插件 ID</span><span className="ncm-v">{orpheusAdapterMeta.id || '-'}</span></div>
@@ -2270,11 +2270,13 @@ export default function App() {
                 {ctx && !ctx.attached ? <Alert type="warning" style={{ marginBottom: 16 }} content={(ctx.clientRunning ? '客户端正在运行，但没有以调试端口启动：插件不会运行。点右上角「以注入模式重启」即可。' : '客户端未运行：点右上角「以注入模式重启」启动并注入，或先手动打开客户端。') + (ctx.attachError ? ' 附加错误：' + ctx.attachError : '')} /> : null}
               </>
             ) : null}
-            {isOpenOrpheusMode && view !== 'orpheus' && ctx && ctx.openOrpheus && ctx.openOrpheus.available === false ? (
+            {isOpenOrpheusMode && view !== 'orpheus' && ctx && ctx.openOrpheus && (ctx.openOrpheus.available === false || ctx.openOrpheus.controlAvailable === false) ? (
               <Alert
                 type="warning"
                 style={{ marginBottom: 16 }}
-                content={ctx.openOrpheus.message || 'Open Orpheus 暂不可用：未检测到兼容层插件或注入快照。'}
+                content={ctx.openOrpheus.available === false
+                  ? (ctx.openOrpheus.message || 'Open Orpheus 暂不可用：未检测到兼容层插件或注入快照。')
+                  : 'Open Orpheus 兼容层插件未运行（可能已停用或尚未完成注入）。插件状态按未加载显示；重新启用并等待重新注入后会自动恢复。'}
               />
             ) : null}
             {view === 'plugins' ? pluginsView : otherView()}

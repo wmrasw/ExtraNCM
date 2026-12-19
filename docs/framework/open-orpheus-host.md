@@ -95,7 +95,14 @@
 - 顶栏：OO 模式的常规页面顶栏在 `刷新` 与 `重载客户端页面` 之间新增 `重启客户端`（status warning），相当于官方顶栏的「以注入模式重启」；Orpheus 页顶栏也在 `刷新` 旁提供 `重启客户端`。两者都调同一个 `restartClient` 确认框/流程。官方模式的「以注入模式重启」保持不变。
 - 真机：Orpheus 页安装 alpha.6 → 重启 app → capability true；API action PID 27428→30620、loaded 6、injected true、error 0；UI 流程（日推本地记录30天 → 重启客户端）PID 30620→28332、startedAt 10:53:30.818，刷新后详情「已加载」、顶部「已注入」6/6。
 - 真机顶栏：OO 插件页顶栏有 `刷新 / 重启客户端 / 重载客户端页面` 且无「以注入模式重启」；点顶栏 `重启客户端` → 确认框 → PID 28332→23672、loaded 6、injected true；Orpheus 页顶栏也有 `刷新 / 重启客户端`。
-- 测试：main 227 pass / check 158；adapter 10 pass；provider 12 pass。
+- 测试：main 228 pass / check 158；adapter 10 pass；provider 13 pass。
+
+## 停用兼容层插件后的状态修复（2026-12-19）
+
+- 现象/根因：停用 Open Orpheus 中的兼容层插件后，插件页状态不变。根因有两层：`buildOpenOrpheusManagerSnapshot` 的 `bootId` 在 control 不可用时落到 adapter 版本字符串；`snapshotGate` 会拒绝已经见过的 bootId（防旧会话回退），因此「启用 → 停用 → 再启用 → 再停用」的 detached 快照被当成“旧 bootId”丢弃；同时旧 `alpha-results.json` 的 `loaded` 被无条件当作当前加载状态。
+- 修复：`bootId` 改由最近一次注入的 `injection.at` 标识（没有时退回 control.startedAt），停用/瞬时 control 超时保持同一会话，新注入后才是新会话；仅在 `state.injected === true` 时使用 `injection.loaded` 并生成 `runtime.statuses`，否则 `runtime.loaded=[]`、`statuses={}`、`attached=false`。
+- UI：OO 模式下 `controlAvailable === false` 且快照仍 available 时显示 warning「Open Orpheus 兼容层插件未运行（可能已停用或尚未完成注入）。插件状态按未加载显示；重新启用并等待重新注入后会自动恢复。」；插件页注入状态变「未运行」、行变「未加载」；Orpheus 页仅在 `available && ctrl.available` 时显示绿色「已安装」，否则「已安装 · 等待启用」。
+- 验证：模拟停用（临时隐藏 `control.json`）→ 6.5s 内插件页出现 warning、注入状态「未运行」、6 行均「未加载」、无“已加载”残留；恢复 `control.json` → 下一次 5s 轮询回到「已注入」「已加载」；随后在 control 隐藏时进入 Orpheus 页显示「已安装 · 等待启用」「控制通道 不可用」。新增 snapshot gate 回归用例（启用→停用→启用→停用 四段快照均应被接受）。
 
 ## 其它已接项 / 边界
 
@@ -114,8 +121,8 @@
 
 ## 验证（2026-12-19）
 
-- `node --test test/open-orpheus-host.test.mjs`：12 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单 + 安装/替换/卸载校验 + 插件路由）；`node --test test/open-orpheus-adapter.test.mjs`：4 pass（adapter zip 校验/安装/卸载/释放版本/路由）；
-- `npm test`：227 pass / 0 fail；`npm run check`：158 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
+- `node --test test/open-orpheus-host.test.mjs`：13 pass（manifest 富化 + snapshot builder/状态修复 + snapshot route + 文件夹白名单 + 安装/替换/卸载校验 + 插件路由）；`node --test test/open-orpheus-adapter.test.mjs`：4 pass（adapter zip 校验/安装/卸载/释放版本/路由）；
+- `npm test`：228 pass / 0 fail；`npm run check`：158 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
 - 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载客户端页面`/刷新；`安装本地插件` 已启用；
 - 真机 Switch：BGEnhanced 切换 → 兼容层插件日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原配置列表 6 项（`旧版应用内` Tag）；点 BGEnhanced 配置 → 官方旧版占位页 → 点 `打开应用旧配置窗口` → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 显示；
