@@ -67,6 +67,15 @@
 - OO 卸载确认 Modal 随设置切换：开启时显示会把文件移动到 extrancm-openorheus/_uninstalled 并可手动恢复；关闭时保留“删除不可撤销”文案。成功 toast：开启备份显示「已备份到 _uninstalled」，否则显示「已删除插件文件：…」。
 - 实测：app.keepUninstallBackup=true → install/uninstall `Manager-Backup-Smoke-0.0.1.plugin` → uninstall.result.backedUp 有文件、原 plugins 下文件消失、备份文件存在于 `_uninstalled`；reload → loaded 6 / error 0；随后删除备份并恢复设置 false。
 
+## Orpheus 页：兼容层插件生命周期（2026-12-19 第 7 步）
+
+- 左侧新增独立 **Orpheus** 页（位于 诊断 与 设置 之间，两种 hostMode 都可见）；页面只管理 **ExtraNCM OpenOrpheus 兼容层插件（adapter）本身**，不是 v1 用户插件。
+- 页头只有「Orpheus + 刷新」；独立请求 `GET /api/open-orpheus/overview`（不依赖 ctx），进入页面后 5 秒轮询、离开停止。展示：已安装/未安装/等待启用、版本、适配器 ID/名称、宿主版本、控制通道、注入状态、loadedCount/pluginCount、适配器目录、用户插件目录。
+- 后端 lifecycle 模块 `src/host/open-orpheus-adapter.mjs`：zip 校验（metadata.id、严格版本、`realms` 文件、`assets/<configuration>`）、staging+rename 覆盖安装；保留 `alpha*` 日志/结果与 `control.json`；卸载只删除 adapter 目录，保留 `extrancm-openorheus/plugins`。
+- 接口：`GET /api/open-orpheus/adapter/latest`（GitHub releases 列表归一化取最高版本，带 zip digest）；`POST /api/open-orpheus/adapter/inspect-local-binary`；`POST .../install-local-binary`；`POST .../install-release {tagName}`（下载 zip → size/sha256 校验 → 安装）；`POST .../adapter/uninstall`；`POST /api/open-orpheus/open-folder {kind}`（模式无关）。
+- UI：本地 zip → inspect 确认 Modal（当前/新版本、文件数、大小；更新/降级/同版本提示）→ 安装；「检查更新」→最新版本/发布时间/更新说明（`<details>`）→ 与当前版本比较，已最新则标签，否则确认后 `install-release`；「卸载兼容层插件」danger 确认 Modal。安装/卸载后提示 **完全退出并重启 Open Orpheus**；首次安装需在 Manage Open Orpheus → Plugin Manager 启用 ExtraNCM OpenOrpheus。管理器不修改 Open Orpheus 设置数据库。
+- 实测：真实 alpha5 zip inspect → install 成功（`previousVersion:0.1.0-alpha.5`，`preserved` 保留 alpha-* / control.json，随后 overview 仍 controlled/injected/loaded 6）；UI 真实页面显示 alpha.5 已安装、通道已连接、注入已、6/6，并「检查更新」显示最新 v0.1.0-alpha.5 / 已是最新。假数据验证过本地 zip 的更新/降级确认、release 安装、卸载 modal 与目录按钮。
+
 ## 剩余占位
 
 - `重启客户端`（详情里 requireRestart 时）仍为占位提示；原生专属客户端路径/悬浮面板在 OO 下已隐藏。
@@ -83,8 +92,8 @@
 
 ## 验证（2026-12-19）
 
-- `node --test test/open-orpheus-host.test.mjs`：12 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单 + 安装/替换/卸载校验 + 插件路由）；
-- `npm test`：223 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
+- `node --test test/open-orpheus-host.test.mjs`：12 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单 + 安装/替换/卸载校验 + 插件路由）；`node --test test/open-orpheus-adapter.test.mjs`：4 pass（adapter zip 校验/安装/卸载/释放版本/路由）；
+- `npm test`：227 pass / 0 fail；`npm run check`：158 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
 - 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` 已启用；
 - 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原配置列表 6 项（客户端内窗口 Tag/说明 Alert），点 BGEnhanced 配置 → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；

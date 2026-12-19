@@ -691,6 +691,54 @@ export function startHost(opts) {
         } catch (e) { sendRouteError(res, e); }
         return;
       }
+      if (route === '/api/open-orpheus/open-folder' && req.method === 'POST') {
+        try {
+          if (typeof opts.openOpenOrpheusFolder !== 'function') throw new Error('Open Orpheus 目录打开器未配置');
+          const body = await readBody(req);
+          sendJSON(res, 200, { ok: true, result: await opts.openOpenOrpheusFolder(String(body.kind || '')) });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/adapter/latest' && req.method === 'GET') {
+        try {
+          if (typeof opts.getOpenOrpheusAdapterLatest !== 'function') throw new Error('Open Orpheus 兼容层版本查询未配置');
+          sendJSON(res, 200, { ok: true, result: await opts.getOpenOrpheusAdapterLatest() });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/adapter/inspect-local-binary' && req.method === 'POST') {
+        try {
+          if (typeof opts.inspectOpenOrpheusAdapter !== 'function') throw new Error('Open Orpheus 兼容层检查器未配置');
+          const buf = await readRawBody(req, 32 * 1024 * 1024);
+          if (!buf.length) throw new Error('空文件');
+          sendJSON(res, 200, { ok: true, result: await opts.inspectOpenOrpheusAdapter(buf, url.searchParams.get('filename') || '') });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/adapter/install-local-binary' && req.method === 'POST') {
+        try {
+          if (typeof opts.installOpenOrpheusAdapter !== 'function') throw new Error('Open Orpheus 兼容层安装器未配置');
+          const buf = await readRawBody(req, 32 * 1024 * 1024);
+          if (!buf.length) throw new Error('空文件');
+          sendJSON(res, 200, { ok: true, result: await opts.installOpenOrpheusAdapter(buf, url.searchParams.get('filename') || '') });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/adapter/install-release' && req.method === 'POST') {
+        try {
+          if (typeof opts.installOpenOrpheusAdapterRelease !== 'function') throw new Error('Open Orpheus 兼容层发布安装器未配置');
+          const body = await readBody(req);
+          sendJSON(res, 200, { ok: true, result: await opts.installOpenOrpheusAdapterRelease(String(body.tagName || '')) });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/adapter/uninstall' && req.method === 'POST') {
+        try {
+          if (typeof opts.uninstallOpenOrpheusAdapter !== 'function') throw new Error('Open Orpheus 兼容层卸载器未配置');
+          sendJSON(res, 200, { ok: true, result: await opts.uninstallOpenOrpheusAdapter() });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/open-orpheus/snapshot' && req.method === 'GET') {
         try {
           if (typeof opts.getOpenOrpheusSnapshot !== 'function') throw new Error('Open Orpheus 快照提供器未配置');

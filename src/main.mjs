@@ -32,6 +32,7 @@ import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { createFileLogger } from './host/log-file.mjs';
 import { getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin } from './host/open-orpheus-host.mjs';
+import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease } from './host/open-orpheus-adapter.mjs';
 import { atomicWriteFileSync } from './host/atomic.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
@@ -1344,6 +1345,13 @@ if (existsSync(join(PACKAGE_BASE_DIR, 'ExtraNCM.exe'))) {
     } catch (e) {}
   }, 8000).unref();
 }
+async function openOpenOrpheusFolder(kind) {
+  const dir = resolveOpenOrpheusFolder(String(kind || ''));
+  if (!dir) throw new Error('未知 Open Orpheus 目录: ' + kind);
+  if (!existsSync(dir)) throw new Error('目录不存在：' + dir);
+  return await openDirectory(dir);
+}
+
 async function planOpenOrpheusMarket(slug, source) {
   const overview = await getOpenOrpheusOverview();
   const installedList = (overview.plugins || []).map((p) => ({
@@ -1373,6 +1381,12 @@ host = await startHost({
   onConfigWrite: (key) => { if (String(key) === 'app.managerHotkey') applyGlobalHotkey(); },
   getContext: context,
   getOpenOrpheusOverview: () => getOpenOrpheusOverview(),
+  getOpenOrpheusAdapterLatest: () => fetchLatestOpenOrpheusAdapterRelease(netFetch),
+  inspectOpenOrpheusAdapter: (buffer, fileName) => inspectOpenOrpheusAdapterZip(buffer, fileName),
+  installOpenOrpheusAdapter: (buffer, fileName) => installOpenOrpheusAdapterZip(buffer, fileName),
+  installOpenOrpheusAdapterRelease: (tagName) => installOpenOrpheusAdapterRelease(netFetch, tagName),
+  uninstallOpenOrpheusAdapter: () => uninstallOpenOrpheusAdapter(),
+  openOpenOrpheusFolder: (kind) => openOpenOrpheusFolder(kind),
   getOpenOrpheusSnapshot: async () => buildOpenOrpheusManagerSnapshot(await getOpenOrpheusOverview()),
   runOpenOrpheusAction: (body) => runOpenOrpheusAction(body),
   planOpenOrpheusMarket: (slug, source) => planOpenOrpheusMarket(slug, source),
