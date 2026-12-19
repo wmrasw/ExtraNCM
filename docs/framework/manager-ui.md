@@ -191,3 +191,10 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 修复：客户端轮询在 `!attached && 距上次 attach 尝试 >15s` 时，每 10 秒限频调用 `findClientDebugPort()`，把实际随机端口并入候选后 `startLoaderOnPort(p)`。实测：客户端以 59641 端口外部启动 → ~4 秒后 context `attached:true`、`cdpPort:59641`、loaded 3/3；`已注入`。
 - 现场清理：结束残留 1.1.3 host 和其 cloudmusic 子进程，重启单一 1.1.4 host；`/api/client/start` 重新启动并注入 3/3。
 - 遗留：host 单例锁 `runtime/host.lock` 仍按 app root 分目录，跨版本并存仍可能发生；需要后续把锁提升到用户数据目录。
+
+## 旧版 onConfig 配置页：面板跟随 prefers-color-scheme（2026-12-19）
+
+- 现象：官方模式 AppleNowPlaying 0.6.0 的 onConfig 设置页，系统深色偏好下插件 `@media (prefers-color-scheme: dark)` 把文字变量设为浅色（`#e8eff7`）、卡片设深色，但 ExtraNCM 配置面板按网易云 body 判定为浅色（`#f7f9fc`），导致 h2/分组标题浅色字落在浅色底上几乎不可读。
+- 修复：`src/page/runtime/config-page.js` 的 `clientTheme()` 改为按 `matchMedia("(prefers-color-scheme: dark)")` 选面板主题，并给 host/panel 设置对应 `color-scheme`。与会按媒体查询取色的旧版插件 CSS 对齐；不再以 NetEase body 的颜色覆盖系统偏好。
+- 实机验证：`matchMedia` dark=true → panel bg `rgb(27,28,33)` / 文本 `rgb(232,239,247)`；`.apple-now-playing-settings h2`/分组标题清晰，卡片保持 `rgb(34,43,56)`；截图 `runtime/screenshots/apple-config-after.png`（gitignored）。
+- 回归：`test/config-theme.test.mjs` 验证 dark/light 返回；`npm test` 230 pass；`npm run check` 通过。

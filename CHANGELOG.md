@@ -4,11 +4,12 @@
 
 ### Added
 
-- 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试，`npm test` 229 pass。
+- 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试与 config-theme 回归测试，`npm test` 230 pass。
 
 ### Fixed
 
 - 官方客户端模式：客户端由另一个实例/旧版本以随机 `--remote-debugging-port` 启动时，未注入轮询只探测旧端口与 9223，界面会显示「客户端正在运行，但没有以调试端口启动」而实际已被旧 host 注入。现在 `!attached` 时每 10 秒限频 `findClientDebugPort()`，发现实际端口后重新挂载；实测外部以 59641 端口启动 → ~4 秒 `attached=true`、loaded 3/3。
+- 官方客户端模式的旧版 onConfig 配置页：面板主题改跟 `prefers-color-scheme`（与插件 CSS 的 `@media` 同源），并为 host/panel 设置匹配的 `color-scheme`。修复系统深色偏好 + 客户端浅色主题时 AppleNowPlaying 设置页的标题/分组标题为浅色字、面板却是浅色底（`rgb(232,239,247)` on `rgb(247,249,252)`）几乎看不清；实机面板变为 `rgb(27,28,33)`，标题对比度恢复。
 
 ## [1.1.4] - 2026-12-19
 

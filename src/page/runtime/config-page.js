@@ -25,7 +25,13 @@ function colorLuma(value) {
     return 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
   } catch (e) { return null; }
 }
-function clientTheme() {
+export function clientTheme() {
+  var prefersDark = null;
+  try { prefersDark = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+  // 旧版 onConfig 样式通常跟随 prefers-color-scheme；面板也按同一偏好取色，
+  // 不能只看网易云 body（系统深色 + 客户端浅色主题会白底白字）。
+  if (prefersDark === true) return { bg: '#1b1c21', fg: '#e8e8ea', light: false };
+  if (prefersDark === false) return { bg: '#f7f9fc', fg: '#283248', light: true };
   var bg = '#1b1c21';
   var fg = '#e8e8ea';
   var bodyBg = '';
@@ -58,6 +64,7 @@ function ensureHost() {
   hostEl.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;';
 
   var theme = clientTheme();
+  hostEl.style.colorScheme = theme.light ? 'light' : 'dark';
   try {
     if (theme.light && document.body && !document.body.classList.contains('ncm-light-theme')) {
       document.body.classList.add('ncm-light-theme');
@@ -66,6 +73,7 @@ function ensureHost() {
   } catch (e) {}
   var panel = document.createElement('div');
   panel.style.cssText = 'width:640px;max-width:calc(100vw - 60px);max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:' + theme.bg + ';color:' + theme.fg + ';border:1px solid rgba(127,127,127,.28);border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.5);font-family:"Microsoft YaHei UI",system-ui,sans-serif;';
+  panel.style.colorScheme = theme.light ? 'light' : 'dark';
 
   var head = document.createElement('div');
   head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(127,127,127,.28);font-size:14px;font-weight:600;flex-shrink:0;';
