@@ -1622,7 +1622,6 @@ export default function App() {
 
   const marketView = (
     <>
-      {isOpenOrpheusMode ? <Alert type="info" style={{ marginBottom: 12 }} content="Open Orpheus 模式：沿用当前插件源与市场；安装会写入 Open Orpheus 插件目录并自动重载。" /> : null}
       {marketError ? <Alert type="error" style={{ marginBottom: 12 }} content={'市场：' + marketError} /> : null}
       <Card style={{ marginTop: 16 }} title="插件源" extra={<Button size="mini" onClick={() => setMarketSourcesExpanded((v) => !v)}>{marketSourcesExpanded ? '收起' : '管理插件源 (' + marketSources.length + ')'}</Button>}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -1772,9 +1771,9 @@ export default function App() {
         />
         <Card style={{ marginTop: 16 }} title="兼容层插件">
           <div className="ncm-muted" style={{ marginBottom: 12 }}>
-            ExtraNCM OpenOrpheus 兼容层插件负责把 ExtraNCM 的插件能力接入 Open Orpheus；这里管理的是兼容层插件本身，不是插件页里的 v1 插件。
+            ExtraNCM OpenOrpheus 兼容层插件负责把 ExtraNCM 的插件能力接入 Open Orpheus。
           </div>
-          <div style={{ marginBottom: 12, wordBreak: 'break-all' }} style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 12, wordBreak: 'break-all' }}>
             <div className="ncm-row"><span className="ncm-k">状态</span><span className="ncm-v">{!ov ? <Tag color="gray">读取中</Tag> : (!orpheusAdapterInstalled ? <Tag color="gray">未安装</Tag> : (ov.available ? <Tag color="green">已安装</Tag> : <Tag color="orange">已安装 · 等待启用</Tag>))}</span></div>
             <div className="ncm-row"><span className="ncm-k">版本</span><span className="ncm-v">{orpheusAdapterVersion || '-'}</span></div>
             <div className="ncm-row"><span className="ncm-k">兼容层插件名称</span><span className="ncm-v">{orpheusAdapterMeta.name || '-'}</span></div>
@@ -1804,7 +1803,7 @@ export default function App() {
         {orpheusLatestError ? <Alert type="error" style={{ marginTop: 12 }} content={'检查兼容层更新失败：' + orpheusLatestError} /> : null}
         {orpheusLatest ? (
           <Card style={{ marginTop: 16 }} title="兼容层更新">
-            <div style={{ marginBottom: 12, wordBreak: 'break-all' }} style={{ marginBottom: 12 }}>
+            <div style={{ marginBottom: 12, wordBreak: 'break-all' }}>
               <div className="ncm-row"><span className="ncm-k">最新版本</span><span className="ncm-v">{orpheusLatestVersion || '-'}{orpheusLatest.prerelease ? <Tag color="orange" style={{ marginLeft: 8 }}>预发布</Tag> : null}</span></div>
               <div className="ncm-row"><span className="ncm-k">发布时间</span><span className="ncm-v">{formatDateTimeValue(orpheusLatest.publishedAt)}</span></div>
               <div className="ncm-row"><span className="ncm-k">当前版本</span><span className="ncm-v">{orpheusAdapterVersion || '未安装'}</span></div>
@@ -1850,16 +1849,8 @@ export default function App() {
         </Space>
         <div className="ncm-muted" style={{ marginTop: 10 }}>
           当前模式：{hostMode === 'open-orpheus' ? 'Open Orpheus' : (hostMode === 'extrancm' ? '官方客户端' : '读取中…')}
-          {hostMode === 'open-orpheus' ? '（复用原插件页、配置页、市场页与诊断页）' : ''}
         </div>
       </Card>
-      {isOpenOrpheusMode ? (
-        <Alert
-          type="info"
-          style={{ marginTop: 16 }}
-          content="当前为 Open Orpheus 模式：「文件位置」、管理器快捷键与卸载备份为两种模式共用；客户端路径、客户端内悬浮面板为官方客户端功能，Open Orpheus 模式下已隐藏。"
-        />
-      ) : null}
       <Card style={{ marginTop: 16 }} title="文件位置">
         <div className="ncm-muted" style={{ marginBottom: 10 }}>
           {isOpenOrpheusMode ? 'Open Orpheus 的插件、数据目录和日志。' : '插件、数据目录和导出的诊断文件。'}
@@ -2173,13 +2164,6 @@ export default function App() {
     </Card>
   ) : (
     <>
-      {isOpenOrpheusMode ? (
-        <Alert
-          type="info"
-          style={{ marginBottom: 12 }}
-          content="Open Orpheus 模式：插件配置由 onConfig 提供；点击「配置」进入旧版应用内设置页，再点「打开应用旧配置窗口」在 Open Orpheus 内打开。"
-        />
-      ) : null}
       <Table
         rowKey="slug"
         pagination={false}

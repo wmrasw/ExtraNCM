@@ -17,7 +17,8 @@
 - `插件目录` 指 userPluginsDir；`兼容层插件目录` 指 adapterDir，二者不再混叫。
 - `重载客户端页面` 同时用于官方客户端与 Open Orpheus；OO 的「重载主页面」旧文案已移除。
 - v2 支持仍未完成（不是刻意不支持）：OO 市场不再对 v2 做额外标注/前置拦截，沿用官方 `marketCompatibility` 文案与过滤；权限提示统一为「v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝」。
-- 用户已确认：保留 `控制通道` / `控制模式` / `版本守卫` / `兼容层能力` 等 OO 诊断词；配置方式改回官方 `旧版应用内` 标签 + 官方旧版占位页 + `打开应用旧配置窗口` 按钮；重启 modal 保留 `重启 Open Orpheus？`；`已安装 · 等待启用` 状态待定（位置：Orpheus 页兼容层插件 Card 状态行，仅在已安装但缺 `alpha-results.json` 时显示）。
+- 用户已确认：保留 `控制通道` / `控制模式` / `版本守卫` / `兼容层能力` 等 OO 诊断词；配置方式改回官方 `旧版应用内` 标签 + 官方旧版占位页 + `打开应用旧配置窗口` 按钮；重启 modal 保留 `重启 Open Orpheus？`；`已安装 · 等待启用` 保留（位置：Orpheus 页兼容层插件 Card 状态行，仅在已安装但缺 `alpha-results.json` 时显示）。
+- 2026-12-19 按用户要求删除冗余提示：市场/配置/设置三个 OO 说明 Alert；Orpheus 描述只保留「负责把 ExtraNCM 的插件能力接入 Open Orpheus」；「当前模式」不再带括号实现说明。
 
 ## 复用原插件页（Open Orpheus 模式）
 
@@ -71,7 +72,7 @@
 ## 设置与卸载备份（2026-12-19 第 5 步）
 
 - 设置页按 hostMode 收口：**文件位置、管理器快捷键、卸载时保留插件文件备份**是两种模式共用设置，OO 下全部可用；`saveSettings` / `toggleKeepUninstallBackup` 的 OO placeholder 守卫已去掉。
-- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅官方客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/兼容层插件目录。顶部 OO Alert 改为说明哪些共用、哪些为官方客户端专属并隐藏。
+- OO 下隐藏「网易云客户端路径」整张 Card 与「客户端内悬浮面板」Switch/说明（改为一句话“仅官方客户端适用”）；文件位置仍可打开 OO 的插件/数据/日志/兼容层插件目录。顶部 OO 说明 Alert 已按用户要求删除。
 - OO 卸载 honored `app.keepUninstallBackup`：main.mjs 把该设置作为 `keepBackup` 传给 `uninstallOpenOrpheusPlugin`；开启时把 `.plugin` 移动到 `<dataDir>/extrancm-openorheus/_uninstalled/`（同名已存在加时间后缀）并返回 `backedUp[]`；关闭时才 rm。
 - OO 卸载确认 Modal 随设置切换：开启时显示会把文件移动到 extrancm-openorheus/_uninstalled 并可手动恢复；关闭时保留“删除不可撤销”文案。成功 toast：开启备份显示「已备份到 _uninstalled」，否则显示「已删除插件文件：…」。
 - 实测：app.keepUninstallBackup=true → install/uninstall `Manager-Backup-Smoke-0.0.1.plugin` → uninstall.result.backedUp 有文件、原 plugins 下文件消失、备份文件存在于 `_uninstalled`；reload → loaded 6 / error 0；随后删除备份并恢复设置 false。
@@ -115,7 +116,7 @@
 - `npm test`：227 pass / 0 fail；`npm run check`：158 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
 - 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载客户端页面`/刷新；`安装本地插件` 已启用；
 - 真机 Switch：BGEnhanced 切换 → 兼容层插件日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
-- 真机 `配置` 显示原配置列表 6 项（`旧版应用内` Tag/说明 Alert）；点 BGEnhanced 配置 → 官方旧版占位页 → 点 `打开应用旧配置窗口` → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
+- 真机 `配置` 显示原配置列表 6 项（`旧版应用内` Tag）；点 BGEnhanced 配置 → 官方旧版占位页 → 点 `打开应用旧配置窗口` → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 显示；
 - 真机安装/卸载 smoke（token 接口）：inspect `Manager-Smoke-0.0.1.plugin` → install → reload → loaded 7 / error 0 / smoke loaded；uninstall → removed 文件 → reload → loaded 6 / disabled [] / error 0；插件目录恢复原 6 个 `.plugin`；临时文件已删。
 - 真机市场 smoke：packed-github 源 → plan/install `HideScrollbar 2.0.2` → reload loaded 7 / error 0 → uninstall → reload loaded 6 / error 0；真实市场页 96 条 / 87 可用 / 已安装 6。
 - 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.5、guard 通过、control online、PID 21088、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。
