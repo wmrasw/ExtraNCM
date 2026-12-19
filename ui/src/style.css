@@ -105,3 +105,8 @@ body { background: #17181b; }
 .arco-message-wrapper {
   z-index: 1005 !important;
 }
+
+.ncm-row { display: flex; align-items: flex-start; gap: 16px; padding: 5px 0; font-size: 13px; line-height: 1.65; }
+.ncm-row + .ncm-row { border-top: 1px solid rgba(255, 255, 255, 0.045); }
+.ncm-k { flex: 0 0 156px; color: #9aa0a6; }
+.ncm-v { flex: 1 1 auto; min-width: 0; color: #e8e8ea; }

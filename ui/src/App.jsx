@@ -85,7 +85,7 @@ function Placeholder({ title, desc }) {
 }
 
 
-function DiagnosticsView({ notify }) {
+function NativeDiagnosticsView({ notify }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
@@ -215,6 +215,113 @@ function DiagnosticsView({ notify }) {
       </Card>
     </Space>
   );
+}
+
+
+function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh }) {
+  const oo = ctx && ctx.openOrpheus && typeof ctx.openOrpheus === 'object' ? ctx.openOrpheus : null;
+  const Info = ({ label, value }) => (
+    <div className="ncm-row">
+      <span className="ncm-k">{label}</span>
+      <span className="ncm-v" style={{ wordBreak: 'break-all' }}>{value === null || value === undefined || value === '' ? '-' : value}</span>
+    </div>
+  );
+  const Pre = ({ value }) => (
+    <pre style={{ margin: 0, padding: 8, background: 'rgba(255,255,255,0.04)', borderRadius: 6, fontSize: 12, maxHeight: 240, overflow: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+      {typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+    </pre>
+  );
+  const fmtTime = (v) => {
+    if (!v) return '-';
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString();
+  };
+  const tagList = (list, color) => (list && list.length
+    ? list.map((x, i) => <Tag key={typeof x === 'string' ? x : (x && x.slug) || i} color={color || 'orange'}>{typeof x === 'string' ? x : JSON.stringify(x)}</Tag>)
+    : <span className="ncm-muted">无</span>);
+
+  if (!oo) return <Card title="诊断"><div className="ncm-muted">正在读取 Open Orpheus 诊断信息…</div></Card>;
+
+  const env = oo.environment || {};
+  const adapter = oo.adapter || {};
+  const control = oo.control || {};
+  const state = control.state || null;
+  const injection = oo.injection || {};
+  const paths = oo.paths || {};
+  const host = oo.host || {};
+  const hostCaps = host.capabilities || {};
+  const guardErrors = Array.isArray(env.guardErrors) ? env.guardErrors : [];
+  const errors = Array.isArray(injection.errors) ? injection.errors : [];
+  const loaded = Array.isArray(injection.loaded) ? injection.loaded : [];
+  const disabled = Array.isArray(injection.disabled) ? injection.disabled : [];
+  const loadOrder = Array.isArray(injection.loadOrder) ? injection.loadOrder : [];
+  const pluginFiles = Array.isArray(oo.pluginFiles) ? oo.pluginFiles : [];
+  const logTail = Array.isArray(oo.logTail) ? oo.logTail : [];
+  const enabledCaps = Object.keys(hostCaps).filter((k) => hostCaps[k]);
+  const guardText = env.guardOk === true ? '通过' : (env.guardOk === false ? '未通过' : '无守卫记录');
+  const hostModeText = host.mode === 'controlled' ? '基础控制（实验）' : (host.mode === 'read-only' ? '只读' : (host.mode || '-'));
+
+  return (
+    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      {oo.available === false ? <Alert type="warning" content={(oo.message || 'Open Orpheus 宿主不可用') + (oo.reason ? '（' + oo.reason + '）' : '')} /> : null}
+      {control.available === false ? <Alert type="warning" content={'控制通道不可用：' + (control.reason || '未知原因') + '。当前只能查看最近一次注入快照，启用/停用与重载暂不可用。'} /> : null}
+      <Card title="运行时" extra={<Space><span className="ncm-muted">每 5 秒自动刷新</span><Button onClick={onRefresh} loading={loading}>刷新</Button></Space>}>
+        <Info label="宿主" value={(host.name || 'Open Orpheus') + (env.hostVersion ? ' ' + env.hostVersion : '')} />
+        <Info label="宿主模式" value={hostModeText} />
+        <Info label="客户端版本" value={env.clientVersion} />
+        <Info label="Electron" value={env.electronVersion} />
+        <Info label="适配器" value={(adapter.name || 'ExtraNCM OpenOrpheus') + (adapter.version ? ' ' + adapter.version : '')} />
+        <Info label="适配器 ID" value={adapter.id || '-'} />
+        <Info label="适配器已安装" value={adapter.installed ? '是' : '否'} />
+        <Info label="版本守卫" value={guardText} />
+        <Info label="最近快照时间" value={fmtTime(oo.generatedAt)} />
+        <Info label="宿主能力" value={enabledCaps.length ? enabledCaps.join('、') : '无'} />
+        {guardErrors.length ? <div className="ncm-row"><span className="ncm-k">守卫错误</span><span className="ncm-v"><Pre value={guardErrors} /></span></div> : null}
+      </Card>
+      <Card title="控制通道">
+        <Info label="状态" value={control.available ? '在线' : ('不可用' + (control.reason ? '：' + control.reason : ''))} />
+        <Info label="适配器 ID" value={control.adapterId || adapter.id} />
+        <Info label="PID" value={control.pid} />
+        <Info label="启动时间" value={fmtTime(control.startedAt)} />
+        <Info label="主页面地址" value={state && state.mainPageUrl} />
+        <Info label="已激活" value={state ? (state.active ? '是' : '否') : '-'} />
+        <Info label="已注入" value={state ? (state.injected ? '是' : '否') : '-'} />
+        <Info label="注入计数" value={state && state.tickCount != null ? state.tickCount : '-'} />
+        <Info label="激活时间" value={fmtTime(state && state.activatedAt)} />
+        <Info label="主页面加载中" value={state ? (state.mainPageLoading ? '是' : '否') : '-'} />
+      </Card>
+      <Card title="注入快照">
+        <Info label="有结果文件" value={injection.hasResults ? '是' : '否'} />
+        <Info label="最近注入时间" value={fmtTime(injection.at)} />
+        <Info label="结果文件修改时间" value={fmtTime(injection.resultMtime)} />
+        <Info label="插件加载 / 总数" value={(injection.loadedCount == null ? '-' : injection.loadedCount) + ' / ' + (injection.pluginCount == null ? '-' : injection.pluginCount)} />
+        <div className="ncm-row"><span className="ncm-k">已加载</span><span className="ncm-v">{tagList(loaded, 'green')}</span></div>
+        <div className="ncm-row"><span className="ncm-k">已禁用</span><span className="ncm-v">{tagList(disabled)}</span></div>
+        <Info label="加载顺序" value={loadOrder.length ? loadOrder.join(' → ') : '-'} />
+        <Info label="错误数" value={injection.errorCount == null ? '-' : injection.errorCount} />
+        {errors.length ? <div className="ncm-row"><span className="ncm-k">错误详情</span><span className="ncm-v"><Pre value={errors} /></span></div> : null}
+        <Info label="插件文件数" value={pluginFiles.length} />
+        {pluginFiles.length ? <Info label="插件文件" value={pluginFiles.join('、')} /> : null}
+      </Card>
+      <Card title="运行日志">
+        <Info label="日志文件" value={paths.logFile} />
+        {logTail.length ? <Pre value={logTail.join('\n')} /> : <span className="ncm-muted">当前快照没有日志尾巴；等待下一次刷新，或打开日志文件查看。</span>}
+      </Card>
+      <Card title="路径">
+        <Info label="数据目录" value={paths.dataDir} />
+        <Info label="适配器目录" value={paths.adapterDir} />
+        <Info label="插件目录" value={paths.userPluginsDir} />
+        <Info label="快照结果文件" value={paths.resultsFile} />
+        <Info label="版本守卫文件" value={paths.guardFile} />
+        <Info label="适配器 metadata" value={paths.metadataFile} />
+      </Card>
+    </Space>
+  );
+}
+
+function DiagnosticsView({ notify, hostMode, ctx, loading, onRefresh }) {
+  if (hostMode === 'open-orpheus') return <OpenOrpheusDiagnosticsView ctx={ctx} loading={loading} onRefresh={onRefresh} />;
+  return <NativeDiagnosticsView notify={notify} />;
 }
 
 export default function App() {
@@ -1781,11 +1888,10 @@ export default function App() {
     if (isOpenOrpheusMode) {
       if (view === 'config') return <Placeholder title="Open Orpheus 模式 · 配置（占位）" desc="开发状态：暂未接入；v1 插件配置仍在 Open Orpheus 客户端的 BNM 浮窗中。" />;
       if (view === 'market') return <Placeholder title="Open Orpheus 模式 · 市场（占位）" desc="开发状态：暂未接入；当前仅复用原插件页查看已安装插件与启停。" />;
-      if (view === 'diagnostics') return <Placeholder title="Open Orpheus 模式 · 诊断（占位）" desc="开发状态：暂未接入；适配器日志与注入快照后续接入。" />;
     }
     if (view === 'config') return configView;
     if (view === 'market') return marketView;
-    if (view === 'diagnostics') return <DiagnosticsView notify={notify} />;
+    if (view === 'diagnostics') return <DiagnosticsView notify={notify} hostMode={hostMode} ctx={ctx} loading={loading} onRefresh={load} />;
     if (view === 'about') return aboutView;
     return settingsView;
   };

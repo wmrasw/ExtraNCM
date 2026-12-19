@@ -20,9 +20,16 @@
 - 头部在 OO 模式：显示 `Open Orpheus 模式` Tag；隐藏安全模式 Switch 与「以注入模式重启」；保留 搜索（仅插件页）/ 刷新 / 重载主页面；隐藏 ExtraNCM 的未注入/崩溃等告警。`ctx.openOrpheus.available === false` 时显示 warning Alert。
 - OO 模式每 5 秒轮询 `/api/open-orpheus/snapshot`；忽略来自 ExtraNCM host 的 WebView2 `snapshot:` 推送（切回原生后恢复原推送）。
 
+## 诊断页（Open Orpheus 模式）
+
+- `DiagnosticsView` 按 hostMode 分流：原生仍请求 `/api/diagnostics` 等原接口；OO 模式直接使用 `ctx.openOrpheus`（来自 `/api/open-orpheus/snapshot` 的 live 数据），不请求 ExtraNCM 诊断接口。
+- 复用原 `Card`、`ncm-row`、`Tag`、`Pre` 排版；同时补上原缺失的共享 `.ncm-row/.ncm-k/.ncm-v` CSS（标签列 + 分隔线），原诊断页和 OO 诊断页都更可读。
+- 内容：**运行时**（宿主/客户端版本/Electron/适配器/守卫/能力）、**控制通道**（状态、PID、启动/激活时间、mainPageUrl、active/injected/tickCount/mainPageLoading）、**注入快照**（hasResults/at/loaded/disabled/loadOrder/errorCount/errors/pluginFiles）、**运行日志**（logFile + logTail 预格式化）、**路径**（dataDir/adapterDir/userPluginsDir/resultsFile/guardFile/metadataFile）。
+- 顶部「刷新」调用当前 hostMode 的 load；「每 5 秒自动刷新」沿用 OO 轮询。`available === false` 或控制通道不可用时显示 warning；不显示 ExtraNCM 专属的「打开客户端 DevTools」「导出诊断」按钮（后续再接）。
+
 ## 占位（开发状态，后续再改）
 
-- `配置` / `市场` / `诊断`：各自用原 `Placeholder` 组件显示 `Open Orpheus 模式 · …（占位）` 的骨架页，不引入新样式；配置说明 v1 插件配置仍在 BNM 浮窗。
+- `配置` / `市场`：各自用原 `Placeholder` 组件显示 `Open Orpheus 模式 · …（占位）` 的骨架页，不引入新样式；配置说明 v1 插件配置仍在 BNM 浮窗。
 - `设置`：保留原 ExtraNCM 专属设置（文件位置/快捷键/开发者选项/客户端路径）及样式；OO 模式下顶部显示 info Alert「暂未适配，保留占位，后续接入」，对应按钮/动作被守卫，只 notify「暂未接入，先占位」，不调用 ExtraNCM API。
 - 插件页：`安装本地插件` OO 下 disabled 占位（title 说明）；`打开目录` / `卸载插件` / 配置入口只 notify 占位；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
 - `关于` 页保留。
@@ -42,4 +49,5 @@
 - 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` disabled；
 - 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原风格占位页；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
+- 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.4、guard 通过、control online、PID 18332、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。
 - 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。

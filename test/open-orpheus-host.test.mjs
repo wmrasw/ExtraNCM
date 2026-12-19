@@ -186,6 +186,11 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(snap.context.attached, false);
   assert.equal(snap.context.clientPathConfigured, true);
   assert.equal(snap.context.pluginsDir, o.paths.userPluginsDir);
+  assert.equal(snap.context.openOrpheus.available, true);
+  assert.equal(snap.context.openOrpheus.environment.hostVersion, '0.22.3');
+  assert.equal(snap.context.openOrpheus.paths.userPluginsDir, o.paths.userPluginsDir);
+  assert.ok(Array.isArray(snap.context.openOrpheus.logTail));
+  assert.ok(snap.context.openOrpheus.control && typeof snap.context.openOrpheus.control === 'object');
   assert.equal(snap.plugins.plugins.length, 2);
   const ok = snap.plugins.plugins.find((p) => p.slug === 'ok');
   assert.equal(ok.ok, true);
