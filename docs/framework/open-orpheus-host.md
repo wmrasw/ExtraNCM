@@ -34,8 +34,10 @@
 
 - `DiagnosticsView` 按 hostMode 分流：原生仍请求 `/api/diagnostics` 等原接口；OO 模式直接使用 `ctx.openOrpheus`（来自 `/api/open-orpheus/snapshot` 的 live 数据），不请求 ExtraNCM 诊断接口。
 - 复用原 `Card`、`ncm-row`、`Tag`、`Pre` 排版；同时补上原缺失的共享 `.ncm-row/.ncm-k/.ncm-v` CSS（标签列 + 分隔线），原诊断页和 OO 诊断页都更可读。
-- 内容：**运行时**（宿主/客户端版本/Electron/兼容层插件/守卫/能力）、**控制通道**（状态、PID、启动/激活时间、mainPageUrl、active/injected/tickCount/mainPageLoading）、**注入快照**（hasResults/at/loaded/disabled/loadOrder/errorCount/errors/pluginFiles）、**运行日志**（logFile + logTail 预格式化）、**路径**（dataDir/adapterDir/userPluginsDir/resultsFile/guardFile/metadataFile）。
-- 顶部「刷新」调用当前 hostMode 的 load；「每 5 秒自动刷新」沿用 OO 轮询。`available === false` 或控制通道不可用时显示 warning；不显示 ExtraNCM 专属的「打开客户端 DevTools」「导出诊断」按钮（后续再接）。
+- 两模式诊断统一排序：**运行时 → 运行日志 → 客户端 / 注入器 →（原生多 Hijack）→ 插件 → 路径 →（原生多 助手 / 管理器 / 热键）**。
+- OO：**运行时**（Open Orpheus 版本/控制模式/Electron/兼容层插件/守卫/能力）、**运行日志**（logTail 预格式化 + 打开日志目录）、**客户端 / 注入器**（客户端运行/客户端版本/注入状态、控制通道、PID、启动时间、页面 target、激活时间等）、**插件**（插件加载 / 总数、已加载/已禁用、错误、加载顺序、插件文件、快照时间等；原「注入快照」改名）、**路径**（dataDir/adapterDir/userPluginsDir/logFile/resultsFile/guardFile/metadataFile）。
+- 原生：**运行时** extra 也显示「每 5 秒自动刷新」；`数据目录`/`插件目录` 从运行时移到新增的 **路径** Card（带打开插件/数据目录按钮），与 OO 对齐；`运行日志` 与其余卡片顺序不变（原顺序本就是 `运行时 → 运行日志 → 客户端 / 注入器 → Hijack → 插件`，末尾加 `路径 → 助手 / 管理器 / 热键`）。
+- 顶部「刷新」调用当前 hostMode 的 load；两模式都显示自动刷新提示。`available === false` 或控制通道不可用时显示 warning；不显示 ExtraNCM 专属的「打开客户端 DevTools」「导出诊断」按钮（后续再接）。
 
 ## 插件详情与目录（2026-12-19 第 2 步）
 
