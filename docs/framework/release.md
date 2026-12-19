@@ -13,7 +13,7 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.4 为当前发布版本（2026-12-19 发布；tag / Release run / update.json 提交待回填）。
+1.1.4 为当前发布版本（2026-12-19 发布，tag `v1.1.4` → `9d5b86d`，Release workflow run 50492772794（dry-run 50492368785）；`update.json` 由发布提交 `4918b68` 推回）。
 
 历史发布：1.1.3（2026-12-17 发布，tag `v1.1.3` → `8c74f23`，Release workflow run 50076620179（dry-run 50076158881）；`update.json` 由发布提交 `8759f37` 推回）。
 历史发布：1.1.2（2026-12-17 发布，tag `v1.1.2` → `6d772cc`，Release workflow run 49980174820（dry-run 49979905540）；`update.json` 由发布提交 `2298eff` 推回）。
@@ -96,6 +96,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 ### 手动
 
+- 1.1.4：Release run 50492772794 / dry-run 50492368785，tag `v1.1.4` → 9d5b86d，`update.json` 由 4918b68 推回，2026-12-19T13:27:06Z；最终资产 Setup c603ad4a…（48,383,875 B）/ ZIP 69e35eee…（58,194,097 B）/ SHA256SUMS.txt a23afd3f…（184 B）与 update.json digest 一致；buildCommit 9d5b86d、Setup VersionInfo 1.1.4、ZIP 397 entries；源码管理器重启后 app/info 1.1.4、update/check current=latest=1.1.4 / available=false；发布前 npm test 228 pass / check 158 文件 / links 75 文件；本轮未跑安装器内 1.1.3→1.1.4 升级 smoke 与安装版 smoke。
 - 1.1.3：Release run 50076620179 / dry-run 50076158881，tag `v1.1.3` → 8c74f23，`update.json` 由 8759f37 推回，2026-12-17T14:34:19Z；最终资产 Setup bf4ff377…（28,248,484 B）/ ZIP b481af60…（37,373,017 B）与 update.json digest 一致；buildCommit 8c74f23、Setup VersionInfo 1.1.3；本机 1.1.2→1.1.3 管理器内更新通过（update-state at 2026-12-17T14:36:26.394Z；current/app/注册表=1.1.3；旧 app 清理；host 1.1.3；update/check current=latest=1.1.3）；安装版 3.1.44 + 2 插件 smoke 17/17；3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17；
 - 1.1.2：Release run 49980174820 / dry-run 49979905540，tag `v1.1.2` → 6d772cc，`update.json` 由 2298eff 推回，2026-12-17T05:03:10Z；最终资产 Setup 70a80f45…（28,244,397 B）/ ZIP 83090dcb…（37,364,777 B）与 update.json digest 一致；buildCommit 6d772cc、Setup VersionInfo 1.1.2；本机 1.1.1→1.1.2 管理器内更新通过（update-state at 2026-12-17T05:03:42.057Z；current/app/注册表=1.1.2；旧 app 清理；host 1.1.2；update/check current=latest=1.1.2）；安装版源管理 API 实测（4 内置 builtIn、Leafmy 更名+main、无效源 404 拒绝、内置重复拒绝）；npm test 209、check 153、links 71、check:release full 通过；
 - 1.1.1：Release run 49961227082 / dry-run 49960998624，tag `v1.1.1` → d2a84c5，`update.json` 由 ccb4add 推回，2026-12-17T02:42:44Z；最终资产 Setup 4dd4c669…（28,241,202 B）/ ZIP 459d8879…（37,359,977 B）与 update.json digest 一致；buildCommit d2a84c5、Setup VersionInfo 1.1.1；本机 1.1.0→1.1.1 管理器内更新通过（update-state at 2026-12-17T02:43:20.160Z；current/app/注册表=1.1.1；旧 app 清理；host 1.1.1；update/check current=latest=1.1.1）；安装版三个 exe FileVersion=1.1.1.0 / ProductVersion=1.1.1；helper 真机 visible_count=0 / MainWindowHandle=0；npm test 201、check 150、links 71、check:release full 通过；
