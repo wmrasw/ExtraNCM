@@ -234,7 +234,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     const minfo = manifestBySlug.get(slug) || null;
     const meta = minfo ? minfo.meta : null;
     const type = normalizeV1Type(meta);
-    const extras = v1ManifestExtras(meta, minfo ? minfo.file : '', minfo ? minfo.fileSize : 0);
+    const extras = v1ManifestExtras(meta, minfo ? path.join(paths.userPluginsDir, minfo.file) : '', minfo ? minfo.fileSize : 0);
     return {
       slug,
       name: String(p.name || p.slug || slug),

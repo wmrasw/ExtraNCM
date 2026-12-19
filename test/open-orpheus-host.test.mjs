@@ -201,7 +201,7 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(ok.authorLink, 'https://example.test/a');
   assert.equal(ok.repository, 'https://example.test/repo');
   assert.equal(ok.entry, 'main.js');
-  assert.equal(ok.file, 'ok-1.0.0.plugin');
+  assert.equal(ok.file, join(root, 'extrancm-openorheus', 'plugins', 'ok-1.0.0.plugin'));
   assert.ok(ok.fileSize > 0);
   assert.equal(ok.requireRestart, true);
   assert.equal(ok.betterNcmVersion, '>=1.3.4');

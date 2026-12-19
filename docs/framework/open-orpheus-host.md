@@ -30,8 +30,8 @@
 ## 插件详情与目录（2026-12-19 第 2 步）
 
 - v1 manifest 富化新增：`description`、`authorLink`（`author_link(s)`）、`homepage`、`repository`（`repo`/`source.repo`）、`entry`（`injects.Main[0].file`/`startup_script`）、`file`、`fileSize`、`requireRestart`、`betterNcmVersion`、`ncmVersionReq`、`ncm3Compatible`。
-- 原详情 Drawer 在 OO 模式直接显示真简介、作者、类型、宿主 / 协议（替代「API 版本」）、BetterNCM/客户端版本要求、需要重启、入口、文件、文件大小、作者链接、主页/源码；隐藏无意义的 Hijack 提示与 Hijack 行。ExtraNCM 模式保持原样。
-- 详情按钮区 OO 模式新增 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件`/`重启客户端` 仍为占位提示，配置入口不显示。
+- 详情 Drawer 两种模式统一样式：都显示 `API 版本`（OO 下映射为 v1）、类型、slug、版本、作者、需要重启、来源、入口、完整文件路径、文件大小、状态；`Hijack` 行也统一按原逻辑显示（`未应用`）。OO 下额外有真简介、作者链接、主页/源码。把 OO 专属的「宿主 / 协议」和「BetterNCM 要求 / 客户端版本要求」行去掉（不再使用 BetterNCM 品牌字段；manifest 字段仍保留在数据里）。
+- 详情按钮区两种模式都有 `打开插件目录`；`重载主页面` 与启用/禁用一样走既有 action；`卸载插件`/`重启客户端` 仍为占位提示，配置入口不显示。
 - `openFolder(kind)` 恢复真实调用 `/api/app/open-folder`，该路由现在按 `app.managerHostMode` 分支：OO 模式允许 `plugins`/`data`/`logs`/`adapter`（`resolveOpenOrpheusFolder` 白名单，`logs`→适配器目录），`manager` 仍为管理器目录；其它 kind 拒绝。原生模式原逻辑不变。
 - 设置「文件位置」在 OO 模式下增加 `打开日志目录` 并更新描述；诊断「路径」Card 增加 `打开插件目录` / `打开日志目录` / `打开适配器目录` 三个按钮（都走同一个 `openFolder`）。
 
@@ -58,5 +58,5 @@
 - 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原风格占位页；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
 - 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.4、guard 通过、control online、PID 18332、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。
-- 真机 `详情`：BGEnhanced 显示简介、宿主 Open Orpheus、协议 BetterNCM v1、BetterNCM 要求 >=0.2.5、入口 index.js、文件/52 KB，无 Hijack 行；点 `打开插件目录` 打开 `...\open-orpheus\extrancm-openorheus\plugins` 的资源管理器（6 个 `.plugin`），随后关闭。
+- 真机 `详情`：BGEnhanced 显示简介、API 版本 v1、入口 index.js、完整文件路径、52 KB，Hijack 行与原生同格式；点 `打开插件目录` 打开 `...\open-orpheus\extrancm-openorheus\plugins` 的资源管理器（6 个 `.plugin`），随后关闭。
 - 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。
