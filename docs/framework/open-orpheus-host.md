@@ -92,7 +92,9 @@
 - adapter alpha.6 control channel：health capabilities 增加 `restart:true`；`POST /v1/actions/restart` 返回 `{restarting:true,pid}`，350ms 后停 control bridge → `app.relaunch()` → `app.exit(0)`（保留原启动参数，实测 CDP 9222 仍可访问）。
 - provider：`CAPABILITIES.restart` 从 health 读取（旧 alpha.5 为 false）；`runOpenOrpheusAction` 允许 `restart`。
 - UI：详情 `requireRestart` 的「重启客户端」→ 确认框「重启 Open Orpheus？」→ `POST /api/open-orpheus/action {action:"restart"}` → toast → `scheduleHostReload([800,1800,3500,6000,10000,16000,24000,35000])` 刷新直到新 control 注入；capability 缺失时提示先去 Orpheus 页更新兼容层。原「以注入模式重启客户端」（原生）流程与文案保持。
+- 顶栏：OO 模式的常规页面顶栏在 `刷新` 与 `重载客户端页面` 之间新增 `重启客户端`（status warning），相当于官方顶栏的「以注入模式重启」；Orpheus 页顶栏也在 `刷新` 旁提供 `重启客户端`。两者都调同一个 `restartClient` 确认框/流程。官方模式的「以注入模式重启」保持不变。
 - 真机：Orpheus 页安装 alpha.6 → 重启 app → capability true；API action PID 27428→30620、loaded 6、injected true、error 0；UI 流程（日推本地记录30天 → 重启客户端）PID 30620→28332、startedAt 10:53:30.818，刷新后详情「已加载」、顶部「已注入」6/6。
+- 真机顶栏：OO 插件页顶栏有 `刷新 / 重启客户端 / 重载客户端页面` 且无「以注入模式重启」；点顶栏 `重启客户端` → 确认框 → PID 28332→23672、loaded 6、injected true；Orpheus 页顶栏也有 `刷新 / 重启客户端`。
 - 测试：main 227 pass / check 158；adapter 10 pass；provider 12 pass。
 
 ## 其它已接项 / 边界

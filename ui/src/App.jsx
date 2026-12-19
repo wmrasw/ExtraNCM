@@ -2231,7 +2231,10 @@ export default function App() {
           ) : view === 'orpheus' ? (
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}</div>
-              <Button key="refresh-orpheus" onClick={() => loadOrpheusAdapter(false)} loading={orpheusLoading}>刷新</Button>
+              <Space>
+                <Button key="refresh-orpheus" onClick={() => loadOrpheusAdapter(false)} loading={orpheusLoading}>刷新</Button>
+                <Button key="restart-orpheus" status="warning" onClick={restartClient} disabled={clientBusy}>重启客户端</Button>
+              </Space>
             </>
           ) : (
             <>
@@ -2239,7 +2242,9 @@ export default function App() {
               <Space>
                 {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
                 <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
-                {isOpenOrpheusMode ? null : (
+                {isOpenOrpheusMode ? (
+                  <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>重启客户端</Button>
+                ) : (
                   <>
                     <span key="safe-label" className="ncm-muted ncm-safe-label">安全模式</span>
                     <Switch key="safe-mode" checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />
