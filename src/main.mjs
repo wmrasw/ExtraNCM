@@ -657,7 +657,10 @@ function shutdown(reason) {
 
 function focusClientWindow() {
   try {
-    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', FOCUS_SCRIPT], { windowsHide: true }, function () {});
+    const hostMode = String(fsApi.configRead('app.managerHostMode', 'extrancm') || 'extrancm');
+    const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', FOCUS_SCRIPT];
+    if (hostMode === 'open-orpheus') args.push('-ProcessName', 'open-orpheus');
+    execFile('powershell.exe', args, { windowsHide: true }, function () {});
   } catch (e) {}
 }
 
@@ -1410,7 +1413,11 @@ host = await startHost({
   uninstallOpenOrpheusAdapter: () => uninstallOpenOrpheusAdapter(),
   openOpenOrpheusFolder: (kind) => openOpenOrpheusFolder(kind),
   getOpenOrpheusSnapshot: async () => buildOpenOrpheusManagerSnapshot(await getOpenOrpheusOverview()),
-  runOpenOrpheusAction: (body) => runOpenOrpheusAction(body),
+  runOpenOrpheusAction: async (body) => {
+    const result = await runOpenOrpheusAction(body);
+    if (body && body.action === 'open-config') { try { focusClientWindow(); } catch (e) {} }
+    return result;
+  },
   planOpenOrpheusMarket: (slug, source) => planOpenOrpheusMarket(slug, source),
   installOpenOrpheusMarket: (slug, source) => installOpenOrpheusMarket(slug, source),
   inspectOpenOrpheusPlugin: (buffer, fileName) => inspectOpenOrpheusPluginBuffer(buffer, fileName),

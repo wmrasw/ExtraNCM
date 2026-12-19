@@ -5,12 +5,13 @@
 ### Added
 
 - Open Orpheus 客户端内 UI 收口：删除 BNM 悬浮入口与「BetterNCM 兼容层」插件列表 Modal（不再有插件列表/数量/启停/重载/状态栏）；OO config host 改为照官方 `config-page.js` 的单插件页（640px、`<插件名> · 设置`、prefers-color-scheme + ncm-light-theme、×/Esc、onConfig DOM 原样、空态）。`app.showClientPanel` 对 OO 也开放且默认关闭：manager-link 加 `clientPanel`，OO bootstrap 安装官方同款「插件」排障面板（客户端版本/注入状态/运行时版本/本地服务/插件目录/已加载/插件状态 + 刷新/管理器窗口/重载页面），不启用时不创建 DOM；设置页去掉“仅官方客户端适用”。
-- 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试、config-theme 回归测试与 OO 卸载清理测试，当前全量 `npm test` 236 pass。
+- 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试、config-theme 回归测试与 OO 卸载清理测试，当前全量 `npm test` 237 pass。
 - Open Orpheus 模式插件卸载清理：管理器在删除 `.plugin` 前调用 adapter `/v1/actions/uninstall-plugin`（新 `pluginUninstall` capability）：依次执行插件 `onUninstall` hooks、`unloadPlugin`、从 `bnm-compat.disabledPlugins.v1` 移除该 slug，并清 `config.betterncm.<slug>` / `storage.betterncm.<slug>`；随后删除/备份 `.plugin` 并清 `extrancm-openorheus/unpacked/<NN>-<slug>`。控制通道不可用时仍继续卸载并返回 `cleanup.error`；插件自写的其他文件/键由 `onUninstall` 负责。UI 文案与 toast 已同步。
 - 统一官方版 / Open Orpheus 的插件卸载体验：两模式共用同一个「卸载插件？」Modal 和「保留配置和插件数据（重装后恢复）」Checkbox，官方市场不再使用独立 Modal；OO 新增 `keepData`（true 时跳过 onUninstall/storage 清理并保留配置数据）、按插件 localStorage baseline 的残留审计与共用残留 Modal（`pluginStorageCleanup` capability + `/v1/actions/cleanup-storage-keys`）、OO 依赖保护（按 manifest `requirements` 拒绝卸载）。官方 `onUninstall` 改为通过提取的 `src/host/uninstall-page.mjs` 以 async IIFE await（原为 fire-and-forget），清理改为先依赖预检→hooks→宿主数据→文件删除；两模式结果统一补 `fileAction/dataCleaned/runtimeCleanup/storageResidue/cleanup`。live 验证 OO baseline/residue/keepData 与官方 async hook + residue 清理。
 
 ### Fixed
 
+- Open Orpheus 打开 onConfig 配置页时适配官方客户端的窗口置顶/聚焦逻辑：管理器 UI 发送 `focus-client:open-orpheus`（0/600ms 两次）→ ManagerHost `FocusClientWindow` 选 `open-orpheus` 的 `Chrome_WidgetWin_1` 窗口并走 `ForceForeground`（已前台短路，仅最小化恢复，失败才临时 topmost）；host 的 `focusClientWindow` 也按 hostMode 用 `focus-client.ps1 -ProcessName open-orpheus`。官方客户端行为不变。
 - 官方客户端模式：客户端由另一个实例/旧版本以随机 `--remote-debugging-port` 启动时，未注入轮询只探测旧端口与 9223，界面会显示「客户端正在运行，但没有以调试端口启动」而实际已被旧 host 注入。现在 `!attached` 时每 10 秒限频 `findClientDebugPort()`，发现实际端口后重新挂载；实测外部以 59641 端口启动 → ~4 秒 `attached=true`、loaded 3/3。
 - 官方客户端模式的旧版 onConfig 配置页：面板主题改跟 `prefers-color-scheme`（与插件 CSS 的 `@media` 同源），并为 host/panel 设置匹配的 `color-scheme`。修复系统深色偏好 + 客户端浅色主题时 AppleNowPlaying 设置页的标题/分组标题为浅色字、面板却是浅色底（`rgb(232,239,247)` on `rgb(247,249,252)`）几乎看不清；实机面板变为 `rgb(27,28,33)`，标题对比度恢复。
 

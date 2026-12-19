@@ -8,6 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const host = readFileSync(join(root, 'manager-host', 'ManagerHost.cs'), 'utf8');
 const managerWindow = readFileSync(join(root, 'scripts', 'manager-window.ps1'), 'utf8');
 const focusClient = readFileSync(join(root, 'scripts', 'focus-client.ps1'), 'utf8');
+const appUi = readFileSync(join(root, 'ui', 'src', 'App.jsx'), 'utf8');
 
 test('manager focus helpers never synthesize Alt (hidden WinForms menu loop)', () => {
   for (const [name, src] of [['ManagerHost.cs', host], ['manager-window.ps1', managerWindow], ['focus-client.ps1', focusClient]]) {
@@ -32,4 +33,14 @@ test('focus helpers short-circuit when already foreground and only restore minim
   assert.match(host, /if \(IsIconic\(h\)\) ShowWindow\(h, 9\);/);
   assert.match(managerWindow, /if \(IsIconic\(h\)\) ShowWindow\(h, 9\);/);
   assert.match(focusClient, /if \(IsIconic\(h\) \|\| !IsWindowVisible\(h\)\) ShowWindow\(h, 9\);/);
+});
+
+test('manager focus supports the OpenOrpheus window after OO config open', () => {
+  assert.match(host, /Chrome_WidgetWin_1/);
+  assert.match(host, /wantedProcess = openOrpheus \? "open-orpheus" : "cloudmusic"/);
+  assert.match(host, /text\.IndexOf\("open-orpheus"/);
+  assert.match(focusClient, /param\(\[string\]\$ProcessName = 'cloudmusic'\)/);
+  assert.match(focusClient, /\$wantedClass = if \(\$ProcessName -eq 'open-orpheus'\) \{ 'Chrome_WidgetWin_1' \}/);
+  assert.match(appUi, /const message = isOpenOrpheusMode \? 'focus-client:open-orpheus' : 'focus-client';/);
+  assert.match(appUi, /const postClientFocusMessage = \(\) => \{/);
 });

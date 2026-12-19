@@ -59,6 +59,7 @@
 
 - OO 配置宿主照官方 `src/page/runtime/config-page.js` 移植成**单插件页**：640px 居中、标题「插件设置」→ `<name> · 设置`、跟随 `prefers-color-scheme` 与 `ncm-light-theme`、右上 × / Esc 关闭；只原样挂载该插件 `onConfig` 返回 DOM，保留空返回值 / 未加载 / v2 / onConfig 失败空态。
 - 删除旧 BNM 悬浮按钮以及「BetterNCM 兼容层」插件列表 modal（不再有插件数量、禁用/启用、状态栏、重载按钮）。客户端里没有常驻配置入口；入口只在管理器：配置列表 →「旧版应用内」占位 →「打开应用旧配置窗口」→ `POST /api/open-orpheus/action {action:'open-config', slug}` → adapter `controlOpenConfig` → `window.__bnmCompat.configHost.open(slug)`。
+- 置顶：OO `open-config` 成功后管理器 UI 发 `focus-client:open-orpheus`（0/600ms）；ManagerHost `FocusClientWindow` 改为按 `open-orpheus` 进程 + `Chrome_WidgetWin_1` 窗口走与官方相同的 `ForceForeground`（临时 topmost，已前台短路），host 的 `focusClientWindow()` 也按 hostMode 对 `focus-client.ps1 -ProcessName open-orpheus` 调用。
 - `window.__bnmCompat.configHost` 仍保留 `open/close/select/isOpen/getSnapshot`，供 manager action 调用/诊断；getSnapshot 的 `modal.width` 为 640、`title` 为 `<name> · 设置`、`navCount` 为 0（无侧栏）。
 - `app.showClientPanel` 不再官方客户端专属：设置页「显示客户端内悬浮面板（排查用）」在官方 / OO 都显示，默认关闭。manager-link 增加 `clientPanel` 字段（管理器写入/每次写该设置时更新）；OO adapter 从 manager-link 读取并传入 bootstrap。开启后重载 OO 页面，会在右下出现官方同款绿色「插件」悬浮按钮 → 340px 排障面板：客户端版本/注入状态/运行时版本/本地服务/插件目录/已发现/已加载 + 插件状态列表 + 刷新 / 管理器窗口 / 重载页面；默认 false 时不创建任何 DOM。
 - 管理动作仍全在管理器：插件列表、启停、卸载、重载、诊断、配置入口；adapter `enablePlugin/disablePlugin` 等控制接口保留。旧 BNM 大 modal 的 plugin list / 禁用按钮已移除。
@@ -141,7 +142,7 @@
 - 保留差异：备份根目录仍为各自的 `_uninstalled`；OO 额外清 disabled 记录/`unpacked/<NN>-<slug>`/compat record，官方清 plugin-data/secrets/capabilities/tickets/sources；官方无显式 unload（reload 收尾），OO 调 `unloadPlugin`。v1 的 `plugin.onUnload` 本就在 v1 契约中（非 v2 专属），但 `unloadPlugin` 的 await 是 OO adapter 实现。
 - 实机（OO）：新建 cleanup-probe → baseline 捕获 81 keys 且不含 `cleanup-probe.loaded` → uninstall 返回 `hooks:1`、`unloaded:true`、`removedKeys:[config…,storage…]`、`residueKeys:3`（loaded/unloaded/uninstall-ran）→ reload 后 loaded 5 → `/api/plugin-storage/cleanup` 删除 3 个 residue；再装同一 probe、`keepData:true`：hooks 0、配置/storage 保留、onUninstall 未跑、disabled 清空。
 - 实机（官方）：临时 official-cleanup-probe（async onUninstall 延时 120ms + 标记）→ uninstall `cleanup.hooks:1`、`cleanup.removedKeys:[config…,storage…]`、`storageResidue:3`（hook-start/hook-end/loaded），响应返回时 hook-end 已是 1（证明 await）→ `plugin-storage/cleanup` 删除 3 key；官方 client stop 并切回 OO 模式 loaded 5。
-- 单测：`node --test test/uninstall-page.test.mjs` 验证 async hooks 顺序/错误收集/标准 key 清理；OO host 新增 keepData、依赖拒绝、residue+清理三组；主仓 `npm test` 236 pass / 0 fail；adapter 13 pass。
+- 单测：`node --test test/uninstall-page.test.mjs` 验证 async hooks 顺序/错误收集/标准 key 清理；OO host 新增 keepData、依赖拒绝、residue+清理三组；主仓 `npm test` 237 pass / 0 fail；adapter 13 pass。
 
 ## 验证（2026-12-19）
 

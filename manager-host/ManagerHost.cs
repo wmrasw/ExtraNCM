@@ -112,8 +112,11 @@ namespace ExtraNCMManagerHost {
       }, IntPtr.Zero);
     }
 
-    private static void FocusClientWindow() {
+    private static void FocusClientWindow(string target) {
       try {
+        bool openOrpheus = !string.IsNullOrEmpty(target) && target.IndexOf("open-orpheus", StringComparison.OrdinalIgnoreCase) >= 0;
+        string wantedProcess = openOrpheus ? "open-orpheus" : "cloudmusic";
+        string wantedClass = openOrpheus ? "Chrome_WidgetWin_1" : "OrpheusBrowserHost";
         IntPtr hiddenFallback = IntPtr.Zero;
         EnumWindows(delegate(IntPtr h, IntPtr l) {
           try {
@@ -121,10 +124,10 @@ namespace ExtraNCMManagerHost {
             GetWindowThreadProcessId(h, out pid);
             if (pid == 0) return true;
             var proc = Process.GetProcessById((int)pid);
-            if (!string.Equals(proc.ProcessName, "cloudmusic", StringComparison.OrdinalIgnoreCase)) return true;
+            if (!string.Equals(proc.ProcessName, wantedProcess, StringComparison.OrdinalIgnoreCase)) return true;
             var cls = new StringBuilder(128);
             GetClassName(h, cls, 128);
-            if (cls.ToString() != "OrpheusBrowserHost") return true;
+            if (!string.Equals(cls.ToString(), wantedClass, StringComparison.Ordinal)) return true;
             var title = new StringBuilder(256);
             GetWindowText(h, title, 256);
             if (title.Length == 0) {
@@ -424,7 +427,7 @@ namespace ExtraNCMManagerHost {
               try {
                 if (!string.IsNullOrEmpty(e.Source) && !IsAllowedNavigation(e.Source)) return;
                 string text = e.TryGetWebMessageAsString();
-                if (!string.IsNullOrEmpty(text) && text.IndexOf("focus-client", StringComparison.Ordinal) >= 0) BeginInvoke(new Action(FocusClientWindow));
+                if (!string.IsNullOrEmpty(text) && text.IndexOf("focus-client", StringComparison.Ordinal) >= 0) BeginInvoke(new Action(delegate { FocusClientWindow(text.IndexOf("open-orpheus", StringComparison.OrdinalIgnoreCase) >= 0 ? "open-orpheus" : "cloudmusic"); }));
               } catch (Exception) { }
             };
             webView.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs args) {

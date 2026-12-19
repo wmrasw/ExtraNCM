@@ -197,7 +197,7 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 现象：官方模式 AppleNowPlaying 0.6.0 的 onConfig 设置页，系统深色偏好下插件 `@media (prefers-color-scheme: dark)` 把文字变量设为浅色（`#e8eff7`）、卡片设深色，但 ExtraNCM 配置面板按网易云 body 判定为浅色（`#f7f9fc`），导致 h2/分组标题浅色字落在浅色底上几乎不可读。
 - 修复：`src/page/runtime/config-page.js` 的 `clientTheme()` 改为按 `matchMedia("(prefers-color-scheme: dark)")` 选面板主题，并给 host/panel 设置对应 `color-scheme`。与会按媒体查询取色的旧版插件 CSS 对齐；不再以 NetEase body 的颜色覆盖系统偏好。
 - 实机验证：`matchMedia` dark=true → panel bg `rgb(27,28,33)` / 文本 `rgb(232,239,247)`；`.apple-now-playing-settings h2`/分组标题清晰，卡片保持 `rgb(34,43,56)`；截图 `runtime/screenshots/apple-config-after.png`（gitignored）。
-- 回归：`test/config-theme.test.mjs` 验证 dark/light 返回；当前全量 `npm test` 236 pass；`npm run check` 通过。
+- 回归：`test/config-theme.test.mjs` 验证 dark/light 返回；当前全量 `npm test` 237 pass；`npm run check` 通过。
 
 ## 插件卸载 Modal 统一（2026-12-19）
 
@@ -205,3 +205,8 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 两个模式确认框显示同一组：备份/永久删除说明 + 被依赖拒绝提示 + 「保留配置和插件数据（重装后恢复）」Checkbox + 「会先调用 onUninstall，再清理框架管理的插件配置、状态与存储」说明。
 - 两个 uninstall handler 共用 `reportUninstallOutcome`：根据 `fileAction` 显示插件文件已删除/已备份，根据 `dataCleaned` 显示数据已清理/已保留/清理未完成；清理失败附 `cleanup.error`。`storageResidue` 非空时两模式打开同一个实验性残留 Modal（清理调用同一个 `/api/plugin-storage/cleanup`）。
 - 实机 OO：cleanup-probe 卸载出现 3 个残留 key → 统一残留 Modal 对应清理成功；keepData=true 时配置与 storage 保留、onUninstall 未跑。官方：async onUninstall 后 `cleanup.hooks:1`、`removedKeys` 2，3 个残留经 cleanup endpoint 清除。
+
+## OO 打开配置页的置顶（2026-12-20）
+
+- 官方路径开 onConfig 后会发 `focus-client` 给 ManagerHost 并走 `FocusClientWindow`；OO 路径补齐同一链路：`postClientFocusMessage()` 在 OO 发送 `focus-client:open-orpheus`（0/600ms），ManagerHost 识别后选择 `open-orpheus` 进程的 `Chrome_WidgetWin_1` 主窗口（标题非空，隐藏窗口兜底）并复用 `ForceForeground`；host `focusClientWindow` 按 `app.managerHostMode` 给 `focus-client.ps1` 传 `-ProcessName open-orpheus`。
+- 实测 `focus-client.ps1 -ProcessName open-orpheus`：`focused 29508 hwnd=32377616 class=Chrome_WidgetWin_1 … ok=True`；`npm run build:manager-host` 编译通过。

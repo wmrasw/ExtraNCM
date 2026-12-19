@@ -1357,17 +1357,21 @@ export default function App() {
     }
     return <Input value={val || ''} onChange={onChange} />;
   };
+  const postClientFocusMessage = () => {
+    try {
+      if (window.chrome && window.chrome.webview) {
+        const message = isOpenOrpheusMode ? 'focus-client:open-orpheus' : 'focus-client';
+        window.chrome.webview.postMessage(message);
+        setTimeout(function () { try { window.chrome.webview.postMessage(message); } catch (e) {} }, 600);
+      }
+    } catch (e) {}
+  };
   const openConfigPageFor = async (plugin) => {
     if (!plugin) return;
     if (isOpenOrpheusMode) { await openOpenOrpheusConfig(plugin); return; }
     try {
       const r = await apiPost('/api/runtime/config-page', { slug: plugin.slug });
-      try {
-        if (window.chrome && window.chrome.webview) {
-          window.chrome.webview.postMessage('focus-client');
-          setTimeout(function () { try { window.chrome.webview.postMessage('focus-client'); } catch (e) {} }, 600);
-        }
-      } catch (e) {}
+      postClientFocusMessage();
       if (r.ok) notify.success('已请求在客户端内打开设置页');
       else notify.error('失败：' + (r.error || '未知'));
     } catch (e) { notify.error('失败：' + e.message); }
@@ -1379,6 +1383,7 @@ export default function App() {
       const r = await apiPost('/api/open-orpheus/action', { action: 'open-config', slug: plugin.slug });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '打开配置失败');
       if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '打开配置失败');
+      postClientFocusMessage();
       notify.success('已在 Open Orpheus 中打开「' + (plugin.name || plugin.slug) + '」的配置页');
     } catch (e) {
       notify.error('打开配置失败：' + ((e && e.message) || e));

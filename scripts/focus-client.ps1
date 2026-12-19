@@ -1,3 +1,5 @@
+param([string]$ProcessName = 'cloudmusic')
+
 $code = @'
 using System;
 using System.Text;
@@ -43,7 +45,7 @@ public class WinFocus {
 }
 '@
 Add-Type -TypeDefinition $code -ReferencedAssemblies System.Windows.Forms
-$procs = @(Get-Process cloudmusic -ErrorAction SilentlyContinue)
+$procs = @(Get-Process $ProcessName -ErrorAction SilentlyContinue)
 $ids = @{}
 foreach ($p in $procs) { $ids[[int]$p.Id] = $true }
 $wins = New-Object System.Collections.ArrayList
@@ -61,7 +63,8 @@ $cb = [WinFocus+EnumWindowsProc]{
   return $true
 }
 [void][WinFocus]::EnumWindows($cb, [IntPtr]::Zero)
-$main = $wins | Where-Object { $_.Class -eq 'OrpheusBrowserHost' -and $_.Title } | Select-Object -First 1
+$wantedClass = if ($ProcessName -eq 'open-orpheus') { 'Chrome_WidgetWin_1' } else { 'OrpheusBrowserHost' }
+$main = $wins | Where-Object { $_.Class -eq $wantedClass -and $_.Title } | Select-Object -First 1
 if (-not $main) { $main = $wins | Where-Object { $_.Class -ne 'DesktopLyrics' -and $_.Title } | Select-Object -First 1 }
 if (-not $main) { Write-Output ('not found wins=' + $wins.Count); $wins | Format-Table -AutoSize | Out-String -Width 200 | Write-Output; exit 1 }
 $ok = [WinFocus]::Focus($main.H)
