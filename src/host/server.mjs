@@ -770,7 +770,7 @@ export function startHost(opts) {
         try {
           if (typeof opts.uninstallOpenOrpheusPlugin !== 'function') throw new Error('Open Orpheus 卸载器未配置');
           const body = await readBody(req);
-          sendJSON(res, 200, { ok: true, result: await opts.uninstallOpenOrpheusPlugin(String(body.slug || '')) });
+          sendJSON(res, 200, { ok: true, result: await opts.uninstallOpenOrpheusPlugin(String(body.slug || ''), { keepData: body.keepData === true }) });
         } catch (e) { sendRouteError(res, e); }
         return;
       }

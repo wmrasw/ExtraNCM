@@ -25,13 +25,14 @@ import { createSecretStore } from './host/secrets.mjs';
 import { createNetProxy, createLocalNetProxy } from './host/net.mjs';
 import { createMarket, inspectPackage } from './host/market.mjs';
 import { createStorageAudit } from './host/storage-audit.mjs';
+import { uninstallPageExpression, parseUninstallPageResult } from './host/uninstall-page.mjs';
 import { createUpdateChecker, DEFAULT_UPDATE_URL } from './host/update.mjs';
 import { createUpdateDownloadManager } from './host/update-download-manager.mjs';
 import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.mjs';
 import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { createFileLogger } from './host/log-file.mjs';
-import { getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin } from './host/open-orpheus-host.mjs';
+import { getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin, cleanupOpenOrpheusPluginStorage } from './host/open-orpheus-host.mjs';
 import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease, writeOpenOrpheusManagerLink } from './host/open-orpheus-adapter.mjs';
 import { atomicWriteFileSync } from './host/atomic.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
@@ -1223,20 +1224,18 @@ function openClientDevTools() {
     .catch(function () { return false; });
 }
 
-function uninstallPageExpression(slug) {
-  const safe = JSON.stringify(String(slug));
-  return '(function(){var slug=' + safe + ';var ctx=window.loadedPlugins&&window.loadedPlugins[slug];if(ctx&&ctx.__hooks&&ctx.__hooks.uninstall){ctx.__hooks.uninstall.forEach(function(cb){try{cb.call(ctx,ctx)}catch(e){}});}try{localStorage.removeItem("config.betterncm."+slug);localStorage.removeItem("storage.betterncm."+slug)}catch(e){}return true;})()';
-}
-
 async function cleanupPluginPage(slug) {
-  if (!loader || !loader.evalPage) return false;
+  if (!loader || !loader.evalPage) return { ok: false, error: '客户端未注入', hooks: 0, errors: [], removedKeys: [] };
   try {
-    const result = await Promise.race([
+    const raw = await Promise.race([
       loader.evalPage(uninstallPageExpression(slug)),
       new Promise(function (resolve) { setTimeout(function () { resolve({ ok: false, error: 'timeout' }); }, 2000); })
     ]);
-    return !!(result && result.ok);
-  } catch (e) { return false; }
+    if (raw && raw.ok === false) return { ok: false, error: raw.error === 'timeout' ? '页面清理超时' : String(raw.error || '页面清理失败'), hooks: 0, errors: [], removedKeys: [] };
+    const result = parseUninstallPageResult(raw && raw.ok === true && 'value' in raw ? raw.value : raw);
+    if (!result.ok && result.error === 'timeout') result.error = '页面清理超时';
+    return result;
+  } catch (e) { return { ok: false, error: String((e && e.message) || e), hooks: 0, errors: [], removedKeys: [] }; }
 }
 
 function cleanupPluginHostData(slug) {
@@ -1252,21 +1251,33 @@ function cleanupPluginHostData(slug) {
 
 async function uninstallPlugin(slug, options) {
   const keepData = !!(options && options.keepData);
-  const result = market.uninstall(String(slug || ''));
-  stopPluginProcesses(String(slug || ''));
-  const sourceCleanup = market.removeSourcesByOwner(String(slug || ''));
+  const slugStr = String(slug || '');
+  market.precheckUninstall(slugStr);
+  let pageCleanup = { ok: false, hooks: 0, errors: [], removedKeys: [] };
   let runtimeCleanup = false;
   let storageResidue = null;
   if (!keepData) {
-    runtimeCleanup = await cleanupPluginPage(slug);
-    cleanupPluginHostData(slug);
-    try { storageResidue = await storageAudit.residue(slug); } catch (e) { storageResidue = { ok: false, error: String((e && e.message) || e) }; }
-  } else {
-    storageAudit.clearBaseline(slug);
-    runtimeActions.push({ at: Date.now(), type: 'plugin-uninstalled', slug: slug, keepData: true });
+    pageCleanup = await cleanupPluginPage(slugStr);
+    runtimeCleanup = !!pageCleanup.ok;
+    cleanupPluginHostData(slugStr);
+    try { storageResidue = await storageAudit.residue(slugStr); } catch (e) { storageResidue = { ok: false, error: String((e && e.message) || e) }; }
   }
-  schedulePluginReload('uninstall:' + slug);
-  return Object.assign({}, result, { sourcesRemoved: sourceCleanup.removed, dataCleaned: !keepData, runtimeCleanup: keepData ? null : runtimeCleanup, storageResidue: storageResidue });
+  const result = market.uninstall(slugStr);
+  const sourceCleanup = market.removeSourcesByOwner(slugStr);
+  if (keepData) {
+    storageAudit.clearBaseline(slugStr);
+    runtimeActions.push({ at: Date.now(), type: 'plugin-uninstalled', slug: slugStr, keepData: true });
+  }
+  schedulePluginReload('uninstall:' + slugStr);
+  const residueKeys = storageResidue && storageResidue.ok && Array.isArray(storageResidue.keys) ? storageResidue.keys : [];
+  return Object.assign({}, result, {
+    sourcesRemoved: sourceCleanup.removed,
+    dataCleaned: !keepData,
+    runtimeCleanup: keepData ? null : runtimeCleanup,
+    storageResidue: storageResidue,
+    fileAction: result.deleted ? 'deleted' : 'backed-up',
+    cleanup: keepData ? null : { ok: runtimeCleanup, hooks: pageCleanup.hooks || 0, hookErrors: pageCleanup.errors || [], errors: pageCleanup.errors || [], removedKeys: pageCleanup.removedKeys || [], unloaded: null, residueKeys: residueKeys, error: pageCleanup.ok ? '' : (pageCleanup.error || '') },
+  });
 }
 
 function readBaseCurrentVersion() {
@@ -1400,7 +1411,7 @@ host = await startHost({
   installOpenOrpheusMarket: (slug, source) => installOpenOrpheusMarket(slug, source),
   inspectOpenOrpheusPlugin: (buffer, fileName) => inspectOpenOrpheusPluginBuffer(buffer, fileName),
   installOpenOrpheusPlugin: async (buffer, fileName) => installOpenOrpheusPluginBuffer(buffer, fileName),
-  uninstallOpenOrpheusPlugin: async (slug) => uninstallOpenOrpheusPlugin(slug, { keepBackup: !!fsApi.configRead('app.keepUninstallBackup', false) }),
+  uninstallOpenOrpheusPlugin: async (slug, extra = {}) => uninstallOpenOrpheusPlugin(slug, { keepBackup: !!fsApi.configRead('app.keepUninstallBackup', false), keepData: !!(extra && extra.keepData) }),
   getSnapshot: snapshotPayload,
   getDiagnostics: diagnosticsReport,
   getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
@@ -1494,7 +1505,7 @@ host = await startHost({
   },
   marketInstall: async (slug, baseUrl) => { stopPluginProcesses(String(slug || '')); try { await storageAudit.capture(String(slug || '')); } catch (e) {} const r = await market.install(slug, baseUrl); schedulePluginReload('install:' + slug); return r; },
   marketUninstall: (slug, options) => uninstallPlugin(slug, options),
-  cleanupPluginStorage: (slug) => storageAudit.cleanup(slug),
+  cleanupPluginStorage: (slug) => String(fsApi.configRead('app.managerHostMode', 'extrancm') || 'extrancm') === 'open-orpheus' ? cleanupOpenOrpheusPluginStorage(String(slug || '')) : storageAudit.cleanup(slug),
   spawnPluginProcess: spawnPluginProcess,
   killPluginProcess: killPluginProcess,
   marketRollback: (slug) => { const r = market.rollback(slug); schedulePluginReload('rollback:' + slug); return r; },

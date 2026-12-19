@@ -420,7 +420,7 @@ export function createMarket(opts) {
     return { ok: true, slug, version: rootPkg.entry.version, installed: result.installed, pluginsDisabled: result.pluginsDisabled, themesDisabled: result.themesDisabled, permissions: perms };
   }
 
-  function uninstall(slug) {
+  function precheckUninstall(slug) {
     const rec = findInstalled(slug);
     if (!rec) throw new Error('未安装该插件');
     const prov = readProvenance();
@@ -430,6 +430,11 @@ export function createMarket(opts) {
       return p.slug !== slug && (manifestDeps.indexOf(slug) >= 0 || marketDeps.indexOf(slug) >= 0);
     });
     if (dependents.length) throw new Error('该插件被依赖，无法直接卸载：' + dependents.map(function (p) { return p.slug; }).join(', '));
+    return rec;
+  }
+
+  function uninstall(slug) {
+    const rec = precheckUninstall(slug);
     const keep = !!keepUninstallBackup();
     let dest = null;
     if (keep) dest = backupFile(rec.file, uninstalledDir, slug);
@@ -576,5 +581,5 @@ export function createMarket(opts) {
     return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), packages };
   }
 
-  return { readSources, getSources, addSource, removeSource, listOwnSources, removeSourcesByOwner, fetchIndex, indexFor, install, planInstall, prepareOpenOrpheusInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };
+  return { readSources, getSources, addSource, removeSource, listOwnSources, removeSourcesByOwner, fetchIndex, indexFor, install, planInstall, prepareOpenOrpheusInstall, installLocal, precheckUninstall, uninstall, rollback, updates, installedRecords, installedProvenance };
 }

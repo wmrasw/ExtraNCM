@@ -173,7 +173,7 @@
 | `client.launch` | ✅ | Stable | 白名单 `--force-device-scale-factor`（0.5–3），最多 8 项；详情页冲突提示 + 启动时先声明者胜并写日志；只作用于 ExtraNCM 启动的客户端 |
 | `client.hijack` | ✅ | 高风险 / 不承诺 | 按客户端版本改写内部脚本；需权限 + `hijacks`；安全模式禁用；**规则跨客户端版本不承诺** |
 | `slots` / `userVisible` | ✅ | Stable | theme / player / combo 槽位互斥；`userVisible` 默认 **true**（library 通常显式 false）；v1 `type:theme` 映射 theme |
-| 生命周期（onLoad/onAllPluginsLoaded/onConfigChange/onUnload/onDisable/onUninstall/dispose） | ✅ | Stable | 回调传 ctx；只有 `onLoad` 被等待/跟踪，其余同步不等待 Promise；onAllPluginsLoaded 传 ctx；清理见 [lifecycle.md](./lifecycle.md) |
+| 生命周期（onLoad/onAllPluginsLoaded/onConfigChange/onUnload/onDisable/onUninstall/dispose） | ✅ | Stable | 回调传 ctx；只有 `onLoad` 被等待/跟踪；用户卸载清理路径会 await `onUninstall`（2s 总超时），其余同步不等待 Promise；onAllPluginsLoaded 传 ctx；清理见 [lifecycle.md](./lifecycle.md) |
 | v1 兼容全局（`betterncm.*` / `betterncm_native.*` / `betterncmFetch` / `dom` / `require` / DOM） | ✅ | 见 stability.md | v2 词法入口经兼容桥守卫：安全能力放行、高风险拦截、中等风险首次提醒；直接 `window.*` 仍可绕过；v1 不变；类型见 `types/extrancm-plugin.d.ts` |
 | `ctx.services` / `ctx.ncm` | ✅ | Stable 契约 / 旧方法高风险 | `ctx.services`/`ctx.ncm` 与 `betterncm` 同名对象为同一原始对象；`ctx.ncm` 播放读取/控制/seek 为 Stable 契约，旧 v1 方法不承诺 |
 

@@ -18,11 +18,16 @@ const CONTROL_FILE_NAME = 'control.json';
 const CONTROL_HEADER = 'x-open-orpheus-control';
 const CONTROL_TIMEOUT_MS = 1500;
 
+// In-memory handoff between an OO uninstall response and the user's later
+// "clean this residue" confirmation (mirrors the official storageAudit pending map).
+const pendingOpenOrpheusStorageResidue = new Map();
+
 const CAPABILITIES = Object.freeze({
   pluginList: true,
   pluginConfig: false,
   pluginToggle: false,
   pluginUninstall: false,
+  pluginStorageCleanup: false,
   pluginInstall: false,
   market: false,
   reload: false,
@@ -275,21 +280,49 @@ function removeUnpackedForSlug(paths, slug) {
 export async function uninstallOpenOrpheusPlugin(slug, opts = {}) {
   const wanted = String(slug || '').trim();
   if (!wanted) throw new Error('缺少插件 slug');
+  const keepData = opts.keepData === true;
   const paths = openOrpheusPaths(opts || {});
   const dir = paths.userPluginsDir;
   const files = [];
+  const dependents = new Set();
   for (const file of listPluginFiles(dir)) {
     const full = path.join(dir, file);
     const meta = readV1Manifest(full);
-    if (meta && v1SlugOf(meta, file) === wanted) files.push(file);
+    if (!meta) continue;
+    const own = v1SlugOf(meta, file);
+    if (own === wanted) files.push(file);
+    else if (Array.isArray(meta.requirements) && meta.requirements.indexOf(wanted) >= 0) dependents.add(own);
   }
   if (!files.length) throw new Error('未找到已安装的插件：' + wanted);
-  let cleanup = null;
-  try {
-    cleanup = await runOpenOrpheusAction({ action: 'uninstall-plugin', slug: wanted }, opts);
-  } catch (e) {
-    cleanup = { ok: false, error: String((e && e.message) || e) };
+  if (dependents.size) {
+    const err = new Error('该插件被依赖，无法直接卸载：' + Array.from(dependents).join(', '));
+    err.statusCode = 409;
+    throw err;
   }
+  let cleanupRaw = null;
+  let cleanupError = '';
+  try {
+    cleanupRaw = await runOpenOrpheusAction({ action: 'uninstall-plugin', slug: wanted, keepData }, opts);
+  } catch (e) {
+    cleanupError = String((e && e.message) || e);
+    cleanupRaw = { ok: false, error: cleanupError };
+  }
+  const detail = cleanupRaw && cleanupRaw.ok === true && cleanupRaw.result && typeof cleanupRaw.result === 'object' ? cleanupRaw.result : null;
+  const cleanupOk = !!(detail && detail.ok !== false);
+  const hookResults = detail && Array.isArray(detail.uninstallHookResults) ? detail.uninstallHookResults : [];
+  const hookErrors = hookResults.filter((x) => x && x.ok === false).map((x) => String(x.error || 'onUninstall 失败'));
+  const residueKeys = !keepData && cleanupOk && Array.isArray(detail.residueKeys) ? detail.residueKeys.filter((x) => typeof x === 'string') : [];
+  if (residueKeys.length) pendingOpenOrpheusStorageResidue.set(wanted, { keys: residueKeys.slice(), at: Date.now() });
+  else pendingOpenOrpheusStorageResidue.delete(wanted);
+  const cleanup = {
+    ok: cleanupOk,
+    hooks: detail && Number.isFinite(detail.uninstallHookCount) ? detail.uninstallHookCount : 0,
+    hookErrors: hookErrors,
+    unloaded: !!(detail && detail.unloaded),
+    removedKeys: detail && Array.isArray(detail.removedKeys) ? detail.removedKeys : [],
+    residueKeys: residueKeys,
+    error: cleanupOk ? '' : (cleanupError || '插件状态清理失败'),
+  };
   const keepBackup = opts.keepBackup === true;
   const backupDir = keepBackup ? path.join(paths.dataDir, 'extrancm-openorheus', '_uninstalled') : '';
   if (keepBackup) fs.mkdirSync(backupDir, { recursive: true });
@@ -309,7 +342,40 @@ export async function uninstallOpenOrpheusPlugin(slug, opts = {}) {
     removed.push(file);
   }
   const unpackedRemoved = removeUnpackedForSlug(paths, wanted);
-  return { ok: true, slug: wanted, removed, backedUp, cleanup, unpackedRemoved };
+  return {
+    ok: true,
+    slug: wanted,
+    removed,
+    backedUp,
+    unpackedRemoved,
+    fileAction: backedUp.length ? 'backed-up' : 'deleted',
+    dataCleaned: !keepData,
+    runtimeCleanup: keepData ? null : cleanupOk,
+    cleanup,
+    cleanupRaw,
+    storageResidue: keepData ? null : (cleanupOk
+      ? { ok: true, keys: residueKeys, baselineKnown: !!(detail && detail.baselineKnown === true) }
+      : { ok: false, error: cleanupError || '插件状态清理失败' }),
+  };
+}
+
+/** Confirm and remove the OO localStorage residue keys returned by the last uninstall. */
+export async function cleanupOpenOrpheusPluginStorage(slug, opts = {}) {
+  const wanted = String(slug || '').trim();
+  if (!wanted) throw new Error('缺少插件 slug');
+  const pending = pendingOpenOrpheusStorageResidue.get(wanted);
+  if (!pending || !Array.isArray(pending.keys) || !pending.keys.length) return { ok: false, error: '没有待清理的残留' };
+  let response = null;
+  try {
+    response = await runOpenOrpheusAction({ action: 'cleanup-storage-keys', slug: wanted, keys: pending.keys.slice() }, opts);
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  const inner = response && response.ok === true && response.result && typeof response.result === 'object' ? response.result : null;
+  if (!inner || inner.ok !== true) return { ok: false, error: (inner && inner.error) || (response && response.error) || '清理残留失败' };
+  const removed = Array.isArray(inner.removed) ? inner.removed : [];
+  const errors = Array.isArray(inner.errors) ? inner.errors : [];
+  if (errors.length) return { ok: false, error: '部分残留 key 清理失败', removed, errors };
+  pendingOpenOrpheusStorageResidue.delete(wanted);
+  return { ok: true, removed, errors: [] };
 }
 export function resolveOpenOrpheusDataDir({ env = process.env, dataDir } = {}) {
   if (typeof dataDir === 'string' && dataDir.trim()) return path.resolve(dataDir);
@@ -515,6 +581,7 @@ export async function getOpenOrpheusOverview(options = {}) {
     pluginConfig: probe.available && caps.pluginConfig === true,
     pluginToggle: probe.available && caps.pluginToggle === true,
     pluginUninstall: probe.available && caps.pluginUninstall === true,
+    pluginStorageCleanup: probe.available && caps.pluginStorageCleanup === true,
     reload: probe.available && caps.reload === true,
     restart: probe.available && caps.restart === true,
     pluginInstall: true,
@@ -591,8 +658,17 @@ export async function runOpenOrpheusAction(input, options = {}) {
   if (action === 'uninstall-plugin') {
     const slug = typeof payload.slug === 'string' ? payload.slug : '';
     if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
-    const result = await controlRequest(probe.descriptor, '/v1/actions/uninstall-plugin', { method: 'POST', body: { slug } });
+    if (payload.keepData !== undefined && typeof payload.keepData !== 'boolean') { const e = new Error('keepData 必须是布尔值'); e.statusCode = 400; throw e; }
+    const result = await controlRequest(probe.descriptor, '/v1/actions/uninstall-plugin', { method: 'POST', body: { slug, keepData: payload.keepData === true } });
     return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '清理插件状态失败'); e.statusCode = 502; throw e; })();
+  }
+  if (action === 'cleanup-storage-keys') {
+    const slug = typeof payload.slug === 'string' ? payload.slug : '';
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
+    const keys = Array.isArray(payload.keys) ? payload.keys : null;
+    if (!keys || !keys.length || keys.length > 500 || keys.some((k) => typeof k !== 'string' || !k || k.length > 500)) { const e = new Error('待清理的 localStorage key 列表无效'); e.statusCode = 400; throw e; }
+    const result = await controlRequest(probe.descriptor, '/v1/actions/cleanup-storage-keys', { method: 'POST', body: { slug, keys } });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '清理残留失败'); e.statusCode = 502; throw e; })();
   }
   const err = new Error('不支持的 Open Orpheus 操作: ' + (action || '(empty)'));
   err.statusCode = 400;

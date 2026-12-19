@@ -140,7 +140,7 @@ plugin.onAllPluginsLoaded(function (ctx) {
 | `plugin.onUninstall(fn)` | 卸载前清理插件自定义外部数据 |
 | `plugin.onUnload(fn)` / `ctx.dispose(fn)` | 禁用/卸载清理 |
 
-**清理是硬要求**：插件可能被禁用、更新、卸载而不重启客户端。所有 DOM、事件、定时器、MutationObserver、网络流都必须在 dispose/onUnload 中释放。只有 `onLoad` 会被等待/跟踪（返回 Promise 时启动遮罩最多等 3 秒）；`onAllPluginsLoaded` / `onConfigChange` / `onUnload` / `onUninstall` / `ctx.dispose` **同步调用、不等待 Promise**，关键清理必须在同步阶段完成。
+**清理是硬要求**：插件可能被禁用、更新、卸载而不重启客户端。所有 DOM、事件、定时器、MutationObserver、网络流都必须在 dispose/onUnload 中释放。只有 `onLoad` 会被等待/跟踪（返回 Promise 时启动遮罩最多等 3 秒）；`onAllPluginsLoaded` / `onConfigChange` / `onUnload` / `onUninstall` / `ctx.dispose` **同步调用、不等待 Promise**（例外：用户卸载清理路径会 await `onUninstall`，2s 总超时），关键清理必须在同步阶段完成。
 
 ## 4. ctx API
 

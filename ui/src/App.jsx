@@ -378,7 +378,6 @@ export default function App() {
   const [installConfirmEntry, setInstallConfirmEntry] = useState(null);
   const [installPlanState, setInstallPlanState] = useState(null);
   const [uninstallTarget, setUninstallTarget] = useState(null);
-  const [marketUninstallTarget, setMarketUninstallTarget] = useState(null);
   const [keepUninstallBackup, setKeepUninstallBackup] = useState(false);
   const [uninstallKeepData, setUninstallKeepData] = useState(false);
   const [storageResidue, setStorageResidue] = useState(null);
@@ -1224,39 +1223,39 @@ export default function App() {
     if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables || hasDeclaredConflicts || plan.blocked) { setInstallPlanState({ entry: entry, plan: plan }); return; }
     await runInstall(entry);
   };
+  const reportUninstallOutcome = (slug, result, keepData) => {
+    const res = result || {};
+    const kept = !!keepData || res.dataCleaned === false;
+    const fileAction = res.fileAction || (res.deleted ? 'deleted' : ((res.moved || (Array.isArray(res.backedUp) && res.backedUp.length)) ? 'backed-up' : 'deleted'));
+    const fileTail = fileAction === 'backed-up' ? '（插件文件已备份到 _uninstalled）' : '（插件文件已删除）';
+    const cleanupFailed = !kept && ((res.cleanup && res.cleanup.ok === false) || res.runtimeCleanup === false);
+    const dataTail = kept ? '（配置和插件数据已保留）' : (cleanupFailed ? '（配置和插件数据清理未完成）' : '（配置和插件数据已清理）');
+    notify.success('已卸载 ' + slug + fileTail + dataTail);
+    if (cleanupFailed) notify.info('插件已卸载，但状态清理未完成：' + ((res.cleanup && res.cleanup.error) || '客户端未注入或控制通道不可用'));
+    const residue = res.storageResidue;
+    if (!kept && residue && residue.ok && Array.isArray(residue.keys) && residue.keys.length) setStorageResidue({ slug, keys: residue.keys });
+  };
   const uninstallMarketPlugin = async (slug, keepData) => {
     if (!beginBusy('正在卸载 ' + slug, '正在清理插件文件和运行状态…')) { notify.info('已有操作正在进行'); return; }
     setMarketBusy(slug);
     try {
       const r = await apiPost('/api/market/uninstall', { slug, keepData: !!keepData }, { timeoutMs: 60000 });
       if (!r.ok) throw new Error(r.error || '卸载失败');
-      const result = r.result || {};
-      const deleted = !!result.deleted;
-      const kept = !!keepData || result.dataCleaned === false;
-      const tail = kept ? '（配置和插件数据已保留）' : '（配置和插件数据已清理）';
-      notify.success('已卸载 ' + slug + (deleted ? '（插件文件已删除）' : '（插件文件已备份到 _uninstalled）') + tail);
-      if (!kept && result.runtimeCleanup === false) notify.info('客户端未注入，插件自定义页面数据可能未清理。');
-      if (!kept && result.storageResidue && result.storageResidue.ok && (result.storageResidue.keys || []).length) {
-        setStorageResidue({ slug, keys: result.storageResidue.keys });
-      }
+      reportUninstallOutcome(slug, r.result || {}, keepData);
       await load();
       await loadMarket();
     } catch (e) { notify.error('卸载失败：' + e.message + timeoutSuffix(e)); }
     finally { setMarketBusy(''); setUninstallKeepData(false); endBusy(); }
   };
-  const uninstallOpenOrpheusPlugin = async (slug) => {
-    if (!beginBusy('正在卸载 ' + slug, keepUninstallBackup ? '正在备份 Open Orpheus 插件文件并重载客户端页面…' : '正在删除 Open Orpheus 插件文件并重载客户端页面…')) { notify.info('已有操作正在进行'); return; }
+  const uninstallOpenOrpheusPlugin = async (slug, keepData) => {
+    if (!beginBusy('正在卸载 ' + slug, '正在清理插件文件和运行状态…')) { notify.info('已有操作正在进行'); return; }
     setMarketBusy(slug);
     try {
-      const r = await apiPost('/api/open-orpheus/plugins/uninstall', { slug }, { timeoutMs: 60000 });
+      const r = await apiPost('/api/open-orpheus/plugins/uninstall', { slug, keepData: !!keepData }, { timeoutMs: 60000 });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '卸载失败');
       const res = r.result || {};
       if (res.ok === false) throw new Error(res.error || '卸载失败');
-      const removed = Array.isArray(res.removed) ? res.removed : [];
-      const backedUp = Array.isArray(res.backedUp) ? res.backedUp : [];
-      const cleanupOk = !!(res.cleanup && res.cleanup.ok === true);
-      notify.success('已卸载 ' + (res.slug || slug) + (backedUp.length ? '（已备份到 _uninstalled）' : (removed.length ? '（已删除插件文件：' + removed.join('、') + '）' : '')) + (cleanupOk ? ' · 已清理插件状态' : ''));
-      if (!cleanupOk) notify.info('插件已卸载，但状态清理未完成：' + ((res.cleanup && res.cleanup.error) || '未知原因'));
+      reportUninstallOutcome(res.slug || slug, res, keepData);
       await reloadOpenOrpheusAfterPluginChange('插件已卸载');
       scheduleHostReload([1000, 3000, 6000]);
       await load();
@@ -1737,7 +1736,7 @@ export default function App() {
                 <Space size={6}>
                   {!inst ? <Button size="mini" type="primary" disabled={marketCompatibility(r).level === 'blocked'} loading={marketBusy === r.slug} onClick={() => installMarketPlugin(r)}>安装</Button> : null}
                   {inst && hasUpdate ? <Button size="mini" status={blockedUpdate ? 'warning' : undefined} type={blockedUpdate ? undefined : 'primary'} loading={marketBusy === r.slug} onClick={() => installMarketPlugin(r)}>更新</Button> : null}
-                  {inst ? <Button size="mini" onClick={() => { setUninstallKeepData(false); if (isOpenOrpheusMode) setUninstallTarget(inst); else setMarketUninstallTarget(r); }}>卸载</Button> : null}
+                  {inst ? <Button size="mini" onClick={() => { setUninstallKeepData(false); setUninstallTarget(inst); }}>卸载</Button> : null}
                 </Space>
               );
             } }
@@ -2575,44 +2574,14 @@ export default function App() {
         })() : null}
       </Modal>
       <Modal
-        title="卸载市场插件？"
-        visible={!!marketUninstallTarget}
-        onOk={async () => {
-          const p = marketUninstallTarget;
-          setMarketUninstallTarget(null);
-          if (p) await uninstallMarketPlugin(p.slug, uninstallKeepData);
-        }}
-        onCancel={() => setMarketUninstallTarget(null)}
-        okText="卸载"
-        cancelText="取消"
-        okButtonProps={{ status: 'danger' }}
-      >
-        {marketUninstallTarget ? (
-          <div>
-            <div>确定卸载 <b>{marketUninstallTarget.name || marketUninstallTarget.slug}</b>？</div>
-            <div className="ncm-muted" style={{ marginTop: 8 }}>
-              {keepUninstallBackup ? '插件文件会移动到 ExtraNCM/_uninstalled，可手动恢复。' : '插件文件将被永久删除，不可恢复。'}被其他插件依赖时卸载会被拒绝。
-            </div>
-            <div style={{ marginTop: 12 }}>
-              <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
-            </div>
-            <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会删除插件配置、密钥、权限、plugin-data 和框架缓存的插件存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
-          </div>
-        ) : null}
-      </Modal>
-      <Modal
         title="卸载插件？"
         visible={!!uninstallTarget}
         onOk={async () => {
           const p = uninstallTarget;
           setUninstallTarget(null);
           if (!p) return;
-          if (isOpenOrpheusMode) {
-            await uninstallOpenOrpheusPlugin(p.slug);
-            setDetail(null);
-            return;
-          }
-          await uninstallMarketPlugin(p.slug, uninstallKeepData);
+          if (isOpenOrpheusMode) await uninstallOpenOrpheusPlugin(p.slug, uninstallKeepData);
+          else await uninstallMarketPlugin(p.slug, uninstallKeepData);
           setDetail(null);
         }}
         onCancel={() => setUninstallTarget(null)}
@@ -2621,31 +2590,21 @@ export default function App() {
         okButtonProps={{ status: 'danger' }}
       >
         {uninstallTarget ? (
-          isOpenOrpheusMode ? (
-            <div>
-              <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
-              {keepUninstallBackup ? (
-                <div style={{ marginTop: 8 }}>
-                  将把插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 移动到 Open Orpheus 的 extrancm-openorheus/_uninstalled，调用插件 onUninstall 并清理框架管理的插件状态，然后重载客户端页面。可在该目录手动恢复。
-                </div>
-              ) : (
-                <div style={{ marginTop: 8 }}>
-                  将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b>，调用插件 onUninstall 并清理框架管理的插件状态（禁用记录、config/storage），然后重载客户端页面。插件自行写入的其他文件/键需由插件 onUninstall 清理。
-                </div>
-              )}
+          <div>
+            <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
+            <div className="ncm-muted" style={{ marginTop: 8 }}>
+              {keepUninstallBackup
+                ? '插件文件会移动到 ' + (isOpenOrpheusMode ? 'Open Orpheus 的 extrancm-openorheus/_uninstalled' : 'ExtraNCM/_uninstalled') + '，可手动恢复。'
+                : '插件文件将被永久删除，不可恢复。'}被其他插件依赖时卸载会被拒绝。
             </div>
-          ) : (
-            <div>
-              <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
-              <div className="ncm-muted" style={{ marginTop: 8 }}>{keepUninstallBackup ? '插件文件会移动到 ExtraNCM/_uninstalled，可手动恢复。' : '插件文件将被永久删除，不可恢复。'}被其他插件依赖时卸载会被拒绝。</div>
-              <div style={{ marginTop: 12 }}>
-                <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
-              </div>
-              <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会删除插件配置、密钥、权限、plugin-data 和框架缓存的插件存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
+            <div style={{ marginTop: 12 }}>
+              <Checkbox checked={uninstallKeepData} onChange={setUninstallKeepData}>保留配置和插件数据（重装后恢复）</Checkbox>
             </div>
-          )
+            <div className="ncm-muted" style={{ marginTop: 8 }}>默认不保留：会先调用插件 onUninstall，再清理框架管理的插件配置、状态与存储。插件自定义外部文件需由插件 onUninstall 自行清理。</div>
+          </div>
         ) : null}
       </Modal>
+
       <Modal
         title="发现可能的 localStorage 残留（实验性）"
         visible={!!storageResidue}

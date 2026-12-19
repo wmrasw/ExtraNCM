@@ -47,7 +47,7 @@ plugin.onLoad(function (ctx) {
 ~~~
 
 - 回调会收到 `ctx`；`onAllPluginsLoaded` 回调也收到 `ctx`；
-- **只有 `onLoad` 被等待/跟踪**；`onUnload` / `onUninstall` / `onConfigChange` 同步调用、不等待 Promise，关键清理必须在同步阶段完成；
+- **只有 `onLoad` 被等待/跟踪**；`onUnload` / `onUninstall` / `onConfigChange` 同步调用、不等待 Promise（用户卸载清理路径例外，会 await `onUninstall`，2s 总超时），关键清理必须在同步阶段完成；
 - 安全/通用 v1 能力（`betterncm.ncm`、`services`、`utils`、`app` 只读信息、`dom`、`h`/`f`）可直接继续使用，不需要包的换层；`ctx.ncm` / `ctx.services` 与它们是同一对象。
 
 ## 3. 配置
@@ -103,7 +103,7 @@ v2 不提供正式 API：
 - [ ] `manifest_version` 改为 2，补 `api_version: "2.0"` 与 `engines`（`extrancm: ">=1.0.0"`）
 - [ ] 确认 slug 稳定、入口在包内
 - [ ] 需要配置时改用 `config.schema` 或 `config.page`（不需要则不用写 `config`）
-- [ ] 需要清理的资源改用 `ctx.dispose`；关键清理同步完成（`onUnload` / `onUninstall` 不等待 Promise）
+- [ ] 需要清理的资源改用 `ctx.dispose`；关键清理同步完成（`onUnload` / `onUninstall` 不等待 Promise；用户卸载路径是 2s 内的例外 await）
 - [ ] 不再依赖旧版配置页
 - [ ] 不依赖被拦截的 v1 能力（`app.exec`、任意路径 `fs`、原始 `host.*`、`betterncmFetch`、`app.openFileDialog` 等）；需要这些能力时改用 `ctx.*` 或保持 v1 manifest
 - [ ] 主题/播放页声明 `slots`；需要独占能力时使用 v2 正式 API（`ctx.pages` / `ctx.theme` / `ctx.layers` / `ctx.events`）

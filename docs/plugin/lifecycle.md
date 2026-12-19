@@ -27,7 +27,8 @@ plugin.onUnload(function (ctx) {
 
 - `onLoad`：唯一被等待/跟踪的生命周期钩子（Promise 最多等待 3 秒，异步错误记为插件错误）；
 - `onAllPluginsLoaded`：各插件入口执行并注册 `onLoad` 后调用（首次加载完成与热加载批次完成后），回调参数为 `ctx`；不等待异步 `onLoad` Promise settle；其自身返回的 Promise 不被等待，仅捕获拒绝；
-- `onConfigChange(ctx, next)`、`onUnload(ctx)`、`onDisable(ctx)`、`onUninstall(ctx)`、`ctx.dispose(fn)`：同步调用，**不等待 Promise**；关键清理/切换必须在同步阶段完成，异步善后自行处理错误与竞态；
+- `onConfigChange(ctx, next)`、`onUnload(ctx)`、`onDisable(ctx)`、`ctx.dispose(fn)`：同步调用，**不等待 Promise**；关键清理/切换必须在同步阶段完成，异步善后自行处理错误与竞态；
+- `onUninstall(ctx)`：平时调用语义同上；**例外**是 ExtraNCM / Open Orpheus 的「用户卸载插件」清理路径会逐项 `await` 其返回的 Promise（官方 `src/host/uninstall-page.mjs`；OO adapter 同），整段页面清理 2 秒超时。请仍把关键清理写在同步阶段，不要依赖异步清理一定完成；
 - 完整稳定性分级见 [stability.md](./stability.md)。
 
 `onDisable` 是 `onUnload` 的别名。旧插件不实现也能被基础清理覆盖。

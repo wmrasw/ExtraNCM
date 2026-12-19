@@ -103,7 +103,7 @@ plugin.onUnload(function (ctx) {
 生命周期语义（Stable）：
 
 - `plugin` 回调会收到 `ctx`（`onConfigChange` 为 `(ctx, nextConfig)`），同时可访问 `plugin.ctx`；旧 v1 回调忽略参数也能工作；
-- **只有 `onLoad` 会被等待/跟踪**：返回 Promise 时启动遮罩最多等 3 秒，异步错误记为插件错误；其余钩子（`onAllPluginsLoaded` / `onConfigChange` / `onUnload` / `onDisable` / `onUninstall` / `ctx.dispose`）同步调用、**不等待 Promise**，关键清理必须在同步阶段完成；
+- **只有 `onLoad` 会被等待/跟踪**：返回 Promise 时启动遮罩最多等 3 秒，异步错误记为插件错误；其余钩子（`onAllPluginsLoaded` / `onConfigChange` / `onUnload` / `onDisable` / `onUninstall` / `ctx.dispose`）同步调用、**不等待 Promise**（例外：用户卸载清理路径会 await `onUninstall`，2s 总超时），关键清理必须在同步阶段完成；
 - `onAllPluginsLoaded` 在各插件入口执行并注册 `onLoad` 后调用，不等待异步 `onLoad` Promise settle；需要依赖其它插件异步初始化时请结合 `ctx.libraries.require`、事件或自行确认状态；
 - `onDisable` 是 `onUnload` 的别名；回调异常会被捕获并记录，不影响其他插件；
 - 清理是硬要求：禁用/更新/卸载可能不重启客户端，DOM、监听器、定时器、observer、EventSource/FFT、Web Audio 与全局变量都要释放；`ctx.events` / `ctx.layers` / `ctx.pages` / `ctx.theme` 的订阅与样式由框架兜底清理。详见 [lifecycle.md](./lifecycle.md)。

@@ -129,13 +129,18 @@
 - 兼容层插件控制通道：loopback + `control.json` token + `x-open-orpheus-control`；`reload` / `plugin-enabled` / `open-config` / `restart` / `uninstall-plugin` action。
 
 
-## Open Orpheus 插件卸载清理（2026-12-19）
+## 插件卸载统一（2026-12-19）
 
-- 卸载前（文件仍存在、插件仍在记录中）调用 `/api/open-orpheus/action {action:"uninstall-plugin",slug}` → adapter control `/v1/actions/uninstall-plugin` → 页面 `window.__bnmCompat.uninstallPlugin(slug)`：运行 `plugin.onUninstall` hooks（并 await）→ `unloadPlugin` → 清 `bnm-compat.disabledPlugins.v1` 中该 slug → 删除 `config.betterncm.<slug>` / `storage.betterncm.<slug>`。
-- 随后删除（或按 `keepUninstallBackup` 备份）`.plugin` 文件，并清 `extrancm-openorheus/unpacked/<NN>-<slug>` 解包目录。
-- 控制通道不可用时卸载仍继续；结果里的 `cleanup.error` 记录失败原因，UI toast 会提示「状态清理未完成」。新 `pluginUninstall` capability 已从 control health 透传到 overview。
-- 实机：`cleanup-probe` 测试插件注册 onLoad/onUnload/onUninstall → loaded 7 → seed `config/storage/disabled` → uninstall：`uninstallHookCount:1`、`unloaded:true`、`removedKeys: [config.betterncm.cleanup-probe, storage.betterncm.cleanup-probe]`、钩子/卸载标记写入、`disabled:[]`、`unpackedRemoved:["04-cleanup-probe"]`、文件删除；reload 后 loaded 6，测试键/目录已清。
-- 自写自定义 localStorage（如 `material-you-theme-*`）和旧版 fs 文件不在框架托管范围，需插件 `onUninstall` 自行清除。
+- 入口/确认框统一：官方详情、官方市场、OO 详情、OO 市场都走同一个 `uninstallTarget` + 「卸载插件？」Modal（删除官方独立 `marketUninstallTarget` Modal）；两模式都显示「保留配置和插件数据（重装后恢复）」Checkbox 与同一段清理说明。
+- `keepData` 补齐到 OO：`POST /api/open-orpheus/plugins/uninstall {slug, keepData}` → control `/v1/actions/uninstall-plugin` → `compat.uninstallPlugin(slug, keepData)`；true 时跳过 onUninstall hooks 和 config/storage 清理，但仍 `unloadPlugin`、清 disabled 记录、删/备 `.plugin`；返回 `dataCleaned:false`、`runtimeCleanup:null`、`storageResidue:null`。
+- OO localStorage 审计：adapter bootstrap 在加载任何插件前把每个 slug 的 `Object.keys(localStorage)` 快照写 `bnm-compat.storageBaselines.v1`；卸载后对比新增 key（过滤 `bnm-compat.*`/`config.betterncm.*` 及客户端噪声）返回 `residueKeys`。主仓返回 `storageResidue`，UI 复用官方同一个残留确认 Modal；确认后 `/api/plugin-storage/cleanup` 在 OO 模式走 in-memory pending map → control `/v1/actions/cleanup-storage-keys` 删除。新增 `pluginStorageCleanup` capability。
+- OO 依赖保护：`uninstallOpenOrpheusPlugin` 扫全部 manifest 的 `requirements`，被其它已安装插件依赖时以 409 拒绝「该插件被依赖，无法直接卸载：…」，不清理也不删文件。
+- 官方 onUninstall 改为 await：官方页面清理表达式提取到 `src/host/uninstall-page.mjs`（async IIFE，逐个 `await onUninstall(ctx)`）；`cleanupPluginPage` 解包 `loader.evalPage` 的 `{ok,value}` 后返回 `hooks/errors/removedKeys`（总窗口 2s，超时提示「页面清理超时」）。`market.precheckUninstall` 先做依赖/存在性预检，再按 hooks → 宿主数据清理 → `market.uninstall` 文件删/备 → sources → reload 的顺序执行（不再先删文件）。
+- 结果统一：两模式都返回 `fileAction`（deleted/backed-up）、`dataCleaned`、`runtimeCleanup`、`storageResidue`、`cleanup {ok,hooks,hookErrors,unloaded,removedKeys,residueKeys,error}`；UI `reportUninstallOutcome` 用同一套 toast：文件已删除/已备份、配置数据已清理/已保留/未完成、残留 Modal。
+- 保留差异：备份根目录仍为各自的 `_uninstalled`；OO 额外清 disabled 记录/`unpacked/<NN>-<slug>`/compat record，官方清 plugin-data/secrets/capabilities/tickets/sources；官方无显式 unload（reload 收尾），OO 调 `unloadPlugin`。v1 的 `plugin.onUnload` 本就在 v1 契约中（非 v2 专属），但 `unloadPlugin` 的 await 是 OO adapter 实现。
+- 实机（OO）：新建 cleanup-probe → baseline 捕获 81 keys 且不含 `cleanup-probe.loaded` → uninstall 返回 `hooks:1`、`unloaded:true`、`removedKeys:[config…,storage…]`、`residueKeys:3`（loaded/unloaded/uninstall-ran）→ reload 后 loaded 5 → `/api/plugin-storage/cleanup` 删除 3 个 residue；再装同一 probe、`keepData:true`：hooks 0、配置/storage 保留、onUninstall 未跑、disabled 清空。
+- 实机（官方）：临时 official-cleanup-probe（async onUninstall 延时 120ms + 标记）→ uninstall `cleanup.hooks:1`、`cleanup.removedKeys:[config…,storage…]`、`storageResidue:3`（hook-start/hook-end/loaded），响应返回时 hook-end 已是 1（证明 await）→ `plugin-storage/cleanup` 删除 3 key；官方 client stop 并切回 OO 模式 loaded 5。
+- 单测：`node --test test/uninstall-page.test.mjs` 验证 async hooks 顺序/错误收集/标准 key 清理；OO host 新增 keepData、依赖拒绝、residue+清理三组；主仓 `npm test` 236 pass / 0 fail；adapter 13 pass。
 
 ## 验证（2026-12-19）
 

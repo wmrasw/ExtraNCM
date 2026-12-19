@@ -47,7 +47,7 @@ plugin.onConfigChange(function (ctx, next) {
 
 ### `plugin.onUninstall(fn)`
 
-卸载前同步调用（**不等待 Promise**），用于删除插件创建的外部自定义数据；`plugin-data/<slug>/`、`ctx.storage`、`ctx.config`、`ctx.secrets` 由宿主清理，不需要插件重复删（保留数据选项除外）。回调收到 `ctx`。
+卸载前调用，用于删除插件创建的外部自定义数据。用户卸载清理路径（官方 / Open Orpheus）会 await 其返回的 Promise（整段页面清理 2 秒超时）；其他路径不应依赖异步清理完成，请把关键清理同步做完。`plugin-data/<slug>/`、`ctx.storage`、`ctx.config`、`ctx.secrets` 由宿主清理，不需要插件重复删（保留数据选项除外）。回调收到 `ctx`。
 
 ### `plugin.onUnload(fn)` / `plugin.onDisable(fn)` / `ctx.dispose(fn)`
 
@@ -589,5 +589,5 @@ v2 是 v1 的扩展：安全/通用的 v1 能力仍可直接使用；但 v2 插�
 [ ] EventSource / FFT stream 已 close
 [ ] 进行中的 fetch 已 abort
 [ ] 插件创建的全局变量已删除
-[ ] onUnload / onUninstall 中只依赖同步清理，不等待 Promise
+[ ] onUnload / onUninstall 中只依赖同步清理，不等待 Promise（用户卸载路径会 await onUninstall，2s 总超时）
 ~~~
