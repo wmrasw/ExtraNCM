@@ -1254,7 +1254,9 @@ export default function App() {
       if (res.ok === false) throw new Error(res.error || '卸载失败');
       const removed = Array.isArray(res.removed) ? res.removed : [];
       const backedUp = Array.isArray(res.backedUp) ? res.backedUp : [];
-      notify.success('已卸载 ' + (res.slug || slug) + (backedUp.length ? '（已备份到 _uninstalled）' : (removed.length ? '（已删除插件文件：' + removed.join('、') + '）' : '')));
+      const cleanupOk = !!(res.cleanup && res.cleanup.ok === true);
+      notify.success('已卸载 ' + (res.slug || slug) + (backedUp.length ? '（已备份到 _uninstalled）' : (removed.length ? '（已删除插件文件：' + removed.join('、') + '）' : '')) + (cleanupOk ? ' · 已清理插件状态' : ''));
+      if (!cleanupOk) notify.info('插件已卸载，但状态清理未完成：' + ((res.cleanup && res.cleanup.error) || '未知原因'));
       await reloadOpenOrpheusAfterPluginChange('插件已卸载');
       scheduleHostReload([1000, 3000, 6000]);
       await load();
@@ -2624,11 +2626,11 @@ export default function App() {
               <div>确定卸载 <b>{uninstallTarget.name || uninstallTarget.slug}</b>？</div>
               {keepUninstallBackup ? (
                 <div style={{ marginTop: 8 }}>
-                  将把插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 移动到 Open Orpheus 的 extrancm-openorheus/_uninstalled 并重载客户端页面。可在该目录手动恢复。
+                  将把插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 移动到 Open Orpheus 的 extrancm-openorheus/_uninstalled，调用插件 onUninstall 并清理框架管理的插件状态，然后重载客户端页面。可在该目录手动恢复。
                 </div>
               ) : (
                 <div style={{ marginTop: 8 }}>
-                  将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b> 并重载客户端页面。此操作不可撤销（不会清理客户端内由插件自行保存的数据）。
+                  将删除插件文件 <b>{uninstallTarget.file || '（未知文件）'}</b>，调用插件 onUninstall 并清理框架管理的插件状态（禁用记录、config/storage），然后重载客户端页面。插件自行写入的其他文件/键需由插件 onUninstall 清理。
                 </div>
               )}
             </div>

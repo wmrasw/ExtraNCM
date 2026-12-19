@@ -4,7 +4,8 @@
 
 ### Added
 
-- 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试与 config-theme 回归测试，`npm test` 230 pass。
+- 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试、config-theme 回归测试与 OO 卸载清理测试，`npm test` 231 pass。
+- Open Orpheus 模式插件卸载清理：管理器在删除 `.plugin` 前调用 adapter `/v1/actions/uninstall-plugin`（新 `pluginUninstall` capability）：依次执行插件 `onUninstall` hooks、`unloadPlugin`、从 `bnm-compat.disabledPlugins.v1` 移除该 slug，并清 `config.betterncm.<slug>` / `storage.betterncm.<slug>`；随后删除/备份 `.plugin` 并清 `extrancm-openorheus/unpacked/<NN>-<slug>`。控制通道不可用时仍继续卸载并返回 `cleanup.error`；插件自写的其他文件/键由 `onUninstall` 负责。UI 文案与 toast 已同步。
 
 ### Fixed
 

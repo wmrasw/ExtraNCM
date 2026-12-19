@@ -110,7 +110,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
   const calls = [];
   const control = await listenControl((req, res) => {
     if (req.headers['x-open-orpheus-control'] !== 'tok') { res.writeHead(401, {'content-type':'application/json'}); res.end(JSON.stringify({ok:false,error:'unauthorized'})); return; }
-    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
+    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, pluginUninstall:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
     let body = ''; req.on('data', (c) => body += c); req.on('end', () => {
       calls.push([req.url, JSON.parse(body || '{}')]);
       res.writeHead(200, {'content-type':'application/json'});
@@ -129,6 +129,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     assert.equal(view.host.capabilities.reload, true);
     assert.equal(view.host.capabilities.pluginConfig, true);
     assert.equal(view.host.capabilities.restart, true);
+    assert.equal(view.host.capabilities.pluginUninstall, true);
     assert.equal(view.host.capabilities.pluginInstall, true);
     assert.ok(!JSON.stringify(view).includes('tok'), 'overview must not expose the control token');
 
@@ -144,6 +145,9 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     const rs = await runOpenOrpheusAction({ action:'restart' }, { dataDir: root });
     assert.equal(rs.ok, true);
     assert.deepEqual(calls[3], ['/v1/actions/restart', {}]);
+    const uc = await runOpenOrpheusAction({ action:'uninstall-plugin', slug:'ok' }, { dataDir: root });
+    assert.equal(uc.ok, true);
+    assert.deepEqual(calls[4], ['/v1/actions/uninstall-plugin', { slug:'ok' }]);
 
     await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-enabled', slug:'bad slug', enabled:true }, { dataDir: root }), /slug 无效/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'open-config', slug:'bad slug' }, { dataDir: root }), /slug 无效/);
@@ -162,6 +166,7 @@ test('open orpheus provider: missing or dead control falls back to read-only cap
     assert.equal(view.host.capabilities.pluginToggle, false);
     assert.equal(view.host.capabilities.pluginConfig, false);
     assert.equal(view.host.capabilities.restart, false);
+    assert.equal(view.host.capabilities.pluginUninstall, false);
     await assert.rejects(() => runOpenOrpheusAction({ action:'reload' }, { dataDir: root }), /控制通道尚未启动/);
 
     writeFileSync(join(p.adapterDir, 'control.json'), JSON.stringify({ schemaVersion:1, service:'extrancm-openorpheus-control', port: 1, token:'x', startedAt:'2026-12-19T00:00:00.000Z' }));
@@ -300,7 +305,7 @@ function testV1PluginZip(manifest, extra) {
   return Buffer.from(zipSync(Object.assign({ 'manifest.json': strToU8(JSON.stringify(manifest)) }, extra || { 'main.js': strToU8('') })));
 }
 
-test('open orpheus provider: validates, installs (including replace) and uninstalls local v1 .plugin files', () => {
+test('open orpheus provider: validates, installs (including replace) and uninstalls local v1 .plugin files', async () => {
   const { root } = makeDataDir();
   const dir = openOrpheusPaths({ dataDir: root }).userPluginsDir;
   const buf = testV1PluginZip({ manifest_version: 1, name: 'Local Test', slug: 'local-test', version: '1.2.3', author: 'Tester', description: 'local plugin', type: 'extension' });
@@ -326,13 +331,13 @@ test('open orpheus provider: validates, installs (including replace) and uninsta
   assert.ok(replaced.removed.includes('Local-Test-1.2.3.plugin'));
   assert.equal(existsSync(join(dir, 'Local-Test-1.2.3.plugin')), false);
   assert.ok(existsSync(join(dir, 'Local-Test-1.2.4.plugin')));
-  const uninstalled = uninstallOpenOrpheusPlugin('local-test', { dataDir: root, keepBackup: true });
+  const uninstalled = await uninstallOpenOrpheusPlugin('local-test', { dataDir: root, keepBackup: true });
   assert.deepEqual(uninstalled.removed, ['Local-Test-1.2.4.plugin']);
   assert.equal(existsSync(join(dir, 'Local-Test-1.2.4.plugin')), false);
   assert.equal(uninstalled.backedUp.length, 1);
   assert.equal(uninstalled.backedUp[0], join(root, 'extrancm-openorheus', '_uninstalled', 'Local-Test-1.2.4.plugin'));
   assert.ok(existsSync(uninstalled.backedUp[0]));
-  assert.throws(() => uninstallOpenOrpheusPlugin('local-test', { dataDir: root }), /未找到已安装的插件/);
+  await assert.rejects(() => uninstallOpenOrpheusPlugin('local-test', { dataDir: root }), /未找到已安装的插件/);
   assert.throws(() => inspectOpenOrpheusPluginBuffer(buf, '../escape.plugin', { dataDir: root }), /路径分隔符/);
   assert.throws(() => inspectOpenOrpheusPluginBuffer(testV1PluginZip({ manifest_version: 2, name: 'Bad', slug: 'bad2', version: '1.0.0' }), 'bad2.plugin', { dataDir: root }), /manifest_version: 1/);
   assert.throws(() => inspectOpenOrpheusPluginBuffer(Buffer.from('not a zip'), 'bad3.plugin', { dataDir: root }), /插件包无效/);
@@ -365,4 +370,37 @@ test('host server: Open Orpheus plugin inspect/install/uninstall routes are toke
     assert.equal(calls[0][1], 3);
     assert.equal(calls[1][1], 4);
   } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('open orpheus provider: uninstall runs adapter cleanup first and removes matching unpacked dirs', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'extrancm-oo-uninstall-cleanup-'));
+  const p = openOrpheusPaths({ dataDir: root });
+  mkdirSync(p.adapterDir, { recursive: true });
+  mkdirSync(p.unpackedDir, { recursive: true });
+  mkdirSync(join(p.unpackedDir, '03-cleanup-me'), { recursive: true });
+  writeFileSync(join(p.unpackedDir, '03-cleanup-me', 'main.js'), 'x');
+  mkdirSync(join(p.unpackedDir, '04-keep-other'), { recursive: true });
+  const buf = testV1PluginZip({ manifest_version: 1, name: 'Uninstall Me', slug: 'cleanup-me', version: '1.0.0' });
+  installOpenOrpheusPluginBuffer(buf, 'cleanup-me-1.0.0.plugin', { dataDir: root });
+  const calls = [];
+  const control = await listenControl((req, res) => {
+    if (req.headers['x-open-orpheus-control'] !== 'tok') { res.writeHead(401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'unauthorized' })); return; }
+    if (req.url === '/v1/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, capabilities: { pluginUninstall: true } })); return; }
+    let body = ''; req.on('data', (c) => { body += c; }); req.on('end', () => {
+      calls.push([req.url, JSON.parse(body || '{}')]);
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, action: 'uninstall-plugin', slug: 'cleanup-me', result: { ok: true, unloaded: true, removedKeys: ['storage.betterncm.cleanup-me'] } }));
+    });
+  });
+  try {
+    writeFileSync(join(p.adapterDir, 'control.json'), JSON.stringify({ schemaVersion: 1, service: 'extrancm-openorpheus-control', port: control.address().port, token: 'tok', startedAt: '2026-12-19T00:00:00.000Z' }));
+    const out = await uninstallOpenOrpheusPlugin('cleanup-me', { dataDir: root });
+    assert.equal(out.ok, true);
+    assert.equal(out.cleanup.ok, true, JSON.stringify(out.cleanup));
+    assert.equal(out.cleanup.result.unloaded, true);
+    assert.deepEqual(calls, [['/v1/actions/uninstall-plugin', { slug: 'cleanup-me' }]]);
+    assert.deepEqual(out.unpackedRemoved, ['03-cleanup-me']);
+    assert.equal(existsSync(join(p.unpackedDir, '04-keep-other')), true);
+    assert.equal(existsSync(join(p.userPluginsDir, 'cleanup-me-1.0.0.plugin')), false);
+  } finally { await new Promise((r) => control.close(r)); rmSync(root, { recursive: true, force: true }); }
 });

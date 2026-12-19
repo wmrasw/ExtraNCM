@@ -22,6 +22,7 @@ const CAPABILITIES = Object.freeze({
   pluginList: true,
   pluginConfig: false,
   pluginToggle: false,
+  pluginUninstall: false,
   pluginInstall: false,
   market: false,
   reload: false,
@@ -249,8 +250,29 @@ export function installOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
   return { ok: true, slug: parsed.slug, name: parsed.name, version: parsed.version, file: parsed.fileName, filePath: dest, replaced: old ? old.file : '', removed, info };
 }
 
-/** Delete all installed .plugin files that map to a slug. Path is derived by scanning. */
-export function uninstallOpenOrpheusPlugin(slug, opts = {}) {
+function removeUnpackedForSlug(paths, slug) {
+  const safe = String(slug).replace(/[^a-zA-Z0-9._-]/g, '_');
+  const removed = [];
+  let entries = [];
+  try { entries = fs.readdirSync(paths.unpackedDir, { withFileTypes: true }); } catch { return removed; }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const cut = entry.name.indexOf('-');
+    if (cut < 1 || entry.name.slice(cut + 1) !== safe) continue;
+    const prefix = entry.name.slice(0, cut);
+    let numeric = prefix.length > 0;
+    for (const ch of prefix) if (ch < '0' || ch > '9') numeric = false;
+    if (!numeric) continue;
+    const full = path.join(paths.unpackedDir, entry.name);
+    try { fs.rmSync(full, { recursive: true, force: true }); removed.push(entry.name); } catch {}
+  }
+  return removed;
+}
+
+/** Delete all installed .plugin files that map to a slug. Path is derived by scanning.
+ *  Before deletion, ask the live OO adapter to run plugin onUninstall hooks and clear
+ *  framework-managed per-plugin storage. Cleanup is best-effort if control is down. */
+export async function uninstallOpenOrpheusPlugin(slug, opts = {}) {
   const wanted = String(slug || '').trim();
   if (!wanted) throw new Error('缺少插件 slug');
   const paths = openOrpheusPaths(opts || {});
@@ -262,6 +284,12 @@ export function uninstallOpenOrpheusPlugin(slug, opts = {}) {
     if (meta && v1SlugOf(meta, file) === wanted) files.push(file);
   }
   if (!files.length) throw new Error('未找到已安装的插件：' + wanted);
+  let cleanup = null;
+  try {
+    cleanup = await runOpenOrpheusAction({ action: 'uninstall-plugin', slug: wanted }, opts);
+  } catch (e) {
+    cleanup = { ok: false, error: String((e && e.message) || e) };
+  }
   const keepBackup = opts.keepBackup === true;
   const backupDir = keepBackup ? path.join(paths.dataDir, 'extrancm-openorheus', '_uninstalled') : '';
   if (keepBackup) fs.mkdirSync(backupDir, { recursive: true });
@@ -280,9 +308,9 @@ export function uninstallOpenOrpheusPlugin(slug, opts = {}) {
     manifestMetaCache.delete(full);
     removed.push(file);
   }
-  return { ok: true, slug: wanted, removed, backedUp };
+  const unpackedRemoved = removeUnpackedForSlug(paths, wanted);
+  return { ok: true, slug: wanted, removed, backedUp, cleanup, unpackedRemoved };
 }
-
 export function resolveOpenOrpheusDataDir({ env = process.env, dataDir } = {}) {
   if (typeof dataDir === 'string' && dataDir.trim()) return path.resolve(dataDir);
   const custom = env && env.OPEN_ORPHEUS_CUSTOM_DATA_DIR;
@@ -298,6 +326,7 @@ export function openOrpheusPaths({ env = process.env, dataDir } = {}) {
     dataDir: root,
     adapterDir,
     userPluginsDir: path.join(root, 'extrancm-openorheus', 'plugins'),
+    unpackedDir: path.join(root, 'extrancm-openorheus', 'unpacked'),
     logFile: path.join(adapterDir, 'alpha.log'),
     resultsFile: path.join(adapterDir, 'alpha-results.json'),
     guardFile: path.join(adapterDir, 'alpha-guard.json'),
@@ -485,6 +514,7 @@ export async function getOpenOrpheusOverview(options = {}) {
   const capabilities = Object.assign({}, CAPABILITIES, {
     pluginConfig: probe.available && caps.pluginConfig === true,
     pluginToggle: probe.available && caps.pluginToggle === true,
+    pluginUninstall: probe.available && caps.pluginUninstall === true,
     reload: probe.available && caps.reload === true,
     restart: probe.available && caps.restart === true,
     pluginInstall: true,
@@ -557,6 +587,12 @@ export async function runOpenOrpheusAction(input, options = {}) {
     if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
     const result = await controlRequest(probe.descriptor, '/v1/actions/open-config', { method: 'POST', body: { slug } });
     return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '打开插件配置失败'); e.statusCode = 502; throw e; })();
+  }
+  if (action === 'uninstall-plugin') {
+    const slug = typeof payload.slug === 'string' ? payload.slug : '';
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
+    const result = await controlRequest(probe.descriptor, '/v1/actions/uninstall-plugin', { method: 'POST', body: { slug } });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '清理插件状态失败'); e.statusCode = 502; throw e; })();
   }
   const err = new Error('不支持的 Open Orpheus 操作: ' + (action || '(empty)'));
   err.statusCode = 400;

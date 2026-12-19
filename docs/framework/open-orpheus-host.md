@@ -52,7 +52,7 @@
 - 三个 token 保护接口：`POST /api/open-orpheus/plugins/inspect-local-binary?filename=…`（原始字节流/≤64 MB，zip+manifest 校验）、`POST .../install-local-binary?filename=…`、`POST /api/open-orpheus/plugins/uninstall {slug}`。
 - 安装校验：zip 用 `safeUnzip`；必须有根 `manifest.json`、`manifest_version === 1`、`name`、`version`；slug 来自 manifest 或文件名 fallback 并限定 `[A-Za-z0-9._-]`；文件名不能含路径分隔符且必须以 `.plugin` 结尾；slug 同名的旧 `.plugin` 文件会被安全替换（`atomicWriteFileSync` 写入后删除旧文件），同文件名属于其他 slug 会被拒绝。
 - UI 两个模式共用同一个 `安装本地插件` 文件选择 + 原确认 Modal（权限/可执行/Hijack 等原字段保留）；OO 下若 `existing` 存在显示「已安装同名 slug 插件…会替换」告警；成功后调用 `{action:"reload"}` 并 1s/3s/6s 刷新。若自动重载失败，toast 会明确说「已安装，但自动重载失败，请手动点重载客户端页面」。
-- 详情 `卸载插件` 在 OO 下启用：复用原 `uninstallTarget` Modal，OO 文案显示要删除的 `.plugin` 文件与「不可撤销、不会清理由插件自己在客户端内保存的数据」，隐藏 ExtraNCM 的「保留配置和插件数据」Checkbox；确认后调用 uninstall 接口 → 自动 reload → 1/3/6s 刷新。只按扫描结果删 slug 对应文件，不接受前端传路径。
+- 详情 `卸载插件` 在 OO 下启用：复用原 `uninstallTarget` Modal，隐藏 ExtraNCM 的「保留配置和插件数据」Checkbox；确认后调用 uninstall 接口 → 自动 reload → 1/3/6s 刷新。只按扫描结果删 slug 对应文件，不接受前端传路径。2026-12-19 起增加卸载清理，见下节。
 - 其它：配置页见下；市场页见下；重启客户端见下。未做依赖/权限校验（v1 无此语义）。
 
 ## 配置页（Open Orpheus 模式，2026-12-19 第 4 步）
@@ -122,11 +122,20 @@
 
 ## Backend / 数据
 
-- `src/host/open-orpheus-host.mjs`：`readOpenOrpheusOverview/getOpenOrpheusOverview`（快照 + live control）、`buildOpenOrpheusManagerSnapshot(overview)`（兼容 snapshot 转换）、`runOpenOrpheusAction`（reload/pluginToggle/open-config）。
+- `src/host/open-orpheus-host.mjs`：`readOpenOrpheusOverview/getOpenOrpheusOverview`（快照 + live control）、`buildOpenOrpheusManagerSnapshot(overview)`（兼容 snapshot 转换）、`runOpenOrpheusAction`（reload/pluginToggle/open-config/uninstall-plugin）。
 - v1 manifest 富化：用 fflate 读 `extrancm-openorheus/plugins/*.plugin` 的 manifest，按 mtime+size 缓存；为 overview 插件行补 `author/type/slots` 及详情字段（`description/authorLink/homepage/repository/entry/file/fileSize/requireRestart/betterNcmVersion/ncmVersionReq` 等）。
 - 新路由 `GET /api/open-orpheus/snapshot`（与其它 `/api/*` 一样 `x-extrancm-token` 鉴权）；`startHost` 的 `getOpenOrpheusSnapshot` 由 `src/main.mjs` 注入。
 - 旧 `GET /api/open-orpheus/overview` 仍在（overview + control 数据；验证/后续诊断用），但新 UI 不直接访问。
-- 兼容层插件控制通道不变：loopback + `control.json` token + `x-open-orpheus-control`；`reload` / `plugin-enabled` 两个 action。
+- 兼容层插件控制通道：loopback + `control.json` token + `x-open-orpheus-control`；`reload` / `plugin-enabled` / `open-config` / `restart` / `uninstall-plugin` action。
+
+
+## Open Orpheus 插件卸载清理（2026-12-19）
+
+- 卸载前（文件仍存在、插件仍在记录中）调用 `/api/open-orpheus/action {action:"uninstall-plugin",slug}` → adapter control `/v1/actions/uninstall-plugin` → 页面 `window.__bnmCompat.uninstallPlugin(slug)`：运行 `plugin.onUninstall` hooks（并 await）→ `unloadPlugin` → 清 `bnm-compat.disabledPlugins.v1` 中该 slug → 删除 `config.betterncm.<slug>` / `storage.betterncm.<slug>`。
+- 随后删除（或按 `keepUninstallBackup` 备份）`.plugin` 文件，并清 `extrancm-openorheus/unpacked/<NN>-<slug>` 解包目录。
+- 控制通道不可用时卸载仍继续；结果里的 `cleanup.error` 记录失败原因，UI toast 会提示「状态清理未完成」。新 `pluginUninstall` capability 已从 control health 透传到 overview。
+- 实机：`cleanup-probe` 测试插件注册 onLoad/onUnload/onUninstall → loaded 7 → seed `config/storage/disabled` → uninstall：`uninstallHookCount:1`、`unloaded:true`、`removedKeys: [config.betterncm.cleanup-probe, storage.betterncm.cleanup-probe]`、钩子/卸载标记写入、`disabled:[]`、`unpackedRemoved:["04-cleanup-probe"]`、文件删除；reload 后 loaded 6，测试键/目录已清。
+- 自写自定义 localStorage（如 `material-you-theme-*`）和旧版 fs 文件不在框架托管范围，需插件 `onUninstall` 自行清除。
 
 ## 验证（2026-12-19）
 
