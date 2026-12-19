@@ -67,7 +67,7 @@
 - 真机：Open Orpheus 0.22.3 + alpha.4 适配器，control server pid 37552/port 49662；provider 记到 `host.mode:"controlled"`、`control.state.injected:true`、loaded 6；最终 alpha.4 **zip** 覆盖安装复验（pid 18332 / port 62399）同样 controlled + loaded 6 + error 0；
 - `reload` → 5s 后 tickCount 1、loaded 6、injection at 更新；禁用 `ncm-comment-filter` → loaded 5 + `disabled:["ncm-comment-filter"]` + 行 disabled；再启用 → loaded 6 + disabled []；runtimeErrors 0；
 - 用构建后 UI + 最小 live host（真实 `/api/open-orpheus/overview` + `/api/open-orpheus/action`，`/api/snapshot` 为桩）在浏览器实测：基础控制 banner、重载确认框（触发 run5）、禁用 BGEnhanced → 5/6 已禁用 1 → 启用 → 6/6 恢复；console 0 条；
-- 没做：完整 ExtraNCM host 进程启动管理器并人工验收（本机 main host/客户端未运行）；
+- 真机完整 host 验收：`npm run manager` 启动真实 ExtraNCM host + WebView2 管理器 → 侧栏「Open Orpheus 宿主」→ 页面显示「基础控制（实验）」、`控制通道：在线 · 主页面已注入`（tick 3）、PID 18332、6/6 loaded，能力标签 pluginToggle/reload 为「支持」；管理器窗口截图确认；
 - 相关实证：`wmrasw/ExtraNCM-OpenOrpheus` 的 alpha.4 release/control-channel evidence。
 
 ## 安全边界 / 后续
