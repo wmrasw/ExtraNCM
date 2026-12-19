@@ -32,7 +32,7 @@ import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { createFileLogger } from './host/log-file.mjs';
 import { getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin } from './host/open-orpheus-host.mjs';
-import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease } from './host/open-orpheus-adapter.mjs';
+import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease, writeOpenOrpheusManagerLink } from './host/open-orpheus-adapter.mjs';
 import { atomicWriteFileSync } from './host/atomic.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
@@ -609,6 +609,13 @@ function writeManagerMarker(url) {
 }
 const RUNTIME_FILE = join(RUNTIME_DIR, 'runtime.json');
 const LOCK_FILE = join(RUNTIME_DIR, 'host.lock');
+
+function managerLinkContext() {
+  return {
+    managerRoot: ROOT, runtimeFile: RUNTIME_FILE, managerHostExe: MANAGER_HOST_EXE,
+    nodeExe: process.execPath, mainEntry: join(ROOT, 'src', 'main.mjs'), managerVersion: CORE_VERSION,
+  };
+}
 let lastManagerActivity = Date.now();
 let lastManagerSeen = Date.now();
 let noClientSince = 0;
@@ -1383,8 +1390,8 @@ host = await startHost({
   getOpenOrpheusOverview: () => getOpenOrpheusOverview(),
   getOpenOrpheusAdapterLatest: () => fetchLatestOpenOrpheusAdapterRelease(netFetch),
   inspectOpenOrpheusAdapter: (buffer, fileName) => inspectOpenOrpheusAdapterZip(buffer, fileName),
-  installOpenOrpheusAdapter: (buffer, fileName) => installOpenOrpheusAdapterZip(buffer, fileName),
-  installOpenOrpheusAdapterRelease: (tagName) => installOpenOrpheusAdapterRelease(netFetch, tagName),
+  installOpenOrpheusAdapter: (buffer, fileName) => installOpenOrpheusAdapterZip(buffer, fileName, { manager: managerLinkContext() }),
+  installOpenOrpheusAdapterRelease: (tagName) => installOpenOrpheusAdapterRelease(netFetch, tagName, { manager: managerLinkContext() }),
   uninstallOpenOrpheusAdapter: () => uninstallOpenOrpheusAdapter(),
   openOpenOrpheusFolder: (kind) => openOpenOrpheusFolder(kind),
   getOpenOrpheusSnapshot: async () => buildOpenOrpheusManagerSnapshot(await getOpenOrpheusOverview()),
@@ -1590,6 +1597,7 @@ host = await startHost({
 applyGlobalHotkey();
 startDevWatcher();
 writeRuntimeFile();
+writeOpenOrpheusManagerLink(managerLinkContext());
 
 await refreshClientProcess();
 log('host listening on 127.0.0.1:' + host.port);

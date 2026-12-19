@@ -137,3 +137,20 @@ test('host server: adapter lifecycle routes are token protected and call the con
     assert.deepEqual(seen[4], ['folder', 'adapter']);
   } finally { await host.close(); rmSync(root, { recursive: true, force: true }); }
 });
+
+test('open orpheus adapter: install writes and preserves the manager-link hint', () => {
+  const root = mkdtempSync(join(tmpdir(), 'extrancm-oo-adapter-link-'));
+  const p = openOrpheusPaths({ dataDir: root });
+  try {
+    const manager = { managerRoot: 'C:/manager/app', runtimeFile: 'C:/manager/runtime/runtime.json', managerHostExe: 'C:/manager/manager.exe', nodeExe: 'C:/manager/node.exe', mainEntry: 'C:/manager/src/main.mjs', managerVersion: '1.1.4' };
+    installOpenOrpheusAdapterZip(adapterZip('0.1.0-alpha.7'), 'adapter.zip', { dataDir: root, manager });
+    const hintFile = join(p.adapterDir, 'manager-link.json');
+    const hint = JSON.parse(readFileSync(hintFile, 'utf8'));
+    assert.equal(hint.schemaVersion, 1);
+    assert.equal(hint.managerRoot, manager.managerRoot);
+    assert.equal(hint.runtimeFile, manager.runtimeFile);
+    // An install without a new hint must not delete the existing management location.
+    installOpenOrpheusAdapterZip(adapterZip('0.1.0-alpha.7'), 'adapter.zip', { dataDir: root });
+    assert.equal(existsSync(hintFile), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

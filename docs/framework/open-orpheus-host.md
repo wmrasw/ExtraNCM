@@ -106,6 +106,13 @@
 - UI：OO 模式下 `controlAvailable === false` 且快照仍 available 时显示 warning「Open Orpheus 兼容层插件未运行（可能已停用或尚未完成注入）。插件状态按未加载显示；重新启用并等待重新注入后会自动恢复。」；插件页注入状态变「未运行」、行变「未加载」；Orpheus 页仅在 `available && ctrl.available` 时显示绿色「已安装」，否则「已安装 · 等待启用」。
 - 验证：模拟停用（临时隐藏 `control.json`）→ 6.5s 内插件页出现 warning、注入状态「未运行」、6 行均「未加载」、无“已加载”残留；恢复 `control.json` → 下一次 5s 轮询回到「已注入」「已加载」；随后在 control 隐藏时进入 Orpheus 页显示「已安装 · 等待启用」「控制通道 不可用」。新增 snapshot gate 回归用例（启用→停用→启用→停用 四段快照均应被接受）。
 
+## 原生配置页「打开管理器」的管理器侧支持（未发布）
+
+- 管理器在兼容层插件安装/更新成功时和每次启动时写 `manager-link.json` 到适配器目录：`schemaVersion:1`、`managerRoot`、`runtimeFile`、`managerHostExe`、`nodeExe`、`mainEntry`、`managerVersion`、`updatedAt`；适配器更新时 `STATE_FILE_RE` 会保留该文件。
+- 配套 adapter `0.1.0-alpha.7` 在原生配置页新增「打开管理器」，读取 hint 后拿 `runtime.json` token 调 `POST /api/manager/open`；无 hint 时使用有界 runtime 候选/已安装启动器回退。
+- 实机：点击按钮后提示「已打开 ExtraNCM 管理器」，前台窗口切到管理器，alpha.log 记录 `open-manager {ok:true,via:host,focused:true}`。
+- 测试：主仓 `test/open-orpheus-adapter.test.mjs` 新增 manager-link 写/保留用例；`npm test` 229 pass / 0 fail；`npm run check` 通过。
+
 ## 其它已接项 / 边界
 
 

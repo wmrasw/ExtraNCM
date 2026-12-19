@@ -11,7 +11,8 @@ import { openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from './open-orpheus-host.m
 
 export const OPEN_ORPHEUS_ADAPTER_RELEASES_API = 'https://api.github.com/repos/wmrasw/ExtraNCM-OpenOrpheus/releases?per_page=20';
 const MAX_ADAPTER_ZIP_BYTES = 32 * 1024 * 1024;
-const STATE_FILE_RE = /^(?:alpha(?:[.-].*)?|control\.json)$/i;
+export const OPEN_ORPHEUS_MANAGER_LINK_FILE = 'manager-link.json';
+const STATE_FILE_RE = /^(?:alpha(?:[.-].*)?|control\.json|manager-link\.json)$/i;
 
 function readJsonFile(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
@@ -120,11 +121,29 @@ export function installOpenOrpheusAdapterZip(buffer, fileName, opts = {}) {
     if (hadOld) fs.renameSync(adapterDir, backup);
     try { fs.renameSync(stage, adapterDir); swapped = true; } catch (e) { if (hadOld) fs.renameSync(backup, adapterDir); throw e; }
     if (hadOld) { try { fs.rmSync(backup, { recursive: true, force: true }); } catch {} }
+    if (opts && opts.manager && typeof opts.manager === 'object') writeOpenOrpheusManagerLink(opts.manager, opts);
     return Object.assign({ ok: true, installed: true, path: adapterDir, previousVersion: summary.currentVersion, preserved, restartRequired: true }, summary);
   } catch (e) {
     if (!swapped) { try { fs.rmSync(stage, { recursive: true, force: true }); } catch {} }
     throw e;
   }
+}
+
+export function writeOpenOrpheusManagerLink(manager = {}, opts = {}) {
+  const paths = openOrpheusPaths(opts || {});
+  if (!fs.existsSync(paths.adapterDir)) return false;
+  const m = manager && typeof manager === 'object' ? manager : {};
+  const payload = {
+    schemaVersion: 1,
+    managerRoot: String(m.managerRoot || ''),
+    runtimeFile: String(m.runtimeFile || ''),
+    managerHostExe: String(m.managerHostExe || ''),
+    nodeExe: String(m.nodeExe || ''),
+    mainEntry: String(m.mainEntry || ''),
+    managerVersion: String(m.managerVersion || ''),
+    updatedAt: new Date().toISOString(),
+  };
+  try { fs.writeFileSync(path.join(paths.adapterDir, OPEN_ORPHEUS_MANAGER_LINK_FILE), JSON.stringify(payload, null, 2) + '\n'); return true; } catch { return false; }
 }
 
 export function uninstallOpenOrpheusAdapter(opts = {}) {

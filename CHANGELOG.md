@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 为 Open Orpheus 原生配置页「打开管理器」补管理器侧支持：管理器在兼容层插件安装/更新及每次启动时写 `manager-link.json` 到兼容层插件目录（managerRoot / runtimeFile / managerHostExe / nodeExe / mainEntry / managerVersion），重装兼容层插件时保留该文件。配套 adapter alpha.7 的配置页优先读取它并调用 `/api/manager/open`；检测不到时提示管理器可能尚未安装。新增 manager-link 写/保留测试，`npm test` 229 pass。
+
 ## [1.1.4] - 2026-12-19
 
 > 新增 Open Orpheus 管理模式（设置页在「官方客户端 / Open Orpheus」间切换，复用插件、配置、市场、诊断页）；新增 Orpheus 页管理兼容层插件安装/更新/卸载；支持 OO v1 插件本地安装卸载、市场安装、旧版配置占位、重启客户端与停用后状态刷新；统一两模式术语与诊断排版。
