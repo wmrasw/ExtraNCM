@@ -21,7 +21,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；框架核心不内置任何美化、歌词、播放页功能，所有功能都由标准 `.plugin` 提供。
-> 当前最新发布 **1.1.3**；既有 v1/v2 契约保持兼容，新增能力按 semver 小版本追加（1.1.0 新增声明式 `local.net` 权限与 `ctx.local.fetch`；1.1.1 修复 helper 窗口与 exe 版本资源；1.1.2 插件源管理与旧 incompatible 字段兼容；1.1.3 修复 loader reload 健康计时并补 3.1.41/十插件 smoke 验证）。安装包尚未代码签名。
+> 当前最新发布 **1.1.4**；既有 v1/v2 契约保持兼容，新增能力按 semver 小版本追加（1.1.0 新增声明式 `local.net` 权限与 `ctx.local.fetch`；1.1.1 修复 helper 窗口与 exe 版本资源；1.1.2 插件源管理与旧 incompatible 字段兼容；1.1.3 修复 loader reload 健康计时并补 3.1.41/十插件 smoke 验证；1.1.4 新增 Open Orpheus 管理模式、Orpheus 兼容层插件页与重启客户端，并统一两模式术语和诊断排版）。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -277,7 +277,7 @@ types/                v2 插件 TypeScript 类型声明
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **1.1.3**（2026-12-17） |
+| 最新发布 | **1.1.4**（2026-12-19） |
 | 1.1.3 验证 | Release v1.1.3 发布成功（run `50076620179`，dry-run `50076158881`，tag `v1.1.3` → `8c74f23`，`update.json` 由 `8759f37` 推回，发布于 2026-12-17T14:34:19Z；最终资产 Setup `bf4ff377…`（28,248,484 B）/ ZIP `b481af60…`（37,373,017 B）与 `update.json` digest 一致；buildCommit=8c74f23、Setup VersionInfo=1.1.3；本机 1.1.2→1.1.3 管理器内更新成功（update-state at 2026-12-17T14:36:26.394Z；current/app/卸载注册表=1.1.3；旧 app 清理；host 1.1.3；update/check current=latest=1.1.3）；安装版 smoke 17/17） |
 | 1.1.2 验证 | Release v1.1.2 发布成功（run `49980174820`，dry-run `49979905540`，tag `v1.1.2` → `6d772cc`，`update.json` 由 `2298eff` 推回，发布于 2026-12-17T05:03:10Z；最终资产 Setup `70a80f45…`（28,244,397 B）/ ZIP `83090dcb…`（37,364,777 B）与 `update.json` digest 一致；buildCommit=6d772cc、Setup VersionInfo=1.1.2；本机 1.1.1→1.1.2 管理器内更新成功（update-state at 2026-12-17T05:03:42.057Z；current/app/注册表=1.1.2；旧 app 清理；host 1.1.2；`update/check` current=latest=1.1.2）；安装版插件源 API 实测：4 个内置源 builtIn=true / Leafmy 更名+main、无效源 404 拒绝、内置源重复被拒且 sources 仍为 4；`npm test` 209 通过、`check` 153 文件、`links` 71 文件、`check:release` full 通过） |
 | 1.1.1 验证 | Release v1.1.1 发布成功（run `49961227082`，dry-run `49960998624`，tag `v1.1.1` → `d2a84c5`，`update.json` 由 `ccb4add` 推回，发布于 2026-12-17T02:42:44Z；最终资产 Setup `4dd4c669…`（28,241,202 B）/ ZIP `459d8879…`（37,359,977 B）与 `update.json` digest 一致；buildCommit=d2a84c5、Setup VersionInfo=1.1.1；本机 1.1.0→1.1.1 管理器内更新成功（update-state at 2026-12-17T02:43:20.160Z；current/app/注册表=1.1.1；旧 app 清理；host 1.1.1；`update/check` current=latest=1.1.1）；安装版三个 exe 实测 FileVersion=1.1.1.0 / ProductVersion=1.1.1 / FileDescription 正确；helper 真机窗口 visible_count=0、MainWindowHandle=0；`npm test` 201 通过、`check` 150 文件、`links` 71 文件、`check:release` full 通过） |

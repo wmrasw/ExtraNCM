@@ -1,10 +1,28 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.4] - 2026-12-19
+
+> 新增 Open Orpheus 管理模式（设置页在「官方客户端 / Open Orpheus」间切换，复用插件、配置、市场、诊断页）；新增 Orpheus 页管理兼容层插件安装/更新/卸载；支持 OO v1 插件本地安装卸载、市场安装、旧版配置占位、重启客户端与停用后状态刷新；统一两模式术语与诊断排版。
 
 ### Added
 
-- 主管理器新增 Open Orpheus「管理模式」：设置页一键切换 `官方客户端` / `Open Orpheus`（模式名统一；`app.managerHostMode` 仍为 `extrancm`/`open-orpheus`），移除独立「Open Orpheus 宿主」侧栏页与 `OpenOrpheusHostView`。Open Orpheus 模式复用原插件表格/启用开关/详情/设置（新 `GET /api/open-orpheus/snapshot` 输出与 `/api/snapshot` 相同的 context/plugins/runtime 形状，加 v1 manifest 的 author/type/slots），启停/重载走 `POST /api/open-orpheus/action`（控制通道不可达回退只读）；本地安装/卸载 Open Orpheus v1 `.plugin`：zip+manifest_version:1 校验、同 slug 替换、原子写入、按扫描 slug 删除、自动重载；安装/卸载共用原确认 Modal。Open Orpheus 配置页接回原配置列表：hasConfigPage 来自 onConfigDeclared，点「配置」调用新增 `open-config` 控制 action 打开客户端内兼容层 onConfig 配置窗口；`pluginConfig`/`pluginInstall` capability 接通。设置页按 hostMode 收口：管理器快捷键、卸载时保留文件备份两种模式共用（OO 卸载 honored `app.keepUninstallBackup` → 备份到 `extrancm-openorheus/_uninstalled` 并动态显示确认/toast 文案）；OO 下隐藏客户端路径/客户端内悬浮面板等原生专属项。市场页接回原 `marketView`：沿用现有 BetterNCM 兼容源（sources/index/preview）；OO 专用 `market/plan`（installed 来自 OO snapshot）与 `market/install`（复用下载/依赖解析 + manifest_version:1 校验，写 OO 插件目录并自动重载）；OO 兼容性按 native/v2/非3.x 屏蔽、v1兼容/索引未声明分级；市场行卸载复用 OO uninstall。HideScrollbar 2.0.2 实测 loaded7→uninstall→loaded6；诊断页已接入 Open Orpheus 运行时/控制通道/注入快照/日志/路径（复用原 Card/Info 排版，补共享 `.ncm-row` 样式）；插件详情补 v1 manifest 简介/作者/入口/完整文件路径/大小，与原生详情统一样式（API 版本、Hijack 同逻辑；去掉 BetterNCM 专用要求行；两模式都有「打开插件目录」）；`/api/app/open-folder` 按 hostMode 白名单映射 OO plugins/data/logs/adapter 目录；Open Orpheus 原生配置页保持轻量状态页。新增左侧 Orpheus 页（仅 Open Orpheus 模式显示）管理兼容层插件本身：状态/版本/控制通道、本地 zip 或 GitHub 最新 release 安装/更新、卸载（保留用户插件）；新增 adapter lifecycle 4 项测试。重启客户端不再占位：adapter alpha.6 控制通道新增 restart（app.relaunch），管理器确认后 POST action restart 并定时刷新等待重新注入，旧 alpha.5 缺 capability 会提示先更新。OO 顶栏新增「重启客户端」（对应官方模式「以注入模式重启」），Orpheus 页顶栏也提供该按钮。新增 snapshot builder/route、安装/卸载/备份与市场 helper 测试；`npm test` 228 pass；管理器术语按官方客户端页面口径统一：市场兼容性回到 `3.x 兼容` / `索引未声明 3.x`（v2 未完成，不额外标注/不前置拦截）；`重载客户端页面`、`插件目录`、`版本守卫`、`v1 插件` 等沿用官方词；OO 的「适配器」统一改称「兼容层插件」，「宿主版本/宿主模式/宿主能力」改 `Open Orpheus 版本` / `控制模式` / `兼容层能力`，更新入口改 `检查兼容层更新` / `兼容层更新`，`v1 插件` 权限提示统一；OO 配置方式改为官方 `旧版应用内` 标签 + 旧版占位页 + `打开应用旧配置窗口`（点击后再调用 open-config）。按用户确认删除市场/配置/设置三个 OO 说明 Alert、Orpheus 描述后半句和「当前模式」括号；`已安装 · 等待启用` 保留。两模式诊断页排版对齐：统一为 运行时 → 运行日志 → 客户端 / 注入器 → 插件 → 路径（原 Hijack/助手仍保留在官方模式中间/末尾）；OO 原「控制通道」并入「客户端 / 注入器」、「注入快照」改名「插件」；官方 运行时 也显示自动刷新提示，数据/插件目录移入新增「路径」Card 并带打开目录按钮。修复停用 Open Orpheus 兼容层插件后插件页状态不更新：detached snapshot 的 bootId 改由最近一次注入时间标识（避免被 snapshotGate 当成已见过的旧会话丢弃），未注入时不再沿用旧 alpha-results 的 loaded/statuses，并显示控制通道不可用 warning；新增回归测试。见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
+- 主管理器新增 Open Orpheus 管理模式：设置页全局切换「官方客户端 / Open Orpheus」（`app.managerHostMode` 仍为 `extrancm` / `open-orpheus`），OO 复用原插件、配置、市场、诊断、设置页面（`GET /api/open-orpheus/snapshot`、`POST /api/open-orpheus/action`；控制通道不可达回退只读）；左侧 Orpheus 页只在 OO 模式显示。
+- 新增 **Orpheus 页**管理兼容层插件本身：状态/版本/控制通道/注入/路径；本地 zip 与 GitHub release 安装/更新（校验 id/version/必需文件，sha256/size 校验，staging 替换并保留 alpha 日志与 control.json；卸载保留用户插件）；新增 `src/host/open-orpheus-adapter.mjs` 与 lifecycle/路由测试。
+- Open Orpheus 市场：复用原 `marketView` 与当前插件源；新增 `/api/open-orpheus/market/plan`（OO 已安装列表）与 `/api/open-orpheus/market/install`（依赖递归、下载校验、v1 `.plugin` 安装）；市场行卸载走 OO uninstall；兼容性沿用官方 `3.x 兼容` / `索引未声明 3.x` / `非 3.x（不兼容）` / `原生插件（不支持）` 文案（v2 尚未完成，不额外标注/不前置拦截）。
+- Open Orpheus 配置：配置列表 `配置方式` 与官方一致为 `旧版应用内`；点「配置」进入官方旧版占位页，再点「打开应用旧配置窗口」调用 `open-config`；配置页不再直接弹出 OO 窗口。
+- 兼容层插件 alpha.6 控制通道新增 `restart`（`app.relaunch`）：详情「重启客户端」、OO 顶栏「重启客户端」（对应官方「以注入模式重启」）与 Orpheus 页顶栏都复用同一确认框与重新注入轮询；旧 alpha.5 缺 capability 会提示更新。
+- Open Orpheus 本地安装/卸载/备份、插件详情、目录打开、诊断、设置按 hostMode 收口；支持 `app.keepUninstallBackup` 的 OO 备份（`extrancm-openorheus/_uninstalled`）；OO 隐藏官方客户端专属路径/悬浮面板/安全模式等入口。
+- 两模式诊断页统一排序：运行时 → 运行日志 → 客户端 / 注入器 → 插件 → 路径（官方模式保留 Hijack 与助手/管理器/热键）。OO 原「控制通道」并入客户端 / 注入器、「注入快照」改名「插件」；官方模式也显示自动刷新提示并增加带打开按钮的「路径」Card。
+- 术语统一为官方口径：模式名 `官方客户端` / `Open Orpheus`；`兼容层插件` / `兼容层插件目录` / `插件目录` / `Open Orpheus 版本`；v1 权限提示统一为「v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝」；删除冗余 OO 提示 Alert 与说明括号。
+
+### Fixed
+
+- 停用 Open Orpheus 兼容层插件后插件页状态不更新：detached snapshot 的 `bootId` 改由最近一次注入时间 `injection.at` 标识（避免被 snapshotGate 当成已见过的旧会话丢弃）；未注入时不再沿用旧 alpha-results 的 `loaded`/`statuses`，插件行改「未加载」并提示控制通道不可用。Orpheus 页在 control 不可用时显示「已安装 · 等待启用」。
+
+### Tests / Docs
+
+- 新增 Open Orpheus provider / 安装 / 市场 / adapter lifecycle / snapshot gate 回归等测试；`npm test` 228 pass / 0 fail；`npm run check` 158 文件 0 失败；`npm run check:links` 75 文件 OK；`npm run build:ui` 759 modules transformed。
+- 详见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)；适配器仓已发布 [v0.1.0-alpha.6](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.1.0-alpha.6)。
 
 ## [1.1.3] - 2026-12-17
 

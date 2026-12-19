@@ -13,8 +13,9 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.3 为当前发布版本（2026-12-17 发布，tag `v1.1.3` → `8c74f23`，Release workflow run 50076620179（dry-run 50076158881）；`update.json` 由发布提交 `8759f37` 推回）。
+1.1.4 为当前发布版本（2026-12-19 发布；tag / Release run / update.json 提交待回填）。
 
+历史发布：1.1.3（2026-12-17 发布，tag `v1.1.3` → `8c74f23`，Release workflow run 50076620179（dry-run 50076158881）；`update.json` 由发布提交 `8759f37` 推回）。
 历史发布：1.1.2（2026-12-17 发布，tag `v1.1.2` → `6d772cc`，Release workflow run 49980174820（dry-run 49979905540）；`update.json` 由发布提交 `2298eff` 推回）。
 
 历史发布：1.1.1（2026-12-17 发布，tag `v1.1.1` → `d2a84c5`，Release workflow run 49961227082（dry-run 49960998624）；`update.json` 由发布提交 `ccb4add` 推回）。
@@ -82,11 +83,11 @@ npm run check
 npm test
 npm run check:links
 npm run build:examples
-node scripts/check-release.mjs --source --expect-version 1.1.3
-node scripts/release-notes.mjs --version 1.1.3   # 确认不是占位文案
+node scripts/check-release.mjs --source --expect-version 1.1.4
+node scripts/release-notes.mjs --version 1.1.4   # 确认不是占位文案
 npm run build:portable
 npm run build:installer
-node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.3
+node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.4
 ~~~
 
 说明：**发布前不要跑 full 模式 `npm run check:release`**——它要求根 `update.json` 已是新版本，而 `update.json` 按设计由发布 workflow 在 Release 发布后最后提交；发布前用 `--source` 与候选 `--manifest dist/update.json`，发布完成、`update.json` 推回 master 后再运行 `npm run check:release`。

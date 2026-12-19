@@ -7,7 +7,7 @@
 
 | 项 | 值 |
 |---|---|
-| 框架版本 | **1.1.3** |
+| 框架版本 | **1.1.4** |
 | 当前维护 | 1.1.3 已发布（2026-12-17）：loader reload 健康计时修复；3.1.41 基线 smoke 补跑与全量 P0 10 同实例 smoke 均 17/17；兼容 notes 补 Leafmy BetterNCM-v3 分支专属 API 边界；1.1.2 已发布（2026-12-17）：兼容上游旧字段 `incompatible` → `incompatibleWith`；插件源管理（内置源不可移除、Leafmy 源更名并改 main、人工源自动命名、添加前校验 plugins.json 与去重）；1.1.1 已发布（2026-12-17）：修复 helper 主消息窗在 Alt+Tab/窗口预览出现空白页、任务管理器归入前台 Apps（`SetVisibleCore` 永不显示 + `WS_EX_TOOLWINDOW`）；为三个原生 exe 补上程序集版本资源（FileVersion 1.1.1.0、ProductVersion 1.1.1）；1.1.0 已发布（2026-12-16）：新增 v2 声明式 `local.net` 权限与 `ctx.local.fetch`（本机/局域网 HTTP(S)，无逐主机白名单）；修复安装包遗漏 `scripts/*.ps1` 导致「打开目录」Explorer 窗口落在管理器后面；1.0.6 已发布（2026-12-16）：紧急修复 1.0.5 对 fake-IP/TUN 代理段 198.18.0.0/15 的误拦（update/check、市场访问恢复），其余 1.0.5 安全/健壮性修复保留；1.0.5 已发布（2026-12-16）：1.0.4 后 6 路只读审计修复（外链注入、secrets 命名空间/包络、engines 全链路、IPv6、市场路径、WebView2 导航、状态同步乱序、构建/发布门禁与文档/类型对齐）；1.0.4 已发布（2026-12-16）：修正 ENCM 图标 48px 透明留白导致的显示偏小（viewBox 裁到圆角底板边界，重导 16–256 ICO/PNG/favicon）；1.0.3 已发布：关于页构建提交（可跳转 GitHub commit）/开发者B站主页/版权与 NOTICE 改为 wmrasw、正式 ENCM 图标（关于页标题不显示图标；安装器仅向导右上角用新图标、Setup 程序图标为 Inno 默认）、更新简介摘要生成；`create-extrancm-plugin@1.0.1` 已发布 npm |
 | 目标客户端 | 网易云音乐 3.1.x；完整验证基线 **3.1.41.205564**；当前目标 **3.1.44.205670**（P0 10/10 历史记录；1.0.0 双示例环境 smoke 16/17，hijack 0 规则非回归；1.0.1 运行时未变，沿用 1.0.0 验证结论；1.0.2 无运行时变更；1.0.3 无运行时变更；1.0.4 无运行时变更；1.0.5 安全/健壮性修复（插件 API/权限契约未变）；1.0.6 修复 fake-IP 网络校验回归；1.1.0 新增 v2 `local.net` / `ctx.local.fetch` 并修复 open-folder 窗口置前；1.1.1 无插件 API/客户端行为变更（helper 窗口与 exe 文件版本资源）；1.1.2 无插件 API/权限变更（市场源管理与 incompatible 兼容别名）） |
 | 兼容 API | v2 API 2.0（按稳定性约定）/ v1 BetterNCM 兼容 |
