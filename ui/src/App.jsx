@@ -1410,7 +1410,15 @@ export default function App() {
   const restartClient = () => {
     if (clientBusy) return;
     if (isOpenOrpheusMode) {
-      const caps = ctx && ctx.openOrpheus && ctx.openOrpheus.host && ctx.openOrpheus.host.capabilities;
+      const oo = ctx && ctx.openOrpheus;
+      const caps = oo && oo.host && oo.host.capabilities;
+      if (!oo) { notify.info('Open Orpheus 状态尚未加载，请稍后重试。'); return; }
+      if (oo.available === false) { notify.info(oo.message || 'Open Orpheus 兼容层插件未安装或不可用；请先在 Orpheus 页检查兼容层插件。'); return; }
+      if (oo.controlAvailable === false) {
+        if (oo.controlReason === 'no-control-file') notify.info('Open Orpheus 未运行，或兼容层插件已停用/尚未完成注入；请先启动 Open Orpheus 后重试。');
+        else notify.info('Open Orpheus 控制通道不可用（' + (oo.controlReason || '未知原因') + '）；请确认 Open Orpheus 正在运行后重试。');
+        return;
+      }
       if (!caps || caps.restart !== true) { notify.info('当前兼容层插件不支持重启（需要 alpha.6 或更新）；请先在 Orpheus 页更新兼容层插件'); return; }
     }
     setRestartConfirmOpen(true);
@@ -2279,7 +2287,9 @@ export default function App() {
                 style={{ marginBottom: 16 }}
                 content={ctx.openOrpheus.available === false
                   ? (ctx.openOrpheus.message || 'Open Orpheus 暂不可用：未检测到兼容层插件或注入快照。')
-                  : 'Open Orpheus 兼容层插件未运行（可能已停用或尚未完成注入）。插件状态按未加载显示；重新启用并等待重新注入后会自动恢复。'}
+                  : (ctx.openOrpheus.controlReason === 'no-control-file'
+                    ? 'Open Orpheus 未运行，或兼容层插件已停用/尚未完成注入。插件状态按未加载显示；启动 Open Orpheus 并等待重新注入后会自动恢复。'
+                    : 'Open Orpheus 控制通道不可用（' + (ctx.openOrpheus.controlReason || '未知原因') + '）。插件状态按未加载显示；确认 Open Orpheus 正在运行并等待重新注入后会自动恢复。')}
               />
             ) : null}
             {view === 'plugins' ? pluginsView : otherView()}

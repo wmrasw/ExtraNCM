@@ -34,3 +34,12 @@ test('UI audit fixes are wired: controlled search + market load token guard', ()
   assert.match(app, /const token = \+\+marketReqRef\.current/);
   assert.match(app, /if \(token !== marketReqRef\.current\) return;/);
 });
+
+test('OO restart guidance distinguishes closed Open Orpheus from old adapter capability', () => {
+  assert.match(app, /if \(oo\.controlAvailable === false\) \{/);
+  assert.match(app, /Open Orpheus 未运行，或兼容层插件已停用\/尚未完成注入；请先启动 Open Orpheus 后重试。/);
+  assert.match(app, /Open Orpheus 控制通道不可用（' \+ \(oo\.controlReason \|\| '未知原因'\)/);
+  assert.match(app, /当前兼容层插件不支持重启（需要 alpha\.6 或更新）；请先在 Orpheus 页更新兼容层插件/);
+  assert.match(app, /ctx\.openOrpheus\.controlReason === 'no-control-file'/);
+  assert.match(app, /Open Orpheus 未运行，或兼容层插件已停用\/尚未完成注入。插件状态按未加载显示/);
+});

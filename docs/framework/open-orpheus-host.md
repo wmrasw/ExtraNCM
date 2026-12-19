@@ -142,7 +142,7 @@
 - 保留差异：备份根目录仍为各自的 `_uninstalled`；OO 额外清 disabled 记录/`unpacked/<NN>-<slug>`/compat record，官方清 plugin-data/secrets/capabilities/tickets/sources；官方无显式 unload（reload 收尾），OO 调 `unloadPlugin`。v1 的 `plugin.onUnload` 本就在 v1 契约中（非 v2 专属），但 `unloadPlugin` 的 await 是 OO adapter 实现。
 - 实机（OO）：新建 cleanup-probe → baseline 捕获 81 keys 且不含 `cleanup-probe.loaded` → uninstall 返回 `hooks:1`、`unloaded:true`、`removedKeys:[config…,storage…]`、`residueKeys:3`（loaded/unloaded/uninstall-ran）→ reload 后 loaded 5 → `/api/plugin-storage/cleanup` 删除 3 个 residue；再装同一 probe、`keepData:true`：hooks 0、配置/storage 保留、onUninstall 未跑、disabled 清空。
 - 实机（官方）：临时 official-cleanup-probe（async onUninstall 延时 120ms + 标记）→ uninstall `cleanup.hooks:1`、`cleanup.removedKeys:[config…,storage…]`、`storageResidue:3`（hook-start/hook-end/loaded），响应返回时 hook-end 已是 1（证明 await）→ `plugin-storage/cleanup` 删除 3 key；官方 client stop 并切回 OO 模式 loaded 5。
-- 单测：`node --test test/uninstall-page.test.mjs` 验证 async hooks 顺序/错误收集/标准 key 清理；OO host 新增 keepData、依赖拒绝、residue+清理三组；主仓 `npm test` 237 pass / 0 fail；adapter 13 pass。
+- 单测：`node --test test/uninstall-page.test.mjs` 验证 async hooks 顺序/错误收集/标准 key 清理；OO host 新增 keepData、依赖拒绝、residue+清理三组；主仓 `npm test` 238 pass / 0 fail；adapter 13 pass。
 
 ## 验证（2026-12-19）
 
@@ -156,3 +156,7 @@
 - 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.5、guard 通过、control online、PID 21088、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。
 - 真机 `详情`：BGEnhanced 显示简介、API 版本 v1、入口 index.js、完整文件路径、52 KB，Hijack 行与原生同格式；点 `打开插件目录` 打开 `...\open-orpheus\extrancm-openorheus\plugins` 的资源管理器（6 个 `.plugin`），随后关闭。
 - 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。
+
+## 关闭 OO 时的重启提示（2026-12-20）
+
+- `restartClient()` 先看 `ctx.openOrpheus.available/controlAvailable/controlReason`；OO 关闭导致 `no-control-file` 时提示先启动 Open Orpheus（文案不再误称兼容层版本旧）；只有控制在线但 `capabilities.restart !== true` 才提示「需要 alpha.6 或更新」。顶部黄色 Alert 也按 controlReason 区分 OO 未运行与控制通道不可用。
