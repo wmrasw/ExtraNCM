@@ -726,6 +726,21 @@ export function startHost(opts) {
         } catch (e) { sendRouteError(res, e); }
         return;
       }
+      if (route === '/api/open-orpheus/market/plan' && req.method === 'GET') {
+        try {
+          if (typeof opts.planOpenOrpheusMarket !== 'function') throw new Error('Open Orpheus 市场计划器未配置');
+          sendJSON(res, 200, { ok: true, result: await opts.planOpenOrpheusMarket(url.searchParams.get('slug') || '', url.searchParams.get('source') || '') });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/open-orpheus/market/install' && req.method === 'POST') {
+        try {
+          if (typeof opts.installOpenOrpheusMarket !== 'function') throw new Error('Open Orpheus 市场安装器未配置');
+          const body = await readBody(req);
+          sendJSON(res, 200, { ok: true, result: await opts.installOpenOrpheusMarket(String(body.slug || ''), body.source || '') });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/open-orpheus/action' && req.method === 'POST') {
         try {
           if (typeof opts.runOpenOrpheusAction !== 'function') throw new Error('Open Orpheus 控制通道未配置');

@@ -41,7 +41,7 @@
 - 安装校验：zip 用 `safeUnzip`；必须有根 `manifest.json`、`manifest_version === 1`、`name`、`version`；slug 来自 manifest 或文件名 fallback 并限定 `[A-Za-z0-9._-]`；文件名不能含路径分隔符且必须以 `.plugin` 结尾；slug 同名的旧 `.plugin` 文件会被安全替换（`atomicWriteFileSync` 写入后删除旧文件），同文件名属于其他 slug 会被拒绝。
 - UI 两个模式共用同一个 `安装本地插件` 文件选择 + 原确认 Modal（权限/可执行/Hijack 等原字段保留）；OO 下若 `existing` 存在显示「已安装同名 slug 插件…会替换」告警；成功后调用 `{action:"reload"}` 并 1s/3s/6s 刷新。若自动重载失败，toast 会明确说「已安装，但自动重载失败，请手动点重载主页面」。
 - 详情 `卸载插件` 在 OO 下启用：复用原 `uninstallTarget` Modal，OO 文案显示要删除的 `.plugin` 文件与「不可撤销、不会清理由插件自己在客户端内保存的数据」，隐藏 ExtraNCM 的「保留配置和插件数据」Checkbox；确认后调用 uninstall 接口 → 自动 reload → 1/3/6s 刷新。只按扫描结果删 slug 对应文件，不接受前端传路径。
-- 其它：`重启客户端` 仍为占位；配置页已接（见下）；市场页仍占位。未做依赖/权限校验（v1 无此语义）。
+- 其它：`重启客户端` 仍为占位；配置页见下；市场页见下。未做依赖/权限校验（v1 无此语义）。
 
 ## 配置页（Open Orpheus 模式，2026-12-19 第 4 步）
 
@@ -49,6 +49,15 @@
 - 点「配置」→ `POST /api/open-orpheus/action {action:"open-config", slug}` → adapter `controlOpenConfig` 调页面 `window.__bnmCompat.configHost.open(slug)` → 已在 Open Orpheus 内的兼容层 onConfig 配置窗口打开并聚焦主窗口；不重载页面、不新建第二套配置 UI。详情 Drawer 的「打开配置」同样走此 action。
 - health `capabilities.pluginConfig` 决定 `host.capabilities.pluginConfig`（adapter alpha.5+）；`pluginInstall` 亦标 true（本地安装/卸载已接）。OO 配置列表顶部有说明 Alert；`配置方式` OO 标签为「客户端内窗口」，原生仍原样。
 - 六插件 onConfig 实测 6/6 打开 `已加载 · 配置界面已挂载`；详见 adapter `docs/open-config-evidence.md`。
+
+## 市场页（Open Orpheus 模式，2026-12-19 第 6 步）
+
+- 删除 OO 市场 placeholder，原 `marketView` 直接复用：sources / index / preview 走现有接口；view=market 时两种模式都 `loadMarket()`。
+- `marketCompatibilityForHost`：OO native / v2 / `ncm3Compatible:false` → blocked；`true` → `v1 兼容`；`null` → `索引未声明 3.x`（原 `marketCompatibility` 定义保留，共 6 处调用改走 wrapper）。筛选标签 OO 改“v1 兼容”。
+- `GET /api/open-orpheus/market/plan`：复用 `market.planInstall`，但 installedList 来自 OO snapshot、`ignoreSlots:true` → 不返回 pluginsToDisable/conflicts；保留 blocked / native / 权限 / 可执行检查。
+- `POST /api/open-orpheus/market/install`：`market.prepareOpenOrpheusInstall` 复用 `resolvePlan` + `downloadPackage`（size/sha 校验）并强制 `manifest_version:1`；main 预校验后逐个调 `installOpenOrpheusPluginBuffer`（依赖递归），返回 installed；UI 自动 reload → load / loadMarket。不调用 `/api/market/install`，不碰 ExtraNCM 插件目录。
+- 市场行“卸载”在 OO → 复用 OO uninstallTarget Modal → `/api/open-orpheus/plugins/uninstall` → reload → loadMarket。
+- 真机 smoke（packed-github）：`HideScrollbar 2.0.2` plan → install → reload → loaded 7 / error 0 → uninstall → reload → loaded 6 / error 0；市场页显示 96 entries / 87 available / 6 installed。
 
 ## 设置与卸载备份（2026-12-19 第 5 步）
 
@@ -58,9 +67,8 @@
 - OO 卸载确认 Modal 随设置切换：开启时显示会把文件移动到 extrancm-openorheus/_uninstalled 并可手动恢复；关闭时保留“删除不可撤销”文案。成功 toast：开启备份显示「已备份到 _uninstalled」，否则显示「已删除插件文件：…」。
 - 实测：app.keepUninstallBackup=true → install/uninstall `Manager-Backup-Smoke-0.0.1.plugin` → uninstall.result.backedUp 有文件、原 plugins 下文件消失、备份文件存在于 `_uninstalled`；reload → loaded 6 / error 0；随后删除备份并恢复设置 false。
 
-## 仍为占位（开发状态，后续再改）
+## 剩余占位
 
-- `市场`：用原 `Placeholder` 组件显示 `Open Orpheus 模式 · 市场（占位）` 的骨架页，不引入新样式。
 - `重启客户端`（详情里 requireRestart 时）仍为占位提示；原生专属客户端路径/悬浮面板在 OO 下已隐藏。
 - 插件页：`安装本地插件` 与详情 `卸载插件` 已接（见上）；`打开目录` 与详情里的 `打开插件目录` 已接可用；详情 Drawer 在 OO 下跳过 ExtraNCM 的 secrets/changelog API。
 - `关于` 页保留。
@@ -76,11 +84,12 @@
 ## 验证（2026-12-19）
 
 - `node --test test/open-orpheus-host.test.mjs`：12 pass（manifest 富化 + snapshot builder + snapshot route + 文件夹白名单 + 安装/替换/卸载校验 + 插件路由）；
-- `npm test`：222 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
+- `npm test`：223 pass / 0 fail；`npm run check`：156 文件 0 失败；`npm run check:links`：75 文件 OK；`npm run build:ui`：759 modules transformed；
 - 真机 `npm run manager`（真实 ExtraNCM host + WebView2）：设置 → 管理模式 → 点 Open Orpheus → 自动回「插件」并复用原表格：6/6 已加载 + 作者、`Open Orpheus 模式` Tag、`重载主页面`/刷新；`安装本地插件` 已启用；
 - 真机 Switch：BGEnhanced 切换 → 适配器日志 `control: plugin state changed enabled:false` → 页面轮询到「已禁用 1」；再次启用恢复 6/6、已禁用 0；
 - 真机 `配置` 显示原配置列表 6 项（客户端内窗口 Tag/说明 Alert），点 BGEnhanced 配置 → Open Orpheus 窗口聚焦并显示 onConfig 配置界面；六插件 6/6 `配置界面已挂载`；OO 设置页 top「管理模式」Card 与占位 Alert 均显示；
 - 真机安装/卸载 smoke（token 接口）：inspect `Manager-Smoke-0.0.1.plugin` → install → reload → loaded 7 / error 0 / smoke loaded；uninstall → removed 文件 → reload → loaded 6 / disabled [] / error 0；插件目录恢复原 6 个 `.plugin`；临时文件已删。
+- 真机市场 smoke：packed-github 源 → plan/install `HideScrollbar 2.0.2` → reload loaded 7 / error 0 → uninstall → reload loaded 6 / error 0；真实市场页 96 条 / 87 可用 / 已安装 6。
 - 真机 `诊断`（Open Orpheus 模式）显示运行时/控制通道/注入快照/运行日志/路径五组原风格 Card：Open Orpheus 0.22.3、alpha.5、guard 通过、control online、PID 21088、tick 1、loaded 6/6、logTail 与路径；滚动确认无溢出错误。
 - 真机 `详情`：BGEnhanced 显示简介、API 版本 v1、入口 index.js、完整文件路径、52 KB，Hijack 行与原生同格式；点 `打开插件目录` 打开 `...\open-orpheus\extrancm-openorheus\plugins` 的资源管理器（6 个 `.plugin`），随后关闭。
 - 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。

@@ -354,3 +354,28 @@ test('market: v2 包拒绝外部可执行文件，v1 包标记但不拒绝', () 
   assert.equal(r1.hasExecutables, true);
   assert.deepEqual(r1.executables, ['bin/helper.exe']);
 });
+
+test('market: Open Orpheus prepare/plan reuses v1 packages with OO installed state', async () => {
+  const dep = makePluginZip('dep', '1.0.0');
+  const demo = makePluginZip('demo', '1.0.0');
+  const entries = [
+    { slug: 'dep', name: 'Dep', version: '1.0.0', type: 'library', file: 'dep.plugin', 'file-url': 'plugins/dep.plugin', sha256: sha256(dep), size: dep.length },
+    { slug: 'demo', name: 'Demo', version: '1.0.0', type: 'extension', file: 'demo.plugin', 'file-url': 'plugins/demo.plugin', sha256: sha256(demo), size: demo.length, requirements: ['dep'] },
+  ];
+  const fixture = makeMarketFixture(entries, { 'plugins/dep.plugin': dep, 'plugins/demo.plugin': demo });
+  try {
+    const prepared = await fixture.market.prepareOpenOrpheusInstall('demo', 'https://example.com/base/');
+    assert.deepEqual(prepared.packages.map((p) => p.slug), ['dep', 'demo']);
+    assert.equal(prepared.packages[0].fileName, 'dep.plugin');
+    assert.ok(Buffer.isBuffer(prepared.packages[1].buffer));
+    assert.equal(prepared.packages[1].version, '1.0.0');
+    const plan = await fixture.market.planInstall('demo', 'https://example.com/base/', {
+      installedList: [{ slug: 'demo', name: 'Demo', version: '1.0.0', type: 'extension', slots: [], permissions: [] }],
+      ignoreSlots: true,
+    });
+    assert.equal(plan.entries.find((e) => e.slug === 'demo').installed, true);
+    assert.equal(plan.entries.find((e) => e.slug === 'dep').installed, false);
+    assert.deepEqual(plan.pluginsToDisable, []);
+    assert.deepEqual(plan.conflicts, []);
+  } finally { rmSync(fixture.root, { recursive: true, force: true }); }
+});

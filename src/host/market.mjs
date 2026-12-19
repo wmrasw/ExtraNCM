@@ -516,20 +516,21 @@ export function createMarket(opts) {
     });
   }
 
-  async function planInstall(slug, baseUrl) {
+  async function planInstall(slug, baseUrl, options) {
     if (!SAFE_SLUG.test(String(slug || ''))) throw new Error('非法 slug');
     const idx = await indexFor(baseUrl, false);
     const entries = resolvePlan(slug, idx.entries);
-    const installed = new Map(installedRecords().map((p) => [p.slug, p]));
-    const prov = readProvenance();
+    const installedList = options && Array.isArray(options.installedList) ? options.installedList : installedRecords();
+    const installed = new Map(installedList.map((p) => [p.slug, p]));
+    const prov = options && options.installedList ? {} : readProvenance();
     const conflicts = [];
     const planSlugs = new Set(entries.map((e) => e.slug));
     const themesToDisable = [];
     const pluginsToDisable = [];
     const plannedSlots = new Set();
     entries.forEach(function (e) { (normalizeSlots(e.slots, { type: e.type })).forEach(function (s) { plannedSlots.add(s); }); });
-    if (plannedSlots.size) {
-      installedRecords().forEach(function (rec) {
+    if (plannedSlots.size && !(options && options.ignoreSlots)) {
+      installed.forEach(function (rec) {
         if (planSlugs.has(rec.slug)) return;
         if (slotIntersection(Array.from(plannedSlots), pluginSlots(rec)).length) {
           pluginsToDisable.push({ slug: rec.slug, name: rec.name, slots: pluginSlots(rec) });
@@ -563,5 +564,18 @@ export function createMarket(opts) {
     return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, pluginsToDisable, themesToDisable, blocked: nativeEntries.length > 0, blockedReason: nativeEntries.length ? ('依赖包含原生插件：' + nativeEntries.map(function (e) { return e.slug; }).join(', ') + '；ExtraNCM 不支持原生插件') : null };
   }
 
-  return { readSources, getSources, addSource, removeSource, listOwnSources, removeSourcesByOwner, fetchIndex, indexFor, install, planInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };
+  async function prepareOpenOrpheusInstall(slug, baseUrl) {
+    if (!SAFE_SLUG.test(String(slug || ''))) throw new Error('非法 slug');
+    const idx = await indexFor(baseUrl, true);
+    const plan = resolvePlan(slug, idx.entries);
+    const packages = [];
+    for (const entry of plan) {
+      const pkg = await downloadPackage(entry, idx.baseUrl);
+      if (Number(pkg.manifest.manifest_version) !== 1) throw new Error('仅支持 v1 .plugin: ' + entry.slug);
+      packages.push({ slug: entry.slug, name: String(pkg.manifest.name || entry.name), version: String(pkg.manifest.version || entry.version), fileName: pkg.fileName, buffer: pkg.buffer });
+    }
+    return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), packages };
+  }
+
+  return { readSources, getSources, addSource, removeSource, listOwnSources, removeSourcesByOwner, fetchIndex, indexFor, install, planInstall, prepareOpenOrpheusInstall, installLocal, uninstall, rollback, updates, installedRecords, installedProvenance };
 }

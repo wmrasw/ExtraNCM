@@ -1344,6 +1344,26 @@ if (existsSync(join(PACKAGE_BASE_DIR, 'ExtraNCM.exe'))) {
     } catch (e) {}
   }, 8000).unref();
 }
+async function planOpenOrpheusMarket(slug, source) {
+  const overview = await getOpenOrpheusOverview();
+  const installedList = (overview.plugins || []).map((p) => ({
+    slug: p.slug, name: p.name, version: p.version, type: p.type, slots: p.slots || [], permissions: [],
+  }));
+  return await market.planInstall(String(slug || ''), String(source || '') || undefined, { installedList, ignoreSlots: true });
+}
+
+async function installOpenOrpheusMarket(slug, source) {
+  const prep = await market.prepareOpenOrpheusInstall(String(slug || ''), String(source || '') || undefined);
+  for (const pkg of prep.packages) inspectOpenOrpheusPluginBuffer(pkg.buffer, pkg.fileName);
+  const installed = [];
+  for (const pkg of prep.packages) {
+    const res = installOpenOrpheusPluginBuffer(pkg.buffer, pkg.fileName);
+    installed.push({ slug: pkg.slug, name: pkg.name, version: pkg.version, file: pkg.fileName, replaced: res.replaced || '' });
+  }
+  const target = installed[installed.length - 1] || null;
+  return { ok: true, slug: String(slug || ''), version: target ? target.version : '', source: prep.source, sourceName: prep.sourceName, installed };
+}
+
 host = await startHost({
   token: TOKEN,
   localDir: join(DATA_DIR, 'local'),
@@ -1355,6 +1375,8 @@ host = await startHost({
   getOpenOrpheusOverview: () => getOpenOrpheusOverview(),
   getOpenOrpheusSnapshot: async () => buildOpenOrpheusManagerSnapshot(await getOpenOrpheusOverview()),
   runOpenOrpheusAction: (body) => runOpenOrpheusAction(body),
+  planOpenOrpheusMarket: (slug, source) => planOpenOrpheusMarket(slug, source),
+  installOpenOrpheusMarket: (slug, source) => installOpenOrpheusMarket(slug, source),
   inspectOpenOrpheusPlugin: (buffer, fileName) => inspectOpenOrpheusPluginBuffer(buffer, fileName),
   installOpenOrpheusPlugin: async (buffer, fileName) => installOpenOrpheusPluginBuffer(buffer, fileName),
   uninstallOpenOrpheusPlugin: async (slug) => uninstallOpenOrpheusPlugin(slug, { keepBackup: !!fsApi.configRead('app.keepUninstallBackup', false) }),
