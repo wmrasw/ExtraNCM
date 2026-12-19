@@ -1155,7 +1155,7 @@ export default function App() {
 
   const saveConfigFor = async (plugin) => {
     if (!plugin) return;
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置'); return; }
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置保存'); return; }
     setCfgSaving(true);
     try {
       const props = (plugin.configSchema && plugin.configSchema.properties) || {};
@@ -1215,7 +1215,7 @@ export default function App() {
   };
   const openConfigPageFor = async (plugin) => {
     if (!plugin) return;
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置'); return; }
+    if (isOpenOrpheusMode) { await openOpenOrpheusConfig(plugin); return; }
     try {
       const r = await apiPost('/api/runtime/config-page', { slug: plugin.slug });
       try {
@@ -1229,9 +1229,21 @@ export default function App() {
     } catch (e) { notify.error('失败：' + e.message); }
   };
 
-  const openConfigFor = (plugin) => {
+  const openOpenOrpheusConfig = async (plugin) => {
+    if (!plugin || !plugin.slug) return;
+    try {
+      const r = await apiPost('/api/open-orpheus/action', { action: 'open-config', slug: plugin.slug });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '打开配置失败');
+      if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '打开配置失败');
+      notify.success('已在 Open Orpheus 中打开「' + (plugin.name || plugin.slug) + '」的配置页');
+    } catch (e) {
+      notify.error('打开配置失败：' + ((e && e.message) || e));
+    }
+  };
+
+  const openConfigFor = async (plugin) => {
     if (!plugin) return;
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置'); return; }
+    if (isOpenOrpheusMode) { await openOpenOrpheusConfig(plugin); return; }
     setConfigSlug(plugin.slug);
     setCfgValues(Object.assign({}, schemaDefaults(plugin), plugin.config || {}));
     setSecretKeys([]);
@@ -1606,7 +1618,7 @@ export default function App() {
         </Space>
         <div className="ncm-muted" style={{ marginTop: 10 }}>
           当前模式：{hostMode === 'open-orpheus' ? 'Open Orpheus 客户端' : (hostMode === 'extrancm' ? '原生客户端（ExtraNCM）' : '读取中…')}
-          {hostMode === 'open-orpheus' ? '（复用原插件页与诊断页；配置、市场暂为占位）' : ''}
+          {hostMode === 'open-orpheus' ? '（复用原插件页、配置页与诊断页；市场暂为占位）' : ''}
         </div>
       </Card>
       {isOpenOrpheusMode ? (
@@ -1917,6 +1929,13 @@ export default function App() {
     </Card>
   ) : (
     <>
+      {isOpenOrpheusMode ? (
+        <Alert
+          type="info"
+          style={{ marginBottom: 12 }}
+          content="Open Orpheus 模式：插件配置由 onConfig 提供；点击「配置」会在 Open Orpheus 客户端内打开兼容层配置窗口。"
+        />
+      ) : null}
       <Table
         rowKey="slug"
         pagination={false}
@@ -1928,18 +1947,17 @@ export default function App() {
               <div className="ncm-muted">{r.slug} · {TYPE_LABEL[r.type] || r.type || '扩展'}</div>
             </div>
           ) },
-          { title: '配置方式', width: 150, render: (_, r) => r.configSchema ? <Tag color="arcoblue">标准配置</Tag> : (r.configPage ? <Tag color="purple">自定义页</Tag> : (r.apiVersion === 2 ? <Tag color="orange">v2 未声明</Tag> : <Tag color="gray">旧版应用内</Tag>)) },
+          { title: '配置方式', width: 150, render: (_, r) => r.configSchema ? <Tag color="arcoblue">标准配置</Tag> : (r.configPage ? <Tag color="purple">自定义页</Tag> : (r.apiVersion === 2 ? <Tag color="orange">v2 未声明</Tag> : (isOpenOrpheusMode ? <Tag color="purple">客户端内窗口</Tag> : <Tag color="gray">旧版应用内</Tag>))) },
           { title: '运行状态', width: 120, render: (_, r) => ((runtimeStatus.loaded || []).includes(r.slug) ? <Tag color="green">已加载</Tag> : <Tag color="gray">未加载</Tag>) },
           { title: '操作', width: 120, render: (_, r) => <Button size="mini" type="primary" onClick={() => openConfigFor(r)}>配置</Button> }
         ]}
       />
       {!configCandidates.length ? <div className="ncm-muted" style={{ padding: '24px 8px', textAlign: 'center' }}>没有可配置的插件。</div> : null}
-      <div className="ncm-footer ncm-muted">部分插件没有提供配置界面，因此不会显示在这里；可在「插件」页查看全部插件。</div>
+      <div className="ncm-footer ncm-muted">{isOpenOrpheusMode ? '配置由 Open Orpheus 内的兼容层配置窗口提供；可在「插件」页查看全部插件。' : '部分插件没有提供配置界面，因此不会显示在这里；可在「插件」页查看全部插件。'}</div>
     </>
   );
   const otherView = () => {
     if (isOpenOrpheusMode) {
-      if (view === 'config') return <Placeholder title="Open Orpheus 模式 · 配置（占位）" desc="开发状态：暂未接入；v1 插件配置仍在 Open Orpheus 客户端的 BNM 浮窗中。" />;
       if (view === 'market') return <Placeholder title="Open Orpheus 模式 · 市场（占位）" desc="开发状态：暂未接入；当前仅复用原插件页查看已安装插件与启停。" />;
     }
     if (view === 'config') return configView;
@@ -1986,7 +2004,7 @@ export default function App() {
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus 模式</Tag> : null}</div>
               <Space>
-                {(view === 'plugins' || (view === 'config' && !isOpenOrpheusMode)) ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
+                {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
                 <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
                 {isOpenOrpheusMode ? null : (
                   <>

@@ -19,7 +19,7 @@ function makeDataDir() {
     startedAt: 1000, clientVersion: '3.1.44.205670', pluginCount: 2, loadedPluginsAfter: ['ok'], multiLoadOrder: ['ok', 'bad'],
     runtimeErrors: ['runtime boom'],
     pluginResults: [
-      { slug: 'ok', name: 'OK Plugin', version: '1.0.0', sourceEvaluated: true },
+      { slug: 'ok', name: 'OK Plugin', version: '1.0.0', sourceEvaluated: true, onConfigDeclared: true },
       { slug: 'bad', name: 'Bad Plugin', version: '2.0.0', sourceEvaluated: false, sourceError: 'source boom' },
     ],
   }));
@@ -109,7 +109,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
   const calls = [];
   const control = await listenControl((req, res) => {
     if (req.headers['x-open-orpheus-control'] !== 'tok') { res.writeHead(401, {'content-type':'application/json'}); res.end(JSON.stringify({ok:false,error:'unauthorized'})); return; }
-    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
+    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
     let body = ''; req.on('data', (c) => body += c); req.on('end', () => {
       calls.push([req.url, JSON.parse(body || '{}')]);
       res.writeHead(200, {'content-type':'application/json'});
@@ -126,7 +126,8 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     assert.equal(view.host.mode, 'controlled');
     assert.equal(view.host.capabilities.pluginToggle, true);
     assert.equal(view.host.capabilities.reload, true);
-    assert.equal(view.host.capabilities.pluginInstall, false);
+    assert.equal(view.host.capabilities.pluginConfig, true);
+    assert.equal(view.host.capabilities.pluginInstall, true);
     assert.ok(!JSON.stringify(view).includes('tok'), 'overview must not expose the control token');
 
     const r = await runOpenOrpheusAction({ action:'reload' }, { dataDir: root });
@@ -135,8 +136,12 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     const t = await runOpenOrpheusAction({ action:'set-plugin-enabled', slug:'ok', enabled:false }, { dataDir: root });
     assert.equal(t.ok, true);
     assert.deepEqual(calls[1], ['/v1/actions/plugin-enabled', { slug:'ok', enabled:false }]);
+    const c = await runOpenOrpheusAction({ action:'open-config', slug:'ok' }, { dataDir: root });
+    assert.equal(c.ok, true);
+    assert.deepEqual(calls[2], ['/v1/actions/open-config', { slug:'ok' }]);
 
     await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-enabled', slug:'bad slug', enabled:true }, { dataDir: root }), /slug 无效/);
+    await assert.rejects(() => runOpenOrpheusAction({ action:'open-config', slug:'bad slug' }, { dataDir: root }), /slug 无效/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'market-install' }, { dataDir: root }), /不支持的 Open Orpheus 操作/);
   } finally { await new Promise((r) => control.close(r)); rmSync(root, { recursive: true, force: true }); }
 });
@@ -150,6 +155,7 @@ test('open orpheus provider: missing or dead control falls back to read-only cap
     assert.equal(view.control.reason, 'no-control-file');
     assert.equal(view.host.capabilities.reload, false);
     assert.equal(view.host.capabilities.pluginToggle, false);
+    assert.equal(view.host.capabilities.pluginConfig, false);
     await assert.rejects(() => runOpenOrpheusAction({ action:'reload' }, { dataDir: root }), /控制通道尚未启动/);
 
     writeFileSync(join(p.adapterDir, 'control.json'), JSON.stringify({ schemaVersion:1, service:'extrancm-openorpheus-control', port: 1, token:'x', startedAt:'2026-12-19T00:00:00.000Z' }));
@@ -197,6 +203,8 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(ok.author, 'OK Author');
   assert.equal(ok.type, 'theme');
   assert.deepEqual(ok.slots, ['theme']);
+  assert.equal(ok.hasConfigPage, true);
+  assert.equal(snap.plugins.plugins.find((p) => p.slug === 'bad').hasConfigPage, false);
   assert.equal(ok.description, 'Theme for tests');
   assert.equal(ok.authorLink, 'https://example.test/a');
   assert.equal(ok.repository, 'https://example.test/repo');

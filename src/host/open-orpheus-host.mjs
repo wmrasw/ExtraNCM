@@ -357,6 +357,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       loaded: loadedSet.has(slug),
       disabled: disabledSet.has(slug) || p.skipped === 'disabled',
       sourceEvaluated: !!p.sourceEvaluated,
+      hasConfig: p.onConfigDeclared === true,
       errors,
     };
   });
@@ -469,13 +470,15 @@ export async function getOpenOrpheusOverview(options = {}) {
   const health = probe.available ? probe.health : null;
   const caps = health && health.capabilities && typeof health.capabilities === 'object' ? health.capabilities : {};
   const capabilities = Object.assign({}, CAPABILITIES, {
+    pluginConfig: probe.available && caps.pluginConfig === true,
     pluginToggle: probe.available && caps.pluginToggle === true,
     reload: probe.available && caps.reload === true,
+    pluginInstall: true,
   });
   const host = Object.assign({}, READ_ONLY_HOST, {
     mode: probe.available ? 'controlled' : 'read-only',
     note: probe.available
-      ? '控制通道已连接：可重载主页面、启用/停用 v1 插件；配置编辑、安装与市场仍不支持。'
+      ? '控制通道已连接：可重载主页面、启用/停用 v1 插件、打开兼容层插件配置页；可本地安装/卸载 v1 .plugin；市场仍不支持。'
       : READ_ONLY_HOST.note,
     capabilities,
   });
@@ -531,6 +534,12 @@ export async function runOpenOrpheusAction(input, options = {}) {
     const result = await controlRequest(probe.descriptor, '/v1/actions/plugin-enabled', { method: 'POST', body: { slug, enabled: payload.enabled } });
     return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '切换插件状态失败'); e.statusCode = 502; throw e; })();
   }
+  if (action === 'open-config') {
+    const slug = typeof payload.slug === 'string' ? payload.slug : '';
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
+    const result = await controlRequest(probe.descriptor, '/v1/actions/open-config', { method: 'POST', body: { slug } });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '打开插件配置失败'); e.statusCode = 502; throw e; })();
+  }
   const err = new Error('不支持的 Open Orpheus 操作: ' + (action || '(empty)'));
   err.statusCode = 400;
   throw err;
@@ -554,7 +563,7 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       author: String(p.author || ''), type: p.type === 'theme' || p.type === 'player' || p.type === 'combo' || p.type === 'library' ? p.type : 'extension',
       slots: Array.isArray(p.slots) ? strList(p.slots) : [],
       disabled: !!p.disabled, loaded: loadedSet.has(String(p.slug || '')), apiVersion: 1, manifestVersion: 1,
-      nativePlugin: false, ncm3Compatible: true, hasConfigPage: false, configSchema: null, configPage: '',
+      nativePlugin: false, ncm3Compatible: true, hasConfigPage: p.hasConfig === true, configSchema: null, configPage: '',
       permissions: [], hijackCount: 0, hasExecutables: false, incompatibleWith: [], requires: [], loadAfter: [], loadBefore: [],
       description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
       entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,
