@@ -1833,7 +1833,7 @@ export default function App() {
     <>
       <Card title="管理模式">
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
-          选择 ExtraNCM 管理器要管理哪个客户端；切换后页面会重新载入该模式的数据。一般只需要选择你实际使用的一种客户端。
+          选择 ExtraNCM 管理器要管理哪个客户端；切换后页面会重新载入该模式的数据。
         </div>
         <Space wrap>
           <Button
@@ -1882,15 +1882,13 @@ export default function App() {
           <span>卸载插件时保留文件备份到 _uninstalled</span>
         </div>
         <div className="ncm-muted" style={{ marginTop: 8 }}>
-          {isOpenOrpheusMode
-            ? '默认关闭：卸载会永久删除插件文件。Open Orpheus 模式下开启会备份到 extrancm-openorheus/_uninstalled（并反映在卸载确认中）；仅插件开发者需要留档时开启。'
-            : '默认关闭：卸载会永久删除插件文件。仅插件开发者需要留档时开启。'}
+          默认关闭：卸载会永久删除插件文件。仅插件开发者需要留档时开启。
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
           <Switch checked={showClientPanel} onChange={toggleShowClientPanel} />
           <span>显示客户端内悬浮面板（排查用）</span>
         </div>
-        <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭，框架不修改客户端界面；开启后重载客户端页面，才会出现「插件」悬浮排查按钮（官方客户端 / Open Orpheus 均可）。</div>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>默认关闭，框架不修改客户端界面；开启后需要重载客户端页面以生效</div>
       </Card>
       {!isOpenOrpheusMode ? (
       <Card style={{ marginTop: 16 }} title="网易云客户端路径">
