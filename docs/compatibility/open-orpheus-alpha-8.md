@@ -71,9 +71,9 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 
 ### 3. 尚未覆盖（不能当作通过）
 
-- `ncm-comment-filter`：进入评论抽屉后的过滤面板、黑名单、刷新等实际行为；
+- `ncm-comment-filter`：刷新黑名单与真实账号黑名单命中未测（账号黑名单为空；已用合成黑名单验证隐藏/恢复）；回复层隐藏未测；
 - `ncm-better-mv`：对齐包下载/安装/删除（需 490 MB）、OBS 输出；
-- `advanced-playbar`：调透明度/主题色/进度条等设置后行为与恢复；
+- `advanced-playbar`：不透明度已测；其余设置（主题色、进度条动效等）未逐项覆盖；
 - `TinyNCM`：隐藏组件、自定义屏蔽、字体修改写入后的实际效果；
 - 未装的 in-scope 插件（BGEnhanced 0.3.8、daily-recommend-history-30 2.2.1、RefinedNowPlayingNext 3.0.2）以及 AppleNowPlaying 0.6.0 的状态。
 
@@ -85,7 +85,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 真实 490 MB BetterMV 对齐包下载流程仍未跑（fixture 级 write/unzip/exec 已通过）。
 
 
-## 第 2 轮功能测试（2026-12-20 20:47–20:52 CST）
+## 第 2 轮功能测试（2026-12-20 20:47–20:58 CST）
 
 ### advanced-playbar 1.3.0：设置控件生效 ✓
 
@@ -93,13 +93,13 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 用页面内 range input 把「播放栏不透明度」从 0.1 调到 0.5（`input` 事件）：`__advancedPlayBar.state.opacity` = 0.5，播放栏 computed `backgroundColor` 从 `rgba(0, 0, 0, 0.1)` 变为 `rgba(0, 0, 0, 0.5)`；随后恢复 0.1，`state.opacity=0.1` 且 computed 回到 `rgba(0, 0, 0, 0.1)`。
 - 交互后 `window.__EXTRANCM_OPENORPHEUS_RESULTS__.runtimeErrors=[]`；`advanced-playbar` 配置页内容/链接显示正常。
 
-### ncm-comment-filter 0.2.5：面板/开关 ✓；实际过滤被 OO 评论区加载阻塞
+### ncm-comment-filter 0.2.5：面板/开关/实际隐藏 ✓
 
-- 从底部播放栏点击封面 (`tid_btn_pc_minibar_vinyl`) 进 vinyl 页，把评论区域滚入视口后：`NCMCommentFilter.getState()` = `ready`，`accountId=4940968469`，`blacklistSize=0`，`enabled=true`；面板从 `hidden=true` 变为可见，文本 «已同步 0 位黑名单用户 / 本页隐藏 0 条评论»，过滤 checkbox 显示勾选。
-- 勾选切换：关闭后 `enabled=false`、`localStorage["ncmCommentFilter.enabled"]="0"`；再打开 `enabled=true`、值为 `"1"`；已移除临时该 key，恢复默认开启状态。
-- 评论区一直保持骨架屏：`tid_vinyl_commentarea ul.loading` 在 10+ 秒后仍存在，`tid_comment_card` 数量 0，`CommentAreaContainer` 内滚动 200 也未触发；页面无「操作频繁」。
-- 对照：临时禁用 `ncm-comment-filter` → reload → 重新进 vinyl 评论区：仍是 `cards=0 / loading=true`。因此**不是 comment-filter 导致**，更像 Open Orpheus 上游评论加载/路由问题；实际评论过滤与黑名单无法在本轮验证。测试后已重新启用 comment-filter。
-- 截图：`runtime/oo-compat/screens/comment-filter-active.png`（面板可见、评论骨架屏）。
+- 在 `Futurism`（全部评论 8；7 张 `tid_comment_card` 已加载）的 vinyl 评论区：`NCMCommentFilter.getState()` = `ready`，`accountId=4940968469`，`blacklistSize=0`，`enabled=true`；面板可见（«已同步 0 位黑名单用户 / 本页隐藏 0 条评论»），过滤 checkbox 为勾选。
+- 勾选切换：关闭后 `enabled=false`、`localStorage["ncmCommentFilter.enabled"]="0"`；再打开 `enabled=true`、值为 `"1"`；已移除临时 key，恢复默认开启状态。
+- **实际隐藏验证（合成黑名单，不改真实账号）**：保留原 controller，destroy 后用 `NCMCommentFilterApi.createController(window, {sourceFactory})` 启动一个假 source（accountId 4940968469，黑名单 Set 含第一条评论作者 `495740520`）。`state=ready`、`blacklistSize=1`、`hidden=1`，第一张 `tid_comment_card` 带 `ncmcf-comment-hidden`，面板变为 «已同步 1 位黑名单用户 / 本页隐藏 1 条评论»。随后 destroy 并新建默认 controller：`state=ready`、`blacklistSize=0`、`hidden=0`，7 张卡片恢复显示。真实账号黑名单未改。
+- **更正上一轮结论**：上一轮是先用 `betterncm.ncm.next()` 播放 `BSPower Explosion`（确实选了歌），再点底部封面进入 vinyl 评论区；当时评论列表 10+ 秒骨架屏，禁用 comment-filter 后仍然如此，因此曾推测为 OO 上游评论加载问题。随后在 `Futurism`（8 评论）复查已正常加载 7 张卡片，说明该判断不成立，撤回“上游缺陷”的结论；当时更像曲目/临时状态问题，尚不能稳定复现。
+- 截图：`runtime/oo-compat/screens/comment-filter-verified.png`（评论列表正常 + 面板）；早先骨架屏现场见 `comment-filter-active.png`。
 
 ### 状态
 
