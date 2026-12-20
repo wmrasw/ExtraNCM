@@ -114,14 +114,23 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 结论：不是 RNP 自身 bug，它的报错是真的（必要 hijack 没应用）；当前需要**完整重启 Open Orpheus**（管理器「重启客户端」/ `/api/open-orpheus/action restart`），`重载客户端页面` 不够。属于 OO adapter 的 hijack 配置快照只在 activation 读取的流程缺口：应在安装/更新/卸载带 hijack 的插件后完整重启 OO，或让 reload 重新读 hijack config。
 - 附带观察（未确认）：RNP hijack 生效并重启后，`ncm-comment-filter` 面板报 `读取黑名单不可用：无法唯一识别网易云黑名单接口`（`captureWebpackRequire` 后 `require.m` 中 `api/blacklist/get` 匹配 0）；此前 hijack 未生效时为 ready。可能是 RNP hijack/模块状态与 comment-filter 扫描的交互，也可能是当前 RNP 页尚未触发必要模块加载，待查。
 
+## 第 4 轮：RNP now-playing 歌词颜色/进度条（2026-12-20 21:18–21:29 CST）
+
+- 现象（官方 ExtraNCM vs OO 同一首 `Clumsy thoughts`）：官方歌词色 `rgb(237,231,109)`；OO 是默认深色 `rgb(30,30,34)`；OO 时间文字还在，但 `.rnp-amll-progress-slider .inner` 的 computed background 是 `rgba(0,0,0,0)`、`.thumb` 透明，进度条不可见。
+- 根因：RNP 3.0.2 读 `.n-single .cdimg img` 画 canvas → `getImageData` 取色，写 `--rnp-accent-color-shade-*`；OO 的 coverCors 适配选择器没有该图片，`crossOrigin=null`，canvas 被 taint 抛 `SecurityError`，派生 accent 变量全部为空。歌词色和进度条 CSS（`rgba(var(--rnp-accent-color-shade-2-rgb), .22)`）都依赖这些变量 → 一因两果。
+- 修复（adapter commit `8c8ffd4`，待发版）：`COVER_IMAGE_SELECTOR` 追加 `.n-single .cdimg img`；另修“已注入后的普通 reload 丢失 hijack”（`hijackRuleApplied:null` 且 RNP 再报 Hijack 错误）：`watchForReload` 的 reload 分支在 `hijackConfig.enabled` 时置 `hijackStarted=false`，下一 tick 重新 attach → addScript → reload 一次。
+- 实测：重启后先 reload 一次（验证重新 arm）：`hijackRulesSelected=2`、`hijackRuleApplied=1`、errorCount=0、无 Hijack 错误；`.n-single .cdimg img` `crossOrigin=anonymous` 且 canvas getImageData 成功；`coverCors {candidates:104, rewritten:1, crossOriginSet:5, loaded:1, errors:[]}`。同首 Clumsy thoughts 的 OO accent 为 `rgb(237,231,101)`（官方 237,231,109，同色系；细小差异疑为不同 Chromium 图像解码/量化），歌词同值，slider inner `rgba(237,231,101,.22)`、thumb 可见；切换 `On And On!!` 取色为 `rgb(255,255,255)`，切回 Clumsy 黄色。截图 `runtime/oo-compat/screens/rnp-fixed-clumsy.png`。
+- 备注：修复后第一次 restart 注入时出现过 1 条 `ResizeObserver loop completed with undelivered notifications.` runtimeError，随后 reload/打开 RNP 页 errorCount=0；未确认来源。adapter `npm test` 21 pass（新增 coverCors RNP 选器 + reload 重新 arm 2 项）。
+- 发布状态：adapter 版本仍 `0.1.0-alpha.8`，是否发布 `v0.1.0-alpha.9` 待确认。
+
 ## 下一轮建议
 
 1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐并随 alpha.8 发布；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
-2. 处理 hijack 插件安装/更新后 `reload` 不重读 hijack config：管理器应提示/自动完整重启 OO，或让 reload 重新读 hijack 配置；
-3. 复查 RNP hijack 生效后 comment-filter 黑名单接口识别失败是否为真实冲突；
-2. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
-3. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
-4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
+2. 发布含本轮 RNP 显示/reload hijack 修复的 alpha.9（`8c8ffd4`，待确认）；首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
+3. 复查 RNP hijack 生效后 comment-filter 黑名单接口识别失败是否为真实冲突（或只是当前页尚未加载评论模块）；
+4. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
+5. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
+6. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
 
 ## 本机临时证据（未提交）
 
