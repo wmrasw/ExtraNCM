@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.6] - 2026-12-20
+
+> 修复 Open Orpheus 模式插件详情把已应用的 hijack 误报为「未应用」：OO manager snapshot 现映射 adapter hijackRuleStats 的 applied 列表和 manifest 的 hijackCount / hijackRanges。
+
+### Fixed
+
+- Open Orpheus 模式插件详情 `Hijack` 行误报「未应用」：`buildOpenOrpheusManagerSnapshot()` 原先把 `hijacks` 写死为 `{applied:[],errors:[]}`、每个插件写死 `hijackCount:0`，没有读 adapter `alpha-results.json` 的 `hijackRuleStats`，也没有从 manifest 提取 hijack 声明。现 `readOpenOrpheusOverview()` 增加 `hijack {rulesSelected, applied, errors}`，snapshot 仅在 attached 时映射 `hijacks.applied`；插件行映射 manifest 的 `hijackCount` / `hijackRanges`。以 RefinedNowPlayingNext 3.0.2 实测：adapter `hijackRuleApplied=1`、`hijackRuleStats["RefinedNowPlayingNext::redux-dispatch-hook"].applied=1`，修后 snapshot `hijacks.applied=["RefinedNowPlayingNext::redux-dispatch-hook"]`、`hijackCount=2`、`hijackRanges=[">= 2.10.4",">= 3.1.11"]` → 详情恢复显示 applied key 与「声明 Hijack」行，不再误报。
+
+### Tests / Docs
+
+- 扩 `test/open-orpheus-host.test.mjs` fixture：manifest hijacks、`hijackRuleStats`、snapshot applied/hijackCount/hijackRanges 断言；主仓 `npm test` 238 pass / 0 fail。
+- 详见 Open Orpheus 兼容记录第 7 轮（[docs/compatibility/open-orpheus-alpha-9.md](docs/compatibility/open-orpheus-alpha-9.md)）；adapter 已发 `v0.1.0-alpha.9`。
+
 ## [1.1.5] - 2026-12-20
 
 > 统一官方客户端与 Open Orpheus 的插件卸载（await onUninstall、keepData、依赖保护、残留审计）；OO 配置页改为官方同款单插件 onConfig 页并新增默认关闭的「插件」排障面板；补齐 OO 窗口置顶、关闭 OO 时准确提示与设置文案。
