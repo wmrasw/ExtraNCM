@@ -36,18 +36,26 @@
 
 ## 发现 / 待确认的兼容缺口
 
-### 1. v1 旧 fs/app API 缺失（已确认影响 BetterMV 场景预览）
+### 1. v1 fs.readFile 缺失 → 已补，BetterMV 场景预览恢复（post-alpha.7，未发版）
 
-在 live OO 页面中 `typeof` 探测得到：
+修复前在 live OO 页面中 `typeof` 探测得到：
 
 - 有：`betterncm.app.getDataPath`、`betterncm.fs.exists/mkdir/writeFileText/readFileText/readDir/remove/rename/mountFile`、`betterncm.ncm.*`、`betterncm.host.net`。
-- 缺失：`betterncm.fs.writeFile`、`betterncm.fs.readFile`、`betterncm.fs.unzip`、`betterncm.app.exec`（当前为 `undefined`）；`betterncm.app.readConfig/writeConfig` 也不在对象上，AdvancedPlayBar 有 localStorage fallback，所以未造成加载失败。
+- 缺失：`betterncm.fs.writeFile`、`betterncm.fs.readFile`、`betterncm.fs.unzip`、`betterncm.app.exec`（当时为 `undefined`）；`betterncm.app.readConfig/writeConfig` 也不在对象上，AdvancedPlayBar 有 localStorage fallback，所以未造成加载失败。
 
 静态扫描 `ncm-better-mv` 源码可见它会调用 `betterncm.fs.writeFile/readFile/unzip`（对齐包/模型读写、预览资源）和 `betterncm.app.exec`（Python 对齐、OBS 等）。
 
-本轮已确认一条用户可见影响：打开 `ncm-better-mv` 设置 → 「场景」预览缩略图为空白灰块。DOM 里 132 个 `<img>` 的 `src` 为空，部分 CSS 变量为 `url("undefined")`；而插件 `VI()` 用 `betterncm.fs.readFile(path).arrayBuffer()` 读 `previews/*.webp`（该 API 为 `undefined`）。插件包内确实有 48 个 `previews/*.webp`，且 `betterncm.fs.mountFile(path)` 能返回 23,031 字符的 data URL（`data:image/webp;base64,…`），说明文件存在、bridge 也能读，缺的是 `readFile` wrapper。
+已确认的用户可见影响：打开 `ncm-better-mv` 设置 → 「场景」预览缩略图为空白灰块。修复前 DOM 里 132 个 `<img>` 的 `src` 为空，部分 CSS 变量为 `url("undefined")`；插件 `VI()` 用 `betterncm.fs.readFile(path).arrayBuffer()` 读 `previews/*.webp`（当时该 API 为 `undefined`）。插件包内确有 48 个 `previews/*.webp`，且 `betterncm.fs.mountFile(path)` 能返回 23,031 字符的 data URL（`data:image/webp;base64,…`），说明文件存在、bridge 能读，缺的是 `readFile` wrapper。
 
-仍未点「下载（约 490 MB）」，因此对齐包安装与 `app.exec` 路径没有完整复现；静态源码显示会依赖 `app.exec`。另外 `betterncm.app.readConfig/writeConfig` 也缺失，但 AdvancedPlayBar 自身有 localStorage fallback，本轮未造成失败。
+**修复（2026-12-20 post-alpha.7，adapter 源码 commit `c731c00`）**：按官方 `src/page/runtime/betterncm.js` 的 v1 契约（`readFile` 返回 `Promise<Blob>`），在 `plugin/bootstrap-multi.js` 加 `dataUrlToBlob` 与 `fileSystem.readFile(p)`：
+
+- 复用现有 `bridgeRequest('mountFile', [String(p)])` 的 data URL → `atob` → `Uint8Array` → `new Blob([bytes])`；未改 main 进程、未扩大 bridge 白名单。
+- 实机：重载新注入 `at=2026-12-20T12:05:12.501Z`，loaded 5、`errorCount=0`、`runtimeErrors=[]`；`readFile(".../previews/aurora.webp")` 返回 17,256 B Blob，前 4 字节 `82,73,70,70`（RIFF）。
+- 修复后 BetterMV 设置：131 个 `<img>` 中 62 个 `src` 为 `blob:`，130 个 `naturalWidth>0`；4 张场景封面已显示（截图 `runtime/oo-compat/screens/bettermv-config-after-readfile.png`）。
+- adapter `npm test` 14 pass（新增 `test/bootstrap-readfile.test.mjs`）；本地安装的兼容层目录已临时替换 `bootstrap-multi.js`，未 bump 版本 / 未打包。
+- 详见 adapter `docs/readfile-evidence.md`。
+
+仍未点「下载（约 490 MB）」，因此对齐包安装与 `app.exec` 路径没有完整复现；静态源码显示会依赖 `app.exec`。另外 `betterncm.app.readConfig/writeConfig` 也缺失，但 AdvancedPlayBar 自身有 localStorage fallback，本轮未造成失败。`fs.writeFile` / `fs.unzip` / `app.exec` 仍是缺口，是否补/是否列限制需单独决定（`app.exec` 安全面更大）。
 
 ### 2. TinyNCM 颜色区：已知环境差异，非新回归
 
@@ -63,7 +71,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 
 ## 下一轮建议
 
-1. 先处理已确认的 `fs.readFile` 缺失（场景预览空白）；再加 `writeFile/unzip` 前先评估它们对齐包路径的价值；`app.exec` 是否支持/列为限制需要单独决定（安全面更大）；
+1. `fs.readFile` 已补并验证；接下来评估 `writeFile` / `unzip` 对对齐包路径的价值；`app.exec` 是否支持/列为限制需要单独决定（安全面更大）；
 2. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
 3. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
@@ -72,4 +80,4 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 
 - `runtime/oo-compat/isolation-run.json`（本轮隔离/恢复原始数据）
 - `runtime/oo-compat/all-config-smoke.json`
-- `runtime/oo-compat/screens/all5-home.png`、`all5-playing.png`、`bettermv-open.png`
+- `runtime/oo-compat/screens/all5-home.png`、`all5-playing.png`、`bettermv-open.png`、`bettermv-config.png`、`bettermv-config-after-readfile.png`
