@@ -3,7 +3,7 @@
 > 2026-12-19 设计调整：移除独立「Open Orpheus 宿主」侧栏页，改为设置里的全局「管理模式」切换；Open Orpheus 模式复用原有插件页 / 设置页等 ExtraNCM 管理器界面。
 > 产品原则：**Open Orpheus 的完整管理由 ExtraNCM 管理器承担**（类似 LSPosed Manager 而不是 KernelSU WebUI）。客户端内只保留由管理器 `open-config(slug)` 调起的单插件 onConfig 配置页；另有 `app.showClientPanel` 默认关闭、与官方同款的「插件」排障面板。启停/卸载/重载/市场/诊断等管理功能只在管理器。
 
-> 2026-12-20：adapter `v0.1.0-alpha.8` 已发布（v1 fs.readFile/writeFile/unzip/app.exec 补齐、BetterMV 场景预览修复）；第 1 轮兼容性基线/回归见 [docs/compatibility/open-orpheus-alpha-8.md](../compatibility/open-orpheus-alpha-8.md)。
+> 2026-12-20：adapter `v0.1.0-alpha.9` 已发布（RNP 歌词颜色/进度条与 reload hijack 修复、comment-filter hijack 兼容；沿 alpha.8 的 v1 fs.readFile/writeFile/unzip/app.exec 补齐、BetterMV 场景预览修复）；兼容性记录/回归见 [docs/compatibility/open-orpheus-alpha-9.md](../compatibility/open-orpheus-alpha-9.md)。
 
 ## 模式切换
 

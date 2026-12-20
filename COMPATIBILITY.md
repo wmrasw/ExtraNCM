@@ -6,7 +6,7 @@
 > 矩阵采集日期：2026-12-13；1.0.0 复核日期：2026-12-15；1.0.1 复核日期：2026-12-16；1.0.2 复核日期：2026-12-16；1.0.3 复核日期：2026-12-16；1.0.4 复核日期：2026-12-16；1.0.5 复核日期：2026-12-16；1.0.6 复核日期：2026-12-16；1.1.0 复核日期：2026-12-16；1.1.1 复核日期：2026-12-17；1.1.2 复核日期：2026-12-17；1.1.3 复核日期：2026-12-17
 > 测试数据目录：独立目录，不影响日常数据
 > 2026-12-17 更正：material-u-theme-ncmv3 的「3.1.41 设置入口消失、3.1.44 恢复」「自动隔离假阴性」归因已推翻——根因是插件 v1.0.8 把 `custom-scheme` / `custom-dynamic-theme-color` 从磁盘读成对象/数组后再次 `JSON.parse`；该项由 ✅ 改为 ⚠️，仅记录插件侧修复方向，框架不加兼容补丁（详见 notes）。
-> Open Orpheus 兼容层是独立实验，不在这份官方矩阵的承诺范围内；第 1 轮基线见 [docs/compatibility/open-orpheus-alpha-8.md](./docs/compatibility/open-orpheus-alpha-8.md)（2026-12-20，5 插件隔离加载/配置；查实并修复 v1 fs.readFile/writeFile/unzip/app.exec 缺口，随 adapter v0.1.0-alpha.8 发布）。
+> Open Orpheus 兼容层是独立实验，不在这份官方矩阵的承诺范围内；兼容性记录见 [docs/compatibility/open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（2026-12-20，5 插件隔离加载/配置；v1 fs.readFile/writeFile/unzip/app.exec 修复、RNP 显示/reload hijack 修复与 comment-filter hijack 兼容，adapter v0.1.0-alpha.9 已发布）。
 > 自动隔离基线：0.11.1 × 3.1.44 全量 29/30 通过（1 个为原生依赖预期失败），见 [isolated-0.11.1.md](./docs/compatibility/isolated-0.11.1.md)；**1.0.1 × 3.1.44 全量 30 项复测 29/30（与基线一致，唯一失败仍为 `amll-ws-connector` 原生依赖）**，见 [isolated-1.0.1.md](./docs/compatibility/isolated-1.0.1.md)；人工抽样见 [manual-sampling-0.11.1.md](./docs/compatibility/manual-sampling-0.11.1.md)
 
 ## 状态说明

@@ -1,7 +1,7 @@
-# Open Orpheus 兼容层第 1 轮兼容性基线（ExtraNCM 1.1.5 + adapter 0.1.0-alpha.8）
+# Open Orpheus 兼容层兼容性记录（ExtraNCM 1.1.5 + adapter 0.1.0-alpha.8 → 0.1.0-alpha.9）
 
 > 日期：2026-12-20 19:42–19:50（Asia/Shanghai）
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.8（基线跑于 alpha.7，随后补丁进入 alpha.8）
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.9（第 1 轮基线跑于 alpha.7，v1 修复进入 alpha.8，RNP/comment-filter 修复进入 alpha.9）
 > 范围：当前用户 profile 的 5 个已装插件；这是 Open Orpheus 兼容层实验矩阵，不是官方客户端 1.1.5 的 `COMPATIBILITY.md` 结论。
 
 ## 方法与边界
@@ -121,16 +121,29 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 修复（adapter commit `8c8ffd4`，待发版）：`COVER_IMAGE_SELECTOR` 追加 `.n-single .cdimg img`；另修“已注入后的普通 reload 丢失 hijack”（`hijackRuleApplied:null` 且 RNP 再报 Hijack 错误）：`watchForReload` 的 reload 分支在 `hijackConfig.enabled` 时置 `hijackStarted=false`，下一 tick 重新 attach → addScript → reload 一次。
 - 实测：重启后先 reload 一次（验证重新 arm）：`hijackRulesSelected=2`、`hijackRuleApplied=1`、errorCount=0、无 Hijack 错误；`.n-single .cdimg img` `crossOrigin=anonymous` 且 canvas getImageData 成功；`coverCors {candidates:104, rewritten:1, crossOriginSet:5, loaded:1, errors:[]}`。同首 Clumsy thoughts 的 OO accent 为 `rgb(237,231,101)`（官方 237,231,109，同色系；细小差异疑为不同 Chromium 图像解码/量化），歌词同值，slider inner `rgba(237,231,101,.22)`、thumb 可见；切换 `On And On!!` 取色为 `rgb(255,255,255)`，切回 Clumsy 黄色。截图 `runtime/oo-compat/screens/rnp-fixed-clumsy.png`。
 - 备注：修复后第一次 restart 注入时出现过 1 条 `ResizeObserver loop completed with undelivered notifications.` runtimeError，随后 reload/打开 RNP 页 errorCount=0；未确认来源。adapter `npm test` 21 pass（新增 coverCors RNP 选器 + reload 重新 arm 2 项）。
-- 发布状态：adapter 版本仍 `0.1.0-alpha.8`，是否发布 `v0.1.0-alpha.9` 待确认。
+- 发布状态：这些修复已随 adapter `0.1.0-alpha.9`（2026-12-20T13:43:42Z）发布，见下方「Alpha 0.1.0-alpha.9 发布」。
+
+## 第 5 轮：comment-filter 在 RNP hijack 下黑名单识别失败（2026-12-20 21:40–21:45 CST）
+
+- 现象：RNP hijack 生效后 `NCMCommentFilter.getState()` 为 `error`（`读取黑名单不可用：无法唯一识别网易云黑名单接口；请刷新重试，仍失败时反馈适配`），`accountId=null`；`refresh()` 无效。hijack 未生效时曾 ready。
+- 排查：`captureWebpackRequire` 成功（`require.m` 2156 项 / `require.c` 1861 项），但 `findBlacklistBinding(require.m)` 在 0 个 factory 的 `Function.prototype.toString` 文本里找到 `/api/blacklist/get`。
+- 根因：startup hijack 会把所有已 push 的 webpack factory 替换成薄 wrapper（`hijackModuleWrapped` 约 2150–2163 个）；wrapper 的 `Function.prototype.toString` 不再是原模块源码，comment-filter 用 `Function.prototype.toString.call(factory)` 扫描 `/api/blacklist/get` 的 `findBlacklistBinding()` 匹配为 0。
+- 修复（adapter commit `c92339f`）：`startup-hijack-template.js` 给 wrapper 保留 `__ooOriginal = orig`，并安装仅对带 `__ooOriginal` 的 wrapper 生效的 `Function.prototype.toString` 代理（返回原 factory 源码，其余走原生实现）。
+- 实测：restart 后 `hijackRuleApplied=1`、`__OO_HIJACK_ORIG_TOSTRING_CALLS__=4309`、`hijackModuleWrapped=2163`、blacklist 源码匹配=1，`cf {state:ready, accountId:4940968469, blacklistSize:0}`；再做普通 reload 后 `origCalls=2153`、`hijackRuleApplied=1`、`cf` 仍 ready、errorCount=0、无 Hijack 错误。adapter `npm test` **22 pass**。
+
+## Alpha 0.1.0-alpha.9 发布
+
+- 2026-12-20T13:43:42Z 发布 adapter `v0.1.0-alpha.9`：zip 63,053 B / 18 files / sha256 `810d0c0c8598f3069fa3fc025e1d19bc4204e61a26297c7d80556f4ff1ddb8e8`；manifest 2,069 B。Release：https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.1.0-alpha.9
+- 含 `8c8ffd4`（RNP coverCors `.n-single .cdimg img` + reload hijack 重新 arm）与 `c92339f`（hijack wrapper 保留原 factory toString）两个修复；release commit `f1dbf5b`。
+- 本机用 alpha.9 zip 覆盖安装 + restart：overview `adapter=0.1.0-alpha.9`、loaded 5、errorCount=0；`NCMCommentFilter.state=ready`（accountId 4940968469，blacklistSize 0）、hijackRuleApplied=1；确认 alpha.9 安装包本身包含全部修复。
 
 ## 下一轮建议
 
 1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐并随 alpha.8 发布；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
-2. 发布含本轮 RNP 显示/reload hijack 修复的 alpha.9（`8c8ffd4`，待确认）；首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
-3. 复查 RNP hijack 生效后 comment-filter 黑名单接口识别失败是否为真实冲突（或只是当前页尚未加载评论模块）；
-4. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
-5. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
-6. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
+2. alpha.9 已发布（`8c8ffd4` + `c92339f`）；下一步：首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
+3. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
+4. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
+5. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
 
 ## 本机临时证据（未提交）
 
