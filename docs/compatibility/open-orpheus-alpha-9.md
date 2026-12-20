@@ -146,6 +146,16 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - **收尾**：关闭 config，恢复四个 tinyncm localStorage baseline，reload 后 loaded 5、errorCount=0、`NCMCommentFilter.state=ready`、hijackRuleApplied=1、configHost 已关闭。未测：「颜色修改」与「选择自定义屏蔽项」鼠标选点；本轮无新兼容 bug。
 - 原始数据：`runtime/oo-compat/tiny-test-evidence.json`。
 
+## 第 7 轮：管理器把 RNP 的 Hijack 显示成「未应用」（2026-12-20 21:50–21:58 CST）
+
+- 截图现象：Open Orpheus 模式下 RefinedNowPlayingNext 详情显示「运行状态 已加载」「Hijack 未应用」。
+- 事实：adapter `alpha-results.json` 为 `hijackRulesSelected=2`、`hijackRuleApplied=1`、`hijackRuleStats["RefinedNowPlayingNext::redux-dispatch-hook"].applied=1`；页面 `window.__OO_HIJACK_RULE_APPLIED__=1`。hijack 实际已应用，是 manager 误报。
+- 根因：`buildOpenOrpheusManagerSnapshot()` 的 OO snapshot 把 `hijacks` 写死为 `{applied:[],errors:[]}`，插件行写死 `hijackCount:0`（也没有 hijackRanges）；`readOpenOrpheusOverview` 从未把 adapter 的 `hijackRuleStats` 映射出来。UI 用 `hijackStatus.applied.filter(k => k.startsWith(slug+"::"))` 判断，因此永远为空。
+- 修复（`src/host/open-orpheus-host.mjs`，待重装/重启 host 后生效）：新增 `hijackManifestInfo(meta)` 计算声明数/区间并放入 v1ManifestExtras；`readOpenOrpheusOverview` 增加 `hijack {rulesSelected, applied, errors}`（取 `hijackRuleStats` 中 `applied>0` 的 key）；snapshot（仅 attached 时）映射 `hijacks.applied`，插件行映射 `hijackCount`/`hijackRanges`。
+- 实证（用修后的纯函数读当前真实数据）：`o.hijack.applied=["RefinedNowPlayingNext::redux-dispatch-hook"]`；RNP `hijackCount=2`、`hijackRanges=[">= 2.10.4",">= 3.1.11"]`；snapshot `hijacks.applied` 同值。UI 会显示该 applied key 并出现「声明 Hijack」行。
+- 测试：`test/open-orpheus-host.test.mjs` 加 fixture 的 manifest hijacks + hijackRuleStats，并断言 snapshot 的 applied / hijackCount / hijackRanges；`npm test` **238 pass**。
+- 注意：正在运行的 ExtraNCM 1.1.5 host 仍执行旧应用目录代码，需要重建/重装（或拷贝修改文件并重启 host）才能看到 UI 变化。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试（预设隐藏/字体/自定义屏蔽通过）；下一项按原计划做 advanced-playbar 剩余设置、comment-filter 真实黑名单、BetterMV 490 MB 对齐包；

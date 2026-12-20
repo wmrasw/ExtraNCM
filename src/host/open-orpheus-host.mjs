@@ -144,6 +144,21 @@ function slotsForV1Type(type) {
   return [];
 }
 
+function hijackManifestInfo(meta) {
+  const h = meta && meta.hijacks;
+  if (!h || typeof h !== "object" || Array.isArray(h)) return { hijackCount: 0, hijackRanges: [] };
+  let count = 0;
+  for (const range of Object.keys(h)) {
+    const urls = h[range];
+    if (!urls || typeof urls !== "object") continue;
+    for (const url of Object.keys(urls)) {
+      const list = Array.isArray(urls[url]) ? urls[url] : [urls[url]];
+      count += list.filter((a) => a && typeof a === "object").length;
+    }
+  }
+  return { hijackCount: count, hijackRanges: Object.keys(h) };
+}
+
 function v1ManifestExtras(meta, file, fileSize) {
   const links = meta && Array.isArray(meta.author_links) ? meta.author_links : [];
   let entry = '';
@@ -154,6 +169,7 @@ function v1ManifestExtras(meta, file, fileSize) {
     else if (first && typeof first.file === 'string') entry = first.file;
   } catch {}
   if (!entry && meta && typeof meta.startup_script === 'string') entry = meta.startup_script;
+  const hinfo = hijackManifestInfo(meta);
   return {
     description: meta && typeof meta.description === 'string' ? clip(meta.description) : '',
     authorLink: meta && typeof meta.author_link === 'string' && meta.author_link ? meta.author_link : (links.find((x) => typeof x === 'string') || ''),
@@ -165,6 +181,8 @@ function v1ManifestExtras(meta, file, fileSize) {
     requireRestart: !!(meta && meta.require_restart === true),
     betterNcmVersion: meta && typeof meta.betterncm_version === 'string' ? meta.betterncm_version : '',
     ncmVersionReq: meta && typeof meta['ncm-version-req'] === 'string' ? meta['ncm-version-req'] : '',
+    hijackCount: hinfo.hijackCount,
+    hijackRanges: hinfo.hijackRanges,
   };
 }
 
@@ -222,7 +240,7 @@ function v1InstallInfo(parsed, opts = {}) {
     description: parsed.meta.description ? String(parsed.meta.description) : '',
     type: normalizeV1Type(parsed.meta), manifestVersion: 1, apiVersion: 1,
     fileSize: parsed.buffer.byteLength, file: parsed.fileName,
-    permissions: [], requirements: [], incompatibleWith: [], executables: [], hasExecutables: false, hijackCount: 0,
+    permissions: [], requirements: [], incompatibleWith: [], executables: [], hasExecutables: false, hijackCount: hijackManifestInfo(parsed.meta).hijackCount, hijackRanges: hijackManifestInfo(parsed.meta).hijackRanges,
     existing: existing ? { file: existing.file, name: String(existing.meta && existing.meta.name || existing.file), version: String(existing.meta && existing.meta.version || '') } : null,
   };
 }
@@ -506,6 +524,12 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     installed: adapterInstalled,
   };
 
+  const hstats = results && results.hijackRuleStats && typeof results.hijackRuleStats === 'object' ? results.hijackRuleStats : {};
+  const hijackApplied = Object.keys(hstats).filter((key) => hstats[key] && Number(hstats[key].applied) > 0);
+  const hijackErrors = Object.keys(hstats).filter((key) => hstats[key] && hstats[key].error).map((key) => ({ key, error: String(hstats[key].error) }));
+  if (results && results.hijackRuleError) hijackErrors.push({ key: 'hijackRuleError', error: String(results.hijackRuleError) });
+  const hijack = { rulesSelected: results ? Number(results.hijackRulesSelected) || 0 : 0, applied: hijackApplied, errors: hijackErrors };
+
   return {
     ok: true,
     generatedAt: new Date(now).toISOString(),
@@ -516,6 +540,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     adapter,
     environment,
     injection,
+    hijack,
     plugins,
     pluginFiles,
     paths,
@@ -697,7 +722,9 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       slots: Array.isArray(p.slots) ? strList(p.slots) : [],
       disabled: !!p.disabled, loaded: loadedSet.has(String(p.slug || '')), apiVersion: 1, manifestVersion: 1,
       nativePlugin: false, ncm3Compatible: true, hasConfigPage: p.hasConfig === true, configSchema: null, configPage: '',
-      permissions: [], hijackCount: 0, hasExecutables: false, incompatibleWith: [], requires: [], loadAfter: [], loadBefore: [],
+      permissions: [], hijackCount: Number.isFinite(Number(p.hijackCount)) ? Number(p.hijackCount) : 0,
+      hijackRanges: Array.isArray(p.hijackRanges) ? p.hijackRanges : [],
+      hasExecutables: false, incompatibleWith: [], requires: [], loadAfter: [], loadBefore: [],
       description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
       entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,
       requireRestart: !!p.requireRestart, betterNcmVersion: String(p.betterNcmVersion || ''), ncmVersionReq: String(p.ncmVersionReq || ''),
@@ -742,6 +769,9 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
     revision: 'oo:' + String(o.generatedAt || '') + ':' + String(state && state.tickCount || 0),
     context,
     plugins: { plugins, runtime: { loaded, statuses } },
-    hijacks: { applied: [], errors: [] },
+    hijacks: {
+      applied: attached ? strList(o.hijack && o.hijack.applied) : [],
+      errors: attached && o.hijack && Array.isArray(o.hijack.errors) ? o.hijack.errors : [],
+    },
   };
 }

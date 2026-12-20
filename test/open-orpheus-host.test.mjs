@@ -19,12 +19,17 @@ function makeDataDir() {
   writeFileSync(p.resultsFile, JSON.stringify({
     startedAt: 1000, clientVersion: '3.1.44.205670', pluginCount: 2, loadedPluginsAfter: ['ok'], multiLoadOrder: ['ok', 'bad'],
     runtimeErrors: ['runtime boom'],
+    hijackRulesSelected: 2,
+    hijackRuleStats: {
+      'ok::rule-a': { urlSeen: true, fromMatched: 1, applied: 1, error: null },
+      'ok::rule-b': { urlSeen: true, fromMatched: 0, applied: 0, error: null },
+    },
     pluginResults: [
       { slug: 'ok', name: 'OK Plugin', version: '1.0.0', sourceEvaluated: true, onConfigDeclared: true },
       { slug: 'bad', name: 'Bad Plugin', version: '2.0.0', sourceEvaluated: false, sourceError: 'source boom' },
     ],
   }));
-  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ name: 'OK Plugin', slug: 'ok', version: '1.0.0', author: 'OK Author', type: 'theme', description: 'Theme for tests', author_links: ['https://example.test/a'], repo: 'https://example.test/repo', injects: { Main: [{ file: 'main.js' }] }, require_restart: true, betterncm_version: '>=1.3.4', 'ncm-version-req': '>=3.1.41' })), 'main.js': strToU8('') })));
+  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ name: 'OK Plugin', slug: 'ok', version: '1.0.0', author: 'OK Author', type: 'theme', description: 'Theme for tests', author_links: ['https://example.test/a'], repo: 'https://example.test/repo', injects: { Main: [{ file: 'main.js' }] }, require_restart: true, betterncm_version: '>=1.3.4', 'ncm-version-req': '>=3.1.41', hijacks: { '>= 2.0.0': { 'orpheus://orpheus/pub/core': { type: 'replace', from: 'a', to: 'b' } }, '>= 3.0.0': { 'orpheus://orpheus/pub/hybrid/vendors': { id: 'hook', type: 'replace', from: 'c', to: 'd' } } } })), 'main.js': strToU8('') })));
   writeFileSync(join(p.userPluginsDir, 'bad-2.0.0.plugin'), 'x');
   writeFileSync(join(p.userPluginsDir, 'ignore.txt'), 'x');
   writeFileSync(p.logFile, 'line1\nline2\n');
@@ -230,6 +235,9 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(ok.requireRestart, true);
   assert.equal(ok.betterNcmVersion, '>=1.3.4');
   assert.equal(ok.ncmVersionReq, '>=3.1.41');
+  assert.equal(ok.hijackCount, 2);
+  assert.deepEqual(ok.hijackRanges, ['>= 2.0.0', '>= 3.0.0']);
+  assert.deepEqual(o.hijack.applied, ['ok::rule-a']);
   assert.equal(ok.nativePlugin, false);
   // Without a live control channel, old alpha-results are history only: the manager snapshot must
   // not claim plugins are loaded or turn every unloaded plugin into a load error.
@@ -248,6 +256,9 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(activeSnap.context.bootId, snap.context.bootId);
   assert.equal(activeSnap.context.bootId, 'open-orpheus:' + o.injection.at);
   assert.deepEqual(activeSnap.plugins.runtime.loaded, ['ok']);
+  assert.deepEqual(activeSnap.hijacks.applied, ['ok::rule-a']);
+  assert.equal(activeSnap.hijacks.errors.length, 0);
+  assert.equal(activeSnap.plugins.plugins.find((p) => p.slug === 'ok').hijackCount, 2);
   assert.equal(activeSnap.plugins.runtime.statuses.ok, undefined);
   assert.ok(activeSnap.plugins.runtime.statuses.bad);
   assert.equal(activeSnap.plugins.runtime.statuses.bad.state, 'error');
