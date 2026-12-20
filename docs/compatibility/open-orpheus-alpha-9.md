@@ -137,13 +137,21 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 含 `8c8ffd4`（RNP coverCors `.n-single .cdimg img` + reload hijack 重新 arm）与 `c92339f`（hijack wrapper 保留原 factory toString）两个修复；release commit `f1dbf5b`。
 - 本机用 alpha.9 zip 覆盖安装 + restart：overview `adapter=0.1.0-alpha.9`、loaded 5、errorCount=0；`NCMCommentFilter.state=ready`（accountId 4940968469，blacklistSize 0）、hijackRuleApplied=1；确认 alpha.9 安装包本身包含全部修复。
 
+## 第 6 轮：TinyNCM 1.0.3 功能测试（2026-12-20 21:45–21:47 CST）
+
+- 通过 `open-config slug:TinyNCM` 打开：`TinyNCM · 设置` / `已加载 · 配置界面已挂载`，modal 640×172，展开后有「网易云精简 / 字体修改 / 颜色修改」三块。
+- **预设隐藏（网易云精简 → 顶栏 → 网易云Logo，`#topArea`）**：checkbox 0→1 时 `localStorage...minify["#topArea"]=1`、`.tinyNCM-Minify` 生成 `#topArea{display:none;}`、computed display=`none`；再点 1→2 → `opacity:0`、display回 `flex`；点回 0 → CSS 清空、display/opacity 回 `flex/1`。
+- **字体修改**：在 `.u-txt` 输入 `Courier New` 并触发 keyup：`localStorage...font={"fontFamily":"Courier New"}`、`.tinyNCM-Font` 生成 `font-family:'Courier New' !important`、`#topArea` computed font=`"Courier New"`（baseline 是微软雅黑…）；清空后 CSS 清空、computed 字体恢复。
+- **自定义屏蔽**：用「手动添加（高级）」+ 临时 stub prompt 返回 `#topArea`，生成 `custom=[{"selector":"#topArea","mode":0,"text":""}]` 且 `.tinyNCM-Minify` 追加 `#topArea{display:none;}` / display `none`；点击该自定义项 checkbox 后 custom=`[]`、display 回 `flex`。
+- **收尾**：关闭 config，恢复四个 tinyncm localStorage baseline，reload 后 loaded 5、errorCount=0、`NCMCommentFilter.state=ready`、hijackRuleApplied=1、configHost 已关闭。未测：「颜色修改」与「选择自定义屏蔽项」鼠标选点；本轮无新兼容 bug。
+- 原始数据：`runtime/oo-compat/tiny-test-evidence.json`。
+
 ## 下一轮建议
 
-1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐并随 alpha.8 发布；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
-2. alpha.9 已发布（`8c8ffd4` + `c92339f`）；下一步：首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
-3. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
-4. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
-5. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
+1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试（预设隐藏/字体/自定义屏蔽通过）；下一项按原计划做 advanced-playbar 剩余设置、comment-filter 真实黑名单、BetterMV 490 MB 对齐包；
+2. 首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
+3. 把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 加回测试清单，逐插件隔离复测；
+4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
 
 ## 本机临时证据（未提交）
 
