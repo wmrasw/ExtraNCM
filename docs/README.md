@@ -85,6 +85,7 @@ docs/
 | [compatibility/isolated-1.0.0.md](compatibility/isolated-1.0.0.md) | 1.0.0 × 3.1.44 P0 10 插件隔离兼容复测（10/10） |
 | [compatibility/isolated-1.0.1.md](compatibility/isolated-1.0.1.md) | 1.0.1 × 3.1.44 全量 30 插件隔离兼容复测（29/30） |
 | [compatibility/manual-sampling-0.11.1.md](compatibility/manual-sampling-0.11.1.md) | 0.11.1 人工功能抽样记录（5 通过） |
+| [compatibility/open-orpheus-alpha-7.md](compatibility/open-orpheus-alpha-7.md) | Open Orpheus 兼容层第 1 轮兼容性基线（5 插件隔离加载/配置；含候选 API 缺口） |
 | [quality/regression.md](quality/regression.md) | 回归清单 |
 | [quality/performance.md](quality/performance.md) | 事件循环与性能规则 |
 | [quality/soak.md](quality/soak.md) | soak 长跑 |

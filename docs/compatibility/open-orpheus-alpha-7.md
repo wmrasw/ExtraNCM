@@ -1,0 +1,71 @@
+# Open Orpheus 兼容层第 1 轮兼容性基线（ExtraNCM 1.1.5 + adapter 0.1.0-alpha.7）
+
+> 日期：2026-12-20 19:42–19:50（Asia/Shanghai）
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.7
+> 范围：当前用户 profile 的 5 个已装插件；这是 Open Orpheus 兼容层实验矩阵，不是官方客户端 1.1.5 的 `COMPATIBILITY.md` 结论。
+
+## 方法与边界
+
+- 官方 `npm run compat:isolated` 走官方客户端 host，不能直接套给 OO；本轮的隔离方式是：`POST /api/open-orpheus/action {action:"set-plugin-enabled"}` 把其余插件禁用，触发 OO reload，等 `overview.injection.loaded` 只剩目标插件后，通过 CDP 探测页面、`/api/open-orpheus/action {action:"open-config"}` 打开 onConfig，再恢复全部 5 个启用。
+- 每种隔离状态都核对 `loaded` 精确匹配、`runtimeErrors`、`preloadErrors`、onConfig 挂载状态与关键 DOM/全局标记；最后确认 5/5、`disabled=[]`、`runtimeErrors=[]` 恢复。
+- 全量同装只算 smoke，不把共存状态下的结果当作单插件结论；当前 5 个都做了隔离。
+- 已知插件侧旧错按原样记录，不在兼容层打插件补丁（如 TinyNCM 的旧 `skin.ls.css` 404）。
+
+## 第 1 轮结果总览
+
+| 项 | 结果 |
+| --- | --- |
+| 全量加载 | **5/5**：MaterialYouTheme v1.0.4、TinyNCM 1.0.3、advanced-playbar 1.3.0、ncm-better-mv 1.2.0、ncm-comment-filter 0.2.5 |
+| 加载错误 | `runtimeErrors=[]`、`preloadErrors=[]`、`errorCount=0`；全量恢复后同样为 0 |
+| 单插件隔离 | **5/5** 都能只 loaded 1/1，无 source/onLoad/runtime error；逐次禁用→启用→reload 成功 |
+| onConfig 配置页 | **5/5** `已加载 · 配置界面已挂载`，`modal.width=640`；标题分别 `Material You · 设置`、`TinyNCM · 设置`、`AdvancedPlayBar · 设置`、`BetterMV · 设置`、`NCMCommentFilter · 设置` |
+| 恢复 | 全部启回后 loaded 5、disabled=[]、runtimeErrors=[] |
+| 播放 / 基础功能 | MaterialYou 主题生效；AdvancedPlayBar 播放栏样式存在；BetterMV 打开 MV 页渲染；NCMCommentFilter 面板/全局存在 |
+
+### 逐插件
+
+| 插件 | 版本 | 隔离加载 | 配置页 | 关键断言 / 功能探测 | 本轮结论 |
+| --- | --- | --- | --- | --- | --- |
+| MaterialYouTheme | v1.0.4 | PASS | PASS | body `material-you-theme` + `md-light`、`#md-token-override`、`#md-theme-setting-btn`、`window.mdThemeType=string` | PASS（主题/设置入口/配置） |
+| TinyNCM | 1.0.3 | PASS | PASS | `.tinyNCM-Font` 存在；`.tinyNCM-Colors` 为 0 | PASS（配置/字体）；颜色区为已知 `skin.ls.css` 404 插件侧问题，与官方矩阵一致 |
+| advanced-playbar | 1.3.0 | PASS | PASS | 播放后 `#apb-style`、`window.__advancedPlayBar`、`#page_pc_mini_bar` 存在；全量时底部播放栏、封面、控制按钮可见 | PASS（加载/配置/播放栏渲染） |
+| ncm-better-mv | 1.2.0 | PASS | PASS | `#bmv-style`、`window.__betterMv`、4 个 `bmv-icon*`；`__betterMv.open()` 打开 MV 页（DOM 出现 bmv view，3D 场景渲染，截图已留）并可 close 返回主界面 | PASS（加载/配置/打开 MV）；对齐包未测 |
+| ncm-comment-filter | 0.2.5 | PASS | PASS | `#ncmcf-comment-filter-style`、`#ncmcf-comment-filter-panel`、`window.NCMCommentFilterApi`、`window.NCMCommentFilter` | PASS（加载/配置/面板存在）；评论过滤与黑名单功能待测 |
+
+注：隔离 `advanced-playbar` 时 body 上没有 `apb-active` 是预期——该 class 由 MaterialYouTheme 添加，不是 APB 自己的加载失败标记。
+
+## 发现 / 待确认的兼容缺口
+
+### 1. v1 旧 fs/app API 缺失（疑似影响 BetterMV 对齐包等可选路径）
+
+在 live OO 页面中 `typeof` 探测得到：
+
+- 有：`betterncm.app.getDataPath`、`betterncm.fs.exists/mkdir/writeFileText/readFileText/readDir/remove/rename/mountFile`、`betterncm.ncm.*`、`betterncm.host.net`。
+- 缺失：`betterncm.fs.writeFile`、`betterncm.fs.readFile`、`betterncm.fs.unzip`、`betterncm.app.exec`（当前为 `undefined`）；`betterncm.app.readConfig/writeConfig` 也不在对象上，AdvancedPlayBar 有 localStorage fallback，所以未造成加载失败。
+
+静态扫描 `ncm-better-mv` 源码可见它会调用 `betterncm.fs.writeFile/readFile/unzip`（对齐包/模型读写、预览资源）和 `betterncm.app.exec`（Python 对齐、OBS 等）；本轮为了避开 490 MB 下载没有实点「下载对齐包」，因此这是**待定向复现的候选问题**，不是已确认的运行时失败。建议下一轮先用小文件/ mock 确认缺失路径，再决定是补 fs 桥还是把 `app.exec` 列为兼容限制/不支持。
+
+### 2. TinyNCM 颜色区：已知环境差异，非新回归
+
+OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.ls.css` 返回 404，TinyNCM 的 `.tinyNCM-Colors` 未创建。官方客户端 1.1.5 上同样是插件侧已知问题；本轮不作为 OO 适配器缺陷。
+
+### 3. 尚未覆盖（不能当作通过）
+
+- `ncm-comment-filter`：进入评论抽屉后的过滤面板、黑名单、刷新等实际行为；
+- `ncm-better-mv`：对齐包下载/安装/删除（需 490 MB）、OBS 输出；
+- `advanced-playbar`：调透明度/主题色/进度条等设置后行为与恢复；
+- `TinyNCM`：隐藏组件、自定义屏蔽、字体修改写入后的实际效果；
+- 未装的 in-scope 插件（BGEnhanced 0.3.8、daily-recommend-history-30 2.2.1、RefinedNowPlayingNext 3.0.2）以及 AppleNowPlaying 0.6.0 的状态。
+
+## 下一轮建议
+
+1. 先处理候选缺口：确认 `fs.writeFile/readFile/unzip` 与 `app.exec` 的实际影响，并给 `ncm-better-mv` 一条可复现的最小用例；
+2. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
+3. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
+4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
+
+## 本机临时证据（未提交）
+
+- `runtime/oo-compat/isolation-run.json`（本轮隔离/恢复原始数据）
+- `runtime/oo-compat/all-config-smoke.json`
+- `runtime/oo-compat/screens/all5-home.png`、`all5-playing.png`、`bettermv-open.png`
