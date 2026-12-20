@@ -156,6 +156,14 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 测试：`test/open-orpheus-host.test.mjs` 加 fixture 的 manifest hijacks + hijackRuleStats，并断言 snapshot 的 applied / hijackCount / hijackRanges；`npm test` **238 pass**。
 - 已发布 **ExtraNCM 1.1.6**（tag `v1.1.6` → `53c3382`）并本机升级验证：1.1.5→1.1.6 Setup EXIT=0、appDirs 仅 1.1.6、config/plugins 保留、app/info buildCommit=53c3382；1.1.6 manager UI 浏览实测 RNP 详情 `Hijack` = `RefinedNowPlayingNext::redux-dispatch-hook`、`声明 Hijack` = 2 条规则（>= 2.10.4, >= 3.1.11），误报已消失。
 
+## 第 8 轮：禁用 RNP 后 hijack 规则残留（2026-12-20 23:20–23:30 CST）
+
+- 现象：通过管理器动作禁用 RefinedNowPlayingNext 后 reload，`loaded` 变为 4、`disabled:[RNP]`，但 `hijackRuleApplied=1`、`hijackRuleStats["RefinedNowPlayingNext::redux-dispatch-hook"].applied=1`，`alpha-hijack.json` 仍是 2 条 RNP 规则；alpha.9 的 reload re-arm 让 reload 重新走 startup hijack，于是被禁用插件仍被套规则。
+- 根因：`readPluginInputs()` 扫描所有 `.plugin`，不读页面 localStorage `bnm-compat.disabledPlugins.v1`；`collectManifestHijackRules()` 也没有 disabled 参数。
+- 修复（adapter commit `4af4053`，未发版）：`collectManifestHijackRules(clientVersion, disabledSlugs)` 跳过 disabled 并记 `plugin-disabled`；`startStartupProbe()` 在 collection 前用 `wc.executeJavaScript` 读 localStorage disabled 列表并传入。
+- 实测：带 disabled RNP 重启 → loaded4、`hijackRulesSelected=0`、`hijackRuleApplied=0`、`hijackRuleStats={}`、`manifestSkipped=[{plugin:"RefinedNowPlayingNext",reason:"plugin-disabled"}]`；再 enable → loaded5、`hijackRulesSelected=2`、`hijackRuleApplied=1`、redux hook 重新 applied=1。adapter `npm test` 23 pass。
+- 待 bump version / 发 adapter `0.1.0-alpha.10`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试（预设隐藏/字体/自定义屏蔽通过）；下一项按原计划做 advanced-playbar 剩余设置、comment-filter 真实黑名单、BetterMV 490 MB 对齐包；
