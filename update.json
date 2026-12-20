@@ -1,16 +1,16 @@
 {
-  "version": "1.1.5",
+  "version": "1.1.6",
   "channel": "stable",
   "releasedAt": "2026-12-20",
-  "notes": "统一官方客户端与 Open Orpheus 的插件卸载（await onUninstall、keepData、依赖保护、残留审计）；OO 配置页改为官方同款单插件 onConfig 页并新增默认关闭的「插件」排障面板；补齐 OO 窗口置顶、关闭 OO 时准确提示与设置文案。",
+  "notes": "修复 Open Orpheus 模式插件详情把已应用的 hijack 误报为「未应用」：OO manager snapshot 现映射 adapter hijackRuleStats 的 applied 列表和 manifest 的 hijackCount / hijackRanges。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.5/ExtraNCM-Setup-1.1.5.exe",
-    "sha256": "cde9cf28f6c7512139123d8d0457514b9eaf3dcc7de01ca10f019bdaa3cc99a6",
-    "size": 48395573
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.6/ExtraNCM-Setup-1.1.6.exe",
+    "sha256": "c5a4405afc5923af181f74a7602274b0b703c3e72de813718fdbcb3534be390c",
+    "size": 48413119
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.5/ExtraNCM-1.1.5-win-x64.zip",
-    "sha256": "da6ff751c86c0bcf5ff50e353ac88966302cc09fde08380c26fc796f00c2bca4",
-    "size": 58207404
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.6/ExtraNCM-1.1.6-win-x64.zip",
+    "sha256": "1405910aaa0d0a70cb65d55886600752c9a1872528b9e52ea2e8d44b041772c9",
+    "size": 58221571
   }
 }
