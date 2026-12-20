@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.5] - 2026-12-20
+
+> 统一官方客户端与 Open Orpheus 的插件卸载（await onUninstall、keepData、依赖保护、残留审计）；OO 配置页改为官方同款单插件 onConfig 页并新增默认关闭的「插件」排障面板；补齐 OO 窗口置顶、关闭 OO 时准确提示与设置文案。
 
 ### Added
 
@@ -15,6 +17,12 @@
 - Open Orpheus 打开 onConfig 配置页时适配官方客户端的窗口置顶/聚焦逻辑：管理器 UI 发送 `focus-client:open-orpheus`（0/600ms 两次）→ ManagerHost `FocusClientWindow` 选 `open-orpheus` 的 `Chrome_WidgetWin_1` 窗口并走 `ForceForeground`（已前台短路，仅最小化恢复，失败才临时 topmost）；host 的 `focusClientWindow` 也按 hostMode 用 `focus-client.ps1 -ProcessName open-orpheus`。官方客户端行为不变。
 - 官方客户端模式：客户端由另一个实例/旧版本以随机 `--remote-debugging-port` 启动时，未注入轮询只探测旧端口与 9223，界面会显示「客户端正在运行，但没有以调试端口启动」而实际已被旧 host 注入。现在 `!attached` 时每 10 秒限频 `findClientDebugPort()`，发现实际端口后重新挂载；实测外部以 59641 端口启动 → ~4 秒 `attached=true`、loaded 3/3。
 - 官方客户端模式的旧版 onConfig 配置页：面板主题改跟 `prefers-color-scheme`（与插件 CSS 的 `@media` 同源），并为 host/panel 设置匹配的 `color-scheme`。修复系统深色偏好 + 客户端浅色主题时 AppleNowPlaying 设置页的标题/分组标题为浅色字、面板却是浅色底（`rgb(232,239,247)` on `rgb(247,249,252)`）几乎看不清；实机面板变为 `rgb(27,28,33)`，标题对比度恢复。
+
+
+### Tests / Docs
+
+- 主仓 `npm test` 238 pass / 0 fail；`npm run check`、`npm run check:links`、`npm run build:examples` 通过；adapter `npm test` 13 pass。
+- 适配器 `v0.1.0-alpha.7` 已发布；详见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
 
 ## [1.1.4] - 2026-12-19
 
