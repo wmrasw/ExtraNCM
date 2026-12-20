@@ -34,7 +34,7 @@
 
 注：隔离 `advanced-playbar` 时 body 上没有 `apb-active` 是预期——该 class 由 MaterialYouTheme 添加，不是 APB 自己的加载失败标记。
 
-## 发现 / 待确认的兼容缺口
+## 发现与修复（兼容缺口）
 
 ### 1. v1 fs.readFile 缺失 → 已补，BetterMV 场景预览恢复（post-alpha.7，未发版）
 
@@ -55,7 +55,15 @@
 - adapter `npm test` 14 pass（新增 `test/bootstrap-readfile.test.mjs`）；本地安装的兼容层目录已临时替换 `bootstrap-multi.js`，未 bump 版本 / 未打包。
 - 详见 adapter `docs/readfile-evidence.md`。
 
-仍未点「下载（约 490 MB）」，因此对齐包安装与 `app.exec` 路径没有完整复现；静态源码显示会依赖 `app.exec`。另外 `betterncm.app.readConfig/writeConfig` 也缺失，但 AdvancedPlayBar 自身有 localStorage fallback，本轮未造成失败。`fs.writeFile` / `fs.unzip` / `app.exec` 仍是缺口，是否补/是否列限制需单独决定（`app.exec` 安全面更大）。
+**后续（2026-12-20 post-alpha.7，adapter 源码 commit `72f6134`）**：已按官方 v1 语义补 `fs.writeFile`、`fs.unzip`、`app.exec`，并把 ZIP 解析抽到 `plugin/zip-utils.mjs`：
+
+- `fs.writeFile`：string → `writeFileText`；Blob / ArrayBuffer / ArrayBufferView → base64 bridge → main 临时文件 + rename；768 MiB 上限；无效内容 `false`。
+- `fs.unzip(zip, dest?)`：默认 `<zip>_extracted/`；`safeEntryRel` 拒绝绝对路径/盘符/`..`；上限 64 MiB 压缩 / 4096 entries / 单文件 64 MiB / 解压总计 256 MiB。
+- `app.exec(cmd, elevate, showWindow)`：`child_process.exec`、`windowsHide: !showWindow`、`maxBuffer` 1 MiB、stdout/stderr drain、无 timeout、spawn 即 `true`、异常 `false`；`elevate` 与官方一样忽略。
+- 实机（最终 restart 后注入 `at=2026-12-20T12:18:13.204Z`）：三层 API 均为 function；writeFile 的 string/Blob/Uint8Array/ArrayBuffer 与 invalid=false 全通过，嵌套新目录自动创建；fixture zip 解压内容/字节正确、zip-slip 被拒；`app.exec("cmd /c echo exec-ok> …")` 返回 true 并写入文件。loaded 5、`errorCount=0`、`runtimeErrors=[]`。
+- adapter `npm test` **19 pass**（新增 zip-utils 2 + bootstrap API/limit 3）；已加入 pack RUNTIME_FILES；仍未 bump 版本/打包，本机已安装目录已临时覆盖。详见 adapter `docs/write-unzip-exec-evidence.md`。
+
+仍未点「下载（约 490 MB）」，所以 BetterMV 对齐包的完整外部 Python 流程未实跑（fixture 级 write/unzip/exec 已验）。`betterncm.app.readConfig/writeConfig` 仍未补（AdvancedPlayBar 有 localStorage fallback，目前未造成失败）。
 
 ### 2. TinyNCM 颜色区：已知环境差异，非新回归
 
@@ -71,7 +79,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 
 ## 下一轮建议
 
-1. `fs.readFile` 已补并验证；接下来评估 `writeFile` / `unzip` 对对齐包路径的价值；`app.exec` 是否支持/列为限制需要单独决定（安全面更大）；
+1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐（fixture 与实机验证）；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
 2. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
 3. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
