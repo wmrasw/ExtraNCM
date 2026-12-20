@@ -1,16 +1,16 @@
 {
-  "version": "1.1.4",
+  "version": "1.1.5",
   "channel": "stable",
-  "releasedAt": "2026-12-19",
-  "notes": "新增 Open Orpheus 管理模式（设置页在「官方客户端 / Open Orpheus」间切换，复用插件、配置、市场、诊断页）；新增 Orpheus 页管理兼容层插件安装/更新/卸载；支持 OO v1 插件本地安装卸载、市场安装、旧版配置占位、重启客户端与停用后状态刷新；统一两模式术语与诊断排版。",
+  "releasedAt": "2026-12-20",
+  "notes": "统一官方客户端与 Open Orpheus 的插件卸载（await onUninstall、keepData、依赖保护、残留审计）；OO 配置页改为官方同款单插件 onConfig 页并新增默认关闭的「插件」排障面板；补齐 OO 窗口置顶、关闭 OO 时准确提示与设置文案。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.4/ExtraNCM-Setup-1.1.4.exe",
-    "sha256": "c603ad4a4802c339f6f15459208b14d4d09c9d2f5a001d6436317a39f3c42e45",
-    "size": 48383875
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.5/ExtraNCM-Setup-1.1.5.exe",
+    "sha256": "cde9cf28f6c7512139123d8d0457514b9eaf3dcc7de01ca10f019bdaa3cc99a6",
+    "size": 48395573
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.4/ExtraNCM-1.1.4-win-x64.zip",
-    "sha256": "69e35eeeccb5c6717fd3be45afd7aa766783e7947c91c6e2cf16ef059202d87f",
-    "size": 58194097
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.5/ExtraNCM-1.1.5-win-x64.zip",
+    "sha256": "da6ff751c86c0bcf5ff50e353ac88966302cc09fde08380c26fc796f00c2bca4",
+    "size": 58207404
   }
 }
