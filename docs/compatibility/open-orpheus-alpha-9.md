@@ -164,9 +164,19 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 实测：带 disabled RNP 重启 → loaded4、`hijackRulesSelected=0`、`hijackRuleApplied=0`、`hijackRuleStats={}`、`manifestSkipped=[{plugin:"RefinedNowPlayingNext",reason:"plugin-disabled"}]`；再 enable → loaded5、`hijackRulesSelected=2`、`hijackRuleApplied=1`、redux hook 重新 applied=1。adapter `npm test` 23 pass。
 - 待 bump version / 发 adapter `0.1.0-alpha.10`。
 
+## 第 9 轮：advanced-playbar 1.3.0 其余设置（2026-12-20 23:30–23:35 CST）
+
+- 打开 `AdvancedPlayBar · 设置`（已加载 · 配置界面已挂载）；baseline：barEnabled true, opacity0.1, blur5, compatMode false, hoverEnabled true, duration180, glow true, accentMode theme, maskGlow0.05, playedMode theme, unplayedMode native, themeMode native, squareCover false。
+- **滑条**：毛玻璃 5→12→5：state/CSS/`.apb-blur-host` computed backdrop-filter = `blur(5px)→blur(12px)→blur(5px)`；动画时长 180→320→180：state 与 `.slider-default` 的 `--apb-dur` = `180ms→320ms→180ms`；光晕强度 0.05→0.25→0.05：`--minibar-hover--mask-bg` 渐变 alpha 按比例变化并恢复。
+- **开关**：主题色柔光 glow true→false→true（thumb `box-shadow` 三行→`none`→恢复，hoverCss 6050→4411→6050）；hoverEnabled true→false→true（hoverCss 6050→0→6050，`--apb-dur` 180ms→空→180ms）；squareCover false→true→false（CSS 方形封面规则，wrapper `border-radius` 100%→8px→100%，transform 恢复）；compatMode false→true→false（bar inline background 出现 `rgba(0,0,0,0.1)` 后清除）；barEnabled true→false→true（barCss 666→0→666，computed bar bg rgba→原生 rgb(255,255,255)→rgba）。
+- **模式切块**：accentMode theme→custom→theme：`resolveAccent()` `#00668a→#ec4141→#00668a`；playedMode custom 后 hoverCss 出现 `#ec4141`；unplayedMode custom 后 hoverCss 出现 `#2d2d38`；themeMode custom 后 themeCss 0→1372 且 `--colorPrimary1` rgba(0,102,138,1)→rgba(236,65,65,1)→恢复。
+- **收尾**：所有设置/模式通过 UI 恢复，state 与 localStorage `advanced-playbar-settings` 与 baseline 完全相等；关闭 config 后 reload：loaded 5、errorCount=0、commentFilter ready、hijackRuleApplied=1。
+- 未测：颜色选择器的拖拽/hex 细改；高级色彩 RGB 数值细改。官方客户端当前未装 AdvancedPlayBar，未做官方逐项对照；以上内部一致性无发现兼容层问题，未改插件代码。
+- 原始数据：`runtime/oo-compat/advanced-playbar-settings-round.json`。
+
 ## 下一轮建议
 
-1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试（预设隐藏/字体/自定义屏蔽通过）；下一项按原计划做 advanced-playbar 剩余设置、comment-filter 真实黑名单、BetterMV 490 MB 对齐包；
+1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；下一步：comment-filter 真实黑名单/刷新、RNP onProcessLyrics 残留、BetterMV 490 MB 对齐包；
 2. 首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
 3. 把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 加回测试清单，逐插件隔离复测；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
