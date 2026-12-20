@@ -84,6 +84,27 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 修复后隔离回归：5/5 单插件 loaded 1/1，5/5 onConfig 已挂载，最终恢复 loaded 5。运行中前 4 个隔离为 0 runtimeErrors；快速连续 reload 10+ 次后，网易云首页接口返回 405「操作频繁，请稍候再试」，产生 3–6 条 `unhandledrejection: [object Object]` 的 `responseError`。用 CDP `addScriptToEvaluateOnNewDocument` 抓到完整 reason 为网易云 `responseError`（非兼容层代码）；等待约 120s 后普通 reload：`errorCount=0`、`runtimeErrors=[]`、loaded 5。
 - 真实 490 MB BetterMV 对齐包下载流程仍未跑（fixture 级 write/unzip/exec 已通过）。
 
+
+## 第 2 轮功能测试（2026-12-20 20:47–20:52 CST）
+
+### advanced-playbar 1.3.0：设置控件生效 ✓
+
+- 通过管理器 `open-config` 打开 `AdvancedPlayBar · 设置`，`已加载 · 配置界面已挂载`；配置页有 6 个 range（其中 4 个 APB 设置：不透明度/毛玻璃/光晕强度/动画时长）。
+- 用页面内 range input 把「播放栏不透明度」从 0.1 调到 0.5（`input` 事件）：`__advancedPlayBar.state.opacity` = 0.5，播放栏 computed `backgroundColor` 从 `rgba(0, 0, 0, 0.1)` 变为 `rgba(0, 0, 0, 0.5)`；随后恢复 0.1，`state.opacity=0.1` 且 computed 回到 `rgba(0, 0, 0, 0.1)`。
+- 交互后 `window.__EXTRANCM_OPENORPHEUS_RESULTS__.runtimeErrors=[]`；`advanced-playbar` 配置页内容/链接显示正常。
+
+### ncm-comment-filter 0.2.5：面板/开关 ✓；实际过滤被 OO 评论区加载阻塞
+
+- 从底部播放栏点击封面 (`tid_btn_pc_minibar_vinyl`) 进 vinyl 页，把评论区域滚入视口后：`NCMCommentFilter.getState()` = `ready`，`accountId=4940968469`，`blacklistSize=0`，`enabled=true`；面板从 `hidden=true` 变为可见，文本 «已同步 0 位黑名单用户 / 本页隐藏 0 条评论»，过滤 checkbox 显示勾选。
+- 勾选切换：关闭后 `enabled=false`、`localStorage["ncmCommentFilter.enabled"]="0"`；再打开 `enabled=true`、值为 `"1"`；已移除临时该 key，恢复默认开启状态。
+- 评论区一直保持骨架屏：`tid_vinyl_commentarea ul.loading` 在 10+ 秒后仍存在，`tid_comment_card` 数量 0，`CommentAreaContainer` 内滚动 200 也未触发；页面无「操作频繁」。
+- 对照：临时禁用 `ncm-comment-filter` → reload → 重新进 vinyl 评论区：仍是 `cards=0 / loading=true`。因此**不是 comment-filter 导致**，更像 Open Orpheus 上游评论加载/路由问题；实际评论过滤与黑名单无法在本轮验证。测试后已重新启用 comment-filter。
+- 截图：`runtime/oo-compat/screens/comment-filter-active.png`（面板可见、评论骨架屏）。
+
+### 状态
+
+- 第 2 轮结束后恢复 loaded 5、`disabled=[]`、`runtimeErrors=[]`、comment filter enabled=true、APB opacity=0.1；无遗留测试配置。
+
 ## 下一轮建议
 
 1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐并随 alpha.8 发布；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
