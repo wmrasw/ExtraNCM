@@ -13,7 +13,9 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.6 为当前发布版本（2026-12-20 发布；见下）。
+1.1.6 为当前发布版本（2026-12-20 发布，tag `v1.1.6` → `53c3382`，Release workflow run 50641872021（dry-run 50640469344）；`update.json` 由发布提交 `53d415b` 推回）。
+
+历史发布：1.1.5（2026-12-20 发布，tag `v1.1.5` → `47adf2d`，Release workflow run 50577010892（dry-run 50576742497）；`update.json` 由发布提交 `adc8487` 推回）。
 
 历史发布：1.1.4（2026-12-19 发布，tag `v1.1.4` → `9d5b86d`，Release workflow run 50492772794（dry-run 50492368785）；`update.json` 由发布提交 `4918b68` 推回）。
 
@@ -98,6 +100,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 ### 手动
 
+- 1.1.6：Release run 50641872021 / dry-run 50640469344，tag `v1.1.6` → 53c3382，`update.json` 由 53d415b 推回，2026-12-20T15:14:42Z；最终资产 Setup c5a4405a…（48,413,119 B）/ ZIP 1405910a…（58,221,571 B）/ SHA256SUMS.txt f5950252…（184 B）与 update.json digest 一致；buildCommit 53c3382；发布前 npm test 238 pass / check 161 文件 / links 76 文件 / build:examples / source check 通过；本机 1.1.5→1.1.6 Setup EXIT=0（appDirs 仅 1.1.6；config/plugins 保留；app/info runtimeVersion=1.1.6 / buildCommit=53c3382 / installMode=installer；update/check current=latest=1.1.6 / available=false）；manager UI 详情 Hijack 行显示 `RefinedNowPlayingNext::redux-dispatch-hook` + 声明 Hijack 2 条（1.1.5 误报已消失）。
 - 1.1.5：Release run 50577010892 / dry-run 50576742497，tag `v1.1.5` → 47adf2d，`update.json` 由 adc8487 推回，2026-12-20T03:45:33Z；最终资产 Setup cde9cf28…（48,395,573 B）/ ZIP da6ff751…（58,207,404 B）/ SHA256SUMS.txt 32630f02…（184 B）与 update.json digest 一致；buildCommit 47adf2d、Setup VersionInfo 1.1.5、ZIP 398 entries、含 scripts/focus-client.ps1；发布前 npm test 238 pass / check 161 文件 / links 75 文件 / build:examples / source check 通过；dry-run 候选 update.json/SHA256SUMS/release-notes/Setup VersionInfo 已核对；2026-12-20 本机用最终 Setup 从 1.1.3 静默升级到 1.1.5：EXIT=0，current/卸载注册表=1.1.5，app/1.1.3 旧目录已清理，config/plugins 保留，app/info runtimeVersion=1.1.5 / buildCommit=47adf2d，update/check current=latest=1.1.5 / available=false；安装版 host --manager 启动后 OO alpha.7 loaded 5，open-config 单插件页与 showClientPanel→manager-link→reload→「插件」面板 smoke 通过。
 - 1.1.4：Release run 50492772794 / dry-run 50492368785，tag `v1.1.4` → 9d5b86d，`update.json` 由 4918b68 推回，2026-12-19T13:27:06Z；最终资产 Setup c603ad4a…（48,383,875 B）/ ZIP 69e35eee…（58,194,097 B）/ SHA256SUMS.txt a23afd3f…（184 B）与 update.json digest 一致；buildCommit 9d5b86d、Setup VersionInfo 1.1.4、ZIP 397 entries；源码管理器重启后 app/info 1.1.4、update/check current=latest=1.1.4 / available=false；发布前 npm test 228 pass / check 158 文件 / links 75 文件；本轮未跑安装器内 1.1.3→1.1.4 升级 smoke 与安装版 smoke。
 - 1.1.3：Release run 50076620179 / dry-run 50076158881，tag `v1.1.3` → 8c74f23，`update.json` 由 8759f37 推回，2026-12-17T14:34:19Z；最终资产 Setup bf4ff377…（28,248,484 B）/ ZIP b481af60…（37,373,017 B）与 update.json digest 一致；buildCommit 8c74f23、Setup VersionInfo 1.1.3；本机 1.1.2→1.1.3 管理器内更新通过（update-state at 2026-12-17T14:36:26.394Z；current/app/注册表=1.1.3；旧 app 清理；host 1.1.3；update/check current=latest=1.1.3）；安装版 3.1.44 + 2 插件 smoke 17/17；3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17；

@@ -154,7 +154,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 修复（`src/host/open-orpheus-host.mjs`，待重装/重启 host 后生效）：新增 `hijackManifestInfo(meta)` 计算声明数/区间并放入 v1ManifestExtras；`readOpenOrpheusOverview` 增加 `hijack {rulesSelected, applied, errors}`（取 `hijackRuleStats` 中 `applied>0` 的 key）；snapshot（仅 attached 时）映射 `hijacks.applied`，插件行映射 `hijackCount`/`hijackRanges`。
 - 实证（用修后的纯函数读当前真实数据）：`o.hijack.applied=["RefinedNowPlayingNext::redux-dispatch-hook"]`；RNP `hijackCount=2`、`hijackRanges=[">= 2.10.4",">= 3.1.11"]`；snapshot `hijacks.applied` 同值。UI 会显示该 applied key 并出现「声明 Hijack」行。
 - 测试：`test/open-orpheus-host.test.mjs` 加 fixture 的 manifest hijacks + hijackRuleStats，并断言 snapshot 的 applied / hijackCount / hijackRanges；`npm test` **238 pass**。
-- 注意：正在运行的 ExtraNCM 1.1.5 host 仍执行旧应用目录代码，需要重建/重装（或拷贝修改文件并重启 host）才能看到 UI 变化。
+- 已发布 **ExtraNCM 1.1.6**（tag `v1.1.6` → `53c3382`）并本机升级验证：1.1.5→1.1.6 Setup EXIT=0、appDirs 仅 1.1.6、config/plugins 保留、app/info buildCommit=53c3382；1.1.6 manager UI 浏览实测 RNP 详情 `Hijack` = `RefinedNowPlayingNext::redux-dispatch-hook`、`声明 Hijack` = 2 条规则（>= 2.10.4, >= 3.1.11），误报已消失。
 
 ## 下一轮建议
 
