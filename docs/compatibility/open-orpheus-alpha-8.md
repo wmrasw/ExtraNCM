@@ -105,9 +105,20 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 
 - 第 2 轮结束后恢复 loaded 5、`disabled=[]`、`runtimeErrors=[]`、comment filter enabled=true、APB opacity=0.1；无遗留测试配置。
 
+
+## 第 3 轮：RefinedNowPlayingNext 3.0.2 hijack（2026-12-20 21:07–21:10 CST）
+
+- 现象：安装 RNP 3.0.2 后管理器 `reload` 页面，RNP `loaded=true` 但显示 `Hijack 错误：Refined Now Playing Next 无法正常工作…请重启网易云以修复此问题`。
+- 根因：OO adapter 只在 `activate()` 调 `readHijackConfig()` 并缓存 `hijackConfig`；管理器安装插件后只是 reload 主页面，不会重新激活 adapter。安装后 reload 时 `hijackConfig` 还是安装前的 `null`（日志：12:18 最后一条 `hijack config {"mode":"none"}`；13:07 安装 RNP 后 reload 没有新的 hijack config）。因此 manifest `hijacks` 没被选，RNP 的 `redux-dispatch-hook` / lyrics hook 没应用，RNP 自己报 Hijack 错误。
+- 验证：调用 `/api/open-orpheus/action {action:"restart"}` 后激活日志 `hijack config {"mode":"startup","manifestRules":true,"rules":2,"skipped":0}`，选中 2 条 RNP 规则；`hijackRulesSelected=2`、`hijackRuleApplied=1`（`redux-dispatch-hook` `urlSeen=true/fromMatched=1/applied=1`；`orpheus://orpheus/pub/core` 规则 `urlSeen=false`，与旧 PoC/官方同等结果）。loaded 5、errorCount=0；`rnpDispatchHookCalls` 43，`#rnp-view=1`，body class 含 `refined-now-playing`，Hijack 错误消失；RNP 播放页截图 `runtime/oo-compat/screens/rnp-after-restart-playing.png`。
+- 结论：不是 RNP 自身 bug，它的报错是真的（必要 hijack 没应用）；当前需要**完整重启 Open Orpheus**（管理器「重启客户端」/ `/api/open-orpheus/action restart`），`重载客户端页面` 不够。属于 OO adapter 的 hijack 配置快照只在 activation 读取的流程缺口：应在安装/更新/卸载带 hijack 的插件后完整重启 OO，或让 reload 重新读 hijack config。
+- 附带观察（未确认）：RNP hijack 生效并重启后，`ncm-comment-filter` 面板报 `读取黑名单不可用：无法唯一识别网易云黑名单接口`（`captureWebpackRequire` 后 `require.m` 中 `api/blacklist/get` 匹配 0）；此前 hijack 未生效时为 ready。可能是 RNP hijack/模块状态与 comment-filter 扫描的交互，也可能是当前 RNP 页尚未触发必要模块加载，待查。
+
 ## 下一轮建议
 
 1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐并随 alpha.8 发布；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
+2. 处理 hijack 插件安装/更新后 `reload` 不重读 hijack config：管理器应提示/自动完整重启 OO，或让 reload 重新读 hijack 配置；
+3. 复查 RNP hijack 生效后 comment-filter 黑名单接口识别失败是否为真实冲突；
 2. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
 3. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
