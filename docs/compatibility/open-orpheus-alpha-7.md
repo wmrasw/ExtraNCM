@@ -36,14 +36,18 @@
 
 ## 发现 / 待确认的兼容缺口
 
-### 1. v1 旧 fs/app API 缺失（疑似影响 BetterMV 对齐包等可选路径）
+### 1. v1 旧 fs/app API 缺失（已确认影响 BetterMV 场景预览）
 
 在 live OO 页面中 `typeof` 探测得到：
 
 - 有：`betterncm.app.getDataPath`、`betterncm.fs.exists/mkdir/writeFileText/readFileText/readDir/remove/rename/mountFile`、`betterncm.ncm.*`、`betterncm.host.net`。
 - 缺失：`betterncm.fs.writeFile`、`betterncm.fs.readFile`、`betterncm.fs.unzip`、`betterncm.app.exec`（当前为 `undefined`）；`betterncm.app.readConfig/writeConfig` 也不在对象上，AdvancedPlayBar 有 localStorage fallback，所以未造成加载失败。
 
-静态扫描 `ncm-better-mv` 源码可见它会调用 `betterncm.fs.writeFile/readFile/unzip`（对齐包/模型读写、预览资源）和 `betterncm.app.exec`（Python 对齐、OBS 等）；本轮为了避开 490 MB 下载没有实点「下载对齐包」，因此这是**待定向复现的候选问题**，不是已确认的运行时失败。建议下一轮先用小文件/ mock 确认缺失路径，再决定是补 fs 桥还是把 `app.exec` 列为兼容限制/不支持。
+静态扫描 `ncm-better-mv` 源码可见它会调用 `betterncm.fs.writeFile/readFile/unzip`（对齐包/模型读写、预览资源）和 `betterncm.app.exec`（Python 对齐、OBS 等）。
+
+本轮已确认一条用户可见影响：打开 `ncm-better-mv` 设置 → 「场景」预览缩略图为空白灰块。DOM 里 132 个 `<img>` 的 `src` 为空，部分 CSS 变量为 `url("undefined")`；而插件 `VI()` 用 `betterncm.fs.readFile(path).arrayBuffer()` 读 `previews/*.webp`（该 API 为 `undefined`）。插件包内确实有 48 个 `previews/*.webp`，且 `betterncm.fs.mountFile(path)` 能返回 23,031 字符的 data URL（`data:image/webp;base64,…`），说明文件存在、bridge 也能读，缺的是 `readFile` wrapper。
+
+仍未点「下载（约 490 MB）」，因此对齐包安装与 `app.exec` 路径没有完整复现；静态源码显示会依赖 `app.exec`。另外 `betterncm.app.readConfig/writeConfig` 也缺失，但 AdvancedPlayBar 自身有 localStorage fallback，本轮未造成失败。
 
 ### 2. TinyNCM 颜色区：已知环境差异，非新回归
 
@@ -59,7 +63,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 
 ## 下一轮建议
 
-1. 先处理候选缺口：确认 `fs.writeFile/readFile/unzip` 与 `app.exec` 的实际影响，并给 `ncm-better-mv` 一条可复现的最小用例；
+1. 先处理已确认的 `fs.readFile` 缺失（场景预览空白）；再加 `writeFile/unzip` 前先评估它们对齐包路径的价值；`app.exec` 是否支持/列为限制需要单独决定（安全面更大）；
 2. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
 3. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
