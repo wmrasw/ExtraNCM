@@ -1,7 +1,7 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-20（1.1.5 已发布：tag `v1.1.5` → `47adf2d`，Release workflow run `50577010892`，dry-run `50576742497`，`update.json` 由 `adc8487` 推回；统一两模式插件卸载、OO 单插件配置页与默认关闭「插件」排障面板，补齐 OO 窗口置顶与提示修正）。
+> 更新于 2026-12-20（1.1.5 已发布：tag `v1.1.5` → `47adf2d`，Release workflow run `50577010892`，dry-run `50576742497`，`update.json` 由 `adc8487` 推回；统一两模式插件卸载、OO 单插件配置页与默认关闭「插件」排障面板，补齐 OO 窗口置顶与提示修正）；adapter v0.1.0-alpha.8 已发布（v1 fs.readFile/writeFile/unzip/app.exec 补齐、BetterMV 场景预览恢复）。
 
 ## 版本
 

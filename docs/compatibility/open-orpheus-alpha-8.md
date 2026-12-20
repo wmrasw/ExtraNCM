@@ -1,7 +1,7 @@
-# Open Orpheus 兼容层第 1 轮兼容性基线（ExtraNCM 1.1.5 + adapter 0.1.0-alpha.7）
+# Open Orpheus 兼容层第 1 轮兼容性基线（ExtraNCM 1.1.5 + adapter 0.1.0-alpha.8）
 
 > 日期：2026-12-20 19:42–19:50（Asia/Shanghai）
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.7
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.8（基线跑于 alpha.7，随后补丁进入 alpha.8）
 > 范围：当前用户 profile 的 5 个已装插件；这是 Open Orpheus 兼容层实验矩阵，不是官方客户端 1.1.5 的 `COMPATIBILITY.md` 结论。
 
 ## 方法与边界
@@ -36,7 +36,7 @@
 
 ## 发现与修复（兼容缺口）
 
-### 1. v1 fs.readFile 缺失 → 已补，BetterMV 场景预览恢复（post-alpha.7，未发版）
+### 1. v1 fs.readFile 缺失 → 已补，BetterMV 场景预览恢复（已进入 0.1.0-alpha.8）
 
 修复前在 live OO 页面中 `typeof` 探测得到：
 
@@ -47,21 +47,21 @@
 
 已确认的用户可见影响：打开 `ncm-better-mv` 设置 → 「场景」预览缩略图为空白灰块。修复前 DOM 里 132 个 `<img>` 的 `src` 为空，部分 CSS 变量为 `url("undefined")`；插件 `VI()` 用 `betterncm.fs.readFile(path).arrayBuffer()` 读 `previews/*.webp`（当时该 API 为 `undefined`）。插件包内确有 48 个 `previews/*.webp`，且 `betterncm.fs.mountFile(path)` 能返回 23,031 字符的 data URL（`data:image/webp;base64,…`），说明文件存在、bridge 能读，缺的是 `readFile` wrapper。
 
-**修复（2026-12-20 post-alpha.7，adapter 源码 commit `c731c00`）**：按官方 `src/page/runtime/betterncm.js` 的 v1 契约（`readFile` 返回 `Promise<Blob>`），在 `plugin/bootstrap-multi.js` 加 `dataUrlToBlob` 与 `fileSystem.readFile(p)`：
+**修复（2026-12-20，adapter 源码 commit `c731c00`，进入 0.1.0-alpha.8）**：按官方 `src/page/runtime/betterncm.js` 的 v1 契约（`readFile` 返回 `Promise<Blob>`），在 `plugin/bootstrap-multi.js` 加 `dataUrlToBlob` 与 `fileSystem.readFile(p)`：
 
 - 复用现有 `bridgeRequest('mountFile', [String(p)])` 的 data URL → `atob` → `Uint8Array` → `new Blob([bytes])`；未改 main 进程、未扩大 bridge 白名单。
 - 实机：重载新注入 `at=2026-12-20T12:05:12.501Z`，loaded 5、`errorCount=0`、`runtimeErrors=[]`；`readFile(".../previews/aurora.webp")` 返回 17,256 B Blob，前 4 字节 `82,73,70,70`（RIFF）。
 - 修复后 BetterMV 设置：131 个 `<img>` 中 62 个 `src` 为 `blob:`，130 个 `naturalWidth>0`；4 张场景封面已显示（截图 `runtime/oo-compat/screens/bettermv-config-after-readfile.png`）。
-- adapter `npm test` 14 pass（新增 `test/bootstrap-readfile.test.mjs`）；本地安装的兼容层目录已临时替换 `bootstrap-multi.js`，未 bump 版本 / 未打包。
+- adapter `npm test` 14 pass（新增 `test/bootstrap-readfile.test.mjs`）；当时本地安装的兼容层目录已临时替换 `bootstrap-multi.js`。
 - 详见 adapter `docs/readfile-evidence.md`。
 
-**后续（2026-12-20 post-alpha.7，adapter 源码 commit `72f6134`）**：已按官方 v1 语义补 `fs.writeFile`、`fs.unzip`、`app.exec`，并把 ZIP 解析抽到 `plugin/zip-utils.mjs`：
+**后续（2026-12-20，adapter 源码 commit `72f6134`，进入 0.1.0-alpha.8）**：已按官方 v1 语义补 `fs.writeFile`、`fs.unzip`、`app.exec`，并把 ZIP 解析抽到 `plugin/zip-utils.mjs`：
 
 - `fs.writeFile`：string → `writeFileText`；Blob / ArrayBuffer / ArrayBufferView → base64 bridge → main 临时文件 + rename；768 MiB 上限；无效内容 `false`。
 - `fs.unzip(zip, dest?)`：默认 `<zip>_extracted/`；`safeEntryRel` 拒绝绝对路径/盘符/`..`；上限 64 MiB 压缩 / 4096 entries / 单文件 64 MiB / 解压总计 256 MiB。
 - `app.exec(cmd, elevate, showWindow)`：`child_process.exec`、`windowsHide: !showWindow`、`maxBuffer` 1 MiB、stdout/stderr drain、无 timeout、spawn 即 `true`、异常 `false`；`elevate` 与官方一样忽略。
 - 实机（最终 restart 后注入 `at=2026-12-20T12:18:13.204Z`）：三层 API 均为 function；writeFile 的 string/Blob/Uint8Array/ArrayBuffer 与 invalid=false 全通过，嵌套新目录自动创建；fixture zip 解压内容/字节正确、zip-slip 被拒；`app.exec("cmd /c echo exec-ok> …")` 返回 true 并写入文件。loaded 5、`errorCount=0`、`runtimeErrors=[]`。
-- adapter `npm test` **19 pass**（新增 zip-utils 2 + bootstrap API/limit 3）；已加入 pack RUNTIME_FILES；仍未 bump 版本/打包，本机已安装目录已临时覆盖。详见 adapter `docs/write-unzip-exec-evidence.md`。
+- adapter `npm test` **19 pass**（新增 zip-utils 2 + bootstrap API/limit 3）；已加入 pack RUNTIME_FILES。
 
 仍未点「下载（约 490 MB）」，所以 BetterMV 对齐包的完整外部 Python 流程未实跑（fixture 级 write/unzip/exec 已验）。`betterncm.app.readConfig/writeConfig` 仍未补（AdvancedPlayBar 有 localStorage fallback，目前未造成失败）。
 
@@ -77,9 +77,16 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - `TinyNCM`：隐藏组件、自定义屏蔽、字体修改写入后的实际效果；
 - 未装的 in-scope 插件（BGEnhanced 0.3.8、daily-recommend-history-30 2.2.1、RefinedNowPlayingNext 3.0.2）以及 AppleNowPlaying 0.6.0 的状态。
 
+
+## Alpha 0.1.0-alpha.8 发布与回归
+
+- 2026-12-20T12:29:16Z 发布 adapter `v0.1.0-alpha.8`：zip 62,441 B / 18 files / sha256 `1a1df4484ecedc869595ee1413d8953f9ebbeb04c596c9db46542e53daeb200c`；manifest 2,069 B；含 `zip-utils.mjs`。
+- 修复后隔离回归：5/5 单插件 loaded 1/1，5/5 onConfig 已挂载，最终恢复 loaded 5。运行中前 4 个隔离为 0 runtimeErrors；快速连续 reload 10+ 次后，网易云首页接口返回 405「操作频繁，请稍候再试」，产生 3–6 条 `unhandledrejection: [object Object]` 的 `responseError`。用 CDP `addScriptToEvaluateOnNewDocument` 抓到完整 reason 为网易云 `responseError`（非兼容层代码）；等待约 120s 后普通 reload：`errorCount=0`、`runtimeErrors=[]`、loaded 5。
+- 真实 490 MB BetterMV 对齐包下载流程仍未跑（fixture 级 write/unzip/exec 已通过）。
+
 ## 下一轮建议
 
-1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐（fixture 与实机验证）；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
+1. `readFile` / `writeFile` / `unzip` / `app.exec` 已按官方 v1 语义补齐并随 alpha.8 发布；下一步用 BetterMV 对齐包真实流程做一次受控 smoke，并确认是否要补 `app.readConfig/writeConfig`；
 2. 补当前 5 个插件的功能交互（comment-filter → advanced-playbar → TinyNCM → BetterMV 对齐包）；
 3. 把 BGEnhanced / daily-recommend-history-30 / RNP 加回测试清单，逐插件隔离复测（可复用本轮隔离流程）；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
