@@ -1,16 +1,16 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "channel": "stable",
   "releasedAt": "2026-12-21",
-  "notes": "Open Orpheus 模式新增 hijack 插件重启提示（含 hijacks.selected / hijackRestartRequired 快照），并修复 pending 清空后残留的空重启提示弹窗。",
+  "notes": "Open Orpheus 管理器补齐插件 incompatibleWith（含旧 incompatible 别名）声明透传：详情「不兼容声明」行与本地安装冲突提示在 OO 模式下可显示；v1 仍不自动推断播放页冲突（与官方一致）。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.7/ExtraNCM-Setup-1.1.7.exe",
-    "sha256": "812b20ca867bd332fe8ba00af835a7f73fcefc940810e2b4723b801293efab26",
-    "size": 48419458
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.8/ExtraNCM-Setup-1.1.8.exe",
+    "sha256": "2067b870e37ab2eed551a654c645c9ea01db1a103be98e189ee0d9bd860a456f",
+    "size": 48419193
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.7/ExtraNCM-1.1.7-win-x64.zip",
-    "sha256": "8424475cc91d30108f42f3dea95eccfd2fb2db4621eb2ec75d1415b4401becba",
-    "size": 58230987
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.8/ExtraNCM-1.1.8-win-x64.zip",
+    "sha256": "a52eb43ef8e8638c619a3dbd6eafe9808c75af745eccd32760161a873b5a3734",
+    "size": 58238025
   }
 }
