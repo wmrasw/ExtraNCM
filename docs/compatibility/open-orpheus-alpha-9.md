@@ -272,6 +272,15 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 发布前 dry-run 候选 buildCommit=6df336a；release 后从 GitHub Release 下载最终 1.1.8 Setup 覆盖重装：EXIT=0，app/info buildCommit=da97ead，update/check current=latest=1.1.8 / updateAvailable=false；OO alpha.12 loaded5/error0。
 - 证据：runtime/upgrade-1.1.8-evidence/{before,after,after-final}.json、install.log、final-install.log；runtime/upgrade-1.1.7-evidence/adapter-alpha12-upgrade.json。
 
+## 第 21 轮：RNP 1057px 长标题与 ResizeObserver 归因（2026-12-21 14:49–15:03 CST）
+
+- 复现：OO 1057×654 / loaded5（RNP 3.0.2）→ click `.miniVinylWrapper` → `ncm.next` 到 22831812 `Bye Bye Love (Nu Jazz Mix)`。
+- 实测：标题盒 `.name` 253.75px；文本 Range/canvas 宽 302.458px；`.name-inner` 盒宽 616.917px（CSS `min-width:100%`）、`.name-duplicate` 302.458、track scrollWidth 931；`--scroll-gap` 12、`--scroll-distance` 314.458（=文本302.458+12）、`title-scroll` 10.4819s。
+- 把 `title-scroll` 暂停到 0% → 只显示「Bye Bye Love (Nu Jazz」（缺「 Mix)」）；51% → 「Nu Jazz Mix)」；末帧 → 空白。全标题始终看不全：RNP 自己的 marquee 盒宽/滚动距离计算 bug；不是截图相位错觉，也不是 OO 独有。
+- 官方对照：ExtraNCM 1.1.8 host + official cloudmusic CDP 9223（loaded2：MaterialYouTheme+RNP），同歌曲 1058×654（Win32 1057 会取整为 1058/1056，但 `.name` 容器同254）：`name.scroll=true`、`name-inner` 619、`--scroll-distance` 315.427、gap12；截图同样是 「8 Mix)」 中段。→ 按「与官方一致」原则不做 OO 侧补丁，归 RNP 3.0.2 插件侧；建议上游修 marquee CSS/测宽。
+- ResizeObserver：OO reload 后打开 RNP `runtimeErrors=[]`；窗口 1071×661→1231×781→还原（内 1217×774→1057×654）仍 `[]`；CDP `Runtime.exceptionThrown`/`Log.entryAdded` 无 ResizeObserver；官方日志 0 次。历史偶发在归档 AppleNowPlaying 日志也有，本轮未复现，不列为 OO 已知失败。
+- 证据：`runtime/oo-compat/rnp-title-marquee-round.json`，`runtime/oo-compat/screens/rnp-1057-marquee-{0,mid,end}.png`、`rnp-1057-official-byebye-same.png`；关闭官方 client 并 reload OO 后恢复 loaded5/error0 / 1057×654。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
