@@ -195,9 +195,18 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 数据：`runtime/oo-compat/bettermv-aligner-round.json`、`runtime/oo-compat/bettermv-alpha.log`；adapter `docs/bettermv-aligner-evidence.md`。
 - 收尾：测试后经 `/api/open-orpheus/plugins/uninstall {slug:"ncm-better-mv",keepData:false}` 卸载并删除 `userdata/BetterMV` (573 MB)；reload → loaded5、error0、disabled []、commentFilter ready、hijackRuleApplied=1，恢复测试前基线。
 
+## 第 12 轮：app.readConfig / app.writeConfig（2026-12-21 12:01–12:10 CST）
+
+- 环境：1.1.6 host + OO 0.22.3（CDP 9222）+ adapter alpha.9 + 未发布修复；重启后 loaded5、error0。
+- 官方语义（`src/page/runtime/betterncm.js` → `/api/app/config`，`src/host/fsapi.mjs`）：`dataDir/config.json` 对象；`readConfig(key, def)` 有 own key 返回值，否则 `def === undefined ? null : def`；`writeConfig(key, value)` 合并写回并返回 true。OO 的 getDataPath() 是 `app.getPath('userData')`，因此放 `<userData>/config.json`。
+- 实现 adapter `236a20a`：新 `plugin/app-config.mjs`（临时文件+rename 原子写；坏 JSON 当空对象）；main 新增 `appConfigRead/appConfigWrite` bridge；bootstrap 补 `betterncm.app.readConfig/writeConfig`（`def===undefined`→null）；`scripts/pack.mjs` RUNTIME_FILES 加入 app-config.mjs。
+- 直测：write `{ok:true,n:7,list:[1,"x",null],nested:{a:false}}`→true，read 回 deep-equal；missing 无 def→null、`"fallback"`→fallback、false→false、0→0；`userData/config.json` 出现该对象，reload 后仍在。
+- AdvancedPlayBar 集成：设置页毛玻璃 5→12 → `state.blur=12`，~1.2s 后 `config.json["advanced-playbar-settings"]` 为 376 字符且 blur12（app.writeConfig）；删 localStorage 该 key 后 reload → `state.blur=12` 且 localStorage=null（app.readConfig 读回）。恢复 baseline（blur5/375 字符，localStorage 与 writeConfig 同写）后 reload → blur5、commentFilter ready、hijackRuleApplied=1；删除 probe key，config.json 只留下 baseline advanced 设置。
+- 测试：`npm test` 30 pass；`npm run check` / check:links 通过。
+
 ## 下一轮建议
 
-1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；下一步 app.readConfig/writeConfig 或回剩余插件；
+1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；下一步：剩余插件（BGEnhanced / daily-recommend-history-30 / AppleNowPlaying）隔离测试，再准备 alpha.10；
 2. 首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
 3. 把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 加回测试清单，逐插件隔离复测；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
