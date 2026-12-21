@@ -289,6 +289,14 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 关闭：`window.close()` 关闭 login target；`app.subWindows` 的 login windowMap 残留需 reload 清零（直接 `window.close()` 不触发业务 modalClose；本轮未走界面内关闭按钮）。最终 reload + 卸载 daily → loaded5/error0、无 daily localStorage、rnp=false、1057×654。
 - 证据：`runtime/oo-compat/real-login-pet-round.json`。
 
+## 第 23 轮：pet-desktop 宠物渲染失败归因：extra-target hijack reload 打断 modalReady（2026-12-21 15:20–15:22 CST）
+
+- 用户实测：宠物模式 popover 显示「小欧 休息中」→ 点「唤醒」→ toast「宠物渲染失败」。**更正第 22 轮**：真实唤醒带 `petId=4025547`，pet detail 成功且真实 pet window 已创建并首帧渲染，不是 UID quota 阻止。
+- OO 时间线（两次都复现）：`15:20:35.345` create window `N6PYMX` → `35.797` window ready/modalReady dispatching runtime input → `35.835–35.979` PetRenderer mount/first frame/rendererReady → `37.946–37.948` adapter `extra page hijack script added` → reload → `38.171` `modalReady has no queued runtime input` → `38.179–38.183` `rendererFailed reason=missing-input` → window destroyed/toast。第二次 `TT2KU1` 同一路径（50.951→53.245）。
+- 官方对照：ExtraNCM 1.1.8 宿主机连 official client CDP9223；`15:22:49.888` `subpage hijack bootstrap: reloading once` 后 subpage 重新 mounted，随后 pet target 消失；官方 state `currentPetId=4025547, petWindowCreated=false, petVisible=false`、`subWindows.pet-desktop.windowMap={}` → **官方 1.1.8 也复现，不是 OO 独有**。
+- 归因：`extra-target hijack` 对所有 `/pub/*.html` 做 `Page.reload`，但 pet-desktop 的 `modalReady`/runtime-input 是一次性握手；reload 后再次 modalReady 时 `pendingInputs` 已空 → missing-input → 渲染失败。OO alpha.12 的 extra-page startup hijack 同样 reload；官方 1.1.8 的 `attachExtraTarget` 无差别 reload，所以两边都坏。
+- 建议修复：`route=pet-desktop` 不做 extra-target 重载（或整个跳过 extra attach/startup hijack），其它 subApp 保持。证据：`runtime/oo-compat/pet-desktop-hijack-round.json`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
