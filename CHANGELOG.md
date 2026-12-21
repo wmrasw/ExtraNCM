@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.7] - 2026-12-21
+
+> Open Orpheus 模式新增 hijack 插件重启提示（含 `hijacks.selected` / `hijackRestartRequired` 快照），并修复 pending 清空后残留的空重启提示弹窗。
+
+### Added
+
+- Open Orpheus 模式下，若已加载插件声明了 hijack 规则但本轮注入没有选中它的规则，管理器快照给插件加 `hijackRestartRequired` 并给出 `hijacks.selected`；UI 顶部警告条与插件详情提示「需要重启 Open Orpheus 以应用 Hijack」，弹窗列插件名，可「稍后」或复用现有重启确认/重启客户端流程。
+
+### Fixed
+
+- Hijack 重启提示在 pending 清空（例如 reload 后规则已选中）后仍残留原来的 Modal，插件名为空：`hijackRestartPromptOpen` 现随 `hijackRestartKey` 清空而复位，Modal 还要求 `hijackRestartPending.length > 0` 才显示。
+
+### Tests / Docs
+
+- `test/open-orpheus-host.test.mjs`、`test/ui-audit-fixes.test.mjs` 补 selected/restartRequired 与弹窗可见性断言；`npm test` 239 pass。
+- 兼容记录补第 13–15 轮（hijack 重启提示真机 smoke、空弹窗修复、BGEnhanced/daily-recommend-history-30/AppleNowPlaying 隔离测试）；adapter 待发 `0.1.0-alpha.10`。
+
 ## [1.1.6] - 2026-12-20
 
 > 修复 Open Orpheus 模式插件详情把已应用的 hijack 误报为「未应用」：OO manager snapshot 现映射 adapter hijackRuleStats 的 applied 列表和 manifest 的 hijackCount / hijackRanges。

@@ -21,7 +21,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；框架核心不内置任何美化、歌词、播放页功能，所有功能都由标准 `.plugin` 提供。
-> 当前最新发布 **1.1.6**；既有 v1/v2 契约保持兼容，新增能力按 semver 小版本追加（1.1.0 新增声明式 `local.net` 权限与 `ctx.local.fetch`；1.1.1 修复 helper 窗口与 exe 版本资源；1.1.2 插件源管理与旧 incompatible 字段兼容；1.1.3 修复 loader reload 健康计时并补 3.1.41/十插件 smoke 验证；1.1.4 新增 Open Orpheus 管理模式、Orpheus 兼容层插件页与重启客户端，并统一两模式术语和诊断排版；1.1.5 统一两模式卸载流程、OO 单插件配置页与「插件」排障面板，补齐 OO 窗口置顶和提示文案；1.1.6 修复 OO 管理器插件详情 Hijack 误报）。安装包尚未代码签名。
+> 当前最新发布 **1.1.7**；既有 v1/v2 契约保持兼容，新增能力按 semver 小版本追加（1.1.0 新增声明式 `local.net` 权限与 `ctx.local.fetch`；1.1.1 修复 helper 窗口与 exe 版本资源；1.1.2 插件源管理与旧 incompatible 字段兼容；1.1.3 修复 loader reload 健康计时并补 3.1.41/十插件 smoke 验证；1.1.4 新增 Open Orpheus 管理模式、Orpheus 兼容层插件页与重启客户端，并统一两模式术语和诊断排版；1.1.5 统一两模式卸载流程、OO 单插件配置页与「插件」排障面板，补齐 OO 窗口置顶和提示文案；1.1.6 修复 OO 管理器插件详情 Hijack 误报）。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -277,7 +277,7 @@ types/                v2 插件 TypeScript 类型声明
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **1.1.6**（2026-12-20） |
+| 最新发布 | **1.1.7**（2026-12-21） |
 | 1.1.6 验证 | Release v1.1.6 发布成功（run `50641872021`，dry-run `50640469344`，tag `v1.1.6` → `53c3382`，`update.json` 由 `53d415b` 推回，发布于 2026-12-20T15:14:42Z；最终资产 Setup `c5a4405a…`（48,413,119 B）/ ZIP `1405910a…`（58,221,571 B）/ `SHA256SUMS.txt`（`f5950252…`，184 B）与 `update.json` digest 一致，Setup VersionInfo=1.1.6、buildCommit=53c3382；发布前 `npm test` 238 pass、`check` 161 文件、`check:links` 76 文件；本机 1.1.5→1.1.6 Setup EXIT=0、appDirs 仅 1.1.6、config/plugins 保留、`app/info` runtimeVersion=1.1.6 / buildCommit=53c3382 / installMode=installer、`update/check` current=latest=1.1.6 / available=false；manager UI 详情 Hijack 行显示 `RefinedNowPlayingNext::redux-dispatch-hook`，声明 Hijack 2 条规则） |
 | 1.1.5 验证 | Release v1.1.5 发布成功（run `50577010892`，dry-run `50576742497`，tag `v1.1.5` → `47adf2d`，`update.json` 由 `adc8487` 推回，发布于 2026-12-20T03:45:33Z；最终资产 Setup `cde9cf28…`（48,395,573 B）/ ZIP `da6ff751…`（58,207,404 B）/ `SHA256SUMS.txt` 与 `update.json` digest 一致，Setup VersionInfo=1.1.5、ZIP 398 entries、buildCommit=47adf2d；发布前 `npm test` 238 pass、`check` 161 文件、`check:links` 75 文件；本机 1.1.3→1.1.5 安装器升级 smoke 通过：Setup EXIT=0、current.txt/卸载注册表=1.1.5、旧 app/1.1.3 已清理、config/plugins 保留、`app/info` runtimeVersion=1.1.5 / buildCommit=47adf2d、`update/check` current=latest=1.1.5 / updateAvailable=false；安装版 host `--manager` 启动后 OO alpha.7 loaded 5，`open-config` 单插件页与 showClientPanel→manager-link→reload→「插件」面板 smoke 通过） |
 | 1.1.4 验证 | Release v1.1.4 发布成功（run `50492772794`，dry-run `50492368785`，tag `v1.1.4` → `9d5b86d`，`update.json` 由 `4918b68` 推回，发布于 2026-12-19T13:27:06Z；最终资产 Setup `c603ad4a…`（48,383,875 B）/ ZIP `69e35eee…`（58,194,097 B）/ `SHA256SUMS.txt` 与 `update.json` digest 一致，Setup VersionInfo=1.1.4、ZIP 397 entries；源码管理器重启后 `app/info` runtimeVersion=1.1.4、`update/check` current=latest=1.1.4 / available=false；发布前 `npm test` 228 pass、`check` 158 文件、`check:links` 75 文件；本轮未跑安装器内升级 smoke） |
