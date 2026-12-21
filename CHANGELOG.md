@@ -1,10 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.8] - 2026-12-21
+
+> Open Orpheus 管理器补齐插件 `incompatibleWith`（含旧 `incompatible` 别名）声明透传：详情「不兼容声明」行与本地安装冲突提示在 OO 模式下可显示；v1 仍不自动推断播放页冲突（与官方一致）。
 
 ### Fixed
 
 - Open Orpheus 管理器补齐插件 `incompatibleWith`（含旧 `incompatible` 别名）声明透传：`readOpenOrpheusOverview()`、`buildOpenOrpheusManagerSnapshot()` 与本地安装 inspect 现在会保留该字段，官方同款「不兼容声明」行与安装冲突提示在 OO 模式下可显示；v1 仍不自动推断播放页冲突（与官方一致）。
+
+### Tests / Docs
+
+- `test/open-orpheus-host.test.mjs`：fixture 加 `incompatibleWith` + 旧 `incompatible` 合并去重断言（overview / snapshot / local inspect）；`npm test` 239 pass。
+- 兼容记录补第 18 轮；`COMPATIBILITY.md`、`docs/STATUS.md` 更新。
 
 ## [1.1.7] - 2026-12-21
 
