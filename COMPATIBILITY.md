@@ -136,13 +136,13 @@
 | ncm-comment-filter | 0.2.5 | ⚠️ | RNP hijack 下 `Function.prototype.toString` 适配；面板/开关、合成黑名单隐藏 1 条、真实接口刷新通过。 | 真实账号黑名单为空；非空真实黑名单命中与回复层隐藏未测。 |
 | ncm-better-mv | 1.2.0 | ⚠️ | 配置、场景预览、MV 打开/关闭；490 MB 对齐包下载/安装（464 MB、6 个模型 size+sha256 全匹配）、重新检测通过。 | word 对齐被插件 `align.py`/`model_path()` 绕过 bug 挡住（插件侧，不修）；OBS 未测。 |
 | BGEnhanced | 0.3.8 | ⚠️ | 配置；缩放/模糊/明度、覆盖模式、预制全透明、CSS 背景新增/选中/删除；背景列表恢复。 | 「必应每日」外部 `api.dujin.org` 返回 HTTP 521；图片文件/视频/在线图片/遮罩背景/随机二次元未测。 |
-| daily-recommend-history-30 | 2.2.1 | ✅ | `/dailyRecommend` 记录 32 首；`/historyRecommend` 补存官方 5/5 天（本地 6 天）、日期切换；保留天数 30→20→30、导出 JSON。 | manifest 的 `/pub/subApp.html` 注入 OO 未支持/未验证（`readPluginInput` 只读 `injects.Main`）；卸载后 daily-history 本地库残留需手动清。 |
+| daily-recommend-history-30 | 2.2.1 | ✅ | `/dailyRecommend` 记录 32 首；`/historyRecommend` 补存官方 5/5 天（本地 6 天）、日期切换；保留天数 30→20→30、导出 JSON。 | 第 17 轮已支持 `/pub/subApp.html` 及其它 `/pub/*.html` page 的 `injects` 多页面注入并实测；extra page 暂未套 startup hijack；卸载后 daily-history 本地库残留需手动清。 |
 | AppleNowPlaying | 0.6.0 | ⚠️ | 配置；沉浸播放页 `is-active`；切换到 EGG 后歌词正常（韩文 + 罗马音 + 中文译文）。 | 与 RNP 同装时真实点击封面会两页都 active（Apple 在最上层；双方无 `incompatibleWith`）；禁用 RNP 后单独打开正常。建议两者二选一，勿同装。 |
 
 ### OO 已知限制（未列为正式支持）
 
 - **AppleNowPlaying × RNP**：真实鼠标点击 footer `.miniVinylWrapper` 时两者都到 `is-active`（`#rnp-view=1` + body `rnp-lyric-page-open`；Apple z-index 2147483600 在顶层）。禁用 RNP 后只开 Apple；属插件互抢，不是 OO 解析 bug。
-- **daily-recommend-history-30 子页注入**：manifest 另声明 `/pub/subApp.html`；OO 当前只读 `injects.Main`，未验证该子页是否影响其它入口。
+- **多页面 injects（第 17 轮已支持）**：subApp / 其它 `/pub/*.html` page 按 manifest.injects 注入匹配脚本，支持 main reload 后重注入；extra page 暂未扩展 startup hijack，尚未走真实 login / pet-desktop 业务入口（以 WindowHelper 的测试 route 验证注入管线）。
 - **daily-recommend-history-30 卸载**：`keepData:false` 时 manager 报 `residueKeys`（`bncm.daily-history.v1.<uid>`、`bncm.daily-history.settings.v1`），已手动清理；无插件 `onUninstall`。
 - **RNP 长标题**：1057px 宽裁切、偶发 `ResizeObserver` 仍为已知；`onProcessLyrics` core 规则 404 无匹配。
 - **其它未测**：comment-filter 真实非空黑名单、BGEnhanced 媒体源/遮罩、BetterMV word 对齐（插件侧 bug）、AppleNowPlaying 与现装的长期稳定性。

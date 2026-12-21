@@ -236,11 +236,20 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - alpha.9 → alpha.10：release zip 覆盖 19 files 并重启 OO；adapter.version=0.1.0-alpha.10；state.injected=true；loaded5、error0；hijack selected2/applied1/errors=[]；`NCMCommentFilter.getState().state=ready`；snapshot `hijackRestartRequired` 空；`/api/open-orpheus/overview` 正常。
 - 证据：`runtime/upgrade-1.1.7-evidence/{before,after,after-oo}.json`、`install.log`、`adapter-after-install.json`。
 
+## 第 17 轮：subApp / 多页面 injects 支持（2026-12-21 19:30–19:33 CST）
+
+- 官方对照：`injectFilesForPage()` 按当前 pathname 查 `manifest.injects`；非 Main 的 `/pub/*.html` page 受支持，`subApp` 别名按路径匹配；loader 3s 发现新 page target。
+- 实现：新增 `plugin/page-injects.mjs`（官方顺序匹配、`orpheus://` + `/pub/*.html` 过滤、排除 crashrestore/devtools、拒绝越界/非 js 文件）；`readBootstrap(pageUrl)` 只带匹配该 page 的插件与文件（多文件代码合并），input 带 `pagePath/pageTarget/epoch`；bootstrap 暴露 `out.pagePath/pageTarget/epoch` 与 `plugin.target`。
+- 发现：每 3s 用 `webContents.getAllWebContents()` 扫非 main 的 `/pub/*.html`；无 runtime 时按该 page 注入，结果写 `alpha-results-extra-<wc.id>.json`，不覆盖主 alpha-results；main reload 时 `pageEpoch` 变化 → 旧 extra page 自动 reload → 按新清单重注入；无匹配只记一次 no-match；deactivate 清 timer。
+- live：用 OO 自带的 `window.channel.call("winhelper.launchWindow", cb, [url, geom, opts])` 打开真实 subApp target（测试 route `subapp-smoke2`）；loaded6 后注入 `daily-recommend-history-30`：`pageTarget=subApp`、`plugin.target=subApp`、loadedPlugins=[daily]、runtimeErrors=0。main reload → epoch 1797852731109→1797852759600，extra 自动 reload 后重注入成功。uninstall daily + reload → epoch→1797852783990，无匹配（log 一次），subApp `has=false`；window.close 后只剩 app.html，loaded5/error0/hijack1/cf ready。
+- tests：新增 `test/page-injects.test.mjs` 5 条；adapter `npm test` **35 pass**；`npm run check` / `check:links` 通过。
+- 未做：extra page 暂未单独套 startup hijack；未走真实 login / pet-desktop 业务入口（用 WindowHelper 的测试 route 验证注入管线）。证据：`runtime/oo-compat/subapp-injection-round.json`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
 2. 首次安装带 hijack 插件仍需完整重启；第 13 轮已补 OO hijack 重启提示（hijackRestartRequired + Modal/banner），未做自动重启；
-3. 第 15 轮已把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 逐插件隔离复测；待处理：daily 的 subApp 注入未覆盖、Apple×RNP 真实点击两者都 active、daily uninstall localStorage 残留需手动清；
+3. 第 15 轮已把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 逐插件隔离复测；第 17 轮已补 daily 的 subApp 多页面注入并实测；待处理：Apple×RNP 真实点击两者都 active、daily uninstall localStorage 残留需手动清；
 4. OO 9 插件正式摘要已写入 [COMPATIBILITY.md](../../COMPATIBILITY.md)「Open Orpheus 兼容层（独立实验）」段并链接本记录；第 16 轮后收口。
 
 ## 本机临时证据（未提交）
