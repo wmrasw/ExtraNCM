@@ -419,6 +419,7 @@ export default function App() {
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [showClientPanel, setShowClientPanel] = useState(false);
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
+  const [hijackRestartPromptOpen, setHijackRestartPromptOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [clientBusy, setClientBusy] = useState(false);
   const [configSlug, setConfigSlug] = useState(null);
@@ -482,6 +483,9 @@ export default function App() {
     };
   }, [messageApi, notificationApi]);
   const isOpenOrpheusMode = hostMode === 'open-orpheus';
+  const hijackRestartPending = useMemo(() => (isOpenOrpheusMode ? (plugins || []).filter((p) => p && p.hijackRestartRequired) : []), [isOpenOrpheusMode, plugins]);
+  const hijackRestartNames = hijackRestartPending.map((p) => p.name || p.slug).join('、');
+  const hijackRestartKey = hijackRestartPending.map((p) => p.slug || '').join(',');
   const notifyOOModePlaceholder = (label) => notify.info('Open Orpheus 暂未接入' + (label ? '「' + label + '」' : '') + '，先占位');
   useEffect(function () { return function () { if (notifyTimerRef.current !== null) { clearTimeout(notifyTimerRef.current); notifyTimerRef.current = null; } }; }, []);
   useEffect(() => {
@@ -595,6 +599,10 @@ export default function App() {
   }, [applySnapshotState, hostMode]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (hijackRestartKey) setHijackRestartPromptOpen(true);
+  }, [hijackRestartKey]);
   // 管理模式保存在 app config；读取完成前 hostMode 为 null，不加载任何主机的 snapshot。
   useEffect(() => {
     let cancelled = false;
@@ -1534,6 +1542,18 @@ export default function App() {
 
   const pluginsView = (
     <>
+      {hijackRestartPending.length ? (
+        <Alert
+          type="warning"
+          style={{ marginBottom: 12 }}
+          content={(
+            <Space>
+              <span>Hijack 规则尚未生效：{hijackRestartNames}。Open Orpheus 只在兼容层激活时读取 Hijack 规则，重载页面不够；请完整重启 Open Orpheus。</span>
+              <Button size="mini" status="warning" onClick={restartClient} disabled={clientBusy}>重启 Open Orpheus</Button>
+            </Space>
+          )}
+        />
+      ) : null}
       {enabledThemes.length > 1 ? <Alert type="warning" style={{ marginBottom: 12 }} content={'检测到多个主题同时启用：' + enabledThemes.map((p) => p.name || p.slug).join('、') + '。一次只能启用一个主题，请禁用多余主题。'} /> : null}
       <Row gutter={16}>
         <Col span={6}><Card><Text className="ncm-muted">客户端版本</Text><div className="ncm-stat">{ctx ? ctx.clientVersion || '未知' : '-'}</div></Card></Col>
@@ -2302,6 +2322,13 @@ export default function App() {
           <div>
             <div style={{ marginBottom: 16 }}><Text>{detail.description || '（无简介）'}</Text></div>
             {detail.hijackCount ? <Alert type="warning" style={{ marginBottom: 12 }} content={detail.apiVersion === 2 ? ('该 v2 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码；客户端更新后可能失效。') : ('该 v1 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码。v1 权限仅作提示，不限制调用，请确认来源可信。')} /> : null}
+            {isOpenOrpheusMode && hijackRestartPending.some((p) => p.slug === detail.slug) ? (
+              <Alert
+                type="warning"
+                style={{ marginBottom: 12 }}
+                content={<Space><span>该插件的 Hijack 规则尚未进入本轮 Open Orpheus 注入。Hijack 规则在兼容层激活时读取，重载客户端页面不够；请完整重启 Open Orpheus。</span><Button size="mini" status="warning" onClick={restartClient} disabled={clientBusy}>重启 Open Orpheus</Button></Space>}
+              />
+            ) : null}
             <div className="ncm-detail-grid" style={{ marginBottom: 16 }}>
               {(() => {
                 const loaded = (runtimeStatus.loaded || []).includes(detail.slug);
@@ -2631,6 +2658,21 @@ export default function App() {
             <div className="ncm-muted" style={{ marginTop: 10 }}>清理只删除本次对比新增的 key，但仍建议先确认归属；尤其当前还安装多个插件时，不要盲目清理。</div>
           </div>
         ) : null}
+      </Modal>
+      <Modal
+        title="需要重启 Open Orpheus 以应用 Hijack"
+        visible={hijackRestartPromptOpen}
+        onCancel={() => setHijackRestartPromptOpen(false)}
+        footer={[
+          <Button key="later" onClick={() => setHijackRestartPromptOpen(false)}>稍后</Button>,
+          <Button key="restart" status="warning" disabled={clientBusy} onClick={() => { setHijackRestartPromptOpen(false); restartClient(); }}>重启 Open Orpheus</Button>
+        ]}
+        style={{ width: 'min(600px, calc(100vw - 80px))' }}
+      >
+        <div>以下插件声明了 Hijack 规则，但本轮 Open Orpheus 注入没有载入它们的规则：</div>
+        <div style={{ marginTop: 8, fontWeight: 600 }}>{hijackRestartNames}</div>
+        <div style={{ marginTop: 12 }}>Open Orpheus 的 Hijack 规则只在兼容层激活时读取，安装或启用 Hijack 插件后仅重载页面不会生效；需要完整重启 Open Orpheus。</div>
+        <div className="ncm-muted" style={{ marginTop: 8 }}>若重启后仍提示，请检查该插件与当前客户端版本是否匹配，以及 Hijack 日志中的错误。</div>
       </Modal>
       <Modal
         title={isOpenOrpheusMode ? '重启 Open Orpheus？' : '以注入模式重启客户端？'}

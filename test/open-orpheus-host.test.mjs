@@ -238,6 +238,7 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(ok.hijackCount, 2);
   assert.deepEqual(ok.hijackRanges, ['>= 2.0.0', '>= 3.0.0']);
   assert.deepEqual(o.hijack.applied, ['ok::rule-a']);
+  assert.deepEqual(o.hijack.selected, ['ok::rule-a', 'ok::rule-b']);
   assert.equal(ok.nativePlugin, false);
   // Without a live control channel, old alpha-results are history only: the manager snapshot must
   // not claim plugins are loaded or turn every unloaded plugin into a load error.
@@ -258,6 +259,10 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.deepEqual(activeSnap.plugins.runtime.loaded, ['ok']);
   assert.deepEqual(activeSnap.hijacks.applied, ['ok::rule-a']);
   assert.equal(activeSnap.hijacks.errors.length, 0);
+  assert.deepEqual(activeSnap.hijacks.selected, ['ok::rule-a', 'ok::rule-b']);
+  assert.equal(activeSnap.plugins.plugins.find((p) => p.slug === 'ok').hijackRestartRequired, false);
+  const pendingHijackSnap = buildOpenOrpheusManagerSnapshot(Object.assign({}, activeOverview, { hijack: Object.assign({}, activeOverview.hijack, { selected: [] }) }));
+  assert.equal(pendingHijackSnap.plugins.plugins.find((p) => p.slug === 'ok').hijackRestartRequired, true);
   assert.equal(activeSnap.plugins.plugins.find((p) => p.slug === 'ok').hijackCount, 2);
   assert.equal(activeSnap.plugins.runtime.statuses.ok, undefined);
   assert.ok(activeSnap.plugins.runtime.statuses.bad);

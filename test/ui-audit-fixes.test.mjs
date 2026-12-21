@@ -43,3 +43,13 @@ test('OO restart guidance distinguishes closed Open Orpheus from old adapter cap
   assert.match(app, /ctx\.openOrpheus\.controlReason === 'no-control-file'/);
   assert.match(app, /Open Orpheus 未运行，或兼容层插件已停用\/尚未完成注入。插件状态按未加载显示/);
 });
+
+test('OO hijack restart prompt uses hijackRestartRequired and reuses restartClient', () => {
+  assert.match(app, /const hijackRestartPending = useMemo/);
+  assert.match(app, /p\.hijackRestartRequired/);
+  assert.match(app, /if \(hijackRestartKey\) setHijackRestartPromptOpen\(true\)/);
+  assert.match(app, /Hijack 规则尚未生效：/);
+  assert.match(app, /需要重启 Open Orpheus 以应用 Hijack/);
+  assert.match(app, /该插件的 Hijack 规则尚未进入本轮 Open Orpheus 注入/);
+  assert.match(app, /setHijackRestartPromptOpen\(false\); restartClient\(\)/);
+});

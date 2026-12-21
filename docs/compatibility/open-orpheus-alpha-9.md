@@ -204,10 +204,20 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - AdvancedPlayBar 集成：设置页毛玻璃 5→12 → `state.blur=12`，~1.2s 后 `config.json["advanced-playbar-settings"]` 为 376 字符且 blur12（app.writeConfig）；删 localStorage 该 key 后 reload → `state.blur=12` 且 localStorage=null（app.readConfig 读回）。恢复 baseline（blur5/375 字符，localStorage 与 writeConfig 同写）后 reload → blur5、commentFilter ready、hijackRuleApplied=1；删除 probe key，config.json 只留下 baseline advanced 设置。
 - 测试：`npm test` 30 pass；`npm run check` / check:links 通过。
 
+## 第 13 轮：OO hijack 插件重启提示（2026-12-21 12:13–12:25 CST）
+
+- 背景：OO hijack 规则只在 `activate()` 的 `readHijackConfig()` 读；首次安装/新增 hijack manifest 后 reload 不够，之前仅 `require_restart:true` 的插件有「重启客户端」入口，RNP（hijackCount 2、未声明 require_restart）不会提示。
+- 实现（主仓）：`readOpenOrpheusOverview().hijack` 新增 `selected`（`Object.keys(hijackRuleStats)`）；snapshot 的 plugin 新增 `hijackRestartRequired`（attached、hijackCount>0、未 disabled、已 loaded，且 selected 中没有 `<slug>::` 前缀），snapshot.hijacks 加 `selected`。UI 用 `hijackRestartPending` 显示顶部 warning banner、插件详情 warning，并自动弹出「需要重启 Open Orpheus 以应用 Hijack」Modal（稍后 / 重启 Open Orpheus → 复用 `restartClient` 的原确认流程）。
+- 测试：`npm test` **239 pass**（新增 `hijack.selected` / pending snapshot 断言与 UI source 断言）；`npm run check`、`npm run build:ui` 通过。
+- 真机 smoke（把新 host/ui 部署到已装 1.1.6 并重启 host，新 port 53549；manager 窗口重连）：baseline loaded5、selected2、applied1、pending0（不提示）。
+- 造 pending：备份后临时把 alpha-results 的 `hijackRuleStats={}`、`hijackRulesSelected=0`（loaded 仍 5）→ snapshot `hijackRestartRequired=[RefinedNowPlayingNext]`；UI 出现 banner「Hijack 规则尚未生效：RefinedNowPlayingNext…」与 Modal「需要重启 Open Orpheus 以应用 Hijack」。
+- 交互：点「稍后」→ Modal 关闭，等 6s 轮询后不重弹、banner 仍在；点 banner「重启 Open Orpheus」→ 原「重启 Open Orpheus？」确认对话框出现；取消后恢复 alpha-results（sha256 相同）→ 下次轮询 pending0、banner/Modal 消失、loaded5。
+- 截图：`runtime/oo-compat/screens/hijack-restart-prompt.png`；数据：`runtime/oo-compat/hijack-restart-prompt.json`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；下一步：剩余插件（BGEnhanced / daily-recommend-history-30 / AppleNowPlaying）隔离测试，再准备 alpha.10；
-2. 首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
+2. 首次安装带 hijack 插件仍需完整重启；第 13 轮已补 OO hijack 重启提示（hijackRestartRequired + Modal/banner），未做自动重启；
 3. 把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 加回测试清单，逐插件隔离复测；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
 

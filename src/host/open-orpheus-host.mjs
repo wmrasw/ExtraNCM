@@ -525,10 +525,11 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
   };
 
   const hstats = results && results.hijackRuleStats && typeof results.hijackRuleStats === 'object' ? results.hijackRuleStats : {};
-  const hijackApplied = Object.keys(hstats).filter((key) => hstats[key] && Number(hstats[key].applied) > 0);
-  const hijackErrors = Object.keys(hstats).filter((key) => hstats[key] && hstats[key].error).map((key) => ({ key, error: String(hstats[key].error) }));
+  const hijackSelected = Object.keys(hstats);
+  const hijackApplied = hijackSelected.filter((key) => hstats[key] && Number(hstats[key].applied) > 0);
+  const hijackErrors = hijackSelected.filter((key) => hstats[key] && hstats[key].error).map((key) => ({ key, error: String(hstats[key].error) }));
   if (results && results.hijackRuleError) hijackErrors.push({ key: 'hijackRuleError', error: String(results.hijackRuleError) });
-  const hijack = { rulesSelected: results ? Number(results.hijackRulesSelected) || 0 : 0, applied: hijackApplied, errors: hijackErrors };
+  const hijack = { rulesSelected: results ? Number(results.hijackRulesSelected) || 0 : 0, selected: hijackSelected, applied: hijackApplied, errors: hijackErrors };
 
   return {
     ok: true,
@@ -712,17 +713,21 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
   // current load state: only trust loaded/status fields while the live control confirms injection.
   const loaded = attached ? strList(inj.loaded) : [];
   const loadedSet = new Set(loaded);
+  const hijackSelected = attached ? strList(o.hijack && o.hijack.selected) : [];
+  const hijackSelectedPlugins = new Set(hijackSelected.map((key) => String(key).split('::')[0]));
   const rows = Array.isArray(o.plugins) ? o.plugins : [];
   const plugins = rows.map((p) => {
     const errs = Array.isArray(p.errors) ? p.errors : [];
     const errorText = errs.length ? String(errs[0].message || '') : '';
+    const hijackCount = Number.isFinite(Number(p.hijackCount)) ? Number(p.hijackCount) : 0;
     return {
       ok: true, slug: String(p.slug || ''), name: String(p.name || p.slug || ''), version: String(p.version || ''),
       author: String(p.author || ''), type: p.type === 'theme' || p.type === 'player' || p.type === 'combo' || p.type === 'library' ? p.type : 'extension',
       slots: Array.isArray(p.slots) ? strList(p.slots) : [],
       disabled: !!p.disabled, loaded: loadedSet.has(String(p.slug || '')), apiVersion: 1, manifestVersion: 1,
       nativePlugin: false, ncm3Compatible: true, hasConfigPage: p.hasConfig === true, configSchema: null, configPage: '',
-      permissions: [], hijackCount: Number.isFinite(Number(p.hijackCount)) ? Number(p.hijackCount) : 0,
+      permissions: [], hijackCount,
+      hijackRestartRequired: !!(attached && hijackCount > 0 && !p.disabled && loadedSet.has(String(p.slug || '')) && !hijackSelectedPlugins.has(String(p.slug || ''))),
       hijackRanges: Array.isArray(p.hijackRanges) ? p.hijackRanges : [],
       hasExecutables: false, incompatibleWith: [], requires: [], loadAfter: [], loadBefore: [],
       description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
@@ -770,6 +775,7 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
     context,
     plugins: { plugins, runtime: { loaded, statuses } },
     hijacks: {
+      selected: hijackSelected,
       applied: attached ? strList(o.hijack && o.hijack.applied) : [],
       errors: attached && o.hijack && Array.isArray(o.hijack.errors) ? o.hijack.errors : [],
     },

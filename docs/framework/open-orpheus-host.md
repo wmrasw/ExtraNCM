@@ -159,6 +159,11 @@
 - 真机 `详情`：BGEnhanced 显示简介、API 版本 v1、入口 index.js、完整文件路径、52 KB，Hijack 行与原生同格式；点 `打开插件目录` 打开 `...\open-orpheus\extrancm-openorheus\plugins` 的资源管理器（6 个 `.plugin`），随后关闭。
 - 未做完整主机级自动化（UI 单测框架无），已用真 host 人工/UI 冒烟；协议测试覆盖 snapshot builder/route/action/overview。
 
+## OO hijack 重启提示（2026-12-21）
+
+- `readOpenOrpheusOverview().hijack.selected` 暴露本轮 `hijackRuleStats` 的 key；snapshot plugin 派生 `hijackRestartRequired`（attached + hijackCount>0 + 未 disabled + loaded + selected 中没有同名前缀）。
+- 管理器 UI：pending 时顶部 warning + 插件详情 warning + 自动 Modal「需要重启 Open Orpheus 以应用 Hijack」，按钮复用 `restartClient`。请勿把它当 `requireRestart`：`requireRestart` 仍是 manifest 的静态声明。
+
 ## 关闭 OO 时的重启提示（2026-12-20）
 
 - `restartClient()` 先看 `ctx.openOrpheus.available/controlAvailable/controlReason`；OO 关闭导致 `no-control-file` 时提示先启动 Open Orpheus（文案不再误称兼容层版本旧）；只有控制在线但 `capabilities.restart !== true` 才提示「需要 alpha.6 或更新」。顶部黄色 Alert 也按 controlReason 区分 OO 未运行与控制通道不可用。
