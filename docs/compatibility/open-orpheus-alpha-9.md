@@ -182,9 +182,21 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 播放歌曲 `far in the blue sky...` 并打开 RNP 后：`.rnp-lyrics-line`=14、`window.currentLyrics.lyrics=14`（含翻译文本）正常；`__OO_ON_PROCESS_LYRICS_CALLS__=0`、`__OO_HIJACK_RNP_HOOK_CALLS__=20`。结论：core 规则的目标脚本/片段在当前 3.1.44 payload 已不存在，规则无匹配不是 OO 的 URL 匹配 bug；当前歌词功能经 redux dispatch hook 正常。按约定不为过期/插件侧规则改兼容层。
 - 原始数据：`runtime/oo-compat/comment-filter-refresh-rnp-core.json`。
 
+## 第 11 轮：BetterMV 1.2.0 的 490 MB 对齐包（2026-12-21 11:27–11:48 CST）
+
+- 临时经管理器 API 安装 `ncm-better-mv 1.2.0` → reload 后 loaded6、errorCount 0；设置页显示「对齐包 未安装」。
+- 首次点「下载（约 490 MB）」→「安装失败：下载不完整，请重试」。
+  - 根因（OO 专属）：跨源 fetch 被 CORS 拦后走 OO bootstrap fallback `window.channel.call("network.fetch")`；OO `app.asar` 的 `.vite/build/handler-xYXpYhBT.js` 把 rawBody 做 `Buffer.toString()` UTF-8 文本（2048 B range 探针 → blobLen 1928，含 U+FFFD），bootstrap 的 `new Response(String(blob))` 字节数与清单 size 不符。官方主仓 src 没有这个 fetch fallback → 不是插件 bug。
+  - 修复（adapter `f78eb4a`）：main 新增 `netFetch` bridge（Node fetch → bodyBase64）；bootstrap CORS fallback GET 先通过 channel HEAD 判断 content-type，二进制（octet-stream/zip 等）走 netFetch；channel GET 的 content-length 与 `TextEncoder` 长度不符时也回退 netFetch。`bridge ok` 日志改为 `summarizeBridgeResult`（bodyBase64→长度，>2000 截断）；首次实现曾把 alpha.log 写到 649,957,579 B，修后 210,863 B。
+  - 修后：8 次 HEAD / 8 次 netFetch（7 个文件 + aligner.json），`下载 0→464 MB` → installed.json v2；aligner 573,045,408 B / 1103 files；6 个 model 文件 size+SHA256 与 aligner.json 全匹配。重启后 loaded6、error0；设置显示「对齐包 已安装」，「重新检测」后仍已安装。
+- 实际使用 `window.__betterMv.open()`：正在解码音频 → 正在识别节拍 → 正在对齐歌词。首次自动 word 对齐 job 返回 `NoSuchFile ... Load model from ...\models\mms_fa.onnx`。
+  - 该错误是插件侧：aligner.json 把模型拆为 mms_fa.onnx.001–.004；align.py 的 `model_path()` 负责首次合并，但 `run_words` 把 `job.model` 传给 `session()`，`session` 的 `model or model_path()` 因此绕过合并（beat 路径显式调 model_path）。同一插件源码/align.py 官方也适用 → 按约定不加兼容层。
+  - 诊断：手动调 `align.model_path()` 合并 mms 后，`python.exe words-3/align.py <job>` exit0 / 6189 ms → words cache 1505 B；UI 消费后「正在对齐歌词」消失，到「正在准备画面…90%」（未继续等最终成片）。手动 beat job 5.38 s 也成功。
+- 数据：`runtime/oo-compat/bettermv-aligner-round.json`、`runtime/oo-compat/bettermv-alpha.log`；adapter `docs/bettermv-aligner-evidence.md`。
+
 ## 下一轮建议
 
-1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；下一步做 BetterMV 490 MB 对齐包，再看 app.readConfig/writeConfig；
+1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；下一步 app.readConfig/writeConfig 或回剩余插件；
 2. 首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
 3. 把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 加回测试清单，逐插件隔离复测；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
