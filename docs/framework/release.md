@@ -104,6 +104,9 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 ### 手动
 
+
+- 1.1.8（dry-run）：Release workflow run 50821292348 success；候选 ZIP cc60f839…（58,237,534 B）/ Setup fe4dcaa2…（48,422,521 B）/ SHA256SUMS.txt fe4dcaa2…；buildCommit 6df336a、Setup VersionInfo=1.1.8、check-release --manifest 通过；本机 1.1.7→1.1.8 Setup EXIT=0（appDirs 仅 1.1.8；config/plugins 保留；app/info runtimeVersion=1.1.8 / buildCommit=6df336a）；发布前 update/check current=1.1.8 / latest=1.1.7 / updateAvailable=false；待正式发布回填。
+
 - 1.1.7：Release run 50737464009 / dry-run 50736551920，tag `v1.1.7` → dbb916f，`update.json` 由 16a4799 推回，2026-12-21T05:46:23Z；最终资产 Setup 812b20ca…（48,419,458 B）/ ZIP 8424475c…（58,230,987 B）/ SHA256SUMS.txt e9cf1453…（184 B）与 update.json digest 一致；buildCommit dbb916f；发布前 npm test 239 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本机 1.1.6→1.1.7 桌面 Setup EXIT=0（appDirs 仅 1.1.7、config/plugins 保留、`app/info` runtimeVersion=1.1.7 / buildCommit=dbb916f / installMode=installer、`update/check` current=latest=1.1.7 / updateAvailable=false）；alpha.10 zip 覆盖并重启 OO 后 loaded5/error0、hijack applied1、comment-filter ready、pendingHijackRestart=[]。
 
 - 1.1.6：Release run 50641872021 / dry-run 50640469344，tag `v1.1.6` → 53c3382，`update.json` 由 53d415b 推回，2026-12-20T15:14:42Z；最终资产 Setup c5a4405a…（48,413,119 B）/ ZIP 1405910a…（58,221,571 B）/ SHA256SUMS.txt f5950252…（184 B）与 update.json digest 一致；buildCommit 53c3382；发布前 npm test 238 pass / check 161 文件 / links 76 文件 / build:examples / source check 通过；本机 1.1.5→1.1.6 Setup EXIT=0（appDirs 仅 1.1.6；config/plugins 保留；app/info runtimeVersion=1.1.6 / buildCommit=53c3382 / installMode=installer；update/check current=latest=1.1.6 / available=false）；manager UI 详情 Hijack 行显示 `RefinedNowPlayingNext::redux-dispatch-hook` + 声明 Hijack 2 条（1.1.5 误报已消失）。
