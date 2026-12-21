@@ -1,7 +1,7 @@
-# Open Orpheus 兼容层兼容性记录（ExtraNCM 1.1.5 → 1.1.7 + adapter 0.1.0-alpha.8 → 0.1.0-alpha.10）
+# Open Orpheus 兼容层兼容性记录（ExtraNCM 1.1.5 → 1.1.7 + adapter 0.1.0-alpha.8 → 0.1.0-alpha.11）
 
 > 日期：2026-12-20 19:42–19:50（Asia/Shanghai）
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.9（第 1 轮基线跑于 alpha.7，v1 修复进入 alpha.8，RNP/comment-filter 修复进入 alpha.9；第 16 轮已升级到 ExtraNCM 1.1.7 + adapter 0.1.0-alpha.10）
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.9（第 1 轮基线跑于 alpha.7，v1 修复进入 alpha.8，RNP/comment-filter 修复进入 alpha.9；第 16–17 轮已升级到 ExtraNCM 1.1.7 + adapter 0.1.0-alpha.11）
 > 范围：当前用户 profile 的 5 个基线插件 + 第 15 轮加测的 4 个插件（共 9 个）；这是 Open Orpheus 兼容层实验矩阵，不是官方客户端 1.1.7 的 `COMPATIBILITY.md` 结论。正式摘要见 [COMPATIBILITY.md](../../COMPATIBILITY.md) 的「Open Orpheus 兼容层（独立实验）」段。
 
 ## 方法与边界
@@ -244,6 +244,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - live：用 OO 自带的 `window.channel.call("winhelper.launchWindow", cb, [url, geom, opts])` 打开真实 subApp target（测试 route `subapp-smoke2`）；loaded6 后注入 `daily-recommend-history-30`：`pageTarget=subApp`、`plugin.target=subApp`、loadedPlugins=[daily]、runtimeErrors=0。main reload → epoch 1797852731109→1797852759600，extra 自动 reload 后重注入成功。uninstall daily + reload → epoch→1797852783990，无匹配（log 一次），subApp `has=false`；window.close 后只剩 app.html，loaded5/error0/hijack1/cf ready。
 - tests：新增 `test/page-injects.test.mjs` 5 条；adapter `npm test` **35 pass**；`npm run check` / `check:links` 通过。
 - 未做：extra page 暂未单独套 startup hijack；未走真实 login / pet-desktop 业务入口（用 WindowHelper 的测试 route 验证注入管线）。证据：`runtime/oo-compat/subapp-injection-round.json`。
+- 已发布 adapter 0.1.0-alpha.11（tag `v0.1.0-alpha.11` → `2ccaf7a`，pre-release 2026-12-21T12:07:27Z；zip 67,815 B / 20 files / sha256 `6540609804…`）；主仓 1.1.7 无运行时变更。
 
 ## 下一轮建议
 

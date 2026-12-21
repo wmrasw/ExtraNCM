@@ -1,7 +1,7 @@
 # ExtraNCM 当前状态
 
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
-> 更新于 2026-12-21（1.1.7 已发布：tag `v1.1.7` → `dbb916f`，Release workflow run `50737464009`（dry-run `50736551920`），`update.json` 由 `16a4799` 推回；Open Orpheus hijack 重启提示与空弹窗修复；1.1.6 已发布：tag `v1.1.6` → `53c3382`，Release workflow run `50641872021`（dry-run `50640469344`），`update.json` 由 `53d415b` 推回；修复 OO 管理器插件详情 Hijack 误报）；1.1.5 已发布：tag `v1.1.5` → `47adf2d`，Release workflow run `50577010892`，dry-run `50576742497`，`update.json` 由 `adc8487` 推回；统一两模式插件卸载、OO 单插件配置页与默认关闭「插件」排障面板，补齐 OO 窗口置顶与提示修正）；adapter v0.1.0-alpha.9 已发布（RNP 歌词颜色/进度条与 reload hijack 修复、comment-filter hijack 兼容；沿 alpha.8 的 v1 fs.readFile/writeFile/unzip/app.exec 补齐与 BetterMV 场景预览恢复）。
+> 更新于 2026-12-21（1.1.7 已发布：tag `v1.1.7` → `dbb916f`，Release workflow run `50737464009`（dry-run `50736551920`），`update.json` 由 `16a4799` 推回；Open Orpheus hijack 重启提示与空弹窗修复；1.1.6 已发布：tag `v1.1.6` → `53c3382`，Release workflow run `50641872021`（dry-run `50640469344`），`update.json` 由 `53d415b` 推回；修复 OO 管理器插件详情 Hijack 误报）；1.1.5 已发布：tag `v1.1.5` → `47adf2d`，Release workflow run `50577010892`，dry-run `50576742497`，`update.json` 由 `adc8487` 推回；统一两模式插件卸载、OO 单插件配置页与默认关闭「插件」排障面板，补齐 OO 窗口置顶与提示修正）；adapter v0.1.0-alpha.9 已发布（RNP 歌词颜色/进度条与 reload hijack 修复、comment-filter hijack 兼容；沿 alpha.8 的 v1 fs.readFile/writeFile/unzip/app.exec 补齐与 BetterMV 场景预览恢复）。 adapter v0.1.0-alpha.11 已发布（多页面 injects / subApp 支持；tag `v0.1.0-alpha.11` → `2ccaf7a`，pre-release 2026-12-21T12:07:27Z，zip sha256 `6540609804…`）。
 
 ## 版本
 
