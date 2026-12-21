@@ -174,9 +174,17 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 未测：颜色选择器的拖拽/hex 细改；高级色彩 RGB 数值细改。官方客户端当前未装 AdvancedPlayBar，未做官方逐项对照；以上内部一致性无发现兼容层问题，未改插件代码。
 - 原始数据：`runtime/oo-compat/advanced-playbar-settings-round.json`。
 
+## 第 10 轮：comment-filter 真实黑名单刷新 + RNP core rule 诊断（2026-12-21 11:16–11:25 CST）
+
+- 环境：重启后 1.1.6 host + OO 0.22.3（CDP 9222 re-launch）+ adapter alpha.9（含未发布 disabled-hijack 补丁）。loaded 5、disabled []、errorCount 0。
+- **comment-filter 刷新黑名单（真实接口）**：baseline `state=ready, accountId=4940968469, blacklistSize=0`；点击面板「刷新黑名单」按钮 → 观测到 `loading: 正在读取当前账号黑名单…` → `ready: 已同步 0 位黑名单用户`；结束后仍 ready/accountId 同/blacklistSize 0。真实账号当前黑名单为空，未改动账号黑名单；真实命中隐藏未测（过滤隐藏逻辑此前用合成黑名单验证）。
+- **RNP core rule（onProcessLyrics）**：`hijackRuleStats` 中 `RefinedNowPlayingNext::orpheus://orpheus/pub/core::0` 仍 `urlSeen=false/fromMatched=0/applied=0`。排查：`fetch("orpheus://orpheus/pub/core")` 与 `core.js` 均 404；`__OO_WEBPACK_PUSH_URLS__` / pushLog / performance resources 只有 `/hybrid/...chunk.js`，没有 core；对 51 个已加载 script URL 搜规则 from 片段 0 命中。
+- 播放歌曲 `far in the blue sky...` 并打开 RNP 后：`.rnp-lyrics-line`=14、`window.currentLyrics.lyrics=14`（含翻译文本）正常；`__OO_ON_PROCESS_LYRICS_CALLS__=0`、`__OO_HIJACK_RNP_HOOK_CALLS__=20`。结论：core 规则的目标脚本/片段在当前 3.1.44 payload 已不存在，规则无匹配不是 OO 的 URL 匹配 bug；当前歌词功能经 redux dispatch hook 正常。按约定不为过期/插件侧规则改兼容层。
+- 原始数据：`runtime/oo-compat/comment-filter-refresh-rnp-core.json`。
+
 ## 下一轮建议
 
-1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；下一步：comment-filter 真实黑名单/刷新、RNP onProcessLyrics 残留、BetterMV 490 MB 对齐包；
+1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；下一步做 BetterMV 490 MB 对齐包，再看 app.readConfig/writeConfig；
 2. 首次安装带 hijack 插件仍需完整重启（`readHijackConfig` 只在 activate 读），管理器可考虑自动重启；
 3. 把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 加回测试清单，逐插件隔离复测；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
