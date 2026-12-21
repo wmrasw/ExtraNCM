@@ -46,6 +46,7 @@
 - 2026-12-12 **0.8.0 + 3.1.44 P0 自动隔离复测：10/10 安装/加载/页面健康 PASS**（`npm run compat:isolated`，每插件独立数据目录；功能项待手工复测）。
 - 2026-12-12 **0.8.0 发布**：插件运行时兼容行为未改变；0.7.4 的加载/健康结果继续适用，完整功能复测从 0.8.0 + 3.1.44 重新记录，进度见 [0.8.0 复测清单](./docs/compatibility/matrix-0.8.0.md)。
 - 2026-12-17 **1.1.2 发布**（tag `v1.1.2` → `6d772cc`，Release run `49980174820`，dry-run `49979905540`，`update.json` 由 `2298eff` 推回）：兼容上游旧冲突字段 `incompatible` → `incompatibleWith`；插件源管理：内置源不可移除、Leafmy 源更名、人工源自动命名、添加前校验 `plugins.json` 与去重；无插件 API/权限语义变更，兼容矩阵未重跑。
+- 2026-12-21 **1.1.7 发布**（tag `v1.1.7` → `dbb916f`，Release run `50737464009`，dry-run `50736551920`，`update.json` 由 `16a4799` 推回）：Open Orpheus 模式新增 hijack 插件重启提示（快照 `hijacks.selected` / `hijackRestartRequired`），修复 pending 清空后残留空弹窗；不改变 v1/v2 插件 API/权限语义，兼容矩阵未重跑。
 - 2026-12-20 **1.1.6 发布**（tag `v1.1.6` → `53c3382`，Release run `50641872021`，dry-run `50640469344`，`update.json` 由 `53d415b` 推回）：修复 Open Orpheus 模式插件详情 Hijack 状态映射（snapshot `hijacks.applied`、manifest `hijackCount`/`hijackRanges`）；不改变 v1/v2 插件 API/权限语义，兼容矩阵未重跑。
 - 2026-12-20 **1.1.5 发布**（tag `v1.1.5` → `47adf2d`，Release run `50577010892`，dry-run `50576742497`，`update.json` 由 `adc8487` 推回）：统一两模式卸载流程（await onUninstall、keepData、依赖保护、localStorage 残留审计）；OO 单插件 onConfig 配置页照官方 config-page.js、默认关闭「插件」排障面板、OO 窗口置顶；不改变 v1/v2 插件 API/权限语义，兼容矩阵未重跑。
 - 2026-12-19 **1.1.4 发布**（tag `v1.1.4` → `9d5b86d`，Release run `50492772794`，dry-run `50492368785`，`update.json` 由 `4918b68` 推回）：新增 Open Orpheus 管理模式、Orpheus 兼容层插件管理、OO 市场与本地插件安装卸载、旧版配置占位、adapter restart、停用状态刷新、术语与诊断排版统一；不改变 v1/v2 插件 API/权限语义，兼容矩阵未重跑。

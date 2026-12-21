@@ -13,7 +13,9 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.7 为当前发布版本（2026-12-21 待发布；tag / Release workflow run / update.json 提交待发布后回填）。1.1.6 已发布（2026-12-20 发布，tag `v1.1.6` → `53c3382`，Release workflow run 50641872021，dry-run 50640469344；`update.json` 由发布提交 `53d415b` 推回）。
+1.1.7 为当前发布版本（2026-12-21 发布，tag `v1.1.7` → `dbb916f`，Release workflow run 50737464009（dry-run 50736551920）；`update.json` 由发布提交 `16a4799` 推回）。
+
+历史发布：1.1.6（2026-12-20 发布，tag `v1.1.6` → `53c3382`，Release workflow run 50641872021（dry-run 50640469344）；`update.json` 由发布提交 `53d415b` 推回）。
 
 历史发布：1.1.5（2026-12-20 发布，tag `v1.1.5` → `47adf2d`，Release workflow run 50577010892（dry-run 50576742497）；`update.json` 由发布提交 `adc8487` 推回）。
 
@@ -99,6 +101,8 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 构建安装器需要 Inno Setup 6（Release 固定 6.7.1）；构建时会下载 WebView2 Bootstrapper 作为静默安装 fallback。
 
 ### 手动
+
+- 1.1.7：Release run 50737464009 / dry-run 50736551920，tag `v1.1.7` → dbb916f，`update.json` 由 16a4799 推回，2026-12-21T05:46:23Z；最终资产 Setup 812b20ca…（48,419,458 B）/ ZIP 8424475c…（58,230,987 B）/ SHA256SUMS.txt e9cf1453…（184 B）与 update.json digest 一致；buildCommit dbb916f；发布前 npm test 239 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本轮未跑安装器内升级 smoke。
 
 - 1.1.6：Release run 50641872021 / dry-run 50640469344，tag `v1.1.6` → 53c3382，`update.json` 由 53d415b 推回，2026-12-20T15:14:42Z；最终资产 Setup c5a4405a…（48,413,119 B）/ ZIP 1405910a…（58,221,571 B）/ SHA256SUMS.txt f5950252…（184 B）与 update.json digest 一致；buildCommit 53c3382；发布前 npm test 238 pass / check 161 文件 / links 76 文件 / build:examples / source check 通过；本机 1.1.5→1.1.6 Setup EXIT=0（appDirs 仅 1.1.6；config/plugins 保留；app/info runtimeVersion=1.1.6 / buildCommit=53c3382 / installMode=installer；update/check current=latest=1.1.6 / available=false）；manager UI 详情 Hijack 行显示 `RefinedNowPlayingNext::redux-dispatch-hook` + 声明 Hijack 2 条（1.1.5 误报已消失）。
 - 1.1.5：Release run 50577010892 / dry-run 50576742497，tag `v1.1.5` → 47adf2d，`update.json` 由 adc8487 推回，2026-12-20T03:45:33Z；最终资产 Setup cde9cf28…（48,395,573 B）/ ZIP da6ff751…（58,207,404 B）/ SHA256SUMS.txt 32630f02…（184 B）与 update.json digest 一致；buildCommit 47adf2d、Setup VersionInfo 1.1.5、ZIP 398 entries、含 scripts/focus-client.ps1；发布前 npm test 238 pass / check 161 文件 / links 75 文件 / build:examples / source check 通过；dry-run 候选 update.json/SHA256SUMS/release-notes/Setup VersionInfo 已核对；2026-12-20 本机用最终 Setup 从 1.1.3 静默升级到 1.1.5：EXIT=0，current/卸载注册表=1.1.5，app/1.1.3 旧目录已清理，config/plugins 保留，app/info runtimeVersion=1.1.5 / buildCommit=47adf2d，update/check current=latest=1.1.5 / available=false；安装版 host --manager 启动后 OO alpha.7 loaded 5，open-config 单插件页与 showClientPanel→manager-link→reload→「插件」面板 smoke 通过。
