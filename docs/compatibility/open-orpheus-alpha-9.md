@@ -214,6 +214,14 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 交互：点「稍后」→ Modal 关闭，等 6s 轮询后不重弹、banner 仍在；点 banner「重启 Open Orpheus」→ 原「重启 Open Orpheus？」确认对话框出现；取消后恢复 alpha-results（sha256 相同）→ 下次轮询 pending0、banner/Modal 消失、loaded5。
 - 截图：`runtime/oo-compat/screens/hijack-restart-prompt.png`；数据：`runtime/oo-compat/hijack-restart-prompt.json`。
 
+## 第 14 轮：hijack 重启提示的残留空弹窗修复（2026-12-21 12:45–12:50 CST）
+
+- 用户反馈：重载完成后仍弹一次提示，但 `以下插件声明了 Hijack 规则，但本轮 Open Orpheus 注入没有载入它们的规则：` 后面没有插件名（截图见 `runtime/oo-compat/screens/hijack-restart-prompt-blank-bug.png`）。
+- 根因：`hijackRestartPromptOpen` 只在 `hijackRestartKey` 非空时 `set true`，pending 清空时没有 `set false`；Modal 的 `visible` 也未绑定 pending 长度。重载后 `hijackRestartRequired` 已清空，但旧 Modal 仍在，`hijackRestartNames` 变成空串。
+- 修复：effect 改为 `setHijackRestartPromptOpen(Boolean(hijackRestartKey))`（pending 清空即关）；Modal `visible={hijackRestartPromptOpen && hijackRestartPending.length > 0}` 不再可能渲染空内容；补 UI source 断言。
+- 复验：部署新 UI → 构造 pending（modal/banner/插件名正常）→ 不点「稍后」直接恢复 alpha-results → pending0 后等一次 5s 轮询，`browser_find` 中 modal/banner/空 modal 文案均 0，提示自动消失。
+- `npm test` 239 pass；`npm run build:ui` 通过。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；下一步：剩余插件（BGEnhanced / daily-recommend-history-30 / AppleNowPlaying）隔离测试，再准备 alpha.10；

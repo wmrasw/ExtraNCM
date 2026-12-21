@@ -601,7 +601,9 @@ export default function App() {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    if (hijackRestartKey) setHijackRestartPromptOpen(true);
+    // Closing on an empty pending set is important after a reload/restart: the last modal must not
+    // survive with an empty plugin list when hijackRestartRequired clears.
+    setHijackRestartPromptOpen(Boolean(hijackRestartKey));
   }, [hijackRestartKey]);
   // 管理模式保存在 app config；读取完成前 hostMode 为 null，不加载任何主机的 snapshot。
   useEffect(() => {
@@ -2661,7 +2663,7 @@ export default function App() {
       </Modal>
       <Modal
         title="需要重启 Open Orpheus 以应用 Hijack"
-        visible={hijackRestartPromptOpen}
+        visible={hijackRestartPromptOpen && hijackRestartPending.length > 0}
         onCancel={() => setHijackRestartPromptOpen(false)}
         footer={[
           <Button key="later" onClick={() => setHijackRestartPromptOpen(false)}>稍后</Button>,

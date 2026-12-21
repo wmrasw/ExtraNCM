@@ -47,7 +47,8 @@ test('OO restart guidance distinguishes closed Open Orpheus from old adapter cap
 test('OO hijack restart prompt uses hijackRestartRequired and reuses restartClient', () => {
   assert.match(app, /const hijackRestartPending = useMemo/);
   assert.match(app, /p\.hijackRestartRequired/);
-  assert.match(app, /if \(hijackRestartKey\) setHijackRestartPromptOpen\(true\)/);
+  assert.match(app, /setHijackRestartPromptOpen\(Boolean\(hijackRestartKey\)\)/);
+  assert.match(app, /visible=\{hijackRestartPromptOpen && hijackRestartPending\.length > 0\}/);
   assert.match(app, /Hijack 规则尚未生效：/);
   assert.match(app, /需要重启 Open Orpheus 以应用 Hijack/);
   assert.match(app, /该插件的 Hijack 规则尚未进入本轮 Open Orpheus 注入/);
