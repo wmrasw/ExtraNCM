@@ -1,7 +1,7 @@
-# Open Orpheus 兼容层兼容性记录（ExtraNCM 1.1.5 → 1.1.7 + adapter 0.1.0-alpha.8 → 0.1.0-alpha.11）
+# Open Orpheus 兼容层兼容性记录（ExtraNCM 1.1.5 → 1.1.8 + adapter 0.1.0-alpha.8 → 0.1.0-alpha.12）
 
 > 日期：2026-12-20 19:42–19:50（Asia/Shanghai）
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.9（第 1 轮基线跑于 alpha.7，v1 修复进入 alpha.8，RNP/comment-filter 修复进入 alpha.9；第 16–17 轮已升级到 ExtraNCM 1.1.7 + adapter 0.1.0-alpha.11）
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.9（第 1 轮基线跑于 alpha.7，v1 修复进入 alpha.8，RNP/comment-filter 修复进入 alpha.9；第 16–20 轮已升级到 ExtraNCM 1.1.8 + adapter 0.1.0-alpha.12）
 > 范围：当前用户 profile 的 5 个基线插件 + 第 15 轮加测的 4 个插件（共 9 个）；这是 Open Orpheus 兼容层实验矩阵，不是官方客户端 1.1.7 的 `COMPATIBILITY.md` 结论。正式摘要见 [COMPATIBILITY.md](../../COMPATIBILITY.md) 的「Open Orpheus 兼容层（独立实验）」段。
 
 ## 方法与边界
@@ -253,6 +253,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 修复：`src/host/open-orpheus-host.mjs` import `incompatibleSlugs`；overview `v1ManifestExtras`、本地安装 `v1InstallInfo`、manager snapshot 都透传合并后的 `incompatibleWith`（非法/重复/旧字段由官方 helper 处理）；复用原有 UI 的「不兼容声明」与本地安装冲突提示，无新 UI 分支、无硬编码冲突表。
 - 测试：`test/open-orpheus-host.test.mjs` fixture 加 `incompatibleWith: [bad, missing]` + `incompatible: [bad, legacy]`，断言 overview/snapshot 得 `[bad, missing, legacy]`；local inspect 加 `some-plugin` + `legacy-plugin` 断言；`node --test test/open-orpheus-host.test.mjs` 17 pass，`npm test` 239 pass。
 - 结论：Apple×RNP 仍是 v1 插件未声明冲突 → 维持「二选一」文档提示；插件作者若声明 `incompatibleWith`，OO 管理器现已和官方一样展示提示。
+- 已随 ExtraNCM 1.1.8 发布（tag `v1.1.8` → `da97ead`，Release run `50823572923`）。
 
 ## 第 19 轮：extra page startup hijack（2026-12-21 13:35–13:37 CST）
 
@@ -262,6 +263,14 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - main reload：epoch 1797860155395→1797860193713 → 重新 addScript/ reload / detach → re-inject 成功；卸载 daily + reload：epoch→1797860220867 → 重新 hijack 后 one no-match，subApp `startup=1 rulesSel=2 ruleApplied=1 has=false`；关窗后主 loaded5/error0/hijack1。
 - 测试：`test/page-injects.test.mjs` 加 wiring 断言；adapter `npm test` 36 pass；`check` / `check:links` 通过。
 - 边界：未走真实 login / pet-desktop 业务入口；extra page hijack 状态是 page-local，管理器主快照仍只显示主页 hijack 统计。证据：`runtime/oo-compat/extra-hijack-round.json`、adapter `docs/extra-hijack-evidence.md`。
+- 已发布 adapter 0.1.0-alpha.12（tag `v0.1.0-alpha.12` → `c2a80e5`，pre-release 2026-12-21T14:40:55Z；zip 68,555 B / 20 files / sha256 `71fb7162…`）。
+
+## 第 20 轮：1.1.8 + alpha.12 发布包本机升级 smoke（2026-12-21 14:19–14:29 CST）
+
+- alpha.11 → alpha.12：先用正式 alpha.11 zip 还原基线（loaded5/error0，14:19:30Z），再覆盖 alpha.12 zip（68,555 B / 20 files / sha256 71fb7162…）并重启 OO → adapter 0.1.0-alpha.12、state.injected=true、loaded5、error0、hijack applied1、commentFilter ready、pendingHijackRestart=[]（14:19:42.952Z）。
+- 1.1.7 → 1.1.8：桌面 Setup EXIT=0（14:27:40 before → 14:28:59 after）。初次启动后旧 1.1.7 manager 窗口仍占用 app/1.1.7（Setup 未关）；关闭它并重启 1.1.8 host 后 8s cleanup 删除 app/1.1.7；final appDirs [1.1.8]；config/plugins 保留；managerHostMode open-orpheus；app/info runtimeVersion=1.1.8 / installMode=installer。
+- 发布前 dry-run 候选 buildCommit=6df336a；release 后从 GitHub Release 下载最终 1.1.8 Setup 覆盖重装：EXIT=0，app/info buildCommit=da97ead，update/check current=latest=1.1.8 / updateAvailable=false；OO alpha.12 loaded5/error0。
+- 证据：runtime/upgrade-1.1.8-evidence/{before,after,after-final}.json、install.log、final-install.log；runtime/upgrade-1.1.7-evidence/adapter-alpha12-upgrade.json。
 
 ## 下一轮建议
 
