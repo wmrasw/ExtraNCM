@@ -297,6 +297,15 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 归因：`extra-target hijack` 对所有 `/pub/*.html` 做 `Page.reload`，但 pet-desktop 的 `modalReady`/runtime-input 是一次性握手；reload 后再次 modalReady 时 `pendingInputs` 已空 → missing-input → 渲染失败。OO alpha.12 的 extra-page startup hijack 同样 reload；官方 1.1.8 的 `attachExtraTarget` 无差别 reload，所以两边都坏。
 - 建议修复：`route=pet-desktop` 不做 extra-target 重载（或整个跳过 extra attach/startup hijack），其它 subApp 保持。证据：`runtime/oo-compat/pet-desktop-hijack-round.json`。
 
+## 第 24 轮：修复 pet-desktop 被 extra-target hijack reload 打断（2026-12-21 15:28–15:32 CST）
+
+- 主仓：`src/loader/index.mjs` 新增 `isPetDesktopTarget()`，并在 `isExtraTarget()` 中排除 `route=pet-desktop`；`test/loader-targets.test.mjs` 增加正/负断言，`npm test` 240 pass。
+- adapter：`plugin/page-injects.mjs` 新增 `isPetDesktopPageUrl()`；`plugin/main.mjs` 的 `scanExtraPages()` 在 URL 过滤后直接跳过 pet-desktop，不再 attach/startup hijack/reload；`test/page-injects.test.mjs` 增加匹配与接线断言，`npm test` 37 pass。其它 `/pub/*.html`（login 等）保持原逻辑。
+- OO 实机：安装补丁并重启 OO → 持久化的小欧窗口自动出现（`GR2BYH`）；日志走完 `PetRenderer mount → rendererReady → show window`，**无额外 extra hijack/reload**；`petWindowCreated=true`、`target` 持续存活、`visibility=visible`、无「宠物渲染失败」toast；截图 `runtime/oo-compat/screens/pet-desktop-fixed.png` 可见小欧本体。
+- 官方实机：把补丁 loader 放进本机 1.1.8 验证（未改发版包）→ 新开官方客户端并 attach；旧态 `destroyPet` 后 `openPet {petId:4025547}` → `petWindowCreated=true, petVisible=true, uuid=HCJEI9, subWindowMap=[HCJEI9]`，pet target 持续存活、toast=false，日志无 `subpage hijack bootstrap`。
+- 说明：宿主重新 attach 且已有持久化 `petVisible=true` 时，main attach-reload 会先触发一次自动恢复；官方验证时曾出现孤儿窗口/旧 uuid 的暂态，`destroyPet` 后再开成功。日常「唤醒」路径不经过该状态。
+- 证据：`runtime/oo-compat/pet-desktop-hijack-round.json`、`runtime/oo-compat/screens/pet-desktop-fixed.png`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；

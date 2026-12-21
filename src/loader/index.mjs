@@ -2,10 +2,24 @@ import { connectCdp, findPageTarget, listPageTargets, cdpVersion, evalInPage, at
 import { applyHijackRules } from './hijack.mjs';
 import { sleep, log } from '../shared/util.mjs';
 
+// pet-desktop has a one-shot modalReady/runtime-input handshake. The extra-target hijack
+// path reloads the page after installing breakpoints; the reload re-emits modalReady with
+// pendingInputs already consumed -> rendererFailed missing-input -> 宠物渲染失败. Keep this
+// internal window out of the extra-target scope so it behaves like it does without ExtraNCM.
+export function isPetDesktopTarget(target) {
+  const u = String((target && target.url) || '');
+  if (u.indexOf('orpheus://') !== 0) return false;
+  try {
+    const url = new URL(u);
+    return /\/pub\/subApp\.html$/i.test(url.pathname) && url.searchParams.get('route') === 'pet-desktop';
+  } catch (e) { return false; }
+}
+
 export function isExtraTarget(target) {
   const u = String((target && target.url) || '');
   if (!(target && target.type === 'page' && target.webSocketDebuggerUrl)) return false;
   if (u.indexOf('orpheus://') !== 0) return false;
+  if (isPetDesktopTarget(target)) return false;
   if (/crashrestore/i.test(u)) return false;
   if (/\/devtools\//i.test(u)) return false;
   return /\/pub\/[^?#\s]+\.html(?:[?#]|$)/i.test(u);

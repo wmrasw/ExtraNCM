@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 子页面 extra-target hijack 不再 attach `route=pet-desktop` 宠物窗口：该窗口使用一次性的 `modalReady`/runtime-input 握手，hijack 后的 reload 会令它 `rendererFailed missing-input`（界面「宠物渲染失败」）。`isExtraTarget()` 现排除 pet-desktop；官方 1.1.8 同样复现该问题，修复后「小欧」窗口可正常渲染。其它 login / `/pub/*.html` subApp 不受影响。
+
+### Tests / Docs
+
+- `test/loader-targets.test.mjs` 新增 pet-desktop 排除断言；`npm test` 240 pass。
+- 兼容记录补第 23–24 轮；adapter `0.1.0-alpha.12` 后未 bump。
+
 ## [1.1.8] - 2026-12-21
 
 > Open Orpheus 管理器补齐插件 `incompatibleWith`（含旧 `incompatible` 别名）声明透传：详情「不兼容声明」行与本地安装冲突提示在 OO 模式下可显示；v1 仍不自动推断播放页冲突（与官方一致）。
