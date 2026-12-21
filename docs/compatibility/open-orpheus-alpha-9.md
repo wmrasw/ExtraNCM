@@ -243,7 +243,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 发现：每 3s 用 `webContents.getAllWebContents()` 扫非 main 的 `/pub/*.html`；无 runtime 时按该 page 注入，结果写 `alpha-results-extra-<wc.id>.json`，不覆盖主 alpha-results；main reload 时 `pageEpoch` 变化 → 旧 extra page 自动 reload → 按新清单重注入；无匹配只记一次 no-match；deactivate 清 timer。
 - live：用 OO 自带的 `window.channel.call("winhelper.launchWindow", cb, [url, geom, opts])` 打开真实 subApp target（测试 route `subapp-smoke2`）；loaded6 后注入 `daily-recommend-history-30`：`pageTarget=subApp`、`plugin.target=subApp`、loadedPlugins=[daily]、runtimeErrors=0。main reload → epoch 1797852731109→1797852759600，extra 自动 reload 后重注入成功。uninstall daily + reload → epoch→1797852783990，无匹配（log 一次），subApp `has=false`；window.close 后只剩 app.html，loaded5/error0/hijack1/cf ready。
 - tests：新增 `test/page-injects.test.mjs` 5 条；adapter `npm test` **35 pass**；`npm run check` / `check:links` 通过。
-- 未做：extra page 暂未单独套 startup hijack；未走真实 login / pet-desktop 业务入口（用 WindowHelper 的测试 route 验证注入管线）。证据：`runtime/oo-compat/subapp-injection-round.json`。
+- 第 19 轮已补 extra page startup hijack；未走真实 login / pet-desktop 业务入口（用 WindowHelper 的测试 route 验证注入管线）。证据：`runtime/oo-compat/subapp-injection-round.json`。
 - 已发布 adapter 0.1.0-alpha.11（tag `v0.1.0-alpha.11` → `2ccaf7a`，pre-release 2026-12-21T12:07:27Z；zip 67,815 B / 20 files / sha256 `6540609804…`）；主仓 1.1.7 无运行时变更。
 
 ## 第 18 轮：OO 管理器补齐 incompatibleWith 声明透传（2026-12-21）
@@ -253,6 +253,15 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 修复：`src/host/open-orpheus-host.mjs` import `incompatibleSlugs`；overview `v1ManifestExtras`、本地安装 `v1InstallInfo`、manager snapshot 都透传合并后的 `incompatibleWith`（非法/重复/旧字段由官方 helper 处理）；复用原有 UI 的「不兼容声明」与本地安装冲突提示，无新 UI 分支、无硬编码冲突表。
 - 测试：`test/open-orpheus-host.test.mjs` fixture 加 `incompatibleWith: [bad, missing]` + `incompatible: [bad, legacy]`，断言 overview/snapshot 得 `[bad, missing, legacy]`；local inspect 加 `some-plugin` + `legacy-plugin` 断言；`node --test test/open-orpheus-host.test.mjs` 17 pass，`npm test` 239 pass。
 - 结论：Apple×RNP 仍是 v1 插件未声明冲突 → 维持「二选一」文档提示；插件作者若声明 `incompatibleWith`，OO 管理器现已和官方一样展示提示。
+
+## 第 19 轮：extra page startup hijack（2026-12-21 13:35–13:37 CST）
+
+- 官方对照：`src/loader/index.mjs` 的 `attachExtraTarget()` 在给 extra page 注入 runtime 前也调用 `installHijack(c)`（同样的 manifest hijack 规则）；本补丁按这个行为补齐 subApp 的 startup hijack。
+- 实现：`plugin/main.mjs` 新增 `buildExtraHijackSource(wc)`（该页 disabled 列表 + 当前 manifest 规则）；`installExtraStartupHijack(wc,url)`（debugger.attach → Page.enable → addScriptToEvaluateOnNewDocument → reload → did-finish-load 500ms 后 detach，8s 兜底，`extraHijackBusy` 防重入）。`scanExtraPages` 在 hijack enabled 且 `__OO_STARTUP_PROBE__` 未出现时先做 extra hijack 并 reload，等 startup 生效才 bootstrap；main reload 的 pageEpoch 变更也走这条路径，重装 hijack + 重注入。
+- live：主 loaded6（含 daily）→ `winhelper.launchWindow` 打开 subApp（测试 route `subapp-hijack-smoke`）→ `extra page hijack script added`（rules=2, sourceLength=9431）→ reload → detach → extra injection resolved：`startup=1`、`hijackRulesSelected=2`、`hijackRuleApplied=1`（`redux-dispatch-hook` urlSeen true/fromMatched1/applied1，core urlSeen false）、`loadedPluginsAfter=[daily-recommend-history-30]`、`plugin.target=subApp`、`runtimeErrors=0`。
+- main reload：epoch 1797860155395→1797860193713 → 重新 addScript/ reload / detach → re-inject 成功；卸载 daily + reload：epoch→1797860220867 → 重新 hijack 后 one no-match，subApp `startup=1 rulesSel=2 ruleApplied=1 has=false`；关窗后主 loaded5/error0/hijack1。
+- 测试：`test/page-injects.test.mjs` 加 wiring 断言；adapter `npm test` 36 pass；`check` / `check:links` 通过。
+- 边界：未走真实 login / pet-desktop 业务入口；extra page hijack 状态是 page-local，管理器主快照仍只显示主页 hijack 统计。证据：`runtime/oo-compat/extra-hijack-round.json`、adapter `docs/extra-hijack-evidence.md`。
 
 ## 下一轮建议
 

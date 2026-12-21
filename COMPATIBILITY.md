@@ -6,7 +6,7 @@
 > 矩阵采集日期：2026-12-13；1.0.0 复核日期：2026-12-15；1.0.1 复核日期：2026-12-16；1.0.2 复核日期：2026-12-16；1.0.3 复核日期：2026-12-16；1.0.4 复核日期：2026-12-16；1.0.5 复核日期：2026-12-16；1.0.6 复核日期：2026-12-16；1.1.0 复核日期：2026-12-16；1.1.1 复核日期：2026-12-17；1.1.2 复核日期：2026-12-17；1.1.3 复核日期：2026-12-17
 > 测试数据目录：独立目录，不影响日常数据
 > 2026-12-17 更正：material-u-theme-ncmv3 的「3.1.41 设置入口消失、3.1.44 恢复」「自动隔离假阴性」归因已推翻——根因是插件 v1.0.8 把 `custom-scheme` / `custom-dynamic-theme-color` 从磁盘读成对象/数组后再次 `JSON.parse`；该项由 ✅ 改为 ⚠️，仅记录插件侧修复方向，框架不加兼容补丁（详见 notes）。
-> Open Orpheus 兼容层是独立实验，不在这份官方矩阵的承诺范围内；其 9 插件实测见下文「Open Orpheus 兼容层（独立实验）」，完整过程见 [docs/compatibility/open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（2026-12-21，ExtraNCM 1.1.7 + adapter v0.1.0-alpha.11：5 基线 + 4 加测，含 hijack、配置、升级、subApp 多页面、不兼容声明与已知限制）。
+> Open Orpheus 兼容层是独立实验，不在这份官方矩阵的承诺范围内；其 9 插件实测见下文「Open Orpheus 兼容层（独立实验）」，完整过程见 [docs/compatibility/open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（2026-12-21，ExtraNCM 1.1.7 + adapter v0.1.0-alpha.11：5 基线 + 4 加测，含 hijack、配置、升级、subApp 多页面 + extra hijack、不兼容声明与已知限制）。
 > 自动隔离基线：0.11.1 × 3.1.44 全量 29/30 通过（1 个为原生依赖预期失败），见 [isolated-0.11.1.md](./docs/compatibility/isolated-0.11.1.md)；**1.0.1 × 3.1.44 全量 30 项复测 29/30（与基线一致，唯一失败仍为 `amll-ws-connector` 原生依赖）**，见 [isolated-1.0.1.md](./docs/compatibility/isolated-1.0.1.md)；人工抽样见 [manual-sampling-0.11.1.md](./docs/compatibility/manual-sampling-0.11.1.md)
 
 ## 状态说明
@@ -121,7 +121,7 @@
 
 ## Open Orpheus 兼容层（独立实验）
 
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.7** + adapter **0.1.0-alpha.11**（2026-12-21）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–18 轮）。
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.7** + adapter **0.1.0-alpha.11**（2026-12-21）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–19 轮）。
 
 - 覆盖：5 个基线插件同装 loaded5/error0，另加测 BetterMV、BGEnhanced、daily-recommend-history-30、AppleNowPlaying（逐个 isolation，loaded6/error0 后卸载恢复）共 **9 个**；结果 4 ✅ / 5 ⚠️。
 - 口径：加载成功不等于功能完整。只剩 OO 专属缺口已修（v1 `fs.*`/`app.exec`、`app.readConfig/writeConfig`、二进制 CORS fetch、disabled hijack、hijack reload 提示等，见记录）；插件自身 bug 不加兼容层。
@@ -136,13 +136,13 @@
 | ncm-comment-filter | 0.2.5 | ⚠️ | RNP hijack 下 `Function.prototype.toString` 适配；面板/开关、合成黑名单隐藏 1 条、真实接口刷新通过。 | 真实账号黑名单为空；非空真实黑名单命中与回复层隐藏未测。 |
 | ncm-better-mv | 1.2.0 | ⚠️ | 配置、场景预览、MV 打开/关闭；490 MB 对齐包下载/安装（464 MB、6 个模型 size+sha256 全匹配）、重新检测通过。 | word 对齐被插件 `align.py`/`model_path()` 绕过 bug 挡住（插件侧，不修）；OBS 未测。 |
 | BGEnhanced | 0.3.8 | ⚠️ | 配置；缩放/模糊/明度、覆盖模式、预制全透明、CSS 背景新增/选中/删除；背景列表恢复。 | 「必应每日」外部 `api.dujin.org` 返回 HTTP 521；图片文件/视频/在线图片/遮罩背景/随机二次元未测。 |
-| daily-recommend-history-30 | 2.2.1 | ✅ | `/dailyRecommend` 记录 32 首；`/historyRecommend` 补存官方 5/5 天（本地 6 天）、日期切换；保留天数 30→20→30、导出 JSON。 | 第 17 轮已支持 `/pub/subApp.html` 及其它 `/pub/*.html` page 的 `injects` 多页面注入并实测；extra page 暂未套 startup hijack；卸载后 daily-history 本地库残留需手动清。 |
+| daily-recommend-history-30 | 2.2.1 | ✅ | `/dailyRecommend` 记录 32 首；`/historyRecommend` 补存官方 5/5 天（本地 6 天）、日期切换；保留天数 30→20→30、导出 JSON。 | 第 17 轮已支持 `/pub/subApp.html` 及其它 `/pub/*.html` page 的 `injects` 多页面注入；第 19 轮已补 extra page startup hijack（subApp `startup=1, rulesSel=2, applied=1`）；卸载后 daily-history 本地库残留需手动清。 |
 | AppleNowPlaying | 0.6.0 | ⚠️ | 配置；沉浸播放页 `is-active`；切换到 EGG 后歌词正常（韩文 + 罗马音 + 中文译文）。 | 与 RNP 同装时真实点击封面会两页都 active（Apple 在最上层）；双方未声明 `incompatibleWith`，官方 v1 不自动推断播放页冲突，OO 也不会自动提示（第18轮已透传该字段）；禁用 RNP 后单独打开正常。建议两者二选一，勿同装。 |
 
 ### OO 已知限制（未列为正式支持）
 
 - **AppleNowPlaying × RNP**：真实鼠标点击 footer `.miniVinylWrapper` 时两者都到 `is-active`（`#rnp-view=1` + body `rnp-lyric-page-open`；Apple z-index 2147483600 在顶层）。禁用 RNP 后只开 Apple；属插件互抢，不是 OO 解析 bug。
-- **多页面 injects（第 17 轮已支持）**：subApp / 其它 `/pub/*.html` page 按 manifest.injects 注入匹配脚本，支持 main reload 后重注入；extra page 暂未扩展 startup hijack，尚未走真实 login / pet-desktop 业务入口（以 WindowHelper 的测试 route 验证注入管线）。
+- **多页面 injects + extra hijack（第 17、19 轮已支持）**：subApp / 其它 `/pub/*.html` page 按 manifest.injects 注入匹配脚本；第 19 轮按官方 `attachExtraTarget → installHijack` 补上 extra page startup hijack，main reload 后与注入一起重装；尚未走真实 login / pet-desktop 业务入口（以 WindowHelper 的测试 route 验证注入管线）。
 - **daily-recommend-history-30 卸载**：`keepData:false` 时 manager 报 `residueKeys`（`bncm.daily-history.v1.<uid>`、`bncm.daily-history.settings.v1`），已手动清理；无插件 `onUninstall`。
 - **RNP 长标题**：1057px 宽裁切、偶发 `ResizeObserver` 仍为已知；`onProcessLyrics` core 规则 404 无匹配。
 - **其它未测**：comment-filter 真实非空黑名单、BGEnhanced 媒体源/遮罩、BetterMV word 对齐（插件侧 bug）、AppleNowPlaying 与现装的长期稳定性。
