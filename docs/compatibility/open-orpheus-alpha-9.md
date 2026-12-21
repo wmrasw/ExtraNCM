@@ -230,12 +230,18 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - **AppleNowPlaying 0.6.0**：配置页挂载；点「打开沉浸播放页」→ `#apple-now-playing-page.is-active/hidden=false/data-display=all`；当前 Felis（纯音乐）无歌词，`ncm.next()` 到 EGG (Extended Ver.) 后 lyric host 有韩文+罗马音+中文译文（253→422 字符），无歌词失败。**Apple×RNP 冲突复测**：两个都装时，重载后真实 CDP 鼠标点击 footer `.miniVinylWrapper` → Apple page `hidden=false` 且 `#rnp-view=1`、body `rnp-lyric-page-open`（两者都 active，Apple z-index 2147483600 在最上；旧 PoC 的 `rnp-view=false` 用真实鼠标未复现），截图 `runtime/oo-compat/screens/apple-rnp-conflict.png`。临时禁用 RNP（loaded5）后 reload 再点封面 → 只打开 Apple（rnp=0），确认是 RNP×Apple 两个 now-playing 替代插件互抢；双方 manifest 都无 `incompatibleWith`，非 OO 解析问题。测后重新启用 RNP，卸载 Apple 回基线。
 - 证据：`runtime/oo-compat/bgenhanced-round.json`、`daily-recommend-history-round.json`、`apple-now-playing-round.json`、`screens/apple-rnp-conflict.png`。
 
+## 第 16 轮：1.1.7 + alpha.10 发布包本机升级 smoke（2026-12-21 18:30–18:32 CST）
+
+- 1.1.6 → 1.1.7：桌面 Setup `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /FORCECLOSEAPPLICATIONS /NOCANCEL` EXIT=0；`current.txt=1.1.7`；启动日志「已清理旧版本目录: 1.1.6」，appDirs 仅 1.1.7；config/plugins 保留（两插件文件；managerHostMode=open-orpheus）；`/api/app/info` runtimeVersion=1.1.7 / buildCommit=dbb916f / installMode=installer；`/api/update/check` current=latest=1.1.7 / updateAvailable=false。
+- alpha.9 → alpha.10：release zip 覆盖 19 files 并重启 OO；adapter.version=0.1.0-alpha.10；state.injected=true；loaded5、error0；hijack selected2/applied1/errors=[]；`NCMCommentFilter.getState().state=ready`；snapshot `hijackRestartRequired` 空；`/api/open-orpheus/overview` 正常。
+- 证据：`runtime/upgrade-1.1.7-evidence/{before,after,after-oo}.json`、`install.log`、`adapter-after-install.json`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
 2. 首次安装带 hijack 插件仍需完整重启；第 13 轮已补 OO hijack 重启提示（hijackRestartRequired + Modal/banner），未做自动重启；
 3. 第 15 轮已把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 逐插件隔离复测；待处理：daily 的 subApp 注入未覆盖、Apple×RNP 真实点击两者都 active、daily uninstall localStorage 残留需手动清；
-4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
+4. 1.1.7 + alpha.10 发布后本机升级 smoke 已通过（第 16 轮）；等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
 
 ## 本机临时证据（未提交）
 
