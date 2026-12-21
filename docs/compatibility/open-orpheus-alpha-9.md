@@ -281,6 +281,14 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - ResizeObserver：OO reload 后打开 RNP `runtimeErrors=[]`；窗口 1071×661→1231×781→还原（内 1217×774→1057×654）仍 `[]`；CDP `Runtime.exceptionThrown`/`Log.entryAdded` 无 ResizeObserver；官方日志 0 次。历史偶发在归档 AppleNowPlaying 日志也有，本轮未复现，不列为 OO 已知失败。
 - 证据：`runtime/oo-compat/rnp-title-marquee-round.json`，`runtime/oo-compat/screens/rnp-1057-marquee-{0,mid,end}.png`、`rnp-1057-official-byebye-same.png`；关闭官方 client 并 reload OO 后恢复 loaded5/error0 / 1057×654。
 
+## 第 22 轮：真实 login / pet-desktop subApp 入口验证（2026-12-21 15:11–15:16 CST）
+
+- 准备：重装 daily-recommend-history-30（manifest `injects["/pub/subApp.html"]`）→ main loaded6；测试后卸载回 loaded5/error0。
+- login：账号菜单「切换账号」在 `quickLoginOpened=false` 时只提示「使用“切换账号”功能需先开启“快速登录”」并去 /setting，不打开登录窗。改用与登录按钮相同的业务 action `app/modalOpen {route:"login", width:376, height:520, isSpecialWindow:true, isShowLoginMask:false}` → 创建真实 `orpheus://orpheus/pub/subApp.html?route=login&path=phone`（inner 378×520，正文「+86 / 自动登录 / 密码登录 / 验证码登录 / 同意条款」）。adapter 注入 `daily-recommend-history-30`（plugin.target=subApp、runtimeErrors=[]）；extra hijack 生效 `startup=1, rulesSel=2, applied=1`（redux-dispatch-hook); daily `diagnostics.connected=true`、`path=/login/phone`。未输入任何凭据。
+- pet-desktop：`isShowPetEntry=true`，但 `entryCheck={passable:false,uidRemaining:0,reason:"UID_QUOTA_EXHAUSTED"}`、`petList=[]`、`currentPetId=null`，主页 DOM 无宠物入口。调用与「宠物模式」相同的 `async:petDesktop/openPet {silent:true}` → 无新窗口、toast「宠物渲染失败」；日志 `openPet fetchPetDetail threw (500 /api/usertool/terminal/pc/pet/detail)` → `openPet skipped: pet detail unavailable`。账号配额不足，真实 pet-desktop 窗口本轮未完成，需可用账号再验；不是 OO 专属失败。
+- 关闭：`window.close()` 关闭 login target；`app.subWindows` 的 login windowMap 残留需 reload 清零（直接 `window.close()` 不触发业务 modalClose；本轮未走界面内关闭按钮）。最终 reload + 卸载 daily → loaded5/error0、无 daily localStorage、rnp=false、1057×654。
+- 证据：`runtime/oo-compat/real-login-pet-round.json`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；

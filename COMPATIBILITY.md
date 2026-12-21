@@ -122,7 +122,7 @@
 
 ## Open Orpheus 兼容层（独立实验）
 
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.8** + adapter **0.1.0-alpha.12**（2026-12-21）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–21 轮）。
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.8** + adapter **0.1.0-alpha.12**（2026-12-21）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–22 轮）。
 
 - 覆盖：5 个基线插件同装 loaded5/error0，另加测 BetterMV、BGEnhanced、daily-recommend-history-30、AppleNowPlaying（逐个 isolation，loaded6/error0 后卸载恢复）共 **9 个**；结果 4 ✅ / 5 ⚠️。
 - 口径：加载成功不等于功能完整。只剩 OO 专属缺口已修（v1 `fs.*`/`app.exec`、`app.readConfig/writeConfig`、二进制 CORS fetch、disabled hijack、hijack reload 提示等，见记录）；插件自身 bug 不加兼容层。
@@ -143,7 +143,7 @@
 ### OO 已知限制（未列为正式支持）
 
 - **AppleNowPlaying × RNP**：真实鼠标点击 footer `.miniVinylWrapper` 时两者都到 `is-active`（`#rnp-view=1` + body `rnp-lyric-page-open`；Apple z-index 2147483600 在顶层）。禁用 RNP 后只开 Apple；属插件互抢，不是 OO 解析 bug。
-- **多页面 injects + extra hijack（第 17、19 轮已支持）**：subApp / 其它 `/pub/*.html` page 按 manifest.injects 注入匹配脚本；第 19 轮按官方 `attachExtraTarget → installHijack` 补上 extra page startup hijack，main reload 后与注入一起重装；尚未走真实 login / pet-desktop 业务入口（以 WindowHelper 的测试 route 验证注入管线）。
+- **多页面 injects + extra hijack（第 17、19 轮已支持）**：subApp / 其它 `/pub/*.html` page 按 manifest.injects 注入匹配脚本；第 19 轮按官方 `attachExtraTarget → installHijack` 补上 extra page startup hijack，main reload 后与注入一起重装；真实 login subApp（route=login/path=phone）已验证：daily 注入成功、extra hijack `startup=1/rulesSel=2/applied=1`、runtimeErrors=0；pet-desktop 因当前账号 `UID_QUOTA_EXHAUSTED`、无宠物，`openPet` 请求 detail 500 → 无窗口（第22轮），仍待可用账号验证。
 - **daily-recommend-history-30 卸载**：`keepData:false` 时 manager 报 `residueKeys`（`bncm.daily-history.v1.<uid>`、`bncm.daily-history.settings.v1`），已手动清理；无插件 `onUninstall`。
 - **RNP 长标题**：1057px 宽时 RNP `title-scroll` 的 `--scroll-distance` 314.5 只按文本宽 302.5+gap 算，但 `.name-inner` 的 `min-width:100%` 把它撑到 616.9 → 0% 只显示「Bye Bye Love (Nu Jazz」，51% 显示「Nu Jazz Mix)」，末帧空白，全标题始终看不全；官方 ExtraNCM 1.1.8 同歌曲/同 254px 容器几何一致（name-inner 619 / dist 315.4），属 RNP 3.0.2 插件侧 bug，不做 OO 补丁。ResizeObserver 本轮未复现（历史偶发，归档 AppleNowPlaying 日志里也有）；`onProcessLyrics` core 规则 404 无匹配。
 - **其它未测**：comment-filter 真实非空黑名单、BGEnhanced 媒体源/遮罩、BetterMV word 对齐（插件侧 bug）、AppleNowPlaying 与现装的长期稳定性。
