@@ -222,11 +222,19 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 复验：部署新 UI → 构造 pending（modal/banner/插件名正常）→ 不点「稍后」直接恢复 alpha-results → pending0 后等一次 5s 轮询，`browser_find` 中 modal/banner/空 modal 文案均 0，提示自动消失。
 - `npm test` 239 pass；`npm run build:ui` 通过。
 
+## 第 15 轮：剩余三插件隔离测试（2026-12-21 12:52–13:00 CST）
+
+- 从 loaded5/error0 基线开始，逐个安装 → 功能验证 → 卸载恢复：每次安装后 loaded6/error0；三插件全部卸载后 loaded5、error0、hijackRuleApplied=1、`NCMCommentFilter.state=ready`。
+- **BGEnhanced 0.3.8**：配置页挂载（视频/CSS/图片/随机二次元/必应每日/当前封面/随机抽选/在线图片/遮罩背景 + 覆盖/覆盖居中/拉伸等）。滑块 缩放 1→1.2→1、模糊 0→10→0、明度 1→0.5→1：localStorage `cc.microblock.bgenhanced.background*` 与背景 `transform/filter` 同步变化并恢复。模式按钮 覆盖/拉伸/覆盖居中：`.background` class `mode-cover/mode-stretch/mode-cover-centered` 与 `backgroundmode` 变化并恢复。预制全透明切换：body `prefab-transparency`、`cc.microblock.prefab.transparency` 变化并恢复。CSS 添加：SweetAlert2 输入 `linear-gradient(...)` → 列表 1→3，选中后背景渐变生效；选择原 CSS 后删除新增 CSS 和必应每日项，列表回 1 项。必应每日可添加/选中（`_RemoteRandImageBackgroundScenery`），但图片 `api.dujin.org` 返回 HTTP 521 WAF，`naturalWidth=0`，属外部源不可用非 OO bug。未测：图片文件选择、视频、在线图片、遮罩背景、随机二次元。
+- **daily-recommend-history-30 2.2.1**（manifest `require_restart:true`，OO reload 后仍 loaded6 可用）：`__bncmDailyHistory30.diagnostics()` connected=true；真实鼠标点 `#dailyRecommendCard` → `/dailyRecommend`，message `已记录 2026-12-21 · 32 首`，localStorage `bncm.daily-history.v1.4940968469` 1 天。点「历史日推」→ `/historyRecommend`，message `已补存官方历史 5/5 天`，`localDates` 6 天（12.21–12.16），显示 `本地已记录 6 天 · 自动保留 30 天` 与 12.21…12.17 自定义 button；点 12.20 后 `aria-pressed` 切换到该日、原生列表切到 12.20 歌曲。设置 30→20→30 生效并恢复；「导出本地记录备份」生成 `daily-history-4940968469-2026-12-21.json`（测试后删）。限制：manifest 另声明 `/pub/subApp.html` 注入，OO `readPluginInput` 只读 `injects.Main`，本轮未验证子页；uninstall 报 `residueKeys` 两个 daily-history localStorage key，已手动清除。
+- **AppleNowPlaying 0.6.0**：配置页挂载；点「打开沉浸播放页」→ `#apple-now-playing-page.is-active/hidden=false/data-display=all`；当前 Felis（纯音乐）无歌词，`ncm.next()` 到 EGG (Extended Ver.) 后 lyric host 有韩文+罗马音+中文译文（253→422 字符），无歌词失败。**Apple×RNP 冲突复测**：两个都装时，重载后真实 CDP 鼠标点击 footer `.miniVinylWrapper` → Apple page `hidden=false` 且 `#rnp-view=1`、body `rnp-lyric-page-open`（两者都 active，Apple z-index 2147483600 在最上；旧 PoC 的 `rnp-view=false` 用真实鼠标未复现），截图 `runtime/oo-compat/screens/apple-rnp-conflict.png`。临时禁用 RNP（loaded5）后 reload 再点封面 → 只打开 Apple（rnp=0），确认是 RNP×Apple 两个 now-playing 替代插件互抢；双方 manifest 都无 `incompatibleWith`，非 OO 解析问题。测后重新启用 RNP，卸载 Apple 回基线。
+- 证据：`runtime/oo-compat/bgenhanced-round.json`、`daily-recommend-history-round.json`、`apple-now-playing-round.json`、`screens/apple-rnp-conflict.png`。
+
 ## 下一轮建议
 
-1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；下一步：剩余插件（BGEnhanced / daily-recommend-history-30 / AppleNowPlaying）隔离测试，再准备 alpha.10；
+1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
 2. 首次安装带 hijack 插件仍需完整重启；第 13 轮已补 OO hijack 重启提示（hijackRestartRequired + Modal/banner），未做自动重启；
-3. 把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 加回测试清单，逐插件隔离复测；
+3. 第 15 轮已把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 逐插件隔离复测；待处理：daily 的 subApp 注入未覆盖、Apple×RNP 真实点击两者都 active、daily uninstall localStorage 残留需手动清；
 4. 等覆盖稳定后再把 OO 矩阵提升到 `COMPATIBILITY.md` 的正式引用。
 
 ## 本机临时证据（未提交）
