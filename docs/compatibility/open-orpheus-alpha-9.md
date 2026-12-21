@@ -246,11 +246,19 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 未做：extra page 暂未单独套 startup hijack；未走真实 login / pet-desktop 业务入口（用 WindowHelper 的测试 route 验证注入管线）。证据：`runtime/oo-compat/subapp-injection-round.json`。
 - 已发布 adapter 0.1.0-alpha.11（tag `v0.1.0-alpha.11` → `2ccaf7a`，pre-release 2026-12-21T12:07:27Z；zip 67,815 B / 20 files / sha256 `6540609804…`）；主仓 1.1.7 无运行时变更。
 
+## 第 18 轮：OO 管理器补齐 incompatibleWith 声明透传（2026-12-21）
+
+- 官方口径：`incompatibleWith`（旧 `incompatible` 合并去重最多 16 个）只是提示性声明，不阻止安装/启用；官方详情页显示「不兼容声明」，本地安装时提示前向/反向冲突；v1 不自动判断播放页冲突（`slots` 是 v2 的 theme/player 独占模型，不自动推断 player）。AppleNowPlaying 0.6.0 与 RNP 3.0.2 都未声明 `incompatibleWith`，所以按官方不会自动弹冲突提示。
+- 发现 OO gap：`readOpenOrpheusOverview()` 的 manifest extras 未带 `incompatibleWith`，`buildOpenOrpheusManagerSnapshot()` 固定写 `incompatibleWith: []`，本地安装 `v1InstallInfo()` 也写 `[]`，因此官方 UI 的冲突提示在 OO 模式下永远不显示。
+- 修复：`src/host/open-orpheus-host.mjs` import `incompatibleSlugs`；overview `v1ManifestExtras`、本地安装 `v1InstallInfo`、manager snapshot 都透传合并后的 `incompatibleWith`（非法/重复/旧字段由官方 helper 处理）；复用原有 UI 的「不兼容声明」与本地安装冲突提示，无新 UI 分支、无硬编码冲突表。
+- 测试：`test/open-orpheus-host.test.mjs` fixture 加 `incompatibleWith: [bad, missing]` + `incompatible: [bad, legacy]`，断言 overview/snapshot 得 `[bad, missing, legacy]`；local inspect 加 `some-plugin` + `legacy-plugin` 断言；`node --test test/open-orpheus-host.test.mjs` 17 pass，`npm test` 239 pass。
+- 结论：Apple×RNP 仍是 v1 插件未声明冲突 → 维持「二选一」文档提示；插件作者若声明 `incompatibleWith`，OO 管理器现已和官方一样展示提示。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
 2. 首次安装带 hijack 插件仍需完整重启；第 13 轮已补 OO hijack 重启提示（hijackRestartRequired + Modal/banner），未做自动重启；
-3. 第 15 轮已把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 逐插件隔离复测；第 17 轮已补 daily 的 subApp 多页面注入并实测；待处理：Apple×RNP 真实点击两者都 active、daily uninstall localStorage 残留需手动清；
+3. 第 15 轮已把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 逐插件隔离复测；第 17 轮已补 daily 的 subApp 多页面注入并实测；待处理：Apple×RNP 真实点击两者都 active（第 18 轮已按官方透传 incompatibleWith；两者未声明，仍建议二选一）、daily uninstall localStorage 残留需手动清；
 4. OO 9 插件正式摘要已写入 [COMPATIBILITY.md](../../COMPATIBILITY.md)「Open Orpheus 兼容层（独立实验）」段并链接本记录；第 16 轮后收口。
 
 ## 本机临时证据（未提交）

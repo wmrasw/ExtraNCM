@@ -29,7 +29,7 @@ function makeDataDir() {
       { slug: 'bad', name: 'Bad Plugin', version: '2.0.0', sourceEvaluated: false, sourceError: 'source boom' },
     ],
   }));
-  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ name: 'OK Plugin', slug: 'ok', version: '1.0.0', author: 'OK Author', type: 'theme', description: 'Theme for tests', author_links: ['https://example.test/a'], repo: 'https://example.test/repo', injects: { Main: [{ file: 'main.js' }] }, require_restart: true, betterncm_version: '>=1.3.4', 'ncm-version-req': '>=3.1.41', hijacks: { '>= 2.0.0': { 'orpheus://orpheus/pub/core': { type: 'replace', from: 'a', to: 'b' } }, '>= 3.0.0': { 'orpheus://orpheus/pub/hybrid/vendors': { id: 'hook', type: 'replace', from: 'c', to: 'd' } } } })), 'main.js': strToU8('') })));
+  writeFileSync(join(p.userPluginsDir, 'ok-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ name: 'OK Plugin', slug: 'ok', version: '1.0.0', author: 'OK Author', type: 'theme', description: 'Theme for tests', author_links: ['https://example.test/a'], repo: 'https://example.test/repo', injects: { Main: [{ file: 'main.js' }] }, require_restart: true, betterncm_version: '>=1.3.4', 'ncm-version-req': '>=3.1.41', incompatibleWith: ['bad', 'missing'], incompatible: ['bad', 'legacy'], hijacks: { '>= 2.0.0': { 'orpheus://orpheus/pub/core': { type: 'replace', from: 'a', to: 'b' } }, '>= 3.0.0': { 'orpheus://orpheus/pub/hybrid/vendors': { id: 'hook', type: 'replace', from: 'c', to: 'd' } } } })), 'main.js': strToU8('') })));
   writeFileSync(join(p.userPluginsDir, 'bad-2.0.0.plugin'), 'x');
   writeFileSync(join(p.userPluginsDir, 'ignore.txt'), 'x');
   writeFileSync(p.logFile, 'line1\nline2\n');
@@ -237,6 +237,8 @@ test('open orpheus provider: builds an ExtraNCM-compatible manager snapshot from
   assert.equal(ok.ncmVersionReq, '>=3.1.41');
   assert.equal(ok.hijackCount, 2);
   assert.deepEqual(ok.hijackRanges, ['>= 2.0.0', '>= 3.0.0']);
+  assert.deepEqual(o.plugins[0].incompatibleWith, ['bad', 'missing', 'legacy']);
+  assert.deepEqual(ok.incompatibleWith, ['bad', 'missing', 'legacy']);
   assert.deepEqual(o.hijack.applied, ['ok::rule-a']);
   assert.deepEqual(o.hijack.selected, ['ok::rule-a', 'ok::rule-b']);
   assert.equal(ok.nativePlugin, false);
@@ -329,13 +331,14 @@ function testV1PluginZip(manifest, extra) {
 test('open orpheus provider: validates, installs (including replace) and uninstalls local v1 .plugin files', async () => {
   const { root } = makeDataDir();
   const dir = openOrpheusPaths({ dataDir: root }).userPluginsDir;
-  const buf = testV1PluginZip({ manifest_version: 1, name: 'Local Test', slug: 'local-test', version: '1.2.3', author: 'Tester', description: 'local plugin', type: 'extension' });
+  const buf = testV1PluginZip({ manifest_version: 1, name: 'Local Test', slug: 'local-test', version: '1.2.3', author: 'Tester', description: 'local plugin', type: 'extension', incompatibleWith: ['some-plugin'], incompatible: ['legacy-plugin'] });
   const info = inspectOpenOrpheusPluginBuffer(buf, 'Local-Test-1.2.3.plugin', { dataDir: root });
   assert.equal(info.name, 'Local Test');
   assert.equal(info.slug, 'local-test');
   assert.equal(info.version, '1.2.3');
   assert.equal(info.author, 'Tester');
   assert.equal(info.description, 'local plugin');
+  assert.deepEqual(info.incompatibleWith, ['some-plugin', 'legacy-plugin']);
   assert.equal(info.manifestVersion, 1);
   assert.equal(info.file, 'Local-Test-1.2.3.plugin');
   assert.ok(info.fileSize > 0);

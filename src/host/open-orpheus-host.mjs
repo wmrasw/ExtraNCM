@@ -11,6 +11,7 @@ import path from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { safeUnzip } from '../shared/zip.mjs';
 import { atomicWriteFileSync } from './atomic.mjs';
+import { incompatibleSlugs } from '../shared/plugin-incompatible.mjs';
 
 export const OPEN_ORPHEUS_ADAPTER_ID = 'com.wmrasw.extrancm-openorpheus';
 
@@ -183,6 +184,7 @@ function v1ManifestExtras(meta, file, fileSize) {
     ncmVersionReq: meta && typeof meta['ncm-version-req'] === 'string' ? meta['ncm-version-req'] : '',
     hijackCount: hinfo.hijackCount,
     hijackRanges: hinfo.hijackRanges,
+    incompatibleWith: incompatibleSlugs(meta),
   };
 }
 
@@ -240,7 +242,7 @@ function v1InstallInfo(parsed, opts = {}) {
     description: parsed.meta.description ? String(parsed.meta.description) : '',
     type: normalizeV1Type(parsed.meta), manifestVersion: 1, apiVersion: 1,
     fileSize: parsed.buffer.byteLength, file: parsed.fileName,
-    permissions: [], requirements: [], incompatibleWith: [], executables: [], hasExecutables: false, hijackCount: hijackManifestInfo(parsed.meta).hijackCount, hijackRanges: hijackManifestInfo(parsed.meta).hijackRanges,
+    permissions: [], requirements: [], incompatibleWith: incompatibleSlugs(parsed.meta), executables: [], hasExecutables: false, hijackCount: hijackManifestInfo(parsed.meta).hijackCount, hijackRanges: hijackManifestInfo(parsed.meta).hijackRanges,
     existing: existing ? { file: existing.file, name: String(existing.meta && existing.meta.name || existing.file), version: String(existing.meta && existing.meta.version || '') } : null,
   };
 }
@@ -729,7 +731,7 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       permissions: [], hijackCount,
       hijackRestartRequired: !!(attached && hijackCount > 0 && !p.disabled && loadedSet.has(String(p.slug || '')) && !hijackSelectedPlugins.has(String(p.slug || ''))),
       hijackRanges: Array.isArray(p.hijackRanges) ? p.hijackRanges : [],
-      hasExecutables: false, incompatibleWith: [], requires: [], loadAfter: [], loadBefore: [],
+      hasExecutables: false, incompatibleWith: strList(p.incompatibleWith), requires: [], loadAfter: [], loadBefore: [],
       description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
       entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,
       requireRestart: !!p.requireRestart, betterNcmVersion: String(p.betterNcmVersion || ''), ncmVersionReq: String(p.ncmVersionReq || ''),

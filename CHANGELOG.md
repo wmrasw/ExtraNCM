@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Open Orpheus 管理器补齐插件 `incompatibleWith`（含旧 `incompatible` 别名）声明透传：`readOpenOrpheusOverview()`、`buildOpenOrpheusManagerSnapshot()` 与本地安装 inspect 现在会保留该字段，官方同款「不兼容声明」行与安装冲突提示在 OO 模式下可显示；v1 仍不自动推断播放页冲突（与官方一致）。
+
 ## [1.1.7] - 2026-12-21
 
 > Open Orpheus 模式新增 hijack 插件重启提示（含 `hijacks.selected` / `hijackRestartRequired` 快照），并修复 pending 清空后残留的空重启提示弹窗。
