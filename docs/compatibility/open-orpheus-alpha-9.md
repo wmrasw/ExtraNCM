@@ -193,6 +193,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
   - 该错误是插件侧：aligner.json 把模型拆为 mms_fa.onnx.001–.004；align.py 的 `model_path()` 负责首次合并，但 `run_words` 把 `job.model` 传给 `session()`，`session` 的 `model or model_path()` 因此绕过合并（beat 路径显式调 model_path）。同一插件源码/align.py 官方也适用 → 按约定不加兼容层。
   - 诊断：手动调 `align.model_path()` 合并 mms 后，`python.exe words-3/align.py <job>` exit0 / 6189 ms → words cache 1505 B；UI 消费后「正在对齐歌词」消失，到「正在准备画面…90%」（未继续等最终成片）。手动 beat job 5.38 s 也成功。
 - 数据：`runtime/oo-compat/bettermv-aligner-round.json`、`runtime/oo-compat/bettermv-alpha.log`；adapter `docs/bettermv-aligner-evidence.md`。
+- 收尾：测试后经 `/api/open-orpheus/plugins/uninstall {slug:"ncm-better-mv",keepData:false}` 卸载并删除 `userdata/BetterMV` (573 MB)；reload → loaded5、error0、disabled []、commentFilter ready、hijackRuleApplied=1，恢复测试前基线。
 
 ## 下一轮建议
 
