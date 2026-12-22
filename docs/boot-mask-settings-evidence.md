@@ -1,4 +1,4 @@
-# 启动遮罩设置（2026-12-22，未发布）
+# 启动遮罩设置（2026-12-22，1.1.11）
 
 管理器「设置 → 启动遮罩」子页：从设置卡片按钮进入，带模拟预览、显示开关、背景/文字/转圈色、背景图片 URL、字体与恢复默认。
 
@@ -11,7 +11,7 @@
 - 官方实机：临时写 custom 配置后调用 `/api/runtime/reload`，CDP 在 263ms 捕获 `#__extrancm_boot_mask__`：bg `rgb(18,52,86)`、color `rgb(255,255,255)`、spinner `rgb(255,136,0)`、font `Microsoft YaHei`、data-url 背景图，文本「正在重新加载客户端…」；随后通过 config API 恢复默认并 `/api/client/stop`。
 
 
-## 扩展（2026-12-22 第二轮，未发布）
+## 扩展（2026-12-22 第二轮）
 
 - 新设置字段：`spinnerImage`（GIF/动图替代转圈）、`showSpinner`（默认 true；false 时只隐藏转圈 / 动图，n/N 加载文案继续更新）、`position`（`center` / `bottom-right`，转圈或动图 + 文案整体移动，背景仍全屏）。
 - 本地图片：`backgroundImage` / `spinnerImage` 支持 Windows 绝对路径、UNC 或 `file://`，扩展名限 png/jpg/jpeg/webp/gif/bmp/apng，单文件 ≤8MB；host runtime 读文件转 data URL 注入；UI 预览通过 `POST /api/app/bootmask-image` 读本地路径（受 token 保护）。
@@ -22,7 +22,7 @@
 - 截图：`runtime/oo-compat/screens/bootmask-settings-v2-preview.jpg`；证据：`runtime/bootmask-v3-smoke-oo.json` / `bootmask-v3-smoke-official.json`。
 - 测试：主仓 247 pass，adapter 39 pass（更新 `test/boot-mask-settings.test.mjs` / `test/boot-mask.test.mjs`）；`npm run build:ui` 通过。
 
-## 第三轮（2026-12-22，未发布）
+## 第三轮（2026-12-22）
 
 - UI：开关文案改为「加载动画」；位置说明改为「右下角时：文案在左、加载动画在最右，整体靠右下」；新增「缩放比例」InputNumber（50–200%，默认 100）。
 - 布局：右下角改 `flex-direction:row-reverse; justify-content:flex-start; align-items:flex-end; padding:0 28px 26px`。DOM 顺序 spinner,label 经 row-reverse 后在视觉上文案左、spinner 右并 bottom 对齐（原先为 column、spinner 在文本上方）。
@@ -31,7 +31,7 @@
 - 官方实机 150% + bottom-right：flexDirection=row-reverse, justifyContent=flex-start, alignItems=flex-end, fontSize=19.5px, gap=15px；spinner x=981,w=58，text x=809,w=165（spinner 在右）；text 捕获「正在加载插件 2/2…」。
 - 恢复默认：UI 恢复默认 → scale 100、position center、showSpinner true；config 与预期一致。
 
-## 第四轮（2026-12-22，未发布）
+## 第四轮（2026-12-22）
 
 - 右下角对齐：新增 content 行包裹（row-reverse）；mask 靠右下（justify-content:flex-end; align-items:flex-end），content 内 `align-items:center`，文本与加载动画中轴对齐（cy 相同）。
 - 背景：`backgroundBlur` 为背景图单独建 absolute 层（filter: blur(14px); transform: scale(1.08)），不模糊文字/动画；`backgroundDim` 叠加 `rgba(0,0,0,0.35)` 层；无背景图时压暗同样作用于背景色。
@@ -39,7 +39,7 @@
 - 官方实机：mask justify-content/align-items=flex-end，content fd=row-reverse, ai=center，spinner/content cy=705 相同，bg filter=blur(14px), dim rgba；text `正在加载网易云…`。
 - 恢复默认：backgroundBlur=false、backgroundDim=false、position=center、scalePercent=100、showSpinner=true。
 
-## 第五轮（2026-12-22，未发布）
+## 第五轮（2026-12-22）
 
 - `backgroundBlur` / `backgroundDim` 仅当 `backgroundImage` 为有效图片时接受 true；normalize 无图时强制 false（旧配置同样回退 false）。
 - UI 无背景图时两个开关 disabled；输入背景路径后启用；启用模糊后清空背景图会自动把 blur/dim 置 false。预览仅在背景图存在时叠模糊层/压暗层，dim 条件同 gate。

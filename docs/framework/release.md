@@ -13,7 +13,7 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.11 为当前发布版本（2026-12-22 待发布；tag / Release workflow run / update.json 提交待发布后回填）。
+1.1.11 为当前发布版本（2026-12-22 发布，tag `v1.1.11` → `258a279`，Release workflow run 51060173210（dry-run 51058921878）；`update.json` 由发布提交 `9c8f97c` 推回）。
 
 历史发布：1.1.10（2026-12-22 发布，tag `v1.1.10` → `805b903`，Release workflow run 51009864958（dry-run 51008181410）；`update.json` 由发布提交 `9e2e874` 推回）。
 
@@ -113,7 +113,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 
 
-- 1.1.11（dry-run）：Release workflow run 51058921878 success；候选 ZIP f2d1bc78…（58,263,973 B）/ Setup ea6807bd…（48,437,503 B）/ SHA256SUMS.txt b8a35eac…（186 B）；buildCommit a7b4ec9、Setup VersionInfo=1.1.11、check-release --manifest 通过；本机 1.1.10→1.1.11 Setup EXIT=0（current=1.1.11，appDirs 清理到仅 1.1.11；app/info runtimeVersion=1.1.11 / buildCommit=a7b4ec9 / installMode=installer）；发布前 update/check current=1.1.11 / latest=1.1.10；alpha.14 clean→alpha.15 loaded5/injected、boot mask 0/5→5/5 hidden（默认 settings）；待正式发布回填。
+- 1.1.11：Release run 51060173210 / dry-run 51058921878，tag `v1.1.11` → 258a279，`update.json` 由 9c8f97c 推回，2026-12-22T12:47:06Z；最终资产 Setup eccbd3ce…（48,435,773 B）/ ZIP b1b21792…（58,264,607 B）/ SHA256SUMS.txt d0c75550…（186 B）与 update.json digest 一致；buildCommit 258a279、Setup VersionInfo=1.1.11；npm test 247 pass / check / check:links / build:examples / source check / check:release full 通过；本机 1.1.10→1.1.11 桌面安装 EXIT=0（appDirs 仅1.1.11；config/plugins 保留；候选 build a7b4ec9 → 最终 Setup 覆盖后 buildCommit 258a279；update/check current=latest=1.1.11）；alpha.14→alpha.15 loaded5/injected、boot mask 0/5→5/5 hidden。
 - 1.1.10：Release run 51009864958 / dry-run 51008181410，tag `v1.1.10` → 805b903，`update.json` 由 9e2e874 推回，2026-12-22T08:27:26Z；最终资产 Setup 2a9767a3…（48,434,499 B）/ ZIP ce917f4b…（58,251,192 B）/ SHA256SUMS.txt 67fb1629…（186 B）与 update.json digest 一致；buildCommit 805b903、Setup VersionInfo=1.1.10；发布前 npm test 245 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本机 1.1.9→1.1.10 桌面安装 EXIT=0（appDirs 仅 1.1.10；config/plugins 保留；候选 build a1a9bf0，最终 Setup 覆盖后 buildCommit 805b903；update/check current=latest=1.1.10）；alpha.13→alpha.14 loaded5/injected、boot mask 0/5→5/5 hidden。
 
 - 1.1.9：Release run 50964365097 / dry-run 50961577530，tag `v1.1.9` → 6eaa541，`update.json` 由 2d91c2d 推回，2026-12-22T03:37:43Z；最终资产 Setup b246d004…（48,427,210 B）/ ZIP 1ba35805…（58,243,983 B）/ SHA256SUMS.txt 3fda5c93…（184 B）与 update.json digest 一致；buildCommit 6eaa541、Setup VersionInfo=1.1.9；发布前 npm test 240 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本机 1.1.8→1.1.9 桌面 Setup EXIT=0（关闭旧 manager，appDirs 仅 1.1.9；config/plugins 保留；app/info runtimeVersion=1.1.9 / buildCommit=6586773 / installMode=installer）；发布后最终 Setup 覆盖重装通过（buildCommit=6eaa541，update/check current=latest=1.1.9 / updateAvailable=false）。
