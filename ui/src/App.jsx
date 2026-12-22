@@ -2021,18 +2021,18 @@ export default function App() {
               <div className="ncm-muted" style={{ marginBottom: 6 }}>{label}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <input type="color" aria-label={label} value={bootMaskDraft[key]} onChange={(e) => setBootMaskField(key, e.target.value)} style={{ width: 44, height: 32, padding: 0, border: '1px solid #2a2b31', borderRadius: 4, background: 'transparent', cursor: 'pointer' }} />
-                <Input size="small" aria-label={label + ' hex'} value={bootMaskDraft[key]} onChange={(value) => setBootMaskField(key, value)} style={{ width: 104 }} />
+                <Input size="small" allowClear aria-label={label + ' hex'} value={bootMaskDraft[key]} onChange={(value) => setBootMaskField(key, value)} style={{ width: 104 }} />
               </div>
             </div>
           ))}
         </div>
         <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: '150px 1fr', gap: '12px 16px', maxWidth: 760, alignItems: 'center' }}>
           <span className="ncm-muted">背景图片（可选）</span>
-          <Input value={bootMaskDraft.backgroundImage} onChange={(value) => setBootMaskField('backgroundImage', value)} placeholder="C:/Images/bg.png、https://… 或 data:image/…" />
+          <Input allowClear value={bootMaskDraft.backgroundImage} onChange={(value) => setBootMaskField('backgroundImage', value)} placeholder="C:/Images/bg.png、https://… 或 data:image/…" />
           <span className="ncm-muted">动图（可选，替代进度圈）</span>
-          <Input value={bootMaskDraft.spinnerImage} onChange={(value) => setBootMaskField('spinnerImage', value)} placeholder="C:/Images/loading.gif 或 https://…" />
+          <Input allowClear value={bootMaskDraft.spinnerImage} onChange={(value) => setBootMaskField('spinnerImage', value)} placeholder="C:/Images/loading.gif 或 https://…" />
           <span className="ncm-muted">文本字体（可选）</span>
-          <Input value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
+          <Input allowClear value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
         </div>
         <div className="ncm-muted" style={{ marginTop: 12 }}>图片与动图支持 http(s) URL、data:image 或本地绝对路径（如 C:/Images/bg.png），本地文件最大 8MB；动图留空时使用转圈颜色。字体填 CSS font-family，留空使用默认字体。保存后下次启动 / 重载客户端生效；越界值会回退为默认。</div>
       </Card>

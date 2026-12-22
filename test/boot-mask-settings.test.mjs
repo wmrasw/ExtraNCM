@@ -55,6 +55,7 @@ test('boot-mask settings are wired through runtimeConfig, host preview endpoint,
   assert.ok(bootMask.includes('rgba(0,0,0,0.35)'));
   assert.ok(app.includes('背景模糊'));
   assert.ok(app.includes('背景压暗'));
+  assert.ok((app.match(/allowClear/g) || []).length >= 6);
   assert.ok(app.includes('disabled={!bootMaskHasBackground}'));
   assert.ok(app.includes('bootMaskHasBackground && !!bootMaskDraft.backgroundBlur'));
   assert.ok(app.includes('bootMaskHasBackground && bootMaskDraft.backgroundDim'));
