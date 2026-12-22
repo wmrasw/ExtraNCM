@@ -1,16 +1,16 @@
 {
-  "version": "1.1.8",
+  "version": "1.1.9",
   "channel": "stable",
-  "releasedAt": "2026-12-21",
-  "notes": "Open Orpheus 管理器补齐插件 incompatibleWith（含旧 incompatible 别名）声明透传：详情「不兼容声明」行与本地安装冲突提示在 OO 模式下可显示；v1 仍不自动推断播放页冲突（与官方一致）。",
+  "releasedAt": "2026-12-22",
+  "notes": "修复 Open Orpheus 子页面 extra-target hijack 重载打断 pet-desktop 窗口的一次性 modalReady/runtime-input 握手，导致点击「唤醒」后出现「宠物渲染失败」；现对 route=pet-desktop 跳过 extra-target hijack，小欧窗口可正常渲染。该问题官方 ExtraNCM 1.1.8 同样复现。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.8/ExtraNCM-Setup-1.1.8.exe",
-    "sha256": "2067b870e37ab2eed551a654c645c9ea01db1a103be98e189ee0d9bd860a456f",
-    "size": 48419193
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.9/ExtraNCM-Setup-1.1.9.exe",
+    "sha256": "b246d00466a32ea6c4f125e54e345966219a2b1ae2008adf38472805ce696560",
+    "size": 48427210
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.8/ExtraNCM-1.1.8-win-x64.zip",
-    "sha256": "a52eb43ef8e8638c619a3dbd6eafe9808c75af745eccd32760161a873b5a3734",
-    "size": 58238025
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.9/ExtraNCM-1.1.9-win-x64.zip",
+    "sha256": "1ba35805d6d8f45d98508bfd822e47fe0693fbd77eb07017851fa41f3de81adc",
+    "size": 58243983
   }
 }
