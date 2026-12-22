@@ -110,6 +110,9 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 
 
+
+- 1.1.10（dry-run）：Release workflow run 51008181410 success；候选 ZIP 16a37bfb…（58,250,298 B）/ Setup 74262fe5…（48,430,860 B）/ SHA256SUMS.txt c4744e87…（186 B）；buildCommit a1a9bf0、Setup VersionInfo=1.1.10、check-release --manifest 通过；本机 1.1.9→1.1.10 Setup EXIT=0（appDirs 仅 1.1.10；config/plugins 保留；app/info runtimeVersion=1.1.10 / buildCommit=a1a9bf0）；发布前 update/check current=1.1.10 / latest=1.1.9；alpha.13→alpha.14 loaded5/injected、boot mask 0/5→5/5 hidden；待正式发布回填。
+
 - 1.1.9：Release run 50964365097 / dry-run 50961577530，tag `v1.1.9` → 6eaa541，`update.json` 由 2d91c2d 推回，2026-12-22T03:37:43Z；最终资产 Setup b246d004…（48,427,210 B）/ ZIP 1ba35805…（58,243,983 B）/ SHA256SUMS.txt 3fda5c93…（184 B）与 update.json digest 一致；buildCommit 6eaa541、Setup VersionInfo=1.1.9；发布前 npm test 240 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本机 1.1.8→1.1.9 桌面 Setup EXIT=0（关闭旧 manager，appDirs 仅 1.1.9；config/plugins 保留；app/info runtimeVersion=1.1.9 / buildCommit=6586773 / installMode=installer）；发布后最终 Setup 覆盖重装通过（buildCommit=6eaa541，update/check current=latest=1.1.9 / updateAvailable=false）。
 
 - 1.1.8：Release run 50823572923 / dry-run 50821292348，tag `v1.1.8` → da97ead，`update.json` 由 353a586 推回，2026-12-21T14:39:02Z；最终资产 Setup 2067b870…（48,419,193 B）/ ZIP a52eb43e…（58,238,025 B）/ SHA256SUMS.txt 5afd4245…（184 B）与 update.json digest 一致；buildCommit da97ead、Setup VersionInfo=1.1.8；发布前 npm test 239 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本机 1.1.7→1.1.8 桌面 Setup EXIT=0（旧 1.1.7 manager 窗口关闭后启动清理，appDirs 仅 1.1.8；config/plugins 保留；app/info runtimeVersion=1.1.8 / buildCommit=da97ead / installMode=installer；update/check current=latest=1.1.8 / updateAvailable=false；发布后最终 1.1.8 Setup 覆盖重装通过（app/info buildCommit=da97ead））。
