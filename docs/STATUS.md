@@ -5,7 +5,7 @@
 
 > 1.1.10（2026-12-22 配置页 gate 与 OO 交互修复）：管理器「配置」页在 `ctx.attached=false` 时显示「请先打开客户端」空态，不再挂载插件配置内容；客户端注入后自动恢复。关闭客户端后 `plugins.runtime.loaded/statuses` 不再残留（快照仅在 attached=true 时输出；UI 归一化也防守），插件徽标显示「未加载」。OO 模式通过 `hostmode` 消息暂停 ManagerHost 的 4 秒 `/api/snapshot` 轮询，避免双轮询；切回官方模式立即恢复。OO 插件开关成功后立即本地更新（无需等 snapshot），并用 pending 覆盖挡住 reload 期间旧 snapshot 回跳；OO 未运行的 503 给出「请先启动 Open Orpheus」明确提示。`npm test` 245 pass。
 
-> 未发布（2026-12-22 启动遮罩设置）：管理器「设置 → 启动遮罩」子页（预览 / 显示开关 / 背景·文字·转圈色 / 背景图片 / 字体 / 恢复默认 + 本地路径图片、GIF 转圈、进度文案开关、居中 / 右下角）；设置键 `app.bootMask`，官方与 OO 共用。`npm test` 247 pass；adapter 39 pass；官方 + OO 实机 custom 样式通过，OO disabled / reset 通过。详见 [boot-mask-settings-evidence.md](boot-mask-settings-evidence.md)。
+> 未发布（2026-12-22 启动遮罩设置）：管理器「设置 → 启动遮罩」子页（预览 / 显示开关 / 背景·文字·转圈色 / 背景图片 / 字体 / 恢复默认 + 本地路径图片、GIF 转圈、进度圈显示开关（n/N 文案不变）、居中 / 右下角）；设置键 `app.bootMask`，官方与 OO 共用。`npm test` 247 pass；adapter 39 pass；官方 + OO 实机 custom 样式 / 本地路径 / GIF / 右下角 / showSpinner 关闭通过，OO disabled / reset 通过。详见 [boot-mask-settings-evidence.md](boot-mask-settings-evidence.md)。
 
 ## 版本
 

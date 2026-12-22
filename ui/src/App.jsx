@@ -1949,7 +1949,7 @@ export default function App() {
   const bootMaskPreviewBg = bootMaskDraft ? (isLocalBootMaskImagePath(bootMaskDraft.backgroundImage) ? bootMaskPreviewImages.backgroundImage : bootMaskDraft.backgroundImage) : '';
   const bootMaskPreviewSpinner = bootMaskDraft ? (isLocalBootMaskImagePath(bootMaskDraft.spinnerImage) ? bootMaskPreviewImages.spinnerImage : bootMaskDraft.spinnerImage) : '';
   const bootMaskPreviewCorner = !!bootMaskDraft && bootMaskDraft.position === 'bottom-right';
-  const bootMaskPreviewText = bootMaskDraft && bootMaskDraft.showProgress === false ? '正在加载插件…' : '正在加载插件 1/5…';
+  const bootMaskPreviewText = '正在加载插件 1/5…';
 
   const bootMaskSettingsView = !bootMaskDraft ? (
     <Card title="启动遮罩"><div style={{ padding: 30, textAlign: 'center' }}><Spin /></div></Card>
@@ -1958,11 +1958,11 @@ export default function App() {
       <Card title="遮罩预览">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 360, height: 200, borderRadius: 10, border: '1px solid #2a2b31', overflow: 'hidden', position: 'relative', backgroundColor: bootMaskDraft.backgroundColor, backgroundImage: bootMaskPreviewBg ? bootMaskImageCss(bootMaskPreviewBg) : undefined, backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', flexDirection: 'column', alignItems: bootMaskPreviewCorner ? 'flex-end' : 'center', justifyContent: bootMaskPreviewCorner ? 'flex-end' : 'center', padding: bootMaskPreviewCorner ? '0 18px 16px' : undefined, textAlign: bootMaskPreviewCorner ? 'right' : undefined, gap: bootMaskPreviewCorner ? 8 : 14, color: bootMaskDraft.textColor, fontSize: 13, lineHeight: 1.6, fontFamily: bootMaskDraft.fontFamily || undefined, opacity: bootMaskDraft.enabled ? 1 : 0.45 }}>
-            {bootMaskPreviewSpinner ? (
+            {bootMaskDraft.showSpinner !== false ? (bootMaskPreviewSpinner ? (
               <img src={bootMaskPreviewSpinner} alt="" style={{ width: 32, height: 32, objectFit: 'contain', display: 'block' }} />
             ) : (
               <div style={{ width: 28, height: 28, borderRadius: '50%', border: '3px solid #2c2d33', borderTopColor: bootMaskDraft.spinnerColor, animation: 'ncm-boot-mask-spin .9s linear infinite' }} />
-            )}
+            )) : null}
             <div>{bootMaskPreviewText}</div>
           </div>
           <div className="ncm-muted">{bootMaskDraft.enabled ? '模拟预览（缩小版）' : '已关闭：下次启动不会显示遮罩；以上仅为配色预览'}</div>
@@ -1976,9 +1976,9 @@ export default function App() {
           <span className="ncm-muted">官方客户端与 Open Orpheus 共用这组设置</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
-          <Switch checked={bootMaskDraft.showProgress !== false} onChange={(value) => setBootMaskField('showProgress', value)} />
-          <span>显示加载进度（n/N 文案）</span>
-          <span className="ncm-muted">关闭后仍显示「正在加载插件…」</span>
+          <Switch checked={bootMaskDraft.showSpinner !== false} onChange={(value) => setBootMaskField('showSpinner', value)} />
+          <span>显示加载进度圈（转圈 / 动图）</span>
+          <span className="ncm-muted">关闭后只隐藏转圈或动图，n/N 加载文案照常显示</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
           <span>提示位置</span>
@@ -2039,7 +2039,7 @@ export default function App() {
       </Card>
       <Card style={{ marginTop: 16 }} title="启动遮罩">
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
-          客户端启动 / 重载时显示「正在加载插件…」遮罩。可自定义显示开关、进度文案、位置（居中 / 右下角）、背景 / 文字 / 转圈颜色，以及背景图片、动图、字体（官方客户端与 Open Orpheus 共用）。
+          客户端启动 / 重载时显示「正在加载插件…」遮罩。可自定义显示开关、进度圈显示、位置（居中 / 右下角）、背景 / 文字 / 转圈颜色，以及背景图片、动图、字体（官方客户端与 Open Orpheus 共用）。
         </div>
         <Button type="primary" onClick={openBootMaskSettings}>自定义启动遮罩…</Button>
       </Card>

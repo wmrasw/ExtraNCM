@@ -6,7 +6,7 @@ export const BOOT_MASK_DEFAULTS = Object.freeze({
   backgroundImage: '',
   spinnerImage: '',
   fontFamily: '',
-  showProgress: true,
+  showSpinner: true,
   position: 'center',
 });
 
@@ -43,7 +43,7 @@ export function normalizeBootMaskSettings(raw) {
     backgroundImage: normalizedImage(src.backgroundImage),
     spinnerImage: normalizedImage(src.spinnerImage),
     fontFamily: font.length <= 120 && FONT.test(font) ? font : '',
-    showProgress: src.showProgress !== false,
+    showSpinner: src.showSpinner !== false,
     position: src.position === 'bottom-right' ? 'bottom-right' : 'center',
   };
 }
