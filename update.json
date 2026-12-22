@@ -1,16 +1,16 @@
 {
-  "version": "1.1.10",
+  "version": "1.1.11",
   "channel": "stable",
   "releasedAt": "2026-12-22",
-  "notes": "修复 Open Orpheus 管理器体验：客户端未注入时配置页显示「请先打开客户端」空态；关闭客户端后不再残留「已加载」；OO 模式停止重复 4 秒快照轮询；插件开关立即反馈并跨 reload 保持；未运行 OO 的 503 给出明确提示。",
+  "notes": "管理器新增启动遮罩外观设置：独立子页 + 实时预览，支持显示开关、背景 / 文字 / 转圈色、本地或 URL 背景图 / 动图、字体、加载动画、提示位置、缩放、背景模糊 / 压暗；同时恢复 WebView2 默认右键菜单（输入框可右键粘贴）并给遮罩输入框启用 allowClear。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.10/ExtraNCM-Setup-1.1.10.exe",
-    "sha256": "2a9767a3ae03fe67a6bb81f7d4eab00a6168d5db04e4635cf24d4bd65019ddb1",
-    "size": 48434499
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.11/ExtraNCM-Setup-1.1.11.exe",
+    "sha256": "eccbd3ce7b6a4e35fa1b0dd417e94d3a0d802f29221f4bce34d12b6f5654ab7e",
+    "size": 48435773
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.10/ExtraNCM-1.1.10-win-x64.zip",
-    "sha256": "ce917f4b4defe1151aa9bec168d3f89d94a5c96570b196e3e411d5bdfc12130d",
-    "size": 58251192
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.11/ExtraNCM-1.1.11-win-x64.zip",
+    "sha256": "b1b2179280b04e506773ced7eabac74ca97d412c68cc6113e8387ddeaaa720ec",
+    "size": 58264607
   }
 }
