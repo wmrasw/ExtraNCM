@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 管理器「设置 → 启动遮罩」子页：从设置卡片按钮进入，带模拟预览、显示开关、背景 / 文字 / 转圈颜色、背景图片 URL、字体与恢复默认；保存到 `app.bootMask`，下次启动 / 重载生效。官方客户端与 Open Orpheus 共用，默认配色不变（`#17181b` / `#cfd2d6` / `#1db954`）。
+
+### Tests
+
+- `npm test` 247 pass（新增 `test/boot-mask-settings.test.mjs`）；adapter 39 pass；`npm run build:ui` 通过；官方客户端与 OO 实机验证自定义配色 / data 图 / 字体、enabled=false 与恢复默认（见 [boot-mask-settings-evidence.md](docs/boot-mask-settings-evidence.md)）。
+
 ## [1.1.10] - 2026-12-22
 
 > 修复 Open Orpheus 管理器体验：客户端未注入时配置页显示「请先打开客户端」空态；关闭客户端后不再残留「已加载」；OO 模式停止重复 4 秒快照轮询；插件开关立即反馈并跨 reload 保持；未运行 OO 的 503 给出明确提示。

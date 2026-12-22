@@ -13,12 +13,20 @@ var loadedWatchTimer = null;
 var startedAt = Date.now();
 var RECOVER_KEY = '__ncm_core_boot_recover_at__';
 
+function bootMaskSettings() {
+  try {
+    var c = window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.bootMask;
+    return c && typeof c === 'object' ? c : {};
+  } catch (e) { return {}; }
+}
+
 function ensureDarkBackground() {
   if (bgStyle) return;
   try {
     bgStyle = document.createElement('style');
     bgStyle.id = '__ncm_core_boot_bg__';
-    bgStyle.textContent = 'html,body{background:#17181b !important}';
+    var bg = bootMaskSettings().backgroundColor || '#17181b';
+  bgStyle.textContent = 'html,body{background:' + bg + ' !important}';
     (document.head || document.documentElement).appendChild(bgStyle);
   } catch (e) { bgStyle = null; }
 }
@@ -62,11 +70,17 @@ function createMask() {
     var host = document.documentElement;
     if (!host) return;
     ensureDarkBackground();
+    var opts = bootMaskSettings();
+    var background = String(opts.backgroundColor || '#17181b');
+    var textColor = String(opts.textColor || '#cfd2d6');
+    var spinnerColor = String(opts.spinnerColor || '#1db954');
     mask = document.createElement('div');
     mask.id = '__extrancm_boot_mask__';
-    mask.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#17181b;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#cfd2d6;font:13px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Microsoft YaHei,sans-serif;pointer-events:auto;opacity:1;transition:opacity .22s ease;';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:' + background + ';display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:' + textColor + ';font:13px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Microsoft YaHei,sans-serif;pointer-events:auto;opacity:1;transition:opacity .22s ease;';
+    if (opts.backgroundImage) { try { mask.style.backgroundImage = 'url("' + String(opts.backgroundImage).replace(/["\\\r\n]/g, '') + '")'; mask.style.backgroundSize = 'cover'; mask.style.backgroundPosition = 'center'; } catch (e) {} }
+    if (opts.fontFamily) { try { mask.style.fontFamily = String(opts.fontFamily); } catch (e) {} }
     var spinner = document.createElement('div');
-    spinner.style.cssText = 'width:28px;height:28px;border:3px solid #2c2d33;border-top-color:#1db954;border-radius:50%;animation:__ncm_boot_spin .9s linear infinite';
+    spinner.style.cssText = 'width:28px;height:28px;border:3px solid #2c2d33;border-top-color:' + spinnerColor + ';border-radius:50%;animation:__ncm_boot_spin .9s linear infinite';
     var style = document.createElement('style');
     style.textContent = '@keyframes __ncm_boot_spin{to{transform:rotate(360deg)}}';
     var label = document.createElement('div');
@@ -106,6 +120,7 @@ export function setBootMaskLabel(text) {
 
 export function showBootMask() {
   try {
+    if (bootMaskSettings().enabled === false) return;
     if (window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.extraTarget) return;
     if (location.protocol === 'orpheus:' && String(location.href).indexOf('/pub/app.html') < 0) return;
     hideScheduled = false;

@@ -16,6 +16,7 @@ import { satisfies } from './shared/semver.mjs';
 import { findSlotConflicts, resolveSlotConflicts } from './shared/plugin-slots.mjs';
 import { argKey } from './shared/plugin-launch.mjs';
 import { incompatibleSlugs } from './shared/plugin-incompatible.mjs';
+import { normalizeBootMaskSettings } from './shared/boot-mask-settings.mjs';
 import { createPluginState } from './host/plugin-state.mjs';
 import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
@@ -665,7 +666,7 @@ function focusClientWindow() {
 }
 
 function runtimeConfig(extra) {
-  return { clientPanel: !!fsApi.configRead('app.showClientPanel', false), reloadText: (extra && extra.reloadText) ? String(extra.reloadText) : null, hostUrl: 'http://127.0.0.1:' + host.port, token: TOKEN, bootId: BOOT_ID, dataPath: DATA_DIR, pluginFilesDir: join(DATA_DIR, 'local', 'plugins'), startupScripts: collectStartupScripts() };
+  return { clientPanel: !!fsApi.configRead('app.showClientPanel', false), reloadText: (extra && extra.reloadText) ? String(extra.reloadText) : null, hostUrl: 'http://127.0.0.1:' + host.port, token: TOKEN, bootId: BOOT_ID, dataPath: DATA_DIR, pluginFilesDir: join(DATA_DIR, 'local', 'plugins'), startupScripts: collectStartupScripts(), bootMask: normalizeBootMaskSettings(fsApi.configRead('app.bootMask', null)) };
 }
 
 function normalizeEngineRange(range) {

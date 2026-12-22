@@ -110,3 +110,5 @@ body { background: #17181b; }
 .ncm-row + .ncm-row { border-top: 1px solid rgba(255, 255, 255, 0.045); }
 .ncm-k { flex: 0 0 156px; color: #9aa0a6; }
 .ncm-v { flex: 1 1 auto; min-width: 0; color: #e8e8ea; }
+
+@keyframes ncm-boot-mask-spin { to { transform: rotate(360deg); } }

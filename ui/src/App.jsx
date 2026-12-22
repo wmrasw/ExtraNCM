@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { validateConfigValue, toColorPickerValue } from './config-validate.js';
+import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss } from './boot-mask-settings.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate, applyPendingPluginToggles } from './state-sync.js';
 
 const { Row, Col } = Grid;
@@ -419,6 +420,9 @@ export default function App() {
   const firstRunInit = useRef(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [showClientPanel, setShowClientPanel] = useState(false);
+  const [bootMaskPage, setBootMaskPage] = useState(false);
+  const [bootMaskDraft, setBootMaskDraft] = useState(null);
+  const [bootMaskSaving, setBootMaskSaving] = useState(false);
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
   const [hijackRestartPromptOpen, setHijackRestartPromptOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
@@ -927,6 +931,7 @@ export default function App() {
       firstRunInit.current = false;
       setView('plugins');
       setConfigSlug(null);
+      setBootMaskPage(false);
       setDetail(null);
       setTab('all');
       setQ('');
@@ -1884,6 +1889,72 @@ export default function App() {
     );
   })();
 
+  const setBootMaskField = (key, value) => setBootMaskDraft((prev) => (prev ? Object.assign({}, prev, { [key]: value }) : prev));
+
+  const openBootMaskSettings = async () => {
+    try {
+      const r = await apiPost('/api/app/config', { op: 'read', key: 'app.bootMask', def: null });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '读取失败');
+      setBootMaskDraft(normalizeBootMaskSettings(r.result));
+      setBootMaskPage(true);
+    } catch (e) { notify.error('读取启动遮罩设置失败：' + ((e && e.message) || e)); }
+  };
+
+  const saveBootMaskSettings = async () => {
+    if (!bootMaskDraft) return;
+    setBootMaskSaving(true);
+    try {
+      const value = normalizeBootMaskSettings(bootMaskDraft);
+      const r = await apiPost('/api/app/config', { op: 'write', key: 'app.bootMask', value });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '保存失败');
+      setBootMaskDraft(value);
+      notify.success('启动遮罩设置已保存；下次启动或重载客户端后生效');
+      setBootMaskPage(false);
+    } catch (e) { notify.error('保存启动遮罩设置失败：' + ((e && e.message) || e)); }
+    finally { setBootMaskSaving(false); }
+  };
+
+  const bootMaskSettingsView = !bootMaskDraft ? (
+    <Card title="启动遮罩"><div style={{ padding: 30, textAlign: 'center' }}><Spin /></div></Card>
+  ) : (
+    <>
+      <Card title="遮罩预览">
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 360, height: 200, borderRadius: 10, border: '1px solid #2a2b31', overflow: 'hidden', position: 'relative', backgroundColor: bootMaskDraft.backgroundColor, backgroundImage: bootMaskDraft.backgroundImage ? bootMaskImageCss(bootMaskDraft.backgroundImage) : undefined, backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: bootMaskDraft.textColor, fontSize: 13, lineHeight: 1.6, fontFamily: bootMaskDraft.fontFamily || undefined, opacity: bootMaskDraft.enabled ? 1 : 0.45 }}>
+            <div style={{ width: 28, height: 28, borderRadius: '50%', border: '3px solid #2c2d33', borderTopColor: bootMaskDraft.spinnerColor, animation: 'ncm-boot-mask-spin .9s linear infinite' }} />
+            <div>正在加载插件 1/5…</div>
+          </div>
+          <div className="ncm-muted">{bootMaskDraft.enabled ? '模拟预览（缩小版）' : '已关闭：下次启动不会显示遮罩；以上仅为配色预览'}</div>
+        </div>
+      </Card>
+      <Card style={{ marginTop: 16 }} title="外观设置">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Switch checked={!!bootMaskDraft.enabled} onChange={(value) => setBootMaskField('enabled', value)} />
+          <span>显示启动遮罩</span>
+          <span className="ncm-muted">官方客户端与 Open Orpheus 共用这组设置</span>
+        </div>
+        <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(160px, 1fr))', gap: 16, maxWidth: 760 }}>
+          {[['backgroundColor', '背景颜色'], ['textColor', '文字颜色'], ['spinnerColor', '转圈颜色']].map(([key, label]) => (
+            <div key={key}>
+              <div className="ncm-muted" style={{ marginBottom: 6 }}>{label}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input type="color" aria-label={label} value={bootMaskDraft[key]} onChange={(e) => setBootMaskField(key, e.target.value)} style={{ width: 44, height: 32, padding: 0, border: '1px solid #2a2b31', borderRadius: 4, background: 'transparent', cursor: 'pointer' }} />
+                <Input size="small" aria-label={label + ' hex'} value={bootMaskDraft[key]} onChange={(value) => setBootMaskField(key, value)} style={{ width: 104 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: '150px 1fr', gap: '12px 16px', maxWidth: 760, alignItems: 'center' }}>
+          <span className="ncm-muted">背景图片 URL（可选）</span>
+          <Input value={bootMaskDraft.backgroundImage} onChange={(value) => setBootMaskField('backgroundImage', value)} placeholder="https://… 或 data:image/…" />
+          <span className="ncm-muted">文本字体（可选）</span>
+          <Input value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
+        </div>
+        <div className="ncm-muted" style={{ marginTop: 12 }}>背景图片仅支持 http(s) 或 data:image URL；字体填 CSS font-family，留空使用默认字体。保存后下次启动 / 重载客户端生效；越界值会回退为默认。</div>
+      </Card>
+    </>
+  );
+
   const settingsView = (
     <>
       <Card title="管理模式">
@@ -1911,6 +1982,12 @@ export default function App() {
         <div className="ncm-muted" style={{ marginTop: 10 }}>
           当前模式：{hostMode === 'open-orpheus' ? 'Open Orpheus' : (hostMode === 'extrancm' ? '官方客户端' : '读取中…')}
         </div>
+      </Card>
+      <Card style={{ marginTop: 16 }} title="启动遮罩">
+        <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
+          客户端启动 / 重载时显示「正在加载插件…」遮罩。可自定义显示开关、背景 / 文字 / 转圈颜色、背景图片 URL 与字体（官方客户端与 Open Orpheus 共用）。
+        </div>
+        <Button type="primary" onClick={openBootMaskSettings}>自定义启动遮罩…</Button>
       </Card>
       <Card style={{ marginTop: 16 }} title="文件位置">
         <div className="ncm-muted" style={{ marginBottom: 10 }}>
@@ -2263,6 +2340,7 @@ export default function App() {
     if (view === 'diagnostics') return <DiagnosticsView notify={notify} hostMode={hostMode} ctx={ctx} loading={loading} onRefresh={load} onOpenFolder={openFolder} />;
     if (view === 'orpheus') return orpheusView;
     if (view === 'about') return aboutView;
+    if (view === 'settings' && bootMaskPage) return bootMaskSettingsView;
     return settingsView;
   };
 
@@ -2272,7 +2350,7 @@ export default function App() {
     <Layout className="ncm-shell">
       <Sider className="ncm-sider" width={200}>
         <div className="ncm-brand">ExtraNCM <span className="ncm-muted">管理器</span></div>
-        <Menu selectedKeys={view === 'about' ? [] : [view]} onClickMenuItem={(k) => { if (k === 'config') setConfigSlug(null); setView(k); }}>
+        <Menu selectedKeys={view === 'about' ? [] : [view]} onClickMenuItem={(k) => { if (k === 'config') setConfigSlug(null); if (k === 'settings') setBootMaskPage(false); setView(k); }}>
           <Menu.Item key="plugins">插件</Menu.Item>
           <Menu.Item key="config">配置</Menu.Item>
           <Menu.Item key="market">市场</Menu.Item>
@@ -2288,7 +2366,18 @@ export default function App() {
       </Sider>
       <Layout>
         <div className="ncm-header">
-          {view === 'config' && selectedConfig ? (
+          {view === 'settings' && bootMaskPage ? (
+            <>
+              <Space>
+                <Button key="back-bootmask" onClick={() => setBootMaskPage(false)}>← 返回</Button>
+                <span key="bootmask-title" style={{ color: '#e8e8ea', fontSize: 16, fontWeight: 600 }}>启动遮罩</span>
+              </Space>
+              <Space>
+                <Button key="reset-bootmask" onClick={() => setBootMaskDraft(Object.assign({}, BOOT_MASK_DEFAULTS))}>恢复默认</Button>
+                <Button key="save-bootmask" type="primary" loading={bootMaskSaving} onClick={saveBootMaskSettings}>保存</Button>
+              </Space>
+            </>
+          ) : view === 'config' && selectedConfig ? (
             <>
               <Space>
                 <Button key="back-config" onClick={() => { if (configSlug) setConfigSlug(null); else setView('plugins'); }}>← 返回</Button>
