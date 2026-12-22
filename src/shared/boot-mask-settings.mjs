@@ -8,6 +8,7 @@ export const BOOT_MASK_DEFAULTS = Object.freeze({
   fontFamily: '',
   showSpinner: true,
   position: 'center',
+  scalePercent: 100,
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -35,6 +36,8 @@ export function normalizeBootMaskSettings(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const color = (value, fallback) => (typeof value === 'string' && HEX.test(value.trim()) ? value.trim().toLowerCase() : fallback);
   const font = typeof src.fontFamily === 'string' ? src.fontFamily.trim() : '';
+  const scaleRaw = Number(src.scalePercent);
+  const scalePercent = Number.isFinite(scaleRaw) ? Math.max(50, Math.min(200, Math.round(scaleRaw))) : 100;
   return {
     enabled: src.enabled !== false,
     backgroundColor: color(src.backgroundColor, BOOT_MASK_DEFAULTS.backgroundColor),
@@ -45,6 +48,7 @@ export function normalizeBootMaskSettings(raw) {
     fontFamily: font.length <= 120 && FONT.test(font) ? font : '',
     showSpinner: src.showSpinner !== false,
     position: src.position === 'bottom-right' ? 'bottom-right' : 'center',
+    scalePercent,
   };
 }
 

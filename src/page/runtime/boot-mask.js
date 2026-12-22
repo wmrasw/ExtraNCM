@@ -79,14 +79,17 @@ function createMask() {
     mask.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:' + background + ';display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:' + textColor + ';font:13px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Microsoft YaHei,sans-serif;pointer-events:auto;opacity:1;transition:opacity .22s ease;';
     if (opts.backgroundImage) { try { mask.style.backgroundImage = 'url("' + String(opts.backgroundImage).replace(/["\\\r\n]/g, '') + '")'; mask.style.backgroundSize = 'cover'; mask.style.backgroundPosition = 'center'; } catch (e) {} }
     if (opts.fontFamily) { try { mask.style.fontFamily = String(opts.fontFamily); } catch (e) {} }
-    if (opts.position === 'bottom-right') { try { mask.style.justifyContent = 'flex-end'; mask.style.alignItems = 'flex-end'; mask.style.padding = '0 28px 26px'; mask.style.boxSizing = 'border-box'; mask.style.textAlign = 'right'; mask.style.gap = '10px'; } catch (e) {} }
+    var scaleRaw = Number(opts.scalePercent);
+    var scale = isFinite(scaleRaw) && scaleRaw > 0 ? Math.min(2, Math.max(0.5, scaleRaw / 100)) : 1;
+    if (opts.position === 'bottom-right') { try { mask.style.flexDirection = 'row-reverse'; mask.style.justifyContent = 'flex-start'; mask.style.alignItems = 'flex-end'; mask.style.padding = '0 28px 26px'; mask.style.boxSizing = 'border-box'; mask.style.textAlign = 'right'; } catch (e) {} }
+    try { mask.style.fontSize = (13 * scale) + 'px'; mask.style.gap = ((opts.position === 'bottom-right' ? 10 : 14) * scale) + 'px'; } catch (e) {}
     var spinner = null;
     if (opts.showSpinner !== false) {
       if (opts.spinnerImage) {
-        spinner = document.createElement('img'); spinner.alt = ''; spinner.src = String(opts.spinnerImage); spinner.style.cssText = 'width:42px;height:42px;object-fit:contain;display:block;';
+        spinner = document.createElement('img'); spinner.alt = ''; spinner.src = String(opts.spinnerImage); spinner.style.cssText = 'width:' + Math.round(42 * scale) + 'px;height:' + Math.round(42 * scale) + 'px;object-fit:contain;display:block;';
       } else {
         spinner = document.createElement('div');
-        spinner.style.cssText = 'width:28px;height:28px;border:3px solid #2c2d33;border-top-color:' + spinnerColor + ';border-radius:50%;animation:__ncm_boot_spin .9s linear infinite';
+        spinner.style.cssText = 'width:' + Math.round(28 * scale) + 'px;height:' + Math.round(28 * scale) + 'px;border:3px solid #2c2d33;border-top-color:' + spinnerColor + ';border-radius:50%;animation:__ncm_boot_spin .9s linear infinite';
       }
     }
     var style = document.createElement('style');

@@ -21,3 +21,12 @@
 - 恢复默认：UI 恢复默认后 config 回到 `showSpinner:true, position:center, spinnerImage:""`；OO 重载默认遮罩 children=`STYLE,DIV,DIV`（转圈恢复）并 hidden，loaded5。
 - 截图：`runtime/oo-compat/screens/bootmask-settings-v2-preview.jpg`；证据：`runtime/bootmask-v3-smoke-oo.json` / `bootmask-v3-smoke-official.json`。
 - 测试：主仓 247 pass，adapter 39 pass（更新 `test/boot-mask-settings.test.mjs` / `test/boot-mask.test.mjs`）；`npm run build:ui` 通过。
+
+## 第三轮（2026-12-22，未发布）
+
+- UI：开关文案改为「加载动画」；位置说明改为「右下角时：文案在左、加载动画在最右，整体靠右下」；新增「缩放比例」InputNumber（50–200%，默认 100）。
+- 布局：右下角改 `flex-direction:row-reverse; justify-content:flex-start; align-items:flex-end; padding:0 28px 26px`。DOM 顺序 spinner,label 经 row-reverse 后在视觉上文案左、spinner 右并 bottom 对齐（原先为 column、spinner 在文本上方）。
+- 缩放：`scalePercent` → scale=clamp(50..200)/100；mask font-size 13px*scale、spinner 28px*scale、GIF 42px*scale、gap 10/14px*scale；preview 同步缩放。默认 100。
+- OO 实机 150% + bottom-right：computed flexDirection=row-reverse, justifyContent=flex-start, alignItems=flex-end, fontSize=19.5px, gap=15px；spinner rect x=987,w=42（右边 1029=innerWidth1057-28 padding），text x=841,w=131；spinner 在文本右侧且两者底边 628。history 0/5→5/5，hidden，loaded5。截图 `runtime/oo-compat/screens/bootmask-v4-bottomright-150.png`。
+- 官方实机 150% + bottom-right：flexDirection=row-reverse, justifyContent=flex-start, alignItems=flex-end, fontSize=19.5px, gap=15px；spinner x=981,w=58，text x=809,w=165（spinner 在右）；text 捕获「正在加载插件 2/2…」。
+- 恢复默认：UI 恢复默认 → scale 100、position center、showSpinner true；config 与预期一致。
