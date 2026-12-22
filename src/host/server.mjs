@@ -847,6 +847,11 @@ export function startHost(opts) {
         else { sendJSON(res, 200, { ok: true, result: opts.fs.configRead(String(body.key), body.def) }); }
         return;
       }
+      if (route === '/api/app/bootmask-image' && req.method === 'POST') {
+        try { const body = await readBody(req); sendJSON(res, 200, { ok: true, result: opts.readBootMaskImage(String(body.path || '')) }); }
+        catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/app/exec' && req.method === 'POST') {
         rejectV2CompatApi(req, opts);
         const body = await readBody(req);

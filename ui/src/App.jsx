@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { validateConfigValue, toColorPickerValue } from './config-validate.js';
-import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss } from './boot-mask-settings.js';
+import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath } from './boot-mask-settings.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate, applyPendingPluginToggles } from './state-sync.js';
 
 const { Row, Col } = Grid;
@@ -423,6 +423,8 @@ export default function App() {
   const [bootMaskPage, setBootMaskPage] = useState(false);
   const [bootMaskDraft, setBootMaskDraft] = useState(null);
   const [bootMaskSaving, setBootMaskSaving] = useState(false);
+  const [bootMaskPreviewImages, setBootMaskPreviewImages] = useState({ backgroundImage: '', spinnerImage: '' });
+  const [bootMaskImageError, setBootMaskImageError] = useState('');
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
   const [hijackRestartPromptOpen, setHijackRestartPromptOpen] = useState(false);
   const [restarting, setRestarting] = useState(false);
@@ -1896,6 +1898,8 @@ export default function App() {
       const r = await apiPost('/api/app/config', { op: 'read', key: 'app.bootMask', def: null });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '读取失败');
       setBootMaskDraft(normalizeBootMaskSettings(r.result));
+      setBootMaskPreviewImages({ backgroundImage: '', spinnerImage: '' });
+      setBootMaskImageError('');
       setBootMaskPage(true);
     } catch (e) { notify.error('读取启动遮罩设置失败：' + ((e && e.message) || e)); }
   };
@@ -1914,17 +1918,55 @@ export default function App() {
     finally { setBootMaskSaving(false); }
   };
 
+  const bootMaskBgInput = bootMaskDraft ? String(bootMaskDraft.backgroundImage || '') : '';
+  const bootMaskSpinnerInput = bootMaskDraft ? String(bootMaskDraft.spinnerImage || '') : '';
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const next = { backgroundImage: bootMaskBgInput, spinnerImage: bootMaskSpinnerInput };
+      const errors = [];
+      for (const key of ['backgroundImage', 'spinnerImage']) {
+        const value = String(next[key] || '');
+        if (!value) continue;
+        if (!isLocalBootMaskImagePath(value)) {
+          if (!/^(?:https?:|data:)/i.test(value)) next[key] = '';
+          continue;
+        }
+        try {
+          const r = await apiPost('/api/app/bootmask-image', { path: value });
+          if (cancelled) return;
+          if (r && r.ok && r.result && r.result.dataUrl) next[key] = r.result.dataUrl;
+          else throw new Error((r && (r.error || r.message)) || '读取失败');
+        } catch (e) { errors.push(key === 'backgroundImage' ? '背景图片' : '动图'); }
+      }
+      if (cancelled) return;
+      setBootMaskPreviewImages(next);
+      setBootMaskImageError(errors.length ? ('无法读取本地图片：' + errors.join('、') + '（请确认路径存在且为图片文件）') : '');
+    }, 200);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [bootMaskBgInput, bootMaskSpinnerInput]);
+
+  const bootMaskPreviewBg = bootMaskDraft ? (isLocalBootMaskImagePath(bootMaskDraft.backgroundImage) ? bootMaskPreviewImages.backgroundImage : bootMaskDraft.backgroundImage) : '';
+  const bootMaskPreviewSpinner = bootMaskDraft ? (isLocalBootMaskImagePath(bootMaskDraft.spinnerImage) ? bootMaskPreviewImages.spinnerImage : bootMaskDraft.spinnerImage) : '';
+  const bootMaskPreviewCorner = !!bootMaskDraft && bootMaskDraft.position === 'bottom-right';
+  const bootMaskPreviewText = bootMaskDraft && bootMaskDraft.showProgress === false ? '正在加载插件…' : '正在加载插件 1/5…';
+
   const bootMaskSettingsView = !bootMaskDraft ? (
     <Card title="启动遮罩"><div style={{ padding: 30, textAlign: 'center' }}><Spin /></div></Card>
   ) : (
     <>
       <Card title="遮罩预览">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 360, height: 200, borderRadius: 10, border: '1px solid #2a2b31', overflow: 'hidden', position: 'relative', backgroundColor: bootMaskDraft.backgroundColor, backgroundImage: bootMaskDraft.backgroundImage ? bootMaskImageCss(bootMaskDraft.backgroundImage) : undefined, backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: bootMaskDraft.textColor, fontSize: 13, lineHeight: 1.6, fontFamily: bootMaskDraft.fontFamily || undefined, opacity: bootMaskDraft.enabled ? 1 : 0.45 }}>
-            <div style={{ width: 28, height: 28, borderRadius: '50%', border: '3px solid #2c2d33', borderTopColor: bootMaskDraft.spinnerColor, animation: 'ncm-boot-mask-spin .9s linear infinite' }} />
-            <div>正在加载插件 1/5…</div>
+          <div style={{ width: 360, height: 200, borderRadius: 10, border: '1px solid #2a2b31', overflow: 'hidden', position: 'relative', backgroundColor: bootMaskDraft.backgroundColor, backgroundImage: bootMaskPreviewBg ? bootMaskImageCss(bootMaskPreviewBg) : undefined, backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', flexDirection: 'column', alignItems: bootMaskPreviewCorner ? 'flex-end' : 'center', justifyContent: bootMaskPreviewCorner ? 'flex-end' : 'center', padding: bootMaskPreviewCorner ? '0 18px 16px' : undefined, textAlign: bootMaskPreviewCorner ? 'right' : undefined, gap: bootMaskPreviewCorner ? 8 : 14, color: bootMaskDraft.textColor, fontSize: 13, lineHeight: 1.6, fontFamily: bootMaskDraft.fontFamily || undefined, opacity: bootMaskDraft.enabled ? 1 : 0.45 }}>
+            {bootMaskPreviewSpinner ? (
+              <img src={bootMaskPreviewSpinner} alt="" style={{ width: 32, height: 32, objectFit: 'contain', display: 'block' }} />
+            ) : (
+              <div style={{ width: 28, height: 28, borderRadius: '50%', border: '3px solid #2c2d33', borderTopColor: bootMaskDraft.spinnerColor, animation: 'ncm-boot-mask-spin .9s linear infinite' }} />
+            )}
+            <div>{bootMaskPreviewText}</div>
           </div>
           <div className="ncm-muted">{bootMaskDraft.enabled ? '模拟预览（缩小版）' : '已关闭：下次启动不会显示遮罩；以上仅为配色预览'}</div>
+          {bootMaskImageError ? <div style={{ color: '#ff7a7a' }}>{bootMaskImageError}</div> : null}
         </div>
       </Card>
       <Card style={{ marginTop: 16 }} title="外观设置">
@@ -1932,6 +1974,16 @@ export default function App() {
           <Switch checked={!!bootMaskDraft.enabled} onChange={(value) => setBootMaskField('enabled', value)} />
           <span>显示启动遮罩</span>
           <span className="ncm-muted">官方客户端与 Open Orpheus 共用这组设置</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
+          <Switch checked={bootMaskDraft.showProgress !== false} onChange={(value) => setBootMaskField('showProgress', value)} />
+          <span>显示加载进度（n/N 文案）</span>
+          <span className="ncm-muted">关闭后仍显示「正在加载插件…」</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
+          <span>提示位置</span>
+          <Select value={bootMaskDraft.position} onChange={(value) => setBootMaskField('position', value)} style={{ width: 160 }} options={[{ label: '居中', value: 'center' }, { label: '右下角', value: 'bottom-right' }]} />
+          <span className="ncm-muted">转圈 / 动图 + 文案整体移动，背景仍全屏</span>
         </div>
         <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(160px, 1fr))', gap: 16, maxWidth: 760 }}>
           {[['backgroundColor', '背景颜色'], ['textColor', '文字颜色'], ['spinnerColor', '转圈颜色']].map(([key, label]) => (
@@ -1945,12 +1997,14 @@ export default function App() {
           ))}
         </div>
         <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: '150px 1fr', gap: '12px 16px', maxWidth: 760, alignItems: 'center' }}>
-          <span className="ncm-muted">背景图片 URL（可选）</span>
-          <Input value={bootMaskDraft.backgroundImage} onChange={(value) => setBootMaskField('backgroundImage', value)} placeholder="https://… 或 data:image/…" />
+          <span className="ncm-muted">背景图片（可选）</span>
+          <Input value={bootMaskDraft.backgroundImage} onChange={(value) => setBootMaskField('backgroundImage', value)} placeholder="C:/Images/bg.png、https://… 或 data:image/…" />
+          <span className="ncm-muted">动图（可选，替代进度圈）</span>
+          <Input value={bootMaskDraft.spinnerImage} onChange={(value) => setBootMaskField('spinnerImage', value)} placeholder="C:/Images/loading.gif 或 https://…" />
           <span className="ncm-muted">文本字体（可选）</span>
           <Input value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
         </div>
-        <div className="ncm-muted" style={{ marginTop: 12 }}>背景图片仅支持 http(s) 或 data:image URL；字体填 CSS font-family，留空使用默认字体。保存后下次启动 / 重载客户端生效；越界值会回退为默认。</div>
+        <div className="ncm-muted" style={{ marginTop: 12 }}>图片与动图支持 http(s) URL、data:image 或本地绝对路径（如 C:/Images/bg.png），本地文件最大 8MB；动图留空时使用转圈颜色。字体填 CSS font-family，留空使用默认字体。保存后下次启动 / 重载客户端生效；越界值会回退为默认。</div>
       </Card>
     </>
   );
@@ -1985,7 +2039,7 @@ export default function App() {
       </Card>
       <Card style={{ marginTop: 16 }} title="启动遮罩">
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
-          客户端启动 / 重载时显示「正在加载插件…」遮罩。可自定义显示开关、背景 / 文字 / 转圈颜色、背景图片 URL 与字体（官方客户端与 Open Orpheus 共用）。
+          客户端启动 / 重载时显示「正在加载插件…」遮罩。可自定义显示开关、进度文案、位置（居中 / 右下角）、背景 / 文字 / 转圈颜色，以及背景图片、动图、字体（官方客户端与 Open Orpheus 共用）。
         </div>
         <Button type="primary" onClick={openBootMaskSettings}>自定义启动遮罩…</Button>
       </Card>

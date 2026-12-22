@@ -4,25 +4,47 @@ export const BOOT_MASK_DEFAULTS = Object.freeze({
   textColor: '#cfd2d6',
   spinnerColor: '#1db954',
   backgroundImage: '',
+  spinnerImage: '',
   fontFamily: '',
+  showProgress: true,
+  position: 'center',
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
-const IMAGE = /^(?:https?:\/\/[^\s"'()]+|data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+)$/i;
+const DATA_IMAGE = /^data:image\/(?:png|jpeg|jpg|webp|gif|apng);base64,[A-Za-z0-9+/=]+$/i;
+const HTTP_IMAGE = /^https?:\/\/[^\s"'()]+$/i;
+const LOCAL_PATH = /^(?:[a-z]:[\\/]|\\\\[^\\]+\\[^\\]+|file:\/\/)/i;
+const LOCAL_IMAGE = /\.(?:png|jpe?g|webp|gif|bmp|apng)$/i;
 const FONT = /^[\w\s,'"().\u4e00-\u9fff-]+$/;
+
+export function isLocalBootMaskImagePath(value) {
+  return LOCAL_PATH.test(String(value || '').trim());
+}
+
+function normalizedImage(value) {
+  if (typeof value !== 'string') return '';
+  const s = value.trim();
+  if (!s) return '';
+  if (DATA_IMAGE.test(s)) return s.length <= 8 * 1024 * 1024 ? s : '';
+  if (HTTP_IMAGE.test(s) && s.length <= 2048) return s;
+  if (isLocalBootMaskImagePath(s) && LOCAL_IMAGE.test(s) && s.length <= 1024) return s;
+  return '';
+}
 
 export function normalizeBootMaskSettings(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const color = (value, fallback) => (typeof value === 'string' && HEX.test(value.trim()) ? value.trim().toLowerCase() : fallback);
-  const image = typeof src.backgroundImage === 'string' ? src.backgroundImage.trim() : '';
   const font = typeof src.fontFamily === 'string' ? src.fontFamily.trim() : '';
   return {
     enabled: src.enabled !== false,
     backgroundColor: color(src.backgroundColor, BOOT_MASK_DEFAULTS.backgroundColor),
     textColor: color(src.textColor, BOOT_MASK_DEFAULTS.textColor),
     spinnerColor: color(src.spinnerColor, BOOT_MASK_DEFAULTS.spinnerColor),
-    backgroundImage: image.length <= 2048 && IMAGE.test(image) ? image : '',
+    backgroundImage: normalizedImage(src.backgroundImage),
+    spinnerImage: normalizedImage(src.spinnerImage),
     fontFamily: font.length <= 120 && FONT.test(font) ? font : '',
+    showProgress: src.showProgress !== false,
+    position: src.position === 'bottom-right' ? 'bottom-right' : 'center',
   };
 }
 
