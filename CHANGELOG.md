@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.13] - 2026-12-22
+
+> 管理器 v2 `config.schema` 表单 UX：description 行内展示、字段级校验与错误定位、dirty 状态和三选一离页确认；新增 `date` / `file` / `slider` / `textarea` / `notice` 控件与 allowClear；官方客户端隔离真机验收通过。
 
 ### Added
 
@@ -11,6 +13,7 @@
 
 - `npm test` 252 pass（新增 `test/config-schema-ux.test.mjs`）；`npm run build:ui` / `check` / `check:links` 通过。
 - OO 不支持 v2：使用本地 mock host + 真实构建 UI 的浏览器 smoke 覆盖 12 字段表单、字段错误阻断、三种离页选择、保存/放弃、文件选择、allowClear 与 secret 保存；见 [config-schema-ux-evidence.md](docs/config-schema-ux-evidence.md)。
+- 官方客户端 3.1.44.205670 隔离真机验收通过：临时 LOCALAPPDATA + v2 `schema-lab` 测试插件；required 阻断、三选一保存并离开、DatePicker 选日、secret、onConfigChange DOM 均验证，恢复正常 host 后原 2 插件重新 loaded。见 [config-schema-ux-evidence.md](docs/config-schema-ux-evidence.md)。
 
 ## [1.1.12] - 2026-12-22
 

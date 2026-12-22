@@ -18,7 +18,8 @@
 - 合成 v2 `schema-lab` 插件含 12 个字段：notice、boolean、required text、enum、slider integer、integer、color、date、file、textarea、secret、optional text。
 - 在真实 Chromium 中用管理器构建 UI 完成下列操作并核对 DOM 与 mock 状态：初始 12 字段、description 行内；重复显示「已保存」且保存禁用；清空 required 后出现「必填」并 dirty；点保存显示「有 1 个字段需要修正：显示名称必填」且 mock `saves=0`；dirty 点侧栏弹出三选一，留在此页保留错误；放弃并离开后插件列表、mock `saves=0`，重开仍是原值；选择文件后回填 `imports/mock-selected-banner.png` 并 dirty；改名称与数值后选「保存并离开」→ mock `saves=1`、name=保存后的名字、interval=3600、banner=imports/mock-selected-banner.png、无 notice 字段，UI 回到插件页；重开值持久化；secret 输入后 dirty，保存后 `plugin.schema-lab.token` 写入 secrets、config 不含 token、占位符变「已设置」且回到已保存；allowClear 的 X 可清空字段并触发校验。
 - 纯逻辑单测：`test/config-schema-ux.test.mjs` 新增 4 条，覆盖 date/required、新控件映射、notice/secret、dirty 快照、源码接线。
-- 未覆盖：OO v2（当前不支持 v2，不适用）；未修改真实插件目录与客户端安装目录。
+- 官方客户端真机验收（3.1.44.205670，CDP 50114）：停掉正常 host 后，用临时 `LOCALAPPDATA=runtime/v2-acceptance/profile` + `--plugins-dev-dir` 指向 `schema-lab` 测试插件启动隔离 host；host attached=true，`loaded=["schema-lab"]`，插件 DOM 初始 `Schema Lab: 未命名 / auto`。清空 required → 字段错误并阻断（host config 保持 {}）；设置 name=真机保存成功、slider=70、interval=45、accent=#ffaa00、banner=imports/real-accept.png、notes 多行、secret → dirty；点侧栏弹出三选一，选「保存并离开」；随后用日期选择器选 31 号并保存 → config.releaseDate=2026-12-31，secrets 含 plugin.schema-lab.token，config 不含 token，UI 回到已保存，官方客户端插件 DOM 更新为 `Schema Lab: 真机保存成功 / auto`（onConfigChange 生效）。完成后停隔离 host、恢复正常 installed host，原 2 个 v1 插件重新 loaded。全程未写真实 LOCALAPPDATA 插件/配置数据。
+- 未覆盖：OO v2（当前不支持 v2，不适用）；真实系统文件选择对话框（mock 阶段验证了按钮/回填，真机通过路径输入验证保存）；未修改客户端安装目录。
 
 ## 回归
 
