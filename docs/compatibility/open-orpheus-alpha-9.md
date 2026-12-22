@@ -329,6 +329,15 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 未测/外部：必应每日 `api.dujin.org` 仍为外部 521（第15轮）；未走原生文件选择框；长期稳定性未测。
 - 证据：`runtime/oo-compat/bgenhanced-media-round.json`（细节在 `runtime/oo-compat/bge-media-test/`）。
 
+## 第 27 轮：comment-filter 回复层隐藏（2026-12-22，用户已同意真实黑名单测试）
+
+- 环境：ExtraNCM 1.1.9 + adapter alpha.13，loaded5/error0。`M2U - Nightmare`（5407777，388 条）加载 25 张卡，其中 9 张有 `.replay` 回复子项。
+- 选 card 7：父评论 Vacchillia-空凛（uid 341507157）→ 回复「会爬会滚的修格斯」（uid 530433241）「两人的曲风都不一样，有可比性吗？」。baseline `state:ready, hidden:0, blacklistSize:0`，9 个 reply 子项均未隐藏。
+- 用官方 webpack `/api/blacklist/add` 传 `{userid:"530433241"}` → `{code:200}`；get 返回 `[530433241]`；refresh → `hidden:1, blacklistSize:1`。**hiddenCards=0（父评论可见），hiddenReplies=1 且唯一命中的是 card7 `.replay` 第 0 个子项**，另 8 个回复未受影响；面板「本页隐藏 1 条评论」。截图 `comment-filter-reply-hidden.png`（该卡下方回复行消失）。
+- 删除 `{userid:"530433241"}` → `{code:200}`；get 0；refresh → `hidden:0, blacklistSize:0`；card7 的回复行回来（`@会爬会滚的修格斯: …`），25 张卡与 9 个回复均可见；等 2 秒复查仍 0。截图 `comment-filter-reply-restored.png`。
+- 至此 round25 遗留的「回复层隐藏未测」补齐；未跨其它歌曲/回复形状做泛化测试。
+- 证据：`runtime/oo-compat/comment-filter-reply-blacklist-round.json`、`runtime/oo-compat/screens/comment-filter-reply-{hidden,restored}.png`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
