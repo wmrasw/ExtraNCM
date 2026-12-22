@@ -126,6 +126,7 @@
 > 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.9** + adapter **0.1.0-alpha.13**（2026-12-22）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–27 轮）。
 
 - 覆盖：5 个基线插件同装 loaded5/error0，另加测 BetterMV、BGEnhanced、daily-recommend-history-30、AppleNowPlaying（逐个 isolation，loaded6/error0 后卸载恢复）共 **9 个**；结果 5 ✅ / 4 ⚠️。
+- **收口（2026-12-22）**：OO 9 插件验证完成（5 ✅ / 4 ⚠️），无未修 OO 专属问题；逐轮证据见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)「收口结论」，最终基线见 `runtime/oo-compat/final-closure-baseline.json`。
 - 口径：加载成功不等于功能完整。只剩 OO 专属缺口已修（v1 `fs.*`/`app.exec`、`app.readConfig/writeConfig`、二进制 CORS fetch、disabled hijack、hijack reload 提示等，见记录）；插件自身 bug 不加兼容层。
 - 其余官方矩阵插件尚未在 OO 全量复测（且 MaterialYouTheme 不在官方 30 项内），不能外推；完整 30 项仍是官方客户端结论。
 

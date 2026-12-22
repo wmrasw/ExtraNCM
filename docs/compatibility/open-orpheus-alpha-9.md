@@ -1,8 +1,8 @@
-# Open Orpheus 兼容层兼容性记录（ExtraNCM 1.1.5 → 1.1.8 + adapter 0.1.0-alpha.8 → 0.1.0-alpha.12）
+# Open Orpheus 兼容层兼容性记录（ExtraNCM 1.1.5 → 1.1.9 + adapter 0.1.0-alpha.8 → 0.1.0-alpha.13）
 
-> 日期：2026-12-20 19:42–19:50（Asia/Shanghai）
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.5 安装版 · adapter 0.1.0-alpha.9（第 1 轮基线跑于 alpha.7，v1 修复进入 alpha.8，RNP/comment-filter 修复进入 alpha.9；第 16–20 轮已升级到 ExtraNCM 1.1.8 + adapter 0.1.0-alpha.12）
-> 范围：当前用户 profile 的 5 个基线插件 + 第 15 轮加测的 4 个插件（共 9 个）；这是 Open Orpheus 兼容层实验矩阵，不是官方客户端 1.1.7 的 `COMPATIBILITY.md` 结论。正式摘要见 [COMPATIBILITY.md](../../COMPATIBILITY.md) 的「Open Orpheus 兼容层（独立实验）」段。
+> 日期：2026-12-20 19:42 – 2026-12-22 13:20（Asia/Shanghai）
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM 1.1.9 安装版 · adapter 0.1.0-alpha.13（第 1 轮基线跑于 alpha.7，v1 修复进入 alpha.8，RNP/comment-filter 修复进入 alpha.9；第 16–24 轮已升级到 1.1.8 + alpha.12，随后 1.1.9 + alpha.13 发布并继续验证）
+> 范围：当前用户 profile 的 5 个基线插件 + 第 15 轮加测的 4 个插件（共 9 个）；这是 Open Orpheus 兼容层实验矩阵，不是官方客户端 1.1.9 的 `COMPATIBILITY.md` 结论。正式摘要见 [COMPATIBILITY.md](../../COMPATIBILITY.md) 的「Open Orpheus 兼容层（独立实验）」段。
 
 ## 方法与边界
 
@@ -338,12 +338,15 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 至此 round25 遗留的「回复层隐藏未测」补齐；未跨其它歌曲/回复形状做泛化测试。
 - 证据：`runtime/oo-compat/comment-filter-reply-blacklist-round.json`、`runtime/oo-compat/screens/comment-filter-reply-{hidden,restored}.png`。
 
-## 下一轮建议
+## 收口结论（2026-12-22 13:20 CST）
 
-1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
-2. 首次安装带 hijack 插件仍需完整重启；第 13 轮已补 OO hijack 重启提示（hijackRestartRequired + Modal/banner），未做自动重启；
-3. 第 15 轮已把 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 逐插件隔离复测；第 17 轮已补 daily 的 subApp 多页面注入并实测；待处理：Apple×RNP 真实点击两者都 active（第 18 轮已按官方透传 incompatibleWith；两者未声明，仍建议二选一）、daily uninstall localStorage 残留需手动清；
-4. OO 9 插件正式摘要已写入 [COMPATIBILITY.md](../../COMPATIBILITY.md)「Open Orpheus 兼容层（独立实验）」段并链接本记录；第 16 轮后收口。
+- **OO 兼容验证收口**：9 插件矩阵已完成，最终 **5 ✅ / 4 ⚠️**；无未修的 OO 专属阻塞问题。
+- ✅：MaterialYouTheme、TinyNCM、advanced-playbar、ncm-comment-filter、daily-recommend-history-30。
+- ⚠️ 均为插件侧或已记录限制：RNP core 规则目标 404 / 1057px 长标题插件自身 bug；ncm-better-mv word 对齐受插件 model_path bug 阻断；BGEnhanced 必应每日外部 521 + 插件自身设计（只主页生效、按钮隐蔽、无恢复默认）；AppleNowPlaying × RNP 互抢（双方未声明 incompatibleWith，建议二选一）。
+- **最后补齐的功能缺口**：第 25 轮真实黑名单主评论隐藏、第 26 轮 BGEnhanced 图片/视频/在线图片/随机二次元/遮罩媒体源、第 27 轮 comment-filter 回复层隐藏；均已删除测试黑名单并恢复原配置。
+- **最终基线**（`runtime/oo-compat/final-closure-baseline.json`）：ExtraNCM 1.1.9 + adapter 0.1.0-alpha.13，loaded5（MaterialYouTheme, RefinedNowPlayingNext, TinyNCM, advanced-playbar, ncm-comment-filter）、errorCount=0、injected=true、pendingHijackRestart=0；NCMCommentFilter `state:ready, enabled:true, hidden:0, blacklistSize:0`；BGEnhanced 未加载/无 DOM；backgroundlist 恢复为原始单条 CSS；无 `.ncmcf-comment-hidden` 残留。
+- **已发布版本**：ExtraNCM v1.1.9（tag `v1.1.9` → `6eaa541`）、adapter v0.1.0-alpha.13（tag `v0.1.0-alpha.13` → `6ed64ac`）；当前无待发版改动。
+- **停止继续扩展测试**：长期稳定性不再专门追测；后续有新客户端/payload 或用户报告时再开新轮。
 
 ## 本机临时证据（未提交）
 
