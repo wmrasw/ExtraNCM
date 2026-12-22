@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- 管理器 WebView2 右键菜单定制：空白位置 / 普通页面不再弹浏览器菜单（返回、前进、刷新、另存为、打印、更多工具）；输入框只保留撤消、恢复、剪切、复制、粘贴、粘贴为纯文本、全选（按 WebView2 `ShortcutKeyDescription` 白名单筛选，不按本地化 Label）。粘贴仍可用。
+
+### Tests
+
+- `npm test` 248 pass（新增 `test/manager-context-menu.test.mjs`）；`npm run build:manager-host` / `check` 通过；本机 ManagerHost 实机：UIA 聚焦搜索框后右键，筛选后菜单只剩文本编辑项；空白 Page 菜单 `Handled=true`。
+
 ## [1.1.11] - 2026-12-22
 
 > 管理器新增启动遮罩外观设置：独立子页 + 实时预览，支持显示开关、背景 / 文字 / 转圈色、本地或 URL 背景图 / 动图、字体、加载动画、提示位置、缩放、背景模糊 / 压暗；同时恢复 WebView2 默认右键菜单（输入框可右键粘贴）并给遮罩输入框启用 allowClear。

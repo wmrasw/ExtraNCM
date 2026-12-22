@@ -38,6 +38,34 @@ namespace ExtraNCMManagerHost {
     private const int SC_KEYMENU = 0xF100;
 
     private const string Title = "ExtraNCM 管理器";
+    // WebView2 默认文本菜单包含表情、导入密码、书写方向、更多工具等浏览器功能；
+    // 只保留文本编辑快捷键对应的项目（按快捷键而不是本地化 Label 判断）。
+    private static readonly string[] ContextMenuTextShortcuts = { "CTRL+Z", "CTRL+Y", "CTRL+X", "CTRL+C", "CTRL+V", "CTRL+SHIFT+V", "CTRL+SHIFT+Z", "CTRL+A" };
+
+    private static string NormalizeContextMenuShortcut(string value) {
+      if (string.IsNullOrEmpty(value)) return "";
+      return value.Replace(" ", "").Replace("\t", "").ToUpperInvariant();
+    }
+
+    private static void CustomizeContextMenu(CoreWebView2ContextMenuRequestedEventArgs args) {
+      try {
+        if (args == null || args.MenuItems == null) return;
+        // 统一按快捷键白名单筛掉浏览器功能。空白位置 / 普通页面的菜单没有白名单项，会被整张隐藏；
+        // 输入框的文本编辑项（撤消 / 恢复 / 剪切 / 复制 / 粘贴 / 粘贴为纯文本 / 全选）保留。
+        string[] allowed = ContextMenuTextShortcuts;
+        var items = args.MenuItems;
+        for (int i = items.Count - 1; i >= 0; i--) {
+          if (items[i].Kind == CoreWebView2ContextMenuItemKind.Separator) continue;
+          string shortcut = NormalizeContextMenuShortcut(items[i].ShortcutKeyDescription);
+          if (Array.IndexOf(allowed, shortcut) < 0) items.RemoveAt(i);
+        }
+        for (int i = items.Count - 1; i >= 0; i--) {
+          if (items[i].Kind != CoreWebView2ContextMenuItemKind.Separator) continue;
+          if (i == 0 || i == items.Count - 1 || items[i - 1].Kind == CoreWebView2ContextMenuItemKind.Separator) items.RemoveAt(i);
+        }
+        if (items.Count == 0) args.Handled = true;
+      } catch (Exception) { }
+    }
 
     [STAThread]
     private static void Main(string[] args) {
@@ -418,6 +446,9 @@ namespace ExtraNCMManagerHost {
             webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             // WebView2 原生右键菜单负责文本框的剪切 / 复制 / 粘贴 / 全选；关闭它会导致管理器所有输入框无法右键粘贴。
             webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+            try {
+              webView.CoreWebView2.ContextMenuRequested += delegate(object sender, CoreWebView2ContextMenuRequestedEventArgs args) { CustomizeContextMenu(args); };
+            } catch (Exception) { }
             try {
               webView.CoreWebView2.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs args) {
                 try {
