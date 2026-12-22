@@ -54,3 +54,15 @@ test('OO hijack restart prompt uses hijackRestartRequired and reuses restartClie
   assert.match(app, /该插件的 Hijack 规则尚未进入本轮 Open Orpheus 注入/);
   assert.match(app, /setHijackRestartPromptOpen\(false\); restartClient\(\)/);
 });
+
+test('config tab is gated until the client is attached (no stale config page or iframe)', () => {
+  assert.match(app, /const configGate = view === 'config' && !!ctx && !ctx\.attached;/);
+  assert.match(app, /const fullConfigPage = view === 'config' && !configGate &&/);
+  assert.match(app, /const configGateMessage = isOpenOrpheusMode/);
+  assert.match(app, /打开客户端后才能配置插件。请先启动客户端并等待插件加载，配置页会自动恢复。/);
+  assert.match(app, /客户端正在运行，但尚未完成插件注入。请点右上角「以注入模式重启」后再配置插件。/);
+  assert.match(app, /const configGateView = \(/);
+  assert.match(app, /const configView = configGate \? configGateView : selectedConfig \?/);
+  assert.match(app, /view === 'config' && !configGate\)\) \? <Input\.Search/);
+  assert.match(app, /请先打开客户端/);
+});

@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 管理器「配置」页在客户端未注入时不再挂载插件配置内容：`ctx.attached=false`（客户端未运行、未以调试端口附加，或 Open Orpheus 未完成注入）时，隐藏配置列表 / schema 表单 / config.page iframe / 旧版配置入口，显示「请先打开客户端」提示与重启按钮；客户端注入后配置页自动恢复。避免客户端未运行时显示占位配置页或「打开应用旧配置窗口」必败。
+
+### Tests
+
+- `test/ui-audit-fixes.test.mjs` 新增 config gate 断言；`npm test` 241 pass；`npm run build:ui` 通过；同源 UI 实测：未注入时无 iframe、显示 gate，客户端 attach 后配置列表恢复。
+
 ## [1.1.9] - 2026-12-22
 
 > 修复 Open Orpheus 子页面 extra-target hijack 重载打断 pet-desktop 窗口的一次性 `modalReady`/runtime-input 握手，导致点击「唤醒」后出现「宠物渲染失败」；现对 `route=pet-desktop` 跳过 extra-target hijack，小欧窗口可正常渲染。该问题官方 ExtraNCM 1.1.8 同样复现。

@@ -2037,7 +2037,13 @@ export default function App() {
 
   const configCandidates = plugins.filter((p) => p.ok && !p.nativePlugin && (p.configSchema || p.configPage || (p.apiVersion !== 2 && p.hasConfigPage)));
   const selectedConfig = configCandidates.find((p) => p.slug === configSlug) || null;
-  const fullConfigPage = view === 'config' && !!(selectedConfig && selectedConfig.configPage && !(selectedConfig.configSchema && selectedConfig.configSchema.properties));
+  const configGate = view === 'config' && !!ctx && !ctx.attached;
+  const configGateMessage = isOpenOrpheusMode
+    ? 'Open Orpheus 未运行，或兼容层尚未完成注入。请先打开客户端并等待插件加载，然后再配置插件。'
+    : (ctx && ctx.clientRunning
+      ? '客户端正在运行，但尚未完成插件注入。请点右上角「以注入模式重启」后再配置插件。'
+      : '打开客户端后才能配置插件。请先启动客户端并等待插件加载，配置页会自动恢复。');
+  const fullConfigPage = view === 'config' && !configGate && !!(selectedConfig && selectedConfig.configPage && !(selectedConfig.configSchema && selectedConfig.configSchema.properties));
   useEffect(() => {
     function onMessage(e) {
       const frame = configFrameRef.current;
@@ -2132,7 +2138,20 @@ export default function App() {
     </div>
   );
 
-  const configView = selectedConfig ? (
+  const configGateView = (
+    <Card>
+      <div style={{ padding: '72px 24px', textAlign: 'center' }}>
+        <div style={{ fontSize: 18, fontWeight: 600, color: '#e8e8ea', marginBottom: 10 }}>请先打开客户端</div>
+        <div className="ncm-muted" style={{ fontSize: 13, lineHeight: 1.8, maxWidth: 560, margin: '0 auto' }}>{configGateMessage}</div>
+        <Space style={{ marginTop: 18 }}>
+          <Button type="primary" onClick={restartClient} disabled={clientBusy}>{isOpenOrpheusMode ? '重启客户端' : '以注入模式重启'}</Button>
+          <Button onClick={load} loading={loading}>刷新状态</Button>
+        </Space>
+      </div>
+    </Card>
+  );
+
+  const configView = configGate ? configGateView : selectedConfig ? (
     <Card>
       {selectedConfig.configSchema && selectedConfig.configSchema.properties ? (() => {
         const props = selectedConfig.configSchema.properties;
@@ -2273,7 +2292,7 @@ export default function App() {
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus</Tag> : null}</div>
               <Space>
-                {(view === 'plugins' || view === 'config') ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
+                {(view === 'plugins' || (view === 'config' && !configGate)) ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
                 <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
                 {isOpenOrpheusMode ? (
                   <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>重启客户端</Button>
