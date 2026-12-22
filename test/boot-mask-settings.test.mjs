@@ -25,8 +25,10 @@ test('boot mask settings normalize colors, enabled, images, font, progress, and 
   assert.equal(normalizeBootMaskSettings({ backgroundImage: 'C:/Images/bg.exe' }).backgroundImage, '');
   assert.equal(normalizeBootMaskSettings({ position: 'left' }).position, 'center');
   assert.equal(normalizeBootMaskSettings({ showSpinner: false }).showSpinner, false);
-  assert.equal(normalizeBootMaskSettings({ backgroundBlur: true, backgroundDim: true }).backgroundBlur, true);
+  assert.equal(normalizeBootMaskSettings({ backgroundBlur: true, backgroundDim: true }).backgroundBlur, false);
   assert.equal(normalizeBootMaskSettings({ backgroundBlur: 1 }).backgroundBlur, false);
+  assert.equal(normalizeBootMaskSettings({ backgroundImage: 'https://example.com/bg.png', backgroundBlur: true, backgroundDim: true }).backgroundBlur, true);
+  assert.equal(normalizeBootMaskSettings({ backgroundImage: 'https://example.com/bg.png', backgroundBlur: true, backgroundDim: true }).backgroundDim, true);
   assert.equal(normalizeBootMaskSettings({ scalePercent: 500 }).scalePercent, 200);
   assert.equal(normalizeBootMaskSettings({ scalePercent: 1 }).scalePercent, 50);
   assert.equal(normalizeBootMaskSettings({ scalePercent: 'abc' }).scalePercent, 100);
@@ -53,6 +55,9 @@ test('boot-mask settings are wired through runtimeConfig, host preview endpoint,
   assert.ok(bootMask.includes('rgba(0,0,0,0.35)'));
   assert.ok(app.includes('背景模糊'));
   assert.ok(app.includes('背景压暗'));
+  assert.ok(app.includes('disabled={!bootMaskHasBackground}'));
+  assert.ok(app.includes('bootMaskHasBackground && !!bootMaskDraft.backgroundBlur'));
+  assert.ok(app.includes('bootMaskHasBackground && bootMaskDraft.backgroundDim'));
   assert.ok(bootMask.includes("row-reverse"));
   assert.ok(app.includes('缩放比例'));
   assert.ok(!bootMask.includes('showProgress'));

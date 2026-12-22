@@ -40,19 +40,21 @@ export function normalizeBootMaskSettings(raw) {
   const font = typeof src.fontFamily === 'string' ? src.fontFamily.trim() : '';
   const scaleRaw = Number(src.scalePercent);
   const scalePercent = Number.isFinite(scaleRaw) ? Math.max(50, Math.min(200, Math.round(scaleRaw))) : 100;
+  const backgroundImage = normalizedImage(src.backgroundImage);
+  const hasBackgroundImage = !!backgroundImage;
   return {
     enabled: src.enabled !== false,
     backgroundColor: color(src.backgroundColor, BOOT_MASK_DEFAULTS.backgroundColor),
     textColor: color(src.textColor, BOOT_MASK_DEFAULTS.textColor),
     spinnerColor: color(src.spinnerColor, BOOT_MASK_DEFAULTS.spinnerColor),
-    backgroundImage: normalizedImage(src.backgroundImage),
+    backgroundImage,
     spinnerImage: normalizedImage(src.spinnerImage),
     fontFamily: font.length <= 120 && FONT.test(font) ? font : '',
     showSpinner: src.showSpinner !== false,
     position: src.position === 'bottom-right' ? 'bottom-right' : 'center',
     scalePercent,
-    backgroundBlur: src.backgroundBlur === true,
-    backgroundDim: src.backgroundDim === true,
+    backgroundBlur: hasBackgroundImage && src.backgroundBlur === true,
+    backgroundDim: hasBackgroundImage && src.backgroundDim === true,
   };
 }
 

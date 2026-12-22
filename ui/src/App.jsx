@@ -1891,7 +1891,12 @@ export default function App() {
     );
   })();
 
-  const setBootMaskField = (key, value) => setBootMaskDraft((prev) => (prev ? Object.assign({}, prev, { [key]: value }) : prev));
+  const setBootMaskField = (key, value) => setBootMaskDraft((prev) => {
+    if (!prev) return prev;
+    const next = Object.assign({}, prev, { [key]: value });
+    if (key === 'backgroundImage' && !String(value || '').trim()) { next.backgroundBlur = false; next.backgroundDim = false; }
+    return next;
+  });
 
   const openBootMaskSettings = async () => {
     try {
@@ -1949,6 +1954,7 @@ export default function App() {
   const bootMaskPreviewBg = bootMaskDraft ? (isLocalBootMaskImagePath(bootMaskDraft.backgroundImage) ? bootMaskPreviewImages.backgroundImage : bootMaskDraft.backgroundImage) : '';
   const bootMaskPreviewSpinner = bootMaskDraft ? (isLocalBootMaskImagePath(bootMaskDraft.spinnerImage) ? bootMaskPreviewImages.spinnerImage : bootMaskDraft.spinnerImage) : '';
   const bootMaskPreviewCorner = !!bootMaskDraft && bootMaskDraft.position === 'bottom-right';
+  const bootMaskHasBackground = !!(bootMaskDraft && String(bootMaskDraft.backgroundImage || '').trim());
   const bootMaskPreviewScale = bootMaskDraft ? Math.max(0.5, Math.min(2, (Number(bootMaskDraft.scalePercent) || 100) / 100)) : 1;
   const bootMaskPreviewText = '正在加载插件 1/5…';
 
@@ -1962,7 +1968,7 @@ export default function App() {
             {bootMaskPreviewBg ? (
               <div style={{ position: 'absolute', inset: 0, backgroundImage: bootMaskImageCss(bootMaskPreviewBg), backgroundSize: 'cover', backgroundPosition: 'center', filter: bootMaskDraft.backgroundBlur ? 'blur(14px)' : undefined, transform: bootMaskDraft.backgroundBlur ? 'scale(1.08)' : undefined }} />
             ) : null}
-            {bootMaskDraft.backgroundDim ? <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.35)' }} /> : null}
+            {bootMaskHasBackground && bootMaskDraft.backgroundDim ? <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.35)' }} /> : null}
             <div style={{ display: 'flex', alignItems: 'center', position: 'relative', zIndex: 1, gap: (bootMaskPreviewCorner ? 8 : 14) * bootMaskPreviewScale, flexDirection: bootMaskPreviewCorner ? 'row-reverse' : 'column' }}>
               {bootMaskDraft.showSpinner !== false ? (bootMaskPreviewSpinner ? (
                 <img src={bootMaskPreviewSpinner} alt="" style={{ width: 32 * bootMaskPreviewScale, height: 32 * bootMaskPreviewScale, objectFit: 'contain', display: 'block' }} />
@@ -2000,14 +2006,14 @@ export default function App() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 14 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Switch checked={!!bootMaskDraft.backgroundBlur} onChange={(value) => setBootMaskField('backgroundBlur', value)} />
+            <Switch disabled={!bootMaskHasBackground} checked={bootMaskHasBackground && !!bootMaskDraft.backgroundBlur} onChange={(value) => setBootMaskField('backgroundBlur', value)} />
             <span>背景模糊</span>
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Switch checked={!!bootMaskDraft.backgroundDim} onChange={(value) => setBootMaskField('backgroundDim', value)} />
+            <Switch disabled={!bootMaskHasBackground} checked={bootMaskHasBackground && !!bootMaskDraft.backgroundDim} onChange={(value) => setBootMaskField('backgroundDim', value)} />
             <span>背景压暗</span>
           </span>
-          <span className="ncm-muted">模糊只作用于背景图；压暗在背景上叠加 35% 黑色</span>
+          <span className="ncm-muted">仅在已设置背景图片时可用；模糊只作用于背景图，压暗叠加 35% 黑色</span>
         </div>
         <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(160px, 1fr))', gap: 16, maxWidth: 760 }}>
           {[['backgroundColor', '背景颜色'], ['textColor', '文字颜色'], ['spinnerColor', '转圈颜色']].map(([key, label]) => (

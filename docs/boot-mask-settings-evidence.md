@@ -38,3 +38,10 @@
 - OO 实机 bottom-right 150% + blur + dim：content flexDirection=row-reverse, alignItems=center；spinner cy=607、text cy=607；bg filter=blur(14px), transform=matrix(1.08…), dim=rgba(0,0,0,0.35)；截图 `runtime/oo-compat/screens/bootmask-v5-blur-dim-centered.png`。
 - 官方实机：mask justify-content/align-items=flex-end，content fd=row-reverse, ai=center，spinner/content cy=705 相同，bg filter=blur(14px), dim rgba；text `正在加载网易云…`。
 - 恢复默认：backgroundBlur=false、backgroundDim=false、position=center、scalePercent=100、showSpinner=true。
+
+## 第五轮（2026-12-22，未发布）
+
+- `backgroundBlur` / `backgroundDim` 仅当 `backgroundImage` 为有效图片时接受 true；normalize 无图时强制 false（旧配置同样回退 false）。
+- UI 无背景图时两个开关 disabled；输入背景路径后启用；启用模糊后清空背景图会自动把 blur/dim 置 false。预览仅在背景图存在时叠模糊层/压暗层，dim 条件同 gate。
+- UI 实机：默认无图 → 两个 switch states=[disabled]；输入背景路径 → enabled；开启模糊 → checked；清空路径 → checked=false + disabled。未保存，config 保持默认。
+- 测试：主仓 247 pass，adapter 39 pass；`npm run check:links` 通过；`npm run build:ui` 通过。

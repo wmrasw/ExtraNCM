@@ -78,7 +78,7 @@ function createMask() {
     mask.id = '__extrancm_boot_mask__';
     mask.style.cssText = 'position:fixed;inset:0;overflow:hidden;z-index:2147483647;background:' + background + ';display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:' + textColor + ';font:13px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Microsoft YaHei,sans-serif;pointer-events:auto;opacity:1;transition:opacity .22s ease;';
     if (opts.backgroundImage) { try { var bgLayer = document.createElement('div'); bgLayer.id = '__extrancm_boot_mask_bg__'; bgLayer.style.cssText = 'position:absolute;inset:0;background-image:url("' + String(opts.backgroundImage).replace(/["\\\r\n]/g, '') + '");background-size:cover;background-position:center;pointer-events:none;z-index:0;'; if (opts.backgroundBlur) { bgLayer.style.filter = 'blur(14px)'; bgLayer.style.transform = 'scale(1.08)'; } mask.appendChild(bgLayer); } catch (e) {} }
-    if (opts.backgroundDim) { try { var dimLayer = document.createElement('div'); dimLayer.id = '__extrancm_boot_mask_dim__'; dimLayer.style.cssText = 'position:absolute;inset:0;background:rgba(0,0,0,0.35);pointer-events:none;z-index:0;'; mask.appendChild(dimLayer); } catch (e) {} }
+    if (opts.backgroundImage && opts.backgroundDim) { try { var dimLayer = document.createElement('div'); dimLayer.id = '__extrancm_boot_mask_dim__'; dimLayer.style.cssText = 'position:absolute;inset:0;background:rgba(0,0,0,0.35);pointer-events:none;z-index:0;'; mask.appendChild(dimLayer); } catch (e) {} }
     if (opts.fontFamily) { try { mask.style.fontFamily = String(opts.fontFamily); } catch (e) {} }
     var scaleRaw = Number(opts.scalePercent);
     var scale = isFinite(scaleRaw) && scaleRaw > 0 ? Math.min(2, Math.max(0.5, scaleRaw / 100)) : 1;
