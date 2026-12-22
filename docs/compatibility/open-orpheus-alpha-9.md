@@ -307,6 +307,15 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 证据：`runtime/oo-compat/pet-desktop-hijack-round.json`、`runtime/oo-compat/screens/pet-desktop-fixed.png`。
 - 已随 ExtraNCM 1.1.9 / adapter 0.1.0-alpha.13 发布（2026-12-22；主仓 tag `v1.1.9` → `6eaa541`, adapter tag `v0.1.0-alpha.13` → `6ed64ac`）。
 
+## 第 25 轮：comment-filter 非空真实黑名单（已获用户同意；2026-12-22 12:30–12:50 CST）
+
+- 用户明确同意用真实账号做“1 条黑名单 → 验证隐藏 → 删除恢复”。环境：ExtraNCM 1.1.9 + adapter alpha.13 + OO 0.22.3，loaded5/error0。
+- 打开 `Futurism`（22831843）的 `tid_comment_page` / `tid_vinyl_commentarea`，`tid_comment_card` 8 条；baseline `NCMCommentFilter.getState() = {state:ready,enabled:true,hidden:0,accountId:4940968469,blacklistSize:0}`。
+- 选第一位真实评论 `MULTIPHEX`（uid `495740520`，内容「豪庭」）：用官方 webpack 黑名单模块的 add 导出 `/api/blacklist/add` 传 `{userid:"495740520"}` → 响应 `{code:200}`。随后读 `/api/blacklist/get` 返回 `[495740520]`（1 条）；调用 controller.refresh() → `state:ready, hidden:1, blacklistSize:1, message:"已同步 1 位黑名单用户"`，只有第一张卡带 `ncmcf-comment-hidden`，其余 7 条未受影响。
+- 恢复：调用同模块 delete 导出 `/api/blacklist/delete` 传 `{userid:"495740520"}` → `{code:200}`；`/api/blacklist/get` 返回 0 条；refresh → `hidden:0, blacklistSize:0`；等待 2 秒再查仍 0 条、8 张卡全部可见，账号黑名单恢复为空。未改其它账号数据。
+- 仍未测：回复层隐藏——这 8 条评论均无 `beReplied` 数组（只有 `repliedMark`/`beRepliedContent`），没有可隐藏的回复行；需有回复的评论再接续。
+- 证据：`runtime/oo-compat/comment-filter-real-blacklist-round.json`。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；

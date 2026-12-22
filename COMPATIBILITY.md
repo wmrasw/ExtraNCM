@@ -118,12 +118,12 @@
 | 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 配置、记录、当前账号/日期统计正常 |
 | 27 | jp-furigana | 1.2.1 | - | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
 | 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | 设置、振假名、RNP 歌词显示正常 |
-| 29 | ncm-comment-filter | 0.2.5 | - | ⚠️ | 评论界面过滤面板正常显示；黑名单实测未进行（用户不愿拉黑），功能待后续覆盖 |
+| 29 | ncm-comment-filter | 0.2.5 | - | ⚠️ | 评论界面过滤面板正常显示；官方端黑名单实测未进行（OO 侧第25轮已补真实非空黑名单） |
 | 30 | ncm-yotiman | 0.1.9 | RefinedNowPlayingNext | ⚠️ | 配置页正常；自带 Yomitan/CloudmusicYomitan.exe，诊断 helperExists=true；实际查词未验证，需要启用并导入词典 |
 
 ## Open Orpheus 兼容层（独立实验）
 
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.9** + adapter **0.1.0-alpha.13**（2026-12-22）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–24 轮）。
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.9** + adapter **0.1.0-alpha.13**（2026-12-22）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–25 轮）。
 
 - 覆盖：5 个基线插件同装 loaded5/error0，另加测 BetterMV、BGEnhanced、daily-recommend-history-30、AppleNowPlaying（逐个 isolation，loaded6/error0 后卸载恢复）共 **9 个**；结果 4 ✅ / 5 ⚠️。
 - 口径：加载成功不等于功能完整。只剩 OO 专属缺口已修（v1 `fs.*`/`app.exec`、`app.readConfig/writeConfig`、二进制 CORS fetch、disabled hijack、hijack reload 提示等，见记录）；插件自身 bug 不加兼容层。
@@ -135,7 +135,7 @@
 | RefinedNowPlayingNext | 3.0.2 | ⚠️ | hijack selected2/applied1（`redux-dispatch-hook`）；now-playing 55 行歌词、取色/进度条、reload 重新 arm、hijack 重启提示。 | `orpheus://orpheus/pub/core` 当前 payload 404（core 规则无匹配，非 OO URL bug）；1057px 长标题是 RNP 自己的 marquee 缺陷（官方同款复现：文本302.5 / 标题盒254，但 `name-inner` 被 `min-width:100%` 撑到616.9，`--scroll-distance` 仅314.5 → 首尾都看不全、末帧空；第21轮）；ResizeObserver 本轮未复现；与 AppleNowPlaying 同装互抢（见下）。 |
 | TinyNCM | 1.0.3 | ✅ | onConfig；网易云精简（隐藏/透明/恢复）、字体修改、自定义屏蔽 UI 通过并恢复。 | 颜色修改、选择自定义屏蔽项鼠标选点未测；旧 `skin.ls.css` 404 为插件侧已知问题。 |
 | advanced-playbar | 1.3.0 | ✅ | 不透明度、毛玻璃、动画时长、光晕、hover、方封面、compatMode、barEnabled、主题色/已播/未播模式等通过并恢复。 | 颜色选择器细选 / RGB 数值细改未测。 |
-| ncm-comment-filter | 0.2.5 | ⚠️ | RNP hijack 下 `Function.prototype.toString` 适配；面板/开关、合成黑名单隐藏 1 条、真实接口刷新通过。 | 真实账号黑名单为空；非空真实黑名单命中与回复层隐藏未测。 |
+| ncm-comment-filter | 0.2.5 | ⚠️ | RNP hijack 下 `Function.prototype.toString` 适配；面板/开关、合成黑名单隐藏 1 条、真实接口刷新；第25轮真实黑名单通过（加 1 位 → hidden1 → 删除 → 恢复0，8 条未误伤）。 | 回复层隐藏未测（Futurism 8 条均无 `beReplied` 数组）；空账号真实黑名单之外已覆盖。 |
 | ncm-better-mv | 1.2.0 | ⚠️ | 配置、场景预览、MV 打开/关闭；490 MB 对齐包下载/安装（464 MB、6 个模型 size+sha256 全匹配）、重新检测通过。 | word 对齐被插件 `align.py`/`model_path()` 绕过 bug 挡住（插件侧，不修）；OBS 未测。 |
 | BGEnhanced | 0.3.8 | ⚠️ | 配置；缩放/模糊/明度、覆盖模式、预制全透明、CSS 背景新增/选中/删除；背景列表恢复。 | 「必应每日」外部 `api.dujin.org` 返回 HTTP 521；图片文件/视频/在线图片/遮罩背景/随机二次元未测。 |
 | daily-recommend-history-30 | 2.2.1 | ✅ | `/dailyRecommend` 记录 32 首；`/historyRecommend` 补存官方 5/5 天（本地 6 天）、日期切换；保留天数 30→20→30、导出 JSON。 | 第 17 轮已支持 `/pub/subApp.html` 及其它 `/pub/*.html` page 的 `injects` 多页面注入；第 19 轮已补 extra page startup hijack（subApp `startup=1, rulesSel=2, applied=1`）；卸载后 daily-history 本地库残留需手动清。 |
@@ -147,7 +147,7 @@
 - **多页面 injects + extra hijack（第 17、19 轮已支持）**：subApp / 其它 `/pub/*.html` page 按 manifest.injects 注入匹配脚本；第 19 轮按官方 `attachExtraTarget → installHijack` 补上 extra page startup hijack，main reload 后与注入一起重装；真实 login subApp（route=login/path=phone）已验证：daily 注入成功、extra hijack `startup=1/rulesSel=2/applied=1`、runtimeErrors=0。真实 pet-desktop（小欧 petId=4025547）已创建并首帧渲染，但 extra-target hijack 的 reload 打断一次性 modalReady 握手 → `rendererFailed missing-input` → 宠物渲染失败；官方 1.1.8 同复现（第23轮）。第24轮已修：官方 `isExtraTarget()` 与 OO `scanExtraPages()` 均排除 `route=pet-desktop`（不再 attach/reload），实测小欧 pet window 存活并正常渲染；login 等其它 subApp 不变。
 - **daily-recommend-history-30 卸载**：`keepData:false` 时 manager 报 `residueKeys`（`bncm.daily-history.v1.<uid>`、`bncm.daily-history.settings.v1`），已手动清理；无插件 `onUninstall`。
 - **RNP 长标题**：1057px 宽时 RNP `title-scroll` 的 `--scroll-distance` 314.5 只按文本宽 302.5+gap 算，但 `.name-inner` 的 `min-width:100%` 把它撑到 616.9 → 0% 只显示「Bye Bye Love (Nu Jazz」，51% 显示「Nu Jazz Mix)」，末帧空白，全标题始终看不全；官方 ExtraNCM 1.1.8 同歌曲/同 254px 容器几何一致（name-inner 619 / dist 315.4），属 RNP 3.0.2 插件侧 bug，不做 OO 补丁。ResizeObserver 本轮未复现（历史偶发，归档 AppleNowPlaying 日志里也有）；`onProcessLyrics` core 规则 404 无匹配。
-- **其它未测**：comment-filter 真实非空黑名单、BGEnhanced 媒体源/遮罩、BetterMV word 对齐（插件侧 bug）、AppleNowPlaying 与现装的长期稳定性。
+- **其它未测**：comment-filter 回复层隐藏（无回复数据）、BGEnhanced 媒体源/遮罩、BetterMV word 对齐（插件侧 bug）、AppleNowPlaying 与现装的长期稳定性。
 
 ## 未声明 3.x 的插件
 
