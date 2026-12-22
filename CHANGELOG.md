@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 管理器 v2 `config.schema` 表单 UX：`description` 行内展示；字段级校验（`required`、数值范围、`pattern`、`color`、`date`、`enum`）与错误定位；dirty 状态、放弃更改、无变更时禁用保存；离开前「留在此页 / 放弃并离开 / 保存并离开」三选一。
+- 新增 schema 控件：`format:"date"` 日期选择器、`format:"file"` 文件选择器（走 `/api/plugin-data/pick-file`，需 files 权限）、`format:"slider"` 滑块 + 数字输入、`format:"textarea"`、`format:"notice"` 只读提示（不写入配置）；文本 / 密码 / 颜色文本 / 文件路径 / 日期 / 下拉启用 allowClear。
+
+### Tests
+
+- `npm test` 252 pass（新增 `test/config-schema-ux.test.mjs`）；`npm run build:ui` / `check` / `check:links` 通过。
+- OO 不支持 v2：使用本地 mock host + 真实构建 UI 的浏览器 smoke 覆盖 12 字段表单、字段错误阻断、三种离页选择、保存/放弃、文件选择、allowClear 与 secret 保存；见 [config-schema-ux-evidence.md](docs/config-schema-ux-evidence.md)。
+
 ## [1.1.12] - 2026-12-22
 
 > 管理器 WebView2 右键菜单定制：空白位置 / 普通页面不再弹浏览器菜单；输入框只保留文本编辑项（撤消 / 恢复 / 剪切 / 复制 / 粘贴 / 粘贴为纯文本 / 全选），不再出现表情符号、导入密码、书写方向、更多工具等浏览器功能。

@@ -1,9 +1,32 @@
-// 配置 schema 前端校验（管理器与单测共用，不依赖 React/DOM）
+// 配置 schema 前端校验与表单状态（管理器与单测共用，不依赖 React/DOM）
 const COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function isConfigNoticeField(schema) {
+  return !!(schema && (schema.format === 'notice' || schema.type === 'notice'));
+}
+
+export function isConfigSecretField(schema) {
+  return !!(schema && (schema.format === 'password' || schema.secret));
+}
+
+export function configFieldKind(schema) {
+  if (!schema || typeof schema !== 'object' || isConfigNoticeField(schema)) return 'notice';
+  if (schema.format === 'date') return 'date';
+  if (schema.format === 'file') return 'file';
+  if (schema.type === 'number' || schema.type === 'integer') return schema.format === 'slider' ? 'slider' : 'number';
+  if (schema.type === 'boolean') return 'boolean';
+  if (schema.format === 'color' && !Array.isArray(schema.enum)) return 'color';
+  if (Array.isArray(schema.enum)) return 'select';
+  if (isConfigSecretField(schema)) return 'secret';
+  if (schema.format === 'textarea') return 'textarea';
+  return 'text';
+}
 
 export function validateConfigValue(schema, value) {
-  if (!schema || typeof schema !== 'object') return null;
-  if (value === undefined || value === null || value === '') return null;
+  if (!schema || typeof schema !== 'object' || isConfigNoticeField(schema)) return null;
+  if (value === undefined || value === null || value === '') return schema.required ? '必填' : null;
+  if (schema.required && typeof value === 'string' && value.trim() === '') return '必填';
   if (schema.type === 'number' || schema.type === 'integer') {
     const n = Number(value);
     if (!Number.isFinite(n)) return '必须是数字';
@@ -15,6 +38,16 @@ export function validateConfigValue(schema, value) {
       if (Math.abs(q - Math.round(q)) > 1e-9) return '必须是 ' + schema.multipleOf + ' 的倍数';
     }
   }
+  if (schema.format === 'date' && typeof value === 'string') {
+    const s = value.trim();
+    const m = DATE_RE.exec(s);
+    if (!m) return '日期格式应为 YYYY-MM-DD';
+    const year = Number(m[1]); const month = Number(m[2]); const day = Number(m[3]);
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return '不是有效日期';
+    if (typeof schema.minimum === 'string' && s < schema.minimum) return '不能早于 ' + schema.minimum;
+    if (typeof schema.maximum === 'string' && s > schema.maximum) return '不能晚于 ' + schema.maximum;
+  }
   if (typeof value === 'string' && schema.pattern) {
     try {
       if (!new RegExp(schema.pattern).test(value)) return '格式不符合 ' + schema.pattern;
@@ -25,6 +58,36 @@ export function validateConfigValue(schema, value) {
   }
   if (Array.isArray(schema.enum) && !schema.enum.some((x) => x === value)) return '必须是可选值之一';
   return null;
+}
+
+export function validateConfigFields(properties, values) {
+  const props = properties && typeof properties === 'object' ? properties : {};
+  const out = {};
+  Object.keys(props).forEach((name) => {
+    const schema = props[name] || {};
+    if (isConfigNoticeField(schema) || isConfigSecretField(schema)) return;
+    const value = values && Object.prototype.hasOwnProperty.call(values, name) ? values[name] : schema.default;
+    const error = validateConfigValue(schema, value);
+    if (error) out[name] = error;
+  });
+  return out;
+}
+
+// 按 schema 顺序构造可比较的表单快照；notice 字段不参与配置与 dirty 判定。
+export function configFormSnapshot(properties, values) {
+  const props = properties && typeof properties === 'object' ? properties : {};
+  const out = {};
+  Object.keys(props).forEach((name) => {
+    const schema = props[name] || {};
+    if (isConfigNoticeField(schema)) return;
+    const value = values && Object.prototype.hasOwnProperty.call(values, name) ? values[name] : schema.default;
+    if (value !== undefined) out[name] = value;
+  });
+  return out;
+}
+
+export function isConfigDirty(properties, baseline, values) {
+  return JSON.stringify(configFormSnapshot(properties, baseline)) !== JSON.stringify(configFormSnapshot(properties, values));
 }
 
 export function toColorPickerValue(value) {

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
+import { Alert, Button, Card, Checkbox, DatePicker, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Slider, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
-import { validateConfigValue, toColorPickerValue } from './config-validate.js';
+import { configFieldKind, validateConfigFields, isConfigDirty, isConfigNoticeField, isConfigSecretField, toColorPickerValue } from './config-validate.js';
 import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath } from './boot-mask-settings.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate, applyPendingPluginToggles } from './state-sync.js';
 
@@ -354,6 +354,13 @@ export default function App() {
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState(null);
   const [cfgValues, setCfgValues] = useState({});
+  const [cfgBaseline, setCfgBaseline] = useState({});
+  const [cfgTouched, setCfgTouched] = useState({});
+  const [cfgShowErrors, setCfgShowErrors] = useState(false);
+  const [cfgFormError, setCfgFormError] = useState('');
+  const [cfgLeaveOpen, setCfgLeaveOpen] = useState(false);
+  const [cfgFilePicking, setCfgFilePicking] = useState('');
+  const cfgLeaveActionRef = useRef(null);
   const [cfgSaving, setCfgSaving] = useState(false);
   const [secretKeys, setSecretKeys] = useState([]);
   const [marketSources, setMarketSources] = useState([]);
@@ -1326,29 +1333,50 @@ export default function App() {
     }
   };
 
-  const isSecretField = (schema) => !!(schema && (schema.format === 'password' || schema.secret));
   const schemaDefaults = (plugin) => {
     const out = {};
     const props = (plugin && plugin.configSchema && plugin.configSchema.properties) || {};
-    Object.keys(props).forEach((name) => { const schema = props[name] || {}; if (schema.default !== undefined) out[name] = schema.default; });
+    Object.keys(props).forEach((name) => {
+      const schema = props[name] || {};
+      if (!isConfigNoticeField(schema) && schema.default !== undefined) out[name] = schema.default;
+    });
     return out;
   };
 
-  const saveConfigFor = async (plugin) => {
-    if (!plugin) return;
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置保存'); return; }
-    setCfgSaving(true);
+  const focusConfigField = (name) => {
     try {
-      const props = (plugin.configSchema && plugin.configSchema.properties) || {};
-      const normal = Object.assign({}, schemaDefaults(plugin), cfgValues);
+      const el = document.getElementById('cfg-field-' + name);
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const target = el.querySelector('input:not([type="hidden"]), textarea, button, [tabindex]');
+      if (target && typeof target.focus === 'function') target.focus();
+    } catch (e) {}
+  };
+
+  const saveConfigFor = async (plugin) => {
+    if (!plugin) return false;
+    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置保存'); return false; }
+    const props = (plugin.configSchema && plugin.configSchema.properties) || {};
+    const normal = Object.assign({}, schemaDefaults(plugin), cfgValues);
+    Object.keys(props).forEach((name) => { if (isConfigNoticeField(props[name])) delete normal[name]; });
+    const fieldErrors = validateConfigFields(props, normal);
+    const errorNames = Object.keys(fieldErrors);
+    if (errorNames.length) {
+      const touched = {};
+      Object.keys(props).forEach((name) => { touched[name] = true; });
+      setCfgTouched(touched);
+      setCfgShowErrors(true);
+      setCfgFormError('有 ' + errorNames.length + ' 个字段需要修正：' + (props[errorNames[0]].title || errorNames[0]) + '：' + fieldErrors[errorNames[0]]);
+      notify.error('请先修正 ' + errorNames.length + ' 个字段');
+      focusConfigField(errorNames[0]);
+      return false;
+    }
+    setCfgSaving(true);
+    setCfgFormError('');
+    try {
       const pendingSecrets = [];
       for (const name of Object.keys(props)) {
-        if (isSecretField(props[name])) continue;
-        const validationError = validateConfigValue(props[name], normal[name]);
-        if (validationError) throw new Error('字段「' + (props[name].title || name) + '」' + validationError);
-      }
-      for (const name of Object.keys(props)) {
-        if (!isSecretField(props[name])) continue;
+        if (!isConfigSecretField(props[name])) continue;
         const v = cfgValues[name];
         delete normal[name];
         if (v !== undefined && v !== null && String(v).length > 0) pendingSecrets.push([name, String(v)]);
@@ -1361,38 +1389,102 @@ export default function App() {
       if (!r2.ok) throw new Error(r2.error || '保存失败');
       const fresh = await apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.'));
       setSecretKeys((fresh && fresh.keys) || []);
+      const saved = Object.assign({}, normal);
+      setCfgValues(saved);
+      setCfgBaseline(saved);
+      setCfgTouched({});
+      setCfgShowErrors(false);
+      setCfgFormError('');
       notify.success(pendingSecrets.length ? '配置与密钥已保存' : '配置已保存');
-      load();
-    } catch (e) { notify.error('保存失败：' + e.message); }
-    finally { setCfgSaving(false); }
+      await load();
+      return true;
+    } catch (e) {
+      setCfgFormError('保存失败：' + e.message);
+      notify.error('保存失败：' + e.message);
+      return false;
+    } finally { setCfgSaving(false); }
   };
 
-  const renderSchemaFieldFor = (plugin, name, schema) => {
+  const pickSchemaFileFor = async (plugin, name, schema, onChange) => {
+    if (cfgFilePicking || isOpenOrpheusMode) return;
+    setCfgFilePicking(name);
+    try {
+      const accept = Array.isArray(schema.accept) && schema.accept.length ? schema.accept : ['*/*'];
+      const r = await apiPost('/api/plugin-data/pick-file', {
+        slug: plugin.slug,
+        accept: accept,
+        maxBytes: typeof schema.maxBytes === 'number' ? schema.maxBytes : undefined
+      }, { timeoutMs: 180000 });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '选择文件失败');
+      const result = r.result || {};
+      if (!result.path) throw new Error('没有返回文件路径');
+      onChange(result.path);
+      notify.success('已选择文件：' + (result.name || result.path));
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!/未选择文件/.test(msg)) notify.error('选择文件失败：' + msg);
+    } finally { setCfgFilePicking(''); }
+  };
+
+  const renderSchemaFieldFor = (plugin, name, schema, error) => {
     const val = cfgValues[name] !== undefined ? cfgValues[name] : schema.default;
-    const onChange = (v) => setCfgValues((prev) => Object.assign({}, prev, { [name]: v }));
-    if (schema.type === 'boolean') return <Switch checked={!!val} onChange={onChange} />;
-    if (schema.format === 'color' && !Array.isArray(schema.enum)) {
+    const onChange = (v) => {
+      setCfgValues((prev) => Object.assign({}, prev, { [name]: v }));
+      setCfgTouched((prev) => Object.assign({}, prev, { [name]: true }));
+      if (cfgFormError) setCfgFormError('');
+    };
+    const kind = configFieldKind(schema);
+    const errProp = error ? 'error' : undefined;
+    if (kind === 'boolean') return <Switch checked={!!val} onChange={onChange} />;
+    if (kind === 'color') {
       return (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="color" value={toColorPickerValue(val)} onChange={(e) => onChange(e.target.value)} style={{ width: 42, height: 32, padding: 0, border: '1px solid #3a3c44', borderRadius: 6, background: 'transparent', cursor: 'pointer' }} />
-          <Input value={val || ''} placeholder="#RRGGBB" onChange={onChange} />
+          <Input allowClear value={val || ''} status={errProp} placeholder="#RRGGBB" onChange={onChange} />
         </div>
       );
     }
-    if (schema.type === 'number' || schema.type === 'integer') {
+    if (kind === 'slider') {
+      const min = typeof schema.minimum === 'number' ? schema.minimum : 0;
+      const max = typeof schema.maximum === 'number' ? schema.maximum : 100;
+      const step = typeof schema.multipleOf === 'number' && schema.multipleOf > 0 ? schema.multipleOf : 1;
+      const n = Number(val);
+      const safeVal = val !== undefined && val !== null && val !== '' && Number.isFinite(n) ? n : min;
+      const numProps = { min, max, step };
+      if (schema.type === 'integer') numProps.precision = 0;
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ flex: 1, minWidth: 0 }}><Slider min={min} max={max} step={step} value={safeVal} onChange={onChange} /></div>
+          <InputNumber {...numProps} style={{ width: 100, flexShrink: 0 }} value={safeVal} error={!!error} onChange={onChange} />
+        </div>
+      );
+    }
+    if (kind === 'number') {
       const numProps = {};
       if (typeof schema.minimum === 'number') numProps.min = schema.minimum;
       if (typeof schema.maximum === 'number') numProps.max = schema.maximum;
       if (typeof schema.multipleOf === 'number') numProps.step = schema.multipleOf;
       if (schema.type === 'integer') numProps.precision = 0;
-      return <InputNumber style={{ width: '100%' }} value={val} onChange={onChange} {...numProps} />;
+      return <InputNumber style={{ width: '100%' }} value={val} error={!!error} onChange={onChange} {...numProps} />;
     }
-    if (Array.isArray(schema.enum)) return <Select style={{ width: '100%' }} value={val} options={schema.enum.map((x) => ({ label: String(x), value: x }))} onChange={onChange} />;
-    if (isSecretField(schema)) {
+    if (kind === 'date') {
+      return <DatePicker allowClear style={{ width: 240 }} value={val || undefined} placeholder="YYYY-MM-DD" onChange={(v) => onChange(v || '')} />;
+    }
+    if (kind === 'file') {
+      return (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Input allowClear value={val || ''} status={errProp} placeholder={schema.placeholder || '选择文件后自动填入路径'} onChange={onChange} />
+          <Button loading={cfgFilePicking === name} onClick={() => pickSchemaFileFor(plugin, name, schema, onChange)}>{schema.buttonText || '选择文件…'}</Button>
+        </div>
+      );
+    }
+    if (kind === 'select') return <Select allowClear style={{ width: '100%' }} value={val} options={schema.enum.map((x) => ({ label: String(x), value: x }))} onChange={onChange} />;
+    if (kind === 'secret') {
       const isSet = secretKeys.some((k) => k === 'plugin.' + plugin.slug + '.' + name);
-      return <Input.Password value={val || ''} placeholder={isSet ? '已设置（留空保持不变）' : '未设置'} onChange={onChange} />;
+      return <Input.Password allowClear value={val || ''} status={errProp} placeholder={isSet ? '已设置（留空保持不变）' : '未设置'} onChange={onChange} />;
     }
-    return <Input value={val || ''} onChange={onChange} />;
+    if (kind === 'textarea') return <Input.TextArea autoSize={{ minRows: 3, maxRows: 8 }} status={errProp} value={val || ''} placeholder={schema.placeholder || ''} onChange={onChange} />;
+    return <Input allowClear value={val || ''} status={errProp} placeholder={schema.placeholder || ''} onChange={onChange} />;
   };
   const postClientFocusMessage = () => {
     try {
@@ -1429,8 +1521,15 @@ export default function App() {
 
   const openConfigFor = async (plugin) => {
     if (!plugin) return;
+    const initial = Object.assign({}, schemaDefaults(plugin), plugin.config || {});
     setConfigSlug(plugin.slug);
-    setCfgValues(Object.assign({}, schemaDefaults(plugin), plugin.config || {}));
+    setCfgValues(initial);
+    setCfgBaseline(Object.assign({}, initial));
+    setCfgTouched({});
+    setCfgShowErrors(false);
+    setCfgFormError('');
+    setCfgLeaveOpen(false);
+    cfgLeaveActionRef.current = null;
     setSecretKeys([]);
     setView('config');
     apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
@@ -2224,6 +2323,27 @@ export default function App() {
     : (ctx && ctx.clientRunning
       ? '客户端正在运行，但尚未完成插件注入。请点右上角「以注入模式重启」后再配置插件。'
       : '打开客户端后才能配置插件。请先启动客户端并等待插件加载，配置页会自动恢复。');
+  const configSchemaFormActive = view === 'config' && !!(selectedConfig && selectedConfig.configSchema && selectedConfig.configSchema.properties);
+  const configDirty = configSchemaFormActive ? isConfigDirty(selectedConfig.configSchema.properties, cfgBaseline, cfgValues) : false;
+  const requestGuardedNavigation = (action) => {
+    if (typeof action !== 'function') return;
+    if (configSchemaFormActive && isConfigDirty(selectedConfig.configSchema.properties, cfgBaseline, cfgValues)) {
+      cfgLeaveActionRef.current = action;
+      setCfgLeaveOpen(true);
+      return;
+    }
+    action();
+  };
+  const stayOnConfig = () => { cfgLeaveActionRef.current = null; setCfgLeaveOpen(false); };
+  const discardCfgAndLeave = () => { const action = cfgLeaveActionRef.current; cfgLeaveActionRef.current = null; setCfgLeaveOpen(false); if (action) action(); };
+  const saveCfgAndLeave = async () => {
+    if (cfgSaving) return;
+    const action = cfgLeaveActionRef.current;
+    setCfgLeaveOpen(false);
+    const ok = await saveConfigFor(selectedConfig);
+    if (ok) { cfgLeaveActionRef.current = null; if (action) action(); }
+  };
+
   const fullConfigPage = view === 'config' && !configGate && !!(selectedConfig && selectedConfig.configPage && !(selectedConfig.configSchema && selectedConfig.configSchema.properties));
   useEffect(() => {
     function onMessage(e) {
@@ -2343,41 +2463,81 @@ export default function App() {
           if (!groups[group]) groups[group] = [];
           groups[group].push(name);
         });
+        const errors = validateConfigFields(props, cfgValues);
+        const errorCount = Object.keys(errors).length;
+        const dirty = isConfigDirty(props, cfgBaseline, cfgValues);
         const resetDefaults = () => {
           setCfgValues((prev) => {
             const next = Object.assign({}, prev);
             Object.keys(props).forEach((name) => {
               const schema = props[name] || {};
-              if (schema.default !== undefined) next[name] = schema.default;
+              if (!isConfigNoticeField(schema) && schema.default !== undefined) next[name] = schema.default;
               else delete next[name];
             });
             return next;
           });
+          setCfgTouched({});
+          setCfgShowErrors(false);
+          setCfgFormError('');
+        };
+        const discardChanges = () => {
+          setCfgValues(Object.assign({}, cfgBaseline));
+          setCfgTouched({});
+          setCfgShowErrors(false);
+          setCfgFormError('');
+        };
+        const noticeAlertType = (schema) => {
+          const level = String(schema.level || schema.status || 'info');
+          return ['success', 'warning', 'error', 'info'].indexOf(level) >= 0 ? level : 'info';
         };
         return (
           <div>
+            {cfgFormError ? <Alert type="error" style={{ marginBottom: 14 }} content={cfgFormError} /> : null}
             {Object.keys(groups).map((group) => (
               <div key={group} style={{ marginBottom: 18 }}>
                 {group !== '常规' ? <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 10 }}>{group}</div> : null}
                 {groups[group].map((name) => {
                   const schema = props[name] || {};
+                  if (isConfigNoticeField(schema)) {
+                    return (
+                      <div key={name} style={{ marginBottom: 14, maxWidth: 980 }}>
+                        <Alert type={noticeAlertType(schema)} content={
+                          <div>
+                            <div style={{ fontWeight: 600 }}>{schema.title || '提示'}</div>
+                            {schema.description ? <div style={{ marginTop: 3, lineHeight: 1.65 }}>{schema.description}</div> : null}
+                          </div>
+                        } />
+                      </div>
+                    );
+                  }
+                  const fieldError = errors[name] || '';
+                  const visibleError = fieldError && (cfgShowErrors || cfgTouched[name]) ? fieldError : '';
                   return (
-                    <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12, maxWidth: 980 }}>
-                      <div style={{ width: 180, color: '#9aa0a6', fontSize: 13, flexShrink: 0 }} title={schema.description || ''}>{schema.title || name}</div>
-                      <div style={{ flex: 1, minWidth: 0 }}>{renderSchemaFieldFor(selectedConfig, name, schema)}</div>
+                    <div key={name} id={'cfg-field-' + name} data-cfg-field={name} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 16, maxWidth: 980 }}>
+                      <div style={{ width: 180, color: '#9aa0a6', fontSize: 13, flexShrink: 0, paddingTop: 5 }}>
+                        <div>{schema.title || name}{schema.required ? <span style={{ color: '#f53f3f', marginLeft: 3 }} aria-hidden="true">*</span> : null}</div>
+                        {schema.description ? <div style={{ color: '#7f858e', fontSize: 12, lineHeight: 1.55, marginTop: 4 }}>{schema.description}</div> : null}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        {renderSchemaFieldFor(selectedConfig, name, schema, visibleError)}
+                        {visibleError ? <div role="alert" style={{ color: '#f53f3f', fontSize: 12, marginTop: 4, lineHeight: 1.5 }}>{visibleError}</div> : null}
+                      </div>
                     </div>
                   );
                 })}
               </div>
             ))}
-            <Space>
-              <Button type="primary" loading={cfgSaving} onClick={() => saveConfigFor(selectedConfig)}>保存配置</Button>
-              <Button onClick={resetDefaults}>重置默认值</Button>
-            </Space>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <Button type="primary" loading={cfgSaving} disabled={(!dirty && !errorCount) || cfgSaving} onClick={() => saveConfigFor(selectedConfig)}>保存配置</Button>
+              <Button onClick={resetDefaults} disabled={cfgSaving}>重置默认值</Button>
+              <Button onClick={discardChanges} disabled={!dirty || cfgSaving}>放弃更改</Button>
+              <Tag color={dirty ? 'orange' : 'green'}>{dirty ? '有未保存的更改' : '已保存'}</Tag>
+              {cfgShowErrors && errorCount ? <span style={{ color: '#f53f3f', fontSize: 12 }}>还有 {errorCount} 个字段需要修正</span> : null}
+            </div>
           </div>
         );
       })() : selectedConfig.configPage ? (
-        configFrameStatus.state === 'error' ? configPageError() : renderConfigPageFrame({ width: '100%', height: 'calc(100vh - 260px)', minHeight: 420, border: '1px solid #2a2b31', borderRadius: 8, background: '#17181b' })
+                configFrameStatus.state === 'error' ? configPageError() : renderConfigPageFrame({ width: '100%', height: 'calc(100vh - 260px)', minHeight: 420, border: '1px solid #2a2b31', borderRadius: 8, background: '#17181b' })
       ) : selectedConfig.apiVersion === 2 ? (
         <div>
           <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 8 }}>该 v2 插件未提供管理器可渲染的配置</div>
@@ -2434,7 +2594,7 @@ export default function App() {
     <Layout className="ncm-shell">
       <Sider className="ncm-sider" width={200}>
         <div className="ncm-brand">ExtraNCM <span className="ncm-muted">管理器</span></div>
-        <Menu selectedKeys={view === 'about' ? [] : [view]} onClickMenuItem={(k) => { if (k === 'config') setConfigSlug(null); if (k === 'settings') setBootMaskPage(false); setView(k); }}>
+        <Menu selectedKeys={view === 'about' ? [] : [view]} onClickMenuItem={(k) => requestGuardedNavigation(() => { if (k === 'config') setConfigSlug(null); if (k === 'settings') setBootMaskPage(false); setView(k); setCfgTouched({}); setCfgShowErrors(false); setCfgFormError(''); })}>
           <Menu.Item key="plugins">插件</Menu.Item>
           <Menu.Item key="config">配置</Menu.Item>
           <Menu.Item key="market">市场</Menu.Item>
@@ -2443,7 +2603,7 @@ export default function App() {
           <Menu.Item key="settings">设置</Menu.Item>
         </Menu>
         <div className="ncm-sider-footer">
-          <Menu selectedKeys={view === 'about' ? ['about'] : []} onClickMenuItem={() => setView('about')}>
+          <Menu selectedKeys={view === 'about' ? ['about'] : []} onClickMenuItem={() => requestGuardedNavigation(() => setView('about'))}>
             <Menu.Item key="about">关于</Menu.Item>
           </Menu>
         </div>
@@ -2464,8 +2624,9 @@ export default function App() {
           ) : view === 'config' && selectedConfig ? (
             <>
               <Space>
-                <Button key="back-config" onClick={() => { if (configSlug) setConfigSlug(null); else setView('plugins'); }}>← 返回</Button>
+                <Button key="back-config" onClick={() => requestGuardedNavigation(() => { if (configSlug) setConfigSlug(null); else setView('plugins'); setCfgTouched({}); setCfgShowErrors(false); setCfgFormError(''); })}>← 返回</Button>
                 <span key="config-title" style={{ color: '#e8e8ea', fontSize: 16, fontWeight: 600 }}>{selectedConfig ? (selectedConfig.name || selectedConfig.slug) : '配置'}</span>
+                {configDirty ? <Tag key="config-dirty" color="orange">有未保存的更改</Tag> : null}
               </Space>
             </>
           ) : view === 'about' ? (
@@ -3101,6 +3262,23 @@ export default function App() {
         </div>
         <div className="ncm-muted" style={{ marginTop: 8, wordBreak: 'break-all' }}>插件目录：{orpheusAdapterPaths.userPluginsDir || '（未知）'}</div>
         <div className="ncm-muted" style={{ marginTop: 8 }}>卸载后需要完全退出并重新启动 Open Orpheus。</div>
+      </Modal>
+      <Modal
+        title="有未保存的修改"
+        visible={cfgLeaveOpen}
+        width={480}
+        footer={
+          <Space>
+            <Button onClick={stayOnConfig}>留在此页</Button>
+            <Button onClick={discardCfgAndLeave}>放弃并离开</Button>
+            <Button type="primary" loading={cfgSaving} onClick={saveCfgAndLeave}>保存并离开</Button>
+          </Space>
+        }
+        onCancel={stayOnConfig}
+        maskClosable={false}
+      >
+        <div>「{selectedConfig ? (selectedConfig.name || selectedConfig.slug) : '当前插件'}」的配置有未保存的更改。</div>
+        <div className="ncm-muted" style={{ marginTop: 8, lineHeight: 1.7 }}>保存成功后才会离开；放弃会丢弃本次修改。</div>
       </Modal>
       <Modal
         visible={!!busy}

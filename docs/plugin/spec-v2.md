@@ -169,6 +169,14 @@ plugin.onUnload(function (ctx) {
 - `secret: true` / `format: "password"`：不写入 `ctx.config`，管理器保存到 host secrets 的 `plugin.<slug>.<name>`，插件用 `ctx.secrets.get(name)` 读取（需 `secrets` 权限，详见 [config.md](./config.md) §2.1）
 - `minimum` / `maximum` / `multipleOf` → number/integer 输入范围与步进（0.13 起）
 - `pattern` → string 正则；`format: "color"` → 十六进制颜色 + 管理器取色器/保存前校验（0.13 起）
+- `required: true` → 必填校验；管理器在字段下显示字段级错误，并滚动定位第一个错误字段。
+- `format: "date"` → 日期选择器，值为 `YYYY-MM-DD`；可用 `minimum` / `maximum`（同格式日期字符串）限制日期范围。
+- `format: "slider"` → number/integer 的滑块 + 数字输入；沿用 `minimum` / `maximum` / `multipleOf`，未声明时为 0–100 / 步长 1。
+- `format: "file"` → 文件路径输入 +「选择文件…」，通过 host `/api/plugin-data/pick-file` 复制到 `plugin-data/<slug>/imports/` 并回填相对路径；需 `files` 权限。可选 `accept`（字符串数组，规则同 `ctx.fs.pickFile`，默认 `["*/*"]`）与 `maxBytes`（默认 64MB，硬上限 256MB）。
+- `format: "textarea"` → 多行文本输入。
+- `format: "notice"` → 只读提示块（不写入配置）；`title` 作标题，`description` 作正文，`level` 可为 `info`（默认）/ `warning` / `error` / `success`。
+
+管理器表单 UX：`description` 在字段标题下直接展示；`required`、数值范围、`pattern`、`format: "color"`、`date`、`enum` 等错误显示在对应字段下并阻断保存；有未保存更改时显示状态并禁用无变更的保存，离开当前页面前弹出「留在此页 / 放弃并离开 / 保存并离开」三选一；文本、密码、颜色文本、文件路径、日期、下拉等控件支持 allowClear。
 
 不是完整 JSON Schema；直接改配置文件仍可绕过前端校验，插件需自行归一化。
 
@@ -662,7 +670,7 @@ v2 插件可声明已知可能不兼容的插件 slug：
 | v2 manifest + injects/entry 扫描、严格校验 | ✅ 1.0（含 manifest_version/binaries/hijacks/library/slots/engines/incompatibleWith） |
 | ctx 基础对象 / logger / storage / config / assets / hasPermission | ✅ |
 | 生命周期（onLoad 等待/跟踪、onAllPluginsLoaded 传 ctx、onConfigChange、onUnload/onDisable、onUninstall、dispose） | ✅ 1.0 |
-| schema 配置表单（含 min/max/multipleOf/pattern/format:color/secret） | ✅ |
+| schema 配置表单（含 min/max/multipleOf/pattern/format:color/secret/required、date/file/slider/textarea/notice、字段级校验与 dirty 离页确认） | ✅ |
 | config.page（sandbox iframe + postMessage init/ready/save/notify + CSP + 全区域布局） | ✅ Stable 协议（UI 隔离，非完整沙箱） |
 | v2 禁用旧版 onConfig | ✅ 忽略 + 开发者提醒 + 渲染器拒绝 |
 | ctx.fs 数据目录隔离 / 流式 writeFile / rename / unzip | ✅ |

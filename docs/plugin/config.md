@@ -41,8 +41,15 @@ manifest：
 - `secret: true` / `format: "password"` → 密钥字段
 - `minimum` / `maximum` / `multipleOf` → number/integer 输入范围与步进（0.13 起；插件仍应自行归一化，避免配置被手工改写）
 - `pattern` → string 正则校验；`format: "color"` → 十六进制颜色（`#RGB`/`#RGBA`/`#RRGGBB`/`#RRGGBBAA`），管理器显示取色器 + 文本输入并在保存前校验（0.13 起）
+- `required: true` → 必填；空值会在字段下显示错误并阻止保存
+- `format: "date"` → 日期选择器（`YYYY-MM-DD`；可选 `minimum` / `maximum` 日期范围）
+- `format: "slider"` → number/integer 的滑块 + 数字输入（沿用 `minimum` / `maximum` / `multipleOf`）
+- `format: "file"` → 文件路径 +「选择文件…」；经 host `/api/plugin-data/pick-file` 复制到 `plugin-data/<slug>/imports/` 并回填相对路径，需 `files` 权限。可选 `accept`（默认 `["*/*"]`）与 `maxBytes`（默认 64MB）
+- `format: "textarea"` → 多行文本；`format: "notice"` → 只读提示块（`title` / `description` / `level`，不写入配置）
 
 管理器渲染表单时会用 `schema.default` 补齐缺失配置；保存时也会合并默认值。插件端仍应自己做一次默认值归一化，避免配置为空或旧版本缺字段时出错。
+
+表单 UX：`description` 行内显示；字段级校验错误会定位到字段并阻断保存；dirty 时显示「有未保存的更改」，离开页面会弹出「留在此页 / 放弃并离开 / 保存并离开」；文本、密码、颜色文本、文件路径、日期和下拉等控件支持 allowClear。
 
 保存流程：
 
