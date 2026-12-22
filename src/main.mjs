@@ -720,13 +720,20 @@ function hijackStatus() {
   return loader && loader.status ? (loader.status.hijacks || { enabled: false, applied: [], errors: [], rules: 0 }) : { enabled: false, applied: [], errors: [], rules: 0 };
 }
 
+// runtime.loaded 只在上报它的客户端仍然 attach 时才有意义；客户端关闭后不能保留旧的已加载状态。
+function snapshotRuntimeStatus() {
+  return loader && loader.status && loader.status.attached
+    ? pluginRuntimeStatus
+    : { loaded: [], statuses: {}, at: null };
+}
+
 function snapshotPayload() {
   const pr = pluginsReport();
   const ctx = context(pr);
   delete ctx.plugins;
   const stableCtx = Object.assign({}, ctx);
   delete stableCtx.eventLoop;
-  const plugins = Object.assign(pr, { runtime: pluginRuntimeStatus });
+  const plugins = Object.assign(pr, { runtime: snapshotRuntimeStatus() });
   const hijacks = hijackStatus();
   const revision = createHash('sha256').update(JSON.stringify({ context: stableCtx, plugins: plugins, hijacks: hijacks })).digest('hex').slice(0, 16);
   return { ok: true, revision: revision, context: ctx, plugins: plugins, hijacks: hijacks };
@@ -1425,7 +1432,7 @@ host = await startHost({
   uninstallOpenOrpheusPlugin: async (slug, extra = {}) => uninstallOpenOrpheusPlugin(slug, { keepBackup: !!fsApi.configRead('app.keepUninstallBackup', false), keepData: !!(extra && extra.keepData) }),
   getSnapshot: snapshotPayload,
   getDiagnostics: diagnosticsReport,
-  getPlugins: () => Object.assign(pluginsReport(), { runtime: pluginRuntimeStatus }),
+  getPlugins: () => Object.assign(pluginsReport(), { runtime: snapshotRuntimeStatus() }),
   setPluginRuntimeStatus: (payload) => {
     const clean = sanitizeRuntimeStatus(payload);
     const loaded = clean.loaded;

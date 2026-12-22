@@ -30,6 +30,16 @@ test('normalizeSnapshot accepts /api/snapshot payload and defaults runtime', () 
   assert.equal(normalizeSnapshot(null), null);
 });
 
+test('detached snapshots clear stale runtime loaded state (host + UI)', () => {
+  const detached = normalizeSnapshot({ ...sample, context: { ...sample.context, attached: false } });
+  assert.deepEqual(detached.runtime, { loaded: [], statuses: {} });
+  assert.equal(detached.plugins[0].slug, 'p1');
+  assert.equal(normalizeSnapshot(sample).runtime.loaded[0], 'p1');
+  const mainSource = readFileSync(join(root, 'src', 'main.mjs'), 'utf8');
+  assert.ok(mainSource.includes('function snapshotRuntimeStatus()'));
+  assert.ok(mainSource.includes('runtime: snapshotRuntimeStatus()'));
+});
+
 test('parseSnapshotMessage handles host web message prefix and invalid payloads', () => {
   const snap = parseSnapshotMessage('snapshot:' + JSON.stringify(sample));
   assert.equal(snap.revision, 'rev-1');

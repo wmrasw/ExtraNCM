@@ -27,10 +27,14 @@ export function normalizeSnapshot(payload) {
   if (!payload || typeof payload !== 'object' || payload.ok === false) return null;
   const rawPlugins = payload.plugins && typeof payload.plugins === 'object' ? payload.plugins : null;
   const plugins = rawPlugins && Array.isArray(rawPlugins.plugins) ? rawPlugins.plugins : null;
-  const runtime = rawPlugins
+  const rawRuntime = rawPlugins
     ? (rawPlugins.runtime && typeof rawPlugins.runtime === 'object' ? rawPlugins.runtime : { loaded: [], statuses: {} })
     : null;
   const context = payload.context && typeof payload.context === 'object' ? payload.context : null;
+  // 防御旧快照/旧 host：客户端已断开时，不把上一轮 runtime.loaded 当作当前已加载。
+  const runtime = rawRuntime && context && context.attached === false
+    ? { loaded: [], statuses: {} }
+    : rawRuntime;
   return {
     revision: payload.revision ? String(payload.revision) : '',
     stamp: snapshotStamp(payload),
