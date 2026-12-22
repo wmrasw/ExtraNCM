@@ -10,6 +10,7 @@
 - 启动遮罩第四轮：右下角模式文本与加载动画改为垂直居中对齐（外包 content 行）；新增「背景模糊」（背景层 blur(14px)+scale(1.08)，不影响文字/动画）与「背景压暗」（35% 黑色覆盖层）开关。
 - 启动遮罩第五轮：背景模糊 / 压暗仅在设置了背景图片时可启用；normalize 在无 backgroundImage 时强制归 false；UI 开关禁用，清空背景图时自动关闭；预览与 runtime 同步。
 - 回归 / 易用性：启动遮罩设置中的颜色 hex、背景图、动图、字体输入框启用 Arco Input `allowClear` 的 × 清空按钮。
+- 修复管理器所有输入框无法右键粘贴：ManagerHost 的 WebView2 `AreDefaultContextMenusEnabled` 之前被设为 `false`（全局关闭原生右键菜单）；现改为 `true`，恢复输入框的剪切 / 复制 / 粘贴 / 全选（DevTools 仍关闭）。
 
 ### Tests
 

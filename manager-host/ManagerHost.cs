@@ -416,7 +416,8 @@ namespace ExtraNCMManagerHost {
               };
             } catch (Exception) {}
             webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
-            webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            // WebView2 原生右键菜单负责文本框的剪切 / 复制 / 粘贴 / 全选；关闭它会导致管理器所有输入框无法右键粘贴。
+            webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
             try {
               webView.CoreWebView2.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs args) {
                 try {
