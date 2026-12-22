@@ -13,7 +13,9 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.10 为当前发布版本（2026-12-22 发布，tag `v1.1.10` → `805b903`，Release workflow run 51009864958（dry-run 51008181410）；`update.json` 由发布提交 `9e2e874` 推回）。
+1.1.11 为当前发布版本（2026-12-22 待发布；tag / Release workflow run / update.json 提交待发布后回填）。
+
+历史发布：1.1.10（2026-12-22 发布，tag `v1.1.10` → `805b903`，Release workflow run 51009864958（dry-run 51008181410）；`update.json` 由发布提交 `9e2e874` 推回）。
 
 历史发布：1.1.9（2026-12-22 发布，tag `v1.1.9` → `6eaa541`，Release workflow run 50964365097（dry-run 50961577530）；`update.json` 由发布提交 `2d91c2d` 推回）。
 

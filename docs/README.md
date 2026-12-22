@@ -85,7 +85,7 @@ docs/
 | [compatibility/isolated-1.0.0.md](compatibility/isolated-1.0.0.md) | 1.0.0 × 3.1.44 P0 10 插件隔离兼容复测（10/10） |
 | [compatibility/isolated-1.0.1.md](compatibility/isolated-1.0.1.md) | 1.0.1 × 3.1.44 全量 30 插件隔离兼容复测（29/30） |
 | [compatibility/manual-sampling-0.11.1.md](compatibility/manual-sampling-0.11.1.md) | 0.11.1 人工功能抽样记录（5 通过） |
-| [compatibility/open-orpheus-alpha-9.md](compatibility/open-orpheus-alpha-9.md) | Open Orpheus 兼容层兼容性记录（第 1–27 轮；9 插件正式摘要见 COMPATIBILITY.md；ExtraNCM 1.1.10 + adapter 0.1.0-alpha.14） |
+| [compatibility/open-orpheus-alpha-9.md](compatibility/open-orpheus-alpha-9.md) | Open Orpheus 兼容层兼容性记录（第 1–27 轮；9 插件正式摘要见 COMPATIBILITY.md；ExtraNCM 1.1.11 + adapter 0.1.0-alpha.15） |
 | [boot-mask-settings-evidence.md](boot-mask-settings-evidence.md) | 启动遮罩设置（管理器子页、官方/OO 共用 app.bootMask、预览与实机，2026-12-22 未发布） |
 | [quality/regression.md](quality/regression.md) | 回归清单 |
 | [quality/performance.md](quality/performance.md) | 事件循环与性能规则 |
