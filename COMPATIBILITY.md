@@ -46,6 +46,7 @@
 - 2026-12-12 **0.8.0 + 3.1.44 P0 自动隔离复测：10/10 安装/加载/页面健康 PASS**（`npm run compat:isolated`，每插件独立数据目录；功能项待手工复测）。
 - 2026-12-12 **0.8.0 发布**：插件运行时兼容行为未改变；0.7.4 的加载/健康结果继续适用，完整功能复测从 0.8.0 + 3.1.44 重新记录，进度见 [0.8.0 复测清单](./docs/compatibility/matrix-0.8.0.md)。
 - 2026-12-17 **1.1.2 发布**（tag `v1.1.2` → `6d772cc`，Release run `49980174820`，dry-run `49979905540`，`update.json` 由 `2298eff` 推回）：兼容上游旧冲突字段 `incompatible` → `incompatibleWith`；插件源管理：内置源不可移除、Leafmy 源更名、人工源自动命名、添加前校验 `plugins.json` 与去重；无插件 API/权限语义变更，兼容矩阵未重跑。
+- 2026-12-22 **1.1.13 发布**（tag `v1.1.13` → `177cdf3`，Release run `51094068371`，dry-run `51088869287`，`update.json` 由 `17b3491` 推回）：管理器 v2 `config.schema` 表单 UX（行内 description、字段级校验、dirty 与三选一离页确认、date/file/slider/textarea/notice 新控件、allowClear）。
 - 2026-12-22 **1.1.12 发布**（tag `v1.1.12` → `4a3083c`，Release run `51082185656`，dry-run `51076911879`，`update.json` 由 `3ae37ff` 推回）：管理器 WebView2 右键菜单定制（空白页不弹浏览器菜单；输入框只保留文本编辑项）。
 - 2026-12-22 **1.1.11 发布**（tag `v1.1.11` → `258a279`，Release run `51060173210`，dry-run `51058921878`，`update.json` 由 `9c8f97c` 推回）：管理器启动遮罩外观设置、WebView2 右键菜单恢复、输入框 allowClear；adapter alpha.15 同步。
 - 2026-12-22 **1.1.10 发布**（tag `v1.1.10` → `805b903`，Release run `51009864958`，dry-run `51008181410`，`update.json` 由 `9e2e874` 推回）：Open Orpheus 管理器交互修复（配置页 gate、已加载残留、OO 重复轮询、开关乐观更新/pending、503 提示）；adapter alpha.14 boot mask 同步。
