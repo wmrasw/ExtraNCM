@@ -7,9 +7,13 @@
 - 修复关闭客户端后插件仍显示「已加载」：宿主快照的 `plugins.runtime.loaded/statuses` 现在只在 `context.attached=true` 时输出，断线即返回空；`normalizeSnapshot()` 也对旧快照做同样防御，插件列表恢复「未加载」，重新 attach 后重新显示真实 loaded 状态。
 - 管理器「配置」页在客户端未注入时不再挂载插件配置内容：`ctx.attached=false`（客户端未运行、未以调试端口附加，或 Open Orpheus 未完成注入）时，隐藏配置列表 / schema 表单 / config.page iframe / 旧版配置入口，显示「请先打开客户端」提示与重启按钮；客户端注入后配置页自动恢复。避免客户端未运行时显示占位配置页或「打开应用旧配置窗口」必败。
 
+### Changed
+
+- Open Orpheus 模式减少重复刷新：管理器 UI 通过 WebView2 `hostmode:<mode>` 消息通知 ManagerHost；OO 模式（`open-orpheus`）暂停 ManagerHost 自己的 4 秒 `/api/snapshot` 轮询，只保留 UI 的 5 秒 `/api/open-orpheus/snapshot` 轮询；切回官方模式立即恢复并清空 dedupe。自建测试服务器实测：`hostmode:open-orpheus` 后 4s/8s 没有 `/api/snapshot` 请求，10s 收到 `hostmode:extrancm` 后立即恢复并回到 4s 周期。
+
 ### Tests
 
-- `test/ui-audit-fixes.test.mjs` 新增 config gate 断言；`test/manager-state-sync.test.mjs` 新增 detached snapshot runtime 清空断言；`npm test` 242 pass；`npm run build:ui` 通过；同源 UI 实测：未注入时无 iframe、显示 gate，客户端 attach 后配置列表恢复；关闭客户端后徽标从「已加载」变「未加载」，再 attach 恢复。
+- `test/ui-audit-fixes.test.mjs` 新增 config gate 断言；`test/manager-state-sync.test.mjs` 新增 detached snapshot runtime 清空断言；`npm test` 243 pass；`npm run build:ui` 通过；同源 UI 实测：未注入时无 iframe、显示 gate，客户端 attach 后配置列表恢复；关闭客户端后徽标从「已加载」变「未加载」，再 attach 恢复；`manager-state-sync` 补 `hostmode` 轮询暂停断言，`build:manager-host` 通过。
 
 ## [1.1.9] - 2026-12-22
 

@@ -161,6 +161,7 @@ namespace ExtraNCMManagerHost {
       private int snapshotBusy = 0;
       private string snapshotLastText = null;
       private System.Windows.Forms.Timer snapshotTimer = null;
+      private volatile bool snapshotSuspended = false;
       private int navRetries = 0;
       private System.Windows.Forms.Timer presenceTimer = null;
       private System.Windows.Forms.Timer reloadTimer = null;
@@ -309,7 +310,14 @@ namespace ExtraNCMManagerHost {
         SendSnapshot();
       }
 
+      private void SetSnapshotSuspended(bool suspended) {
+        snapshotSuspended = suspended;
+        snapshotLastText = null;
+        if (!suspended) SendSnapshot();
+      }
+
       private void SendSnapshot() {
+        if (snapshotSuspended) return;
         string endpoint = snapshotUrl;
         string token = snapshotToken;
         if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(token)) return;
@@ -329,6 +337,7 @@ namespace ExtraNCMManagerHost {
             if (!string.IsNullOrEmpty(text)) {
               BeginInvoke(new Action(delegate {
                 try {
+                  if (snapshotSuspended) return;
                   if (text == snapshotLastText) return;
                   if (!IsAllowedWebViewSource()) return; // 只有当前管理器 origin 的文档才接收 snapshot
                   snapshotLastText = text;
@@ -427,6 +436,12 @@ namespace ExtraNCMManagerHost {
               try {
                 if (!string.IsNullOrEmpty(e.Source) && !IsAllowedNavigation(e.Source)) return;
                 string text = e.TryGetWebMessageAsString();
+                if (!string.IsNullOrEmpty(text) && text.StartsWith("hostmode:", StringComparison.Ordinal)) {
+                  string hostMode = text.Substring("hostmode:".Length);
+                  bool suspend = string.Equals(hostMode, "open-orpheus", StringComparison.OrdinalIgnoreCase);
+                  BeginInvoke(new Action(delegate { SetSnapshotSuspended(suspend); }));
+                  return;
+                }
                 if (!string.IsNullOrEmpty(text) && text.IndexOf("focus-client", StringComparison.Ordinal) >= 0) BeginInvoke(new Action(delegate { FocusClientWindow(text.IndexOf("open-orpheus", StringComparison.OrdinalIgnoreCase) >= 0 ? "open-orpheus" : "cloudmusic"); }));
               } catch (Exception) { }
             };

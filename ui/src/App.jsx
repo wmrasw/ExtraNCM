@@ -625,6 +625,16 @@ export default function App() {
     return () => clearInterval(timer);
   }, [hostMode, load]);
 
+  // 告诉 ManagerHost 当前管理模式：OO 模式下暂停它的官方 /api/snapshot 4 秒轮询（改由本页 5 秒轮询负责），
+  // 切回官方模式时恢复。没有 WebView2（浏览器/开发预览）时无动作。
+  useEffect(() => {
+    if (!hostMode) return;
+    try {
+      const webview = window.chrome && window.chrome.webview;
+      if (webview && typeof webview.postMessage === 'function') webview.postMessage('hostmode:' + hostMode);
+    } catch (e) {}
+  }, [hostMode]);
+
   const scheduleHostReload = (delays) => {
     (delays || [1000, 3000]).forEach((ms) => {
       const timer = setTimeout(() => {

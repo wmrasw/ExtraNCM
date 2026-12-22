@@ -3,7 +3,7 @@
 > 本页是**当前状态唯一事实源**；其他文档只链接这里，不复制整段状态。
 > 更新于 2026-12-22（1.1.9 已发布：tag `v1.1.9` → `6eaa541`，Release workflow run `50964365097`（dry-run `50961577530`），`update.json` 由 `2d91c2d` 推回；Open Orpheus 子页面 extra-target hijack 排除 route=pet-desktop，修复「宠物渲染失败」；1.1.8 已发布：tag `v1.1.8` → `da97ead`，Release workflow run `50823572923`（dry-run `50821292348`），`update.json` 由 `353a586` 推回；Open Orpheus 管理器补齐 incompatibleWith 声明透传；1.1.7 已发布：tag `v1.1.7` → `dbb916f`，Release workflow run `50737464009`（dry-run `50736551920`），`update.json` 由 `16a4799` 推回；Open Orpheus hijack 重启提示与空弹窗修复；1.1.6 已发布：tag `v1.1.6` → `53c3382`，Release workflow run `50641872021`（dry-run `50640469344`），`update.json` 由 `53d415b` 推回；修复 OO 管理器插件详情 Hijack 误报）；1.1.5 已发布：tag `v1.1.5` → `47adf2d`，Release workflow run `50577010892`，dry-run `50576742497`，`update.json` 由 `adc8487` 推回；统一两模式插件卸载、OO 单插件配置页与默认关闭「插件」排障面板，补齐 OO 窗口置顶与提示修正）；adapter v0.1.0-alpha.9 已发布（RNP 歌词颜色/进度条与 reload hijack 修复、comment-filter hijack 兼容；沿 alpha.8 的 v1 fs.readFile/writeFile/unzip/app.exec 补齐与 BetterMV 场景预览恢复）。 adapter v0.1.0-alpha.12 已发布（extra page startup hijack / subApp 支持；tag `v0.1.0-alpha.12` → `c2a80e5`，pre-release 2026-12-21T14:40:55Z，zip sha256 `71fb7162…`）。
 
-> 未发布（2026-12-22 配置页 gate）：管理器「配置」页在 `ctx.attached=false` 时显示「请先打开客户端」空态，不再挂载插件配置内容；客户端注入后自动恢复。关闭客户端后 `plugins.runtime.loaded/statuses` 不再残留（快照仅在 attached=true 时输出；UI 归一化也防守），插件徽标显示「未加载」。`npm test` 242 pass。
+> 未发布（2026-12-22 配置页 gate）：管理器「配置」页在 `ctx.attached=false` 时显示「请先打开客户端」空态，不再挂载插件配置内容；客户端注入后自动恢复。关闭客户端后 `plugins.runtime.loaded/statuses` 不再残留（快照仅在 attached=true 时输出；UI 归一化也防守），插件徽标显示「未加载」。OO 模式通过 `hostmode` 消息暂停 ManagerHost 的 4 秒 `/api/snapshot` 轮询，避免双轮询；切回官方模式立即恢复。`npm test` 243 pass。
 
 ## 版本
 

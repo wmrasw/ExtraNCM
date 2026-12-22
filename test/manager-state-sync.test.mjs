@@ -155,3 +155,14 @@ test('App load uses gate load tokens and stamped ordering, without the old epoch
   assert.match(app, /const marketReqRef = useRef\(0\)/);
   assert.match(app, /const token = \+\+marketReqRef\.current/);
 });
+
+
+test('OO hostmode message suspends ManagerHost official snapshot polling', () => {
+  assert.ok(app.includes("webview.postMessage('hostmode:' + hostMode)"));
+  assert.ok(app.includes('if (!hostMode) return;'));
+  assert.ok(host.includes('private volatile bool snapshotSuspended = false;'));
+  assert.ok(host.includes('SetSnapshotSuspended(bool suspended)'));
+  assert.ok(host.includes('text.StartsWith("hostmode:", StringComparison.Ordinal)'));
+  assert.ok(host.includes('SetSnapshotSuspended(suspend)'));
+  assert.ok(host.includes('if (snapshotSuspended) return;'));
+});
