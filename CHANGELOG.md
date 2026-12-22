@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.9] - 2026-12-22
+
+> 修复 Open Orpheus 子页面 extra-target hijack 重载打断 pet-desktop 窗口的一次性 `modalReady`/runtime-input 握手，导致点击「唤醒」后出现「宠物渲染失败」；现对 `route=pet-desktop` 跳过 extra-target hijack，小欧窗口可正常渲染。该问题官方 ExtraNCM 1.1.8 同样复现。
 
 ### Fixed
 
@@ -9,7 +11,7 @@
 ### Tests / Docs
 
 - `test/loader-targets.test.mjs` 新增 pet-desktop 排除断言；`npm test` 240 pass。
-- 兼容记录补第 23–24 轮；adapter `0.1.0-alpha.12` 后未 bump。
+- 兼容记录补第 23–24 轮；adapter `0.1.0-alpha.13` 同步排除 pet-desktop。
 
 ## [1.1.8] - 2026-12-21
 
