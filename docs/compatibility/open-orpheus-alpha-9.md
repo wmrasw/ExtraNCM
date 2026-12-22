@@ -316,6 +316,19 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 仍未测：回复层隐藏——这 8 条评论均无 `beReplied` 数组（只有 `repliedMark`/`beRepliedContent`），没有可隐藏的回复行；需有回复的评论再接续。
 - 证据：`runtime/oo-compat/comment-filter-real-blacklist-round.json`。
 
+## 第 26 轮：BGEnhanced 剩余媒体源（2026-12-22 12:43–12:50 CST）
+
+- 环境：ExtraNCM 1.1.9 + adapter alpha.13，安装 BGEnhanced 0.3.8 → loaded6/error0；完成后卸载并 reload → loaded5/error0，comment-filter ready。
+- 方法：按 BGEnhanced 自己的 backgroundlist 序列化格式写入对应 source type（字段与 class 默认一致），host reload 让插件实例化并渲染；不经过菜单/原生文件选择框。原始单条 CSS 背景列表已精确恢复。
+- **图片文件**：`_ImageBackground` + `ImageUrl=local-image.jpg` → `<img src="data:image/jpeg;base64,…">`，complete=true，1200×800，铺满 1057×654。
+- **视频**：`_VideoBackground` + `videoUrl=local-video.mp4` → `<video autoplay loop muted>`，readyState=4、960×540、paused=false、currentTime 2.97s → 播放中。
+- **在线图片**：`_RemoteImageBackground` + picsum HTTPS URL → `<img>` complete、1200×800。
+- **随机二次元**：在页面上下文 fetch `https://www.loliapi.com/acg/pc/` 得 200 image/webp（重定向 URL）；以 `_RemoteRandImageBackgroundLoli` 加载 → 1920×1080。
+- **遮罩背景**：`_MaskedBackground`，target 指原 CSS 背景 id，`#ff000080` + maskBlur 6 → `.bgMask-BGEmaskTest1` 存在，computed `backgroundColor rgba(255,0,0,0.5)` / `backdropFilter blur(6px)` / absolute full-viewport，底图仍渲染；内联 style 正确。
+- 收尾：恢复原 localStorage 列表并 reload → 原 CSS 背景 DOM 回来、无 img/video/mask、loaded6/error0；`keepData:true` 卸载 BGEnhanced → 一次 reload 后 loaded5/error0。
+- 未测/外部：必应每日 `api.dujin.org` 仍为外部 521（第15轮）；未走原生文件选择框；长期稳定性未测。
+- 证据：`runtime/oo-compat/bgenhanced-media-round.json`（细节在 `runtime/oo-compat/bge-media-test/`）。
+
 ## 下一轮建议
 
 1. 已完成：comment-filter hijack 修复 → alpha.9 发布 → TinyNCM 功能测试 → advanced-playbar 除颜色细选外的全部设置/模式（通过并恢复）；comment-filter 真实黑名单刷新与 RNP core 规则诊断已完成（core rule payload 无匹配，非 OO bug）；BetterMV 1.2.0 490 MB 对齐包下载/安装已通（adapter f78eb4a）；word 对齐被插件的 model_path 绕过 bug 挡住（未修）；app.readConfig/writeConfig 已补（adapter 236a20a）并完成 AdvancedPlayBar 读写验证；剩余三插件 BGEnhanced / daily-recommend-history-30 / AppleNowPlaying 隔离测试已完成（第 15 轮）；下一步准备 alpha.10 / 主仓下一补丁版的 release notes 与发版清单；
