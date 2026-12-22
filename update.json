@@ -1,16 +1,16 @@
 {
-  "version": "1.1.12",
+  "version": "1.1.13",
   "channel": "stable",
   "releasedAt": "2026-12-22",
-  "notes": "管理器 WebView2 右键菜单定制：空白位置 / 普通页面不再弹浏览器菜单；输入框只保留文本编辑项（撤消 / 恢复 / 剪切 / 复制 / 粘贴 / 粘贴为纯文本 / 全选），不再出现表情符号、导入密码、书写方向、更多工具等浏览器功能。",
+  "notes": "管理器 v2 config.schema 表单 UX：description 行内展示、字段级校验与错误定位、dirty 状态和三选一离页确认；新增 date / file / slider / textarea / notice 控件与 allowClear；官方客户端隔离真机验收通过。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.12/ExtraNCM-Setup-1.1.12.exe",
-    "sha256": "e866320979b942d9e6ddc404f3239f83970f078fcff000fd99ebecdc99f0fc8a",
-    "size": 48442150
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.13/ExtraNCM-Setup-1.1.13.exe",
+    "sha256": "954a494cba6dc7538f8f6a4ce1d3d7067858fd2da1bf0d9f8b0329dd65417800",
+    "size": 48516456
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.12/ExtraNCM-1.1.12-win-x64.zip",
-    "sha256": "dedf08d7a94513b3066b1f97fa6b04dd4cba5a6fd0cbf95903c32340cfa98704",
-    "size": 58266719
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.13/ExtraNCM-1.1.13-win-x64.zip",
+    "sha256": "3d03d3f28be8d5fedd8f4118c82ca18b893ced780311492db48a01a28f044b92",
+    "size": 58350236
   }
 }
