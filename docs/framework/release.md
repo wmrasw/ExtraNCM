@@ -13,7 +13,7 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.9 为当前发布版本（2026-12-22 待发布；tag / Release workflow run / update.json 提交待发布后回填）。
+1.1.9 为当前发布版本（2026-12-22 发布，tag `v1.1.9` → `6eaa541`，Release workflow run 50964365097（dry-run 50961577530）；`update.json` 由发布提交 `2d91c2d` 推回）。
 
 历史发布：1.1.8（2026-12-21 发布，tag `v1.1.8` → `da97ead`，Release workflow run 50823572923（dry-run 50821292348）；`update.json` 由发布提交 `353a586` 推回）。
 
@@ -108,7 +108,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 
 
-- 1.1.9（dry-run）：Release workflow run 50961577530 success；候选 ZIP b1c5c6f8…（58,243,373 B）/ Setup d0e18819…（48,424,060 B）/ SHA256SUMS.txt 72aef850…（184 B）；buildCommit 6586773、Setup VersionInfo=1.1.9、check-release --manifest 通过；本机 1.1.8→1.1.9 Setup EXIT=0（关旧 manager 后 appDirs 仅 1.1.9；config/plugins 保留；app/info runtimeVersion=1.1.9 / buildCommit=6586773）；发布前 update/check current=1.1.9 / latest=1.1.8；adapter alpha12→alpha13 loaded5；待正式发布回填。
+- 1.1.9：Release run 50964365097 / dry-run 50961577530，tag `v1.1.9` → 6eaa541，`update.json` 由 2d91c2d 推回，2026-12-22T03:37:43Z；最终资产 Setup b246d004…（48,427,210 B）/ ZIP 1ba35805…（58,243,983 B）/ SHA256SUMS.txt 3fda5c93…（184 B）与 update.json digest 一致；buildCommit 6eaa541、Setup VersionInfo=1.1.9；发布前 npm test 240 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本机 1.1.8→1.1.9 桌面 Setup EXIT=0（关闭旧 manager，appDirs 仅 1.1.9；config/plugins 保留；app/info runtimeVersion=1.1.9 / buildCommit=6586773 / installMode=installer）；发布后最终 Setup 覆盖重装通过（buildCommit=6eaa541，update/check current=latest=1.1.9 / updateAvailable=false）。
 
 - 1.1.8：Release run 50823572923 / dry-run 50821292348，tag `v1.1.8` → da97ead，`update.json` 由 353a586 推回，2026-12-21T14:39:02Z；最终资产 Setup 2067b870…（48,419,193 B）/ ZIP a52eb43e…（58,238,025 B）/ SHA256SUMS.txt 5afd4245…（184 B）与 update.json digest 一致；buildCommit da97ead、Setup VersionInfo=1.1.8；发布前 npm test 239 pass / check / check:links / build:examples / source check 通过；`npm run check:release` full 通过；本机 1.1.7→1.1.8 桌面 Setup EXIT=0（旧 1.1.7 manager 窗口关闭后启动清理，appDirs 仅 1.1.8；config/plugins 保留；app/info runtimeVersion=1.1.8 / buildCommit=da97ead / installMode=installer；update/check current=latest=1.1.8 / updateAvailable=false；发布后最终 1.1.8 Setup 覆盖重装通过（app/info buildCommit=da97ead））。
 

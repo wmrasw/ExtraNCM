@@ -305,6 +305,7 @@ OO 0.22.3 的旧资源路径 `orpheus://orpheus/style/res/less/default/css/skin.
 - 官方实机：把补丁 loader 放进本机 1.1.8 验证（未改发版包）→ 新开官方客户端并 attach；旧态 `destroyPet` 后 `openPet {petId:4025547}` → `petWindowCreated=true, petVisible=true, uuid=HCJEI9, subWindowMap=[HCJEI9]`，pet target 持续存活、toast=false，日志无 `subpage hijack bootstrap`。
 - 说明：宿主重新 attach 且已有持久化 `petVisible=true` 时，main attach-reload 会先触发一次自动恢复；官方验证时曾出现孤儿窗口/旧 uuid 的暂态，`destroyPet` 后再开成功。日常「唤醒」路径不经过该状态。
 - 证据：`runtime/oo-compat/pet-desktop-hijack-round.json`、`runtime/oo-compat/screens/pet-desktop-fixed.png`。
+- 已随 ExtraNCM 1.1.9 / adapter 0.1.0-alpha.13 发布（2026-12-22；主仓 tag `v1.1.9` → `6eaa541`, adapter tag `v0.1.0-alpha.13` → `6ed64ac`）。
 
 ## 下一轮建议
 
