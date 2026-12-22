@@ -30,3 +30,11 @@
 - OO 实机 150% + bottom-right：computed flexDirection=row-reverse, justifyContent=flex-start, alignItems=flex-end, fontSize=19.5px, gap=15px；spinner rect x=987,w=42（右边 1029=innerWidth1057-28 padding），text x=841,w=131；spinner 在文本右侧且两者底边 628。history 0/5→5/5，hidden，loaded5。截图 `runtime/oo-compat/screens/bootmask-v4-bottomright-150.png`。
 - 官方实机 150% + bottom-right：flexDirection=row-reverse, justifyContent=flex-start, alignItems=flex-end, fontSize=19.5px, gap=15px；spinner x=981,w=58，text x=809,w=165（spinner 在右）；text 捕获「正在加载插件 2/2…」。
 - 恢复默认：UI 恢复默认 → scale 100、position center、showSpinner true；config 与预期一致。
+
+## 第四轮（2026-12-22，未发布）
+
+- 右下角对齐：新增 content 行包裹（row-reverse）；mask 靠右下（justify-content:flex-end; align-items:flex-end），content 内 `align-items:center`，文本与加载动画中轴对齐（cy 相同）。
+- 背景：`backgroundBlur` 为背景图单独建 absolute 层（filter: blur(14px); transform: scale(1.08)），不模糊文字/动画；`backgroundDim` 叠加 `rgba(0,0,0,0.35)` 层；无背景图时压暗同样作用于背景色。
+- OO 实机 bottom-right 150% + blur + dim：content flexDirection=row-reverse, alignItems=center；spinner cy=607、text cy=607；bg filter=blur(14px), transform=matrix(1.08…), dim=rgba(0,0,0,0.35)；截图 `runtime/oo-compat/screens/bootmask-v5-blur-dim-centered.png`。
+- 官方实机：mask justify-content/align-items=flex-end，content fd=row-reverse, ai=center，spinner/content cy=705 相同，bg filter=blur(14px), dim rgba；text `正在加载网易云…`。
+- 恢复默认：backgroundBlur=false、backgroundDim=false、position=center、scalePercent=100、showSpinner=true。

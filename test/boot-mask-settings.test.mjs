@@ -14,7 +14,7 @@ const app = readFileSync(join(root, 'ui', 'src', 'App.jsx'), 'utf8');
 test('boot mask settings normalize colors, enabled, images, font, progress, and position safely', () => {
   assert.deepEqual(normalizeBootMaskSettings(null), { ...BOOT_MASK_DEFAULTS });
   assert.deepEqual(normalizeUi(null), { ...BOOT_MASK_DEFAULTS });
-  const good = { enabled: false, backgroundColor: '#112233', textColor: '#aabbcc', spinnerColor: '#ff8800', backgroundImage: 'https://example.com/bg.png', spinnerImage: 'https://example.com/loading.gif', fontFamily: '"Microsoft YaHei", sans-serif', showSpinner: false, position: 'bottom-right', scalePercent: 125 };
+  const good = { enabled: false, backgroundColor: '#112233', textColor: '#aabbcc', spinnerColor: '#ff8800', backgroundImage: 'https://example.com/bg.png', spinnerImage: 'https://example.com/loading.gif', fontFamily: '"Microsoft YaHei", sans-serif', showSpinner: false, position: 'bottom-right', scalePercent: 125, backgroundBlur: true, backgroundDim: true };
   assert.deepEqual(normalizeBootMaskSettings(good), good);
   assert.deepEqual(normalizeBootMaskSettings({ backgroundColor: 'red', textColor: '#123', spinnerColor: '#zzzzzz', backgroundImage: 'javascript:alert(1)', fontFamily: 'x;color:red' }), { ...BOOT_MASK_DEFAULTS });
   assert.ok(normalizeBootMaskSettings({ backgroundImage: 'data:image/png;base64,AAAA' }).backgroundImage.startsWith('data:image/png'));
@@ -25,6 +25,8 @@ test('boot mask settings normalize colors, enabled, images, font, progress, and 
   assert.equal(normalizeBootMaskSettings({ backgroundImage: 'C:/Images/bg.exe' }).backgroundImage, '');
   assert.equal(normalizeBootMaskSettings({ position: 'left' }).position, 'center');
   assert.equal(normalizeBootMaskSettings({ showSpinner: false }).showSpinner, false);
+  assert.equal(normalizeBootMaskSettings({ backgroundBlur: true, backgroundDim: true }).backgroundBlur, true);
+  assert.equal(normalizeBootMaskSettings({ backgroundBlur: 1 }).backgroundBlur, false);
   assert.equal(normalizeBootMaskSettings({ scalePercent: 500 }).scalePercent, 200);
   assert.equal(normalizeBootMaskSettings({ scalePercent: 1 }).scalePercent, 50);
   assert.equal(normalizeBootMaskSettings({ scalePercent: 'abc' }).scalePercent, 100);
@@ -45,6 +47,12 @@ test('boot-mask settings are wired through runtimeConfig, host preview endpoint,
   assert.ok(bootMask.includes('opts.position === \'bottom-right\''));
   assert.ok(bootMask.includes('opts.showSpinner !== false'));
   assert.ok(bootMask.includes('opts.scalePercent'));
+  assert.ok(bootMask.includes('opts.backgroundBlur'));
+  assert.ok(bootMask.includes('opts.backgroundDim'));
+  assert.ok(bootMask.includes('blur(14px)'));
+  assert.ok(bootMask.includes('rgba(0,0,0,0.35)'));
+  assert.ok(app.includes('背景模糊'));
+  assert.ok(app.includes('背景压暗'));
   assert.ok(bootMask.includes("row-reverse"));
   assert.ok(app.includes('缩放比例'));
   assert.ok(!bootMask.includes('showProgress'));

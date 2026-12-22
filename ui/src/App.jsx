@@ -1958,13 +1958,19 @@ export default function App() {
     <>
       <Card title="遮罩预览">
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 360, height: 200, borderRadius: 10, border: '1px solid #2a2b31', overflow: 'hidden', position: 'relative', backgroundColor: bootMaskDraft.backgroundColor, backgroundImage: bootMaskPreviewBg ? bootMaskImageCss(bootMaskPreviewBg) : undefined, backgroundSize: 'cover', backgroundPosition: 'center', display: 'flex', flexDirection: bootMaskPreviewCorner ? 'row-reverse' : 'column', alignItems: bootMaskPreviewCorner ? 'flex-end' : 'center', justifyContent: bootMaskPreviewCorner ? 'flex-start' : 'center', padding: bootMaskPreviewCorner ? '0 18px 16px' : undefined, textAlign: bootMaskPreviewCorner ? 'right' : undefined, gap: (bootMaskPreviewCorner ? 8 : 14) * bootMaskPreviewScale, color: bootMaskDraft.textColor, fontSize: 13 * bootMaskPreviewScale, lineHeight: 1.6, fontFamily: bootMaskDraft.fontFamily || undefined, opacity: bootMaskDraft.enabled ? 1 : 0.45 }}>
-            {bootMaskDraft.showSpinner !== false ? (bootMaskPreviewSpinner ? (
-              <img src={bootMaskPreviewSpinner} alt="" style={{ width: 32 * bootMaskPreviewScale, height: 32 * bootMaskPreviewScale, objectFit: 'contain', display: 'block' }} />
-            ) : (
-              <div style={{ width: 28 * bootMaskPreviewScale, height: 28 * bootMaskPreviewScale, borderRadius: '50%', border: '3px solid #2c2d33', borderTopColor: bootMaskDraft.spinnerColor, animation: 'ncm-boot-mask-spin .9s linear infinite' }} />
-            )) : null}
-            <div>{bootMaskPreviewText}</div>
+          <div style={{ width: 360, height: 200, borderRadius: 10, border: '1px solid #2a2b31', overflow: 'hidden', position: 'relative', backgroundColor: bootMaskDraft.backgroundColor, display: 'flex', alignItems: bootMaskPreviewCorner ? 'flex-end' : 'center', justifyContent: bootMaskPreviewCorner ? 'flex-end' : 'center', padding: bootMaskPreviewCorner ? '0 18px 16px' : undefined, textAlign: bootMaskPreviewCorner ? 'right' : undefined, gap: (bootMaskPreviewCorner ? 8 : 14) * bootMaskPreviewScale, color: bootMaskDraft.textColor, fontSize: 13 * bootMaskPreviewScale, lineHeight: 1.6, fontFamily: bootMaskDraft.fontFamily || undefined, opacity: bootMaskDraft.enabled ? 1 : 0.45 }}>
+            {bootMaskPreviewBg ? (
+              <div style={{ position: 'absolute', inset: 0, backgroundImage: bootMaskImageCss(bootMaskPreviewBg), backgroundSize: 'cover', backgroundPosition: 'center', filter: bootMaskDraft.backgroundBlur ? 'blur(14px)' : undefined, transform: bootMaskDraft.backgroundBlur ? 'scale(1.08)' : undefined }} />
+            ) : null}
+            {bootMaskDraft.backgroundDim ? <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.35)' }} /> : null}
+            <div style={{ display: 'flex', alignItems: 'center', position: 'relative', zIndex: 1, gap: (bootMaskPreviewCorner ? 8 : 14) * bootMaskPreviewScale, flexDirection: bootMaskPreviewCorner ? 'row-reverse' : 'column' }}>
+              {bootMaskDraft.showSpinner !== false ? (bootMaskPreviewSpinner ? (
+                <img src={bootMaskPreviewSpinner} alt="" style={{ width: 32 * bootMaskPreviewScale, height: 32 * bootMaskPreviewScale, objectFit: 'contain', display: 'block' }} />
+              ) : (
+                <div style={{ width: 28 * bootMaskPreviewScale, height: 28 * bootMaskPreviewScale, borderRadius: '50%', border: '3px solid #2c2d33', borderTopColor: bootMaskDraft.spinnerColor, animation: 'ncm-boot-mask-spin .9s linear infinite' }} />
+              )) : null}
+              <div>{bootMaskPreviewText}</div>
+            </div>
           </div>
           <div className="ncm-muted">{bootMaskDraft.enabled ? '模拟预览（缩小版）' : '已关闭：下次启动不会显示遮罩；以上仅为配色预览'}</div>
           {bootMaskImageError ? <div style={{ color: '#ff7a7a' }}>{bootMaskImageError}</div> : null}
@@ -1991,6 +1997,17 @@ export default function App() {
           <InputNumber value={bootMaskDraft.scalePercent} onChange={(value) => setBootMaskField('scalePercent', value === '' ? 100 : Number(value))} min={50} max={200} step={5} precision={0} style={{ width: 110 }} />
           <span>%</span>
           <span className="ncm-muted">按百分比同时放大 / 缩小加载动画与提示文字（50–200%）</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 14 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Switch checked={!!bootMaskDraft.backgroundBlur} onChange={(value) => setBootMaskField('backgroundBlur', value)} />
+            <span>背景模糊</span>
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Switch checked={!!bootMaskDraft.backgroundDim} onChange={(value) => setBootMaskField('backgroundDim', value)} />
+            <span>背景压暗</span>
+          </span>
+          <span className="ncm-muted">模糊只作用于背景图；压暗在背景上叠加 35% 黑色</span>
         </div>
         <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(160px, 1fr))', gap: 16, maxWidth: 760 }}>
           {[['backgroundColor', '背景颜色'], ['textColor', '文字颜色'], ['spinnerColor', '转圈颜色']].map(([key, label]) => (

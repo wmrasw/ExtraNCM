@@ -9,6 +9,8 @@ export const BOOT_MASK_DEFAULTS = Object.freeze({
   showSpinner: true,
   position: 'center',
   scalePercent: 100,
+  backgroundBlur: false,
+  backgroundDim: false,
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -49,6 +51,8 @@ export function normalizeBootMaskSettings(raw) {
     showSpinner: src.showSpinner !== false,
     position: src.position === 'bottom-right' ? 'bottom-right' : 'center',
     scalePercent,
+    backgroundBlur: src.backgroundBlur === true,
+    backgroundDim: src.backgroundDim === true,
   };
 }
 
