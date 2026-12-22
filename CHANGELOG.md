@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Open Orpheus 模式插件开关不再等 snapshot 才变：`set-plugin-enabled` 成功返回后立即本地更新 `disabled` 状态（实测 96ms 内看到「已禁用 1」），不等 1s/3s 的 `scheduleHostReload` 或 5s 轮询；失败时不改状态。未运行 OO 的 `HTTP 503` 改为明确提示「无法切换插件：Open Orpheus 未运行或尚未完成注入。请先启动 Open Orpheus 后再试。」
 - 修复关闭客户端后插件仍显示「已加载」：宿主快照的 `plugins.runtime.loaded/statuses` 现在只在 `context.attached=true` 时输出，断线即返回空；`normalizeSnapshot()` 也对旧快照做同样防御，插件列表恢复「未加载」，重新 attach 后重新显示真实 loaded 状态。
 - 管理器「配置」页在客户端未注入时不再挂载插件配置内容：`ctx.attached=false`（客户端未运行、未以调试端口附加，或 Open Orpheus 未完成注入）时，隐藏配置列表 / schema 表单 / config.page iframe / 旧版配置入口，显示「请先打开客户端」提示与重启按钮；客户端注入后配置页自动恢复。避免客户端未运行时显示占位配置页或「打开应用旧配置窗口」必败。
 
@@ -13,7 +14,7 @@
 
 ### Tests
 
-- `test/ui-audit-fixes.test.mjs` 新增 config gate 断言；`test/manager-state-sync.test.mjs` 新增 detached snapshot runtime 清空断言；`npm test` 243 pass；`npm run build:ui` 通过；同源 UI 实测：未注入时无 iframe、显示 gate，客户端 attach 后配置列表恢复；关闭客户端后徽标从「已加载」变「未加载」，再 attach 恢复；`manager-state-sync` 补 `hostmode` 轮询暂停断言，`build:manager-host` 通过。
+- `test/ui-audit-fixes.test.mjs` 新增 config gate 断言；`test/manager-state-sync.test.mjs` 新增 detached snapshot runtime 清空断言；`npm test` 244 pass；`npm run build:ui` 通过；同源 UI 实测：未注入时无 iframe、显示 gate，客户端 attach 后配置列表恢复；关闭客户端后徽标从「已加载」变「未加载」，再 attach 恢复；`manager-state-sync` 补 `hostmode` 轮询暂停断言，`build:manager-host` 通过；`ui-audit-fixes` 补 OO toggle 乐观更新 / 503 提示断言。
 
 ## [1.1.9] - 2026-12-22
 

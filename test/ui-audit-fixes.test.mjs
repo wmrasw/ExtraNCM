@@ -66,3 +66,10 @@ test('config tab is gated until the client is attached (no stale config page or 
   assert.match(app, /view === 'config' && !configGate\)\) \? <Input\.Search/);
   assert.match(app, /请先打开客户端/);
 });
+
+
+test('OO toggle applies optimistic local state and gives clear 503 guidance', () => {
+  assert.ok(app.includes("setPlugins((prev) => prev.map((x) => (x.slug === p.slug ? Object.assign({}, x, { disabled: next }) : x)));"));
+  assert.ok(app.includes("if (msg.indexOf('HTTP 503') === 0) notify.error('无法切换插件：Open Orpheus 未运行或尚未完成注入。请先启动 Open Orpheus 后再试。');"));
+  assert.ok(app.includes('scheduleHostReload([1000, 3000]);'));
+});

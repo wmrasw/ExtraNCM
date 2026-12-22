@@ -990,9 +990,16 @@ export default function App() {
         const r = await apiPost('/api/open-orpheus/action', { action: 'set-plugin-enabled', slug: p.slug, enabled: !!p.disabled });
         if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '操作失败');
         if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '操作失败');
+        // OO 的禁用状态在 Open Orpheus 页面 localStorage 里，adapter 会 reload 再回写 snapshot；
+        // 成功返回后先本地乐观更新开关，不必等下一次 snapshot/轮询才看到变化。
+        setPlugins((prev) => prev.map((x) => (x.slug === p.slug ? Object.assign({}, x, { disabled: next }) : x)));
         notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + '；客户端页面将重载');
         scheduleHostReload([1000, 3000]);
-      } catch (e) { notify.error('操作失败：' + ((e && e.message) || e)); }
+      } catch (e) {
+        const msg = String((e && e.message) || e);
+        if (msg.indexOf('HTTP 503') === 0) notify.error('无法切换插件：Open Orpheus 未运行或尚未完成注入。请先启动 Open Orpheus 后再试。');
+        else notify.error('操作失败：' + msg);
+      }
       return;
     }
     try {
