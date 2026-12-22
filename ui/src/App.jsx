@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, Checkbox, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { validateConfigValue, toColorPickerValue } from './config-validate.js';
-import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate } from './state-sync.js';
+import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate, applyPendingPluginToggles } from './state-sync.js';
 
 const { Row, Col } = Grid;
 const { Text } = Typography;
@@ -400,6 +400,7 @@ export default function App() {
   const [applyingUpdate, setApplyingUpdate] = useState(false);
   const snapshotGateRef = useRef(null);
   if (!snapshotGateRef.current) snapshotGateRef.current = createSnapshotGate();
+  const ooTogglePendingRef = useRef(new Map());
   const hostModeSwitchRef = useRef('');
   const hostActionTimersRef = useRef([]);
   const [updateMeta, setRollbackState] = useState(null);
@@ -570,7 +571,7 @@ export default function App() {
   const applySnapshotState = useCallback((snap) => {
     if (!snap) return;
     if (snap.context) setCtx(snap.context);
-    if (snap.plugins) setPlugins(snap.plugins);
+    if (snap.plugins) setPlugins(applyPendingPluginToggles(snap.plugins, ooTogglePendingRef.current));
     if (snap.runtime) setRuntimeStatus(snap.runtime);
     if (snap.hijacks) setHijackStatus(snap.hijacks);
   }, []);
@@ -922,6 +923,7 @@ export default function App() {
       hostActionTimersRef.current.forEach((id) => clearTimeout(id));
       hostActionTimersRef.current = [];
       snapshotGateRef.current = createSnapshotGate();
+      ooTogglePendingRef.current.clear();
       firstRunInit.current = false;
       setView('plugins');
       setConfigSlug(null);
@@ -991,7 +993,8 @@ export default function App() {
         if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '操作失败');
         if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '操作失败');
         // OO 的禁用状态在 Open Orpheus 页面 localStorage 里，adapter 会 reload 再回写 snapshot；
-        // 成功返回后先本地乐观更新开关，不必等下一次 snapshot/轮询才看到变化。
+        // 成功返回后先本地乐观更新开关，并挡住 reload 期间旧 snapshot 的回退，直到快照确认。
+        ooTogglePendingRef.current.set(p.slug, { disabled: next, at: Date.now() });
         setPlugins((prev) => prev.map((x) => (x.slug === p.slug ? Object.assign({}, x, { disabled: next }) : x)));
         notify.success((next ? '已禁用 ' : '已启用 ') + (p.name || p.slug) + '；客户端页面将重载');
         scheduleHostReload([1000, 3000]);

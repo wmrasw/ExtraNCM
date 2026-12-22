@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeSnapshot, parseSnapshotMessage, createSnapshotGate, snapshotStamp, snapshotTick } from '../ui/src/state-sync.js';
+import { normalizeSnapshot, parseSnapshotMessage, createSnapshotGate, snapshotStamp, snapshotTick, applyPendingPluginToggles } from '../ui/src/state-sync.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = readFileSync(join(root, 'ui', 'src', 'App.jsx'), 'utf8');
@@ -165,4 +165,21 @@ test('OO hostmode message suspends ManagerHost official snapshot polling', () =>
   assert.ok(host.includes('text.StartsWith("hostmode:", StringComparison.Ordinal)'));
   assert.ok(host.includes('SetSnapshotSuspended(suspend)'));
   assert.ok(host.includes('if (snapshotSuspended) return;'));
+});
+
+test('pending OO toggles override stale snapshot until confirmed or expired', () => {
+  const pending = new Map([['p1', { disabled: true, at: 1000 }]]);
+  const old = [{ slug: 'p1', disabled: false }, { slug: 'p2', disabled: false }];
+  const merged = applyPendingPluginToggles(old, pending, 1500, 30000);
+  assert.equal(merged[0].disabled, true);
+  assert.equal(old[0].disabled, false);
+  assert.equal(pending.size, 1);
+  const confirmed = [{ slug: 'p1', disabled: true }, { slug: 'p2', disabled: false }];
+  assert.equal(applyPendingPluginToggles(confirmed, pending, 2000, 30000)[0].disabled, true);
+  assert.equal(pending.size, 0);
+  const pending2 = new Map([['p1', { disabled: true, at: 1000 }]]);
+  assert.equal(applyPendingPluginToggles(old, pending2, 31001, 30000)[0].disabled, false);
+  assert.equal(pending2.size, 0);
+  assert.ok(app.includes('applyPendingPluginToggles(snap.plugins, ooTogglePendingRef.current)'));
+  assert.ok(app.includes('ooTogglePendingRef.current.set(p.slug, { disabled: next, at: Date.now() })'));
 });

@@ -52,6 +52,23 @@ export function parseSnapshotMessage(raw) {
   try { return normalizeSnapshot(JSON.parse(raw.slice(SNAPSHOT_PREFIX.length))); } catch (e) { return null; }
 }
 
+// OO 的 set-plugin-enabled 成功后要等 Open Orpheus reload 才从 snapshot 确认 disabled 状态。
+// 在这之前到达的旧 snapshot 不能把用户刚切的开关翻回去；pending 条目在快照确认或超时后移除。
+export function applyPendingPluginToggles(plugins, pending, now = Date.now(), ttlMs = 30000) {
+  if (!Array.isArray(plugins) || !pending || typeof pending.size !== 'number' || pending.size === 0) return plugins;
+  let changed = false;
+  const merged = plugins.map((p) => {
+    if (!p || !p.slug) return p;
+    const want = pending.get(p.slug);
+    if (!want) return p;
+    if (p.disabled === want.disabled) { pending.delete(p.slug); return p; }
+    if (now - want.at > ttlMs) { pending.delete(p.slug); return p; }
+    changed = true;
+    return Object.assign({}, p, { disabled: want.disabled });
+  });
+  return changed ? merged : plugins;
+}
+
 export function createSnapshotGate() {
   let lastRevision = '';
   let lastStamp = 0;
