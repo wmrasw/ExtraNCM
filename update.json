@@ -1,16 +1,16 @@
 {
-  "version": "1.1.11",
+  "version": "1.1.12",
   "channel": "stable",
   "releasedAt": "2026-12-22",
-  "notes": "管理器新增启动遮罩外观设置：独立子页 + 实时预览，支持显示开关、背景 / 文字 / 转圈色、本地或 URL 背景图 / 动图、字体、加载动画、提示位置、缩放、背景模糊 / 压暗；同时恢复 WebView2 默认右键菜单（输入框可右键粘贴）并给遮罩输入框启用 allowClear。",
+  "notes": "管理器 WebView2 右键菜单定制：空白位置 / 普通页面不再弹浏览器菜单；输入框只保留文本编辑项（撤消 / 恢复 / 剪切 / 复制 / 粘贴 / 粘贴为纯文本 / 全选），不再出现表情符号、导入密码、书写方向、更多工具等浏览器功能。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.11/ExtraNCM-Setup-1.1.11.exe",
-    "sha256": "eccbd3ce7b6a4e35fa1b0dd417e94d3a0d802f29221f4bce34d12b6f5654ab7e",
-    "size": 48435773
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.12/ExtraNCM-Setup-1.1.12.exe",
+    "sha256": "e866320979b942d9e6ddc404f3239f83970f078fcff000fd99ebecdc99f0fc8a",
+    "size": 48442150
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.11/ExtraNCM-1.1.11-win-x64.zip",
-    "sha256": "b1b2179280b04e506773ced7eabac74ca97d412c68cc6113e8387ddeaaa720ec",
-    "size": 58264607
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.12/ExtraNCM-1.1.12-win-x64.zip",
+    "sha256": "dedf08d7a94513b3066b1f97fa6b04dd4cba5a6fd0cbf95903c32340cfa98704",
+    "size": 58266719
   }
 }
