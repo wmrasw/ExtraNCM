@@ -210,3 +210,9 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 
 - 官方路径开 onConfig 后会发 `focus-client` 给 ManagerHost 并走 `FocusClientWindow`；OO 路径补齐同一链路：`postClientFocusMessage()` 在 OO 发送 `focus-client:open-orpheus`（0/600ms），ManagerHost 识别后选择 `open-orpheus` 进程的 `Chrome_WidgetWin_1` 主窗口（标题非空，隐藏窗口兜底）并复用 `ForceForeground`；host `focusClientWindow` 按 `app.managerHostMode` 给 `focus-client.ps1` 传 `-ProcessName open-orpheus`。
 - 实测 `focus-client.ps1 -ProcessName open-orpheus`：`focused 29508 hwnd=32377616 class=Chrome_WidgetWin_1 … ok=True`；`npm run build:manager-host` 编译通过。
+
+
+## 管理器禁止页面缩放
+
+- 固定桌面布局：`ManagerHost` 在 WebView2 初始化后设置 `Settings.IsZoomControlEnabled = false`（Ctrl+滚轮 / Ctrl+±）与 `Settings.IsPinchZoomEnabled = false`（触控板双指 / 触屏 pinch），并用 `webView.ZoomFactor = 1.0` 归位；管理界面误触缩放不会改变。
+- 验证（2026-12-23）：重建 ManagerHost 并聚焦后，UIA 读取「设置」菜单矩形 `275×61 @ (434,620)`，发送 Ctrl+- ×5 与 Ctrl++ ×5 后矩形保持完全一致；另检查 `GetForegroundWindow() == ManagerHost.MainWindowHandle`。
