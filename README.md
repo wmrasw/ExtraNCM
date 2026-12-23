@@ -88,7 +88,7 @@ ExtraNCM 的灵感来自 BetterNCM 对网易云音乐插件生态的探索，“
 | [background-picker](docs/plugin/examples/background-picker/) | 用 `ctx.fs.pickFile` 选择本地图片作为页面背景 |
 | [wooden-fish-page](docs/plugin/examples/wooden-fish-page/) | `config.page` 自定义配置页与 postMessage 协议 |
 | [wooden-fish](docs/plugin/examples/wooden-fish/) | 电子木鱼 v2 示例：`config.schema` 表单配置、`onConfigChange` 热更新与 Shadow DOM |
-| [schema-showcase](docs/plugin/examples/schema-showcase/) | v2 `config.schema` 全控件示例：description / 校验 / dirty / 三选一、notice / date / file / slider / textarea / secret（需 1.1.13+） |
+| [schema-showcase](docs/plugin/examples/schema-showcase/) | v2 `config.schema` 全控件示例：description / 校验 / dirty / 三选一、notice / font / date / file / slider / textarea / secret（v1.1.0 需 1.1.16+） |
 | [permission-demo](docs/plugin/examples/permission-demo/) · [hello-v2](docs/plugin/examples/hello-v2/) | 最小 v2 插件与权限声明 |
 
 > 示例源码在本仓库 [docs/plugin/examples](docs/plugin/examples/README.md)，并同步到 [ExtraNCM-plugins 的 `examples/`](https://github.com/wmrasw/ExtraNCM-plugins/tree/master/examples)；可直接安装的示例 `.plugin` 见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)（8 个示例，含 `theme-accent-2.0.0`、`player-takeover-2.0.0`、`schema-showcase-1.0.0`，不进入市场索引）。官方市场源 `https://wmrasw.github.io/ExtraNCM-plugins/` 由同一仓库的 Pages workflow 构建。

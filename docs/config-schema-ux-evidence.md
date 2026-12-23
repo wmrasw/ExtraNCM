@@ -28,3 +28,10 @@
 ## 回归
 
 - `npm test` 255 pass（含 schema-showcase 示例守卫）；`npm run build:ui`、`npm run build:examples`、`npm run check`、`npm run check:links` 通过。
+
+## 2026-12-23 未发布：config.schema `format: "font"` + schema-showcase 1.1.0
+
+- 管理器 `config-validate.js` 将 `format: "font"` 映射成 `font` kind，App 渲染 `FontFamilySelect`（`GET /api/app/fonts`，可搜索、字体预览、手动输入、allowClear）；string 值不强制必须存在于系统，仅沿用 required 等通用校验。
+- `schema-showcase` 升级 1.1.0，`engines.extrancm >=1.1.16`，新增 `fontFamily`（默认「微软雅黑」），`main.js` 把 `cfg.fontFamily` 应用到徽标，README/测试同步。
+- 验证：`npm test` 263 pass / `check` / `check:links` / `build:ui` / `build:examples`；新增 `build/examples/schema-showcase-1.1.0.plugin` 2,658 B；隔离 source host + 临时 LOCALAPPDATA + `--plugins-dev-dir` 仅装该示例时 `attached=true`、`loaded=["schema-showcase"]`（测试副本临时把 engines.extrancm 放宽到 >=1.1.15，因为 source 仍为 1.1.15；正式 manifest 仍为 >=1.1.16 并经校验）。
+- UI smoke：配置页出现「徽标字体」field，初始值「微软雅黑」且无 dirty；搜索过滤到「宋体」并选择，输入变「宋体」并 dirty；滚动后点「保存配置」，host `config.fontFamily="宋体"` 落盘、dirty 清空；CDP 读回 `#extrancm-schema-showcase.style.fontFamily="宋体"`、computed 同值。测试后停临时 host，已恢复安装版 1.1.15 host / 3 插件 loaded。

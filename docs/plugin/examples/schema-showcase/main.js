@@ -9,6 +9,7 @@ plugin.onLoad(function (ctx) {
     cfg = cfg || {};
     el.style.display = cfg.enabled === false ? 'none' : 'block';
     el.style.borderColor = cfg.accent || '#7c9cff';
+    el.style.fontFamily = cfg.fontFamily || '';
     var opacity = Number(cfg.opacity);
     el.style.opacity = Number.isFinite(opacity) ? String(Math.max(0.2, opacity / 100)) : '1';
     el.textContent = 'Schema Showcase · ' + String(cfg.mode === 'off' ? '已关闭' : (cfg.mode || 'auto')) + ' · ' + String(cfg.label || '未命名');

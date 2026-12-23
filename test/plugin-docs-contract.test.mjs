@@ -39,7 +39,7 @@ test('docs: plugin 文档中的完整 v2 manifest 示例均可通过 validateV2M
   const exampleNames = ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover', 'schema-showcase'];
   for (const name of exampleNames) {
     const manifest = JSON.parse(read('docs/plugin/examples/' + name + '/manifest.json'));
-    assert.deepEqual(manifest.engines, { ncm: '>=3.1.41', extrancm: name === 'schema-showcase' ? '>=1.1.13' : '>=1.0.0', api: '>=2.0' }, name + ' engines 基线');
+    assert.deepEqual(manifest.engines, { ncm: '>=3.1.41', extrancm: name === 'schema-showcase' ? '>=1.1.16' : '>=1.0.0', api: '>=2.0' }, name + ' engines 基线');
   }
 });
 

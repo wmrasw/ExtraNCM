@@ -5,10 +5,11 @@
 ### Added
 
 - v2 `config.schema` 新增 `format: "font"`：string 字段使用可搜索的系统字体选择器（复用 `FontFamilySelect` + `GET /api/app/fonts`），下拉项按各自字体预览，也可手动输入 CSS font-family；值仍为普通字符串，留空表示默认字体，`required` / allowClear 正常工作。
+- `schema-showcase` 示例升级为 1.1.0（`engines.extrancm >=1.1.16`）：新增 `fontFamily`（`format: "font"`，默认「微软雅黑」），徽标应用所选字体；同步示例 README 与示例守卫。
 
 ### Tests
 
-- `npm test` 263 pass（新增 `format: "font"` 字段类型 / 校验 / 渲染接线断言）；`npm run build:ui` 通过。
+- `npm test` 263 pass（新增 `format: "font"` 字段类型 / 校验 / 渲染接线断言）；`check` / `check:links` / `build:ui` 通过；`npm run build:examples` 8 包（`schema-showcase-1.1.0.plugin` 2,658 B）。隔离 source host + 官方客户端真实加载 `schema-showcase`：徽标字体「微软雅黑」→ 搜索选「宋体」→ 保存 host 落盘 `fontFamily="宋体"`，CDP 读回徽标 `fontFamily` 已应用，dirty 清空；详见 config-schema-ux-evidence.md。
 
 ## [1.1.15] - 2026-12-23
 
