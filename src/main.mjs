@@ -285,6 +285,29 @@ async function pickPluginFile(slug, payload) {
   }
 }
 
+async function pickBootMaskImage() {
+  if (pluginPickerBusy) throw new Error('已有文件选择框打开');
+  pluginPickerBusy = true;
+  try {
+    const accept = normalizeAccept(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.apng']);
+    const picked = await helper.request('app.openFileDialog', {
+      filter: buildDialogFilter(accept),
+      initialDir: '',
+      clientPids: listClientPids()
+    }, 120000);
+    const selected = String((picked && picked.path) || '');
+    if (!selected) throw new Error('未选择文件');
+    let st;
+    try { st = statSync(selected); } catch (e) { throw new Error('无法读取所选文件'); }
+    if (!st.isFile()) throw new Error('所选路径不是文件');
+    if (!extensionAllowed(selected, accept)) throw new Error('文件类型不是支持的图片格式');
+    if (st.size > 8 * 1024 * 1024) throw new Error('图片超过 8MB 上限');
+    return { path: selected.replace(/\\/g, '/'), name: basename(selected), size: st.size };
+  } finally {
+    pluginPickerBusy = false;
+  }
+}
+
 async function spawnPluginProcess(slug, payload) {
   const safe = String(slug || '');
   const rec = pluginRecordForProcess(safe);
@@ -1415,6 +1438,7 @@ host = await startHost({
   },
   getContext: context,
   readBootMaskImage: (value) => ({ dataUrl: readBootMaskImageDataUrl(value) }),
+  pickBootMaskImage: () => pickBootMaskImage(),
   getOpenOrpheusOverview: () => getOpenOrpheusOverview(),
   getOpenOrpheusAdapterLatest: () => fetchLatestOpenOrpheusAdapterRelease(netFetch),
   inspectOpenOrpheusAdapter: (buffer, fileName) => inspectOpenOrpheusAdapterZip(buffer, fileName),

@@ -429,6 +429,9 @@ export default function App() {
   const [showClientPanel, setShowClientPanel] = useState(false);
   const [bootMaskPage, setBootMaskPage] = useState(false);
   const [bootMaskDraft, setBootMaskDraft] = useState(null);
+  const [bootMaskBaseline, setBootMaskBaseline] = useState(null);
+  const [bootMaskLeaveOpen, setBootMaskLeaveOpen] = useState(false);
+  const [bootMaskPicking, setBootMaskPicking] = useState('');
   const [bootMaskSaving, setBootMaskSaving] = useState(false);
   const [bootMaskPreviewImages, setBootMaskPreviewImages] = useState({ backgroundImage: '', spinnerImage: '' });
   const [bootMaskImageError, setBootMaskImageError] = useState('');
@@ -2001,25 +2004,47 @@ export default function App() {
     try {
       const r = await apiPost('/api/app/config', { op: 'read', key: 'app.bootMask', def: null });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '读取失败');
-      setBootMaskDraft(normalizeBootMaskSettings(r.result));
+      const initial = normalizeBootMaskSettings(r.result);
+      setBootMaskDraft(initial);
+      setBootMaskBaseline(initial);
       setBootMaskPreviewImages({ backgroundImage: '', spinnerImage: '' });
       setBootMaskImageError('');
+      setBootMaskLeaveOpen(false);
       setBootMaskPage(true);
     } catch (e) { notify.error('读取启动遮罩设置失败：' + ((e && e.message) || e)); }
   };
 
   const saveBootMaskSettings = async () => {
-    if (!bootMaskDraft) return;
+    if (!bootMaskDraft) return false;
     setBootMaskSaving(true);
     try {
       const value = normalizeBootMaskSettings(bootMaskDraft);
       const r = await apiPost('/api/app/config', { op: 'write', key: 'app.bootMask', value });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '保存失败');
       setBootMaskDraft(value);
+      setBootMaskBaseline(value);
       notify.success('启动遮罩设置已保存；下次启动或重载客户端后生效');
       setBootMaskPage(false);
-    } catch (e) { notify.error('保存启动遮罩设置失败：' + ((e && e.message) || e)); }
+      return true;
+    } catch (e) { notify.error('保存启动遮罩设置失败：' + ((e && e.message) || e)); return false; }
     finally { setBootMaskSaving(false); }
+  };
+
+  const pickBootMaskImage = async (field) => {
+    if (!bootMaskDraft || bootMaskPicking) return;
+    if (field !== 'backgroundImage' && field !== 'spinnerImage') return;
+    setBootMaskPicking(field);
+    try {
+      const r = await apiPost('/api/app/pick-bootmask-image', {}, { timeoutMs: 180000 });
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '选择文件失败');
+      const result = r.result || {};
+      if (!result.path) throw new Error('没有返回文件路径');
+      setBootMaskField(field, String(result.path));
+      notify.success((field === 'backgroundImage' ? '已选择背景图片：' : '已选择进度圈动图：') + (result.name || result.path));
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!/未选择文件/.test(msg)) notify.error('选择文件失败：' + msg);
+    } finally { setBootMaskPicking(''); }
   };
 
   const bootMaskBgInput = bootMaskDraft ? String(bootMaskDraft.backgroundImage || '') : '';
@@ -2127,9 +2152,15 @@ export default function App() {
         </div>
         <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: '150px 1fr', gap: '12px 16px', maxWidth: 760, alignItems: 'center' }}>
           <span className="ncm-muted">背景图片（可选）</span>
-          <Input allowClear value={bootMaskDraft.backgroundImage} onChange={(value) => setBootMaskField('backgroundImage', value)} placeholder="C:/Images/bg.png、https://… 或 data:image/…" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Input allowClear value={bootMaskDraft.backgroundImage} onChange={(value) => setBootMaskField('backgroundImage', value)} placeholder="C:/Images/bg.png、https://… 或 data:image/…" />
+            <Button loading={bootMaskPicking === 'backgroundImage'} disabled={!!bootMaskPicking} onClick={() => pickBootMaskImage('backgroundImage')}>选择文件…</Button>
+          </div>
           <span className="ncm-muted">动图（可选，替代进度圈）</span>
-          <Input allowClear value={bootMaskDraft.spinnerImage} onChange={(value) => setBootMaskField('spinnerImage', value)} placeholder="C:/Images/loading.gif 或 https://…" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Input allowClear value={bootMaskDraft.spinnerImage} onChange={(value) => setBootMaskField('spinnerImage', value)} placeholder="C:/Images/loading.gif 或 https://…" />
+            <Button loading={bootMaskPicking === 'spinnerImage'} disabled={!!bootMaskPicking} onClick={() => pickBootMaskImage('spinnerImage')}>选择文件…</Button>
+          </div>
           <span className="ncm-muted">文本字体（可选）</span>
           <Input allowClear value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
         </div>
@@ -2325,8 +2356,14 @@ export default function App() {
       : '打开客户端后才能配置插件。请先启动客户端并等待插件加载，配置页会自动恢复。');
   const configSchemaFormActive = view === 'config' && !!(selectedConfig && selectedConfig.configSchema && selectedConfig.configSchema.properties);
   const configDirty = configSchemaFormActive ? isConfigDirty(selectedConfig.configSchema.properties, cfgBaseline, cfgValues) : false;
+  const bootMaskDirty = !!(bootMaskPage && bootMaskDraft && bootMaskBaseline && JSON.stringify(bootMaskDraft) !== JSON.stringify(bootMaskBaseline));
   const requestGuardedNavigation = (action) => {
     if (typeof action !== 'function') return;
+    if (bootMaskDirty) {
+      cfgLeaveActionRef.current = action;
+      setBootMaskLeaveOpen(true);
+      return;
+    }
     if (configSchemaFormActive && isConfigDirty(selectedConfig.configSchema.properties, cfgBaseline, cfgValues)) {
       cfgLeaveActionRef.current = action;
       setCfgLeaveOpen(true);
@@ -2341,6 +2378,15 @@ export default function App() {
     const action = cfgLeaveActionRef.current;
     setCfgLeaveOpen(false);
     const ok = await saveConfigFor(selectedConfig);
+    if (ok) { cfgLeaveActionRef.current = null; if (action) action(); }
+  };
+  const stayOnBootMask = () => { cfgLeaveActionRef.current = null; setBootMaskLeaveOpen(false); };
+  const discardBootMaskAndLeave = () => { const action = cfgLeaveActionRef.current; cfgLeaveActionRef.current = null; setBootMaskLeaveOpen(false); if (action) action(); };
+  const saveBootMaskAndLeave = async () => {
+    if (bootMaskSaving) return;
+    const action = cfgLeaveActionRef.current;
+    setBootMaskLeaveOpen(false);
+    const ok = await saveBootMaskSettings();
     if (ok) { cfgLeaveActionRef.current = null; if (action) action(); }
   };
 
@@ -2613,12 +2659,13 @@ export default function App() {
           {view === 'settings' && bootMaskPage ? (
             <>
               <Space>
-                <Button key="back-bootmask" onClick={() => setBootMaskPage(false)}>← 返回</Button>
+                <Button key="back-bootmask" onClick={() => requestGuardedNavigation(() => setBootMaskPage(false))}>← 返回</Button>
                 <span key="bootmask-title" style={{ color: '#e8e8ea', fontSize: 16, fontWeight: 600 }}>启动遮罩</span>
+                {bootMaskDirty ? <Tag key="bootmask-dirty" color="orange">有未保存的更改</Tag> : null}
               </Space>
               <Space>
                 <Button key="reset-bootmask" onClick={() => setBootMaskDraft(Object.assign({}, BOOT_MASK_DEFAULTS))}>恢复默认</Button>
-                <Button key="save-bootmask" type="primary" loading={bootMaskSaving} onClick={saveBootMaskSettings}>保存</Button>
+                <Button key="save-bootmask" type="primary" loading={bootMaskSaving} disabled={!bootMaskDirty || bootMaskSaving} onClick={saveBootMaskSettings}>保存</Button>
               </Space>
             </>
           ) : view === 'config' && selectedConfig ? (
@@ -3278,6 +3325,23 @@ export default function App() {
         maskClosable={false}
       >
         <div>「{selectedConfig ? (selectedConfig.name || selectedConfig.slug) : '当前插件'}」的配置有未保存的更改。</div>
+        <div className="ncm-muted" style={{ marginTop: 8, lineHeight: 1.7 }}>保存成功后才会离开；放弃会丢弃本次修改。</div>
+      </Modal>
+      <Modal
+        title="有未保存的修改"
+        visible={bootMaskLeaveOpen}
+        width={480}
+        footer={
+          <Space>
+            <Button onClick={stayOnBootMask}>留在此页</Button>
+            <Button onClick={discardBootMaskAndLeave}>放弃并离开</Button>
+            <Button type="primary" loading={bootMaskSaving} onClick={saveBootMaskAndLeave}>保存并离开</Button>
+          </Space>
+        }
+        onCancel={stayOnBootMask}
+        maskClosable={false}
+      >
+        <div>「启动遮罩」设置有未保存的更改。</div>
         <div className="ncm-muted" style={{ marginTop: 8, lineHeight: 1.7 }}>保存成功后才会离开；放弃会丢弃本次修改。</div>
       </Modal>
       <Modal

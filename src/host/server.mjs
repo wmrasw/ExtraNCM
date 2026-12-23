@@ -852,6 +852,11 @@ export function startHost(opts) {
         catch (e) { sendRouteError(res, e); }
         return;
       }
+      if (route === '/api/app/pick-bootmask-image' && req.method === 'POST') {
+        try { sendJSON(res, 200, { ok: true, result: await opts.pickBootMaskImage() }); }
+        catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/app/exec' && req.method === 'POST') {
         rejectV2CompatApi(req, opts);
         const body = await readBody(req);

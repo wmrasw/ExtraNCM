@@ -75,3 +75,22 @@ test('boot-mask settings are wired through runtimeConfig, host preview endpoint,
   assert.ok(app.includes('fontFamily'));
   assert.ok(app.includes('ncm-boot-mask-spin'));
 });
+
+test('boot-mask settings: unsaved guard and native image picker are wired', () => {
+  const server = readFileSync(join(root, 'src', 'host', 'server.mjs'), 'utf8');
+  assert.ok(app.includes('bootMaskBaseline'));
+  assert.ok(app.includes('bootMaskDirty'));
+  assert.ok(app.includes('bootMaskLeaveOpen'));
+  assert.ok(app.includes('JSON.stringify(bootMaskDraft) !== JSON.stringify(bootMaskBaseline)'));
+  assert.ok(app.includes('requestGuardedNavigation(() => setBootMaskPage(false))'));
+  assert.ok(app.includes('setBootMaskLeaveOpen(true)'));
+  assert.ok(app.includes('saveBootMaskAndLeave'));
+  assert.ok(app.includes('「启动遮罩」设置有未保存的更改。'));
+  assert.ok(app.includes('disabled={!bootMaskDirty || bootMaskSaving}'));
+  assert.ok(app.includes("pickBootMaskImage('backgroundImage')"));
+  assert.ok(app.includes("pickBootMaskImage('spinnerImage')"));
+  assert.ok(app.includes("'/api/app/pick-bootmask-image'"));
+  assert.ok(main.includes('pickBootMaskImage: () => pickBootMaskImage()'));
+  assert.ok(server.includes("route === '/api/app/pick-bootmask-image'"));
+  assert.ok(main.includes('图片超过 8MB 上限'));
+});

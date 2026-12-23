@@ -45,3 +45,11 @@
 - UI 无背景图时两个开关 disabled；输入背景路径后启用；启用模糊后清空背景图会自动把 blur/dim 置 false。预览仅在背景图存在时叠模糊层/压暗层，dim 条件同 gate。
 - UI 实机：默认无图 → 两个 switch states=[disabled]；输入背景路径 → enabled；开启模糊 → checked；清空路径 → checked=false + disabled。未保存，config 保持默认。
 - 测试：主仓 247 pass，adapter 39 pass；`npm run check:links` 通过；`npm run build:ui` 通过。
+
+## 第六轮（2026-12-23）：未保存守卫与文件选择
+
+- 未保存守卫：启动遮罩子页维护 `bootMaskBaseline` 与 draft 对比；修改后标题出现「有未保存的更改」，保存由禁用变启用；首次打开或与基线一致时保存 disabled。
+- 离页：点侧栏导航或「← 返回」经 `requestGuardedNavigation` 弹出与 config.schema 相同的三选一：「留在此页 / 放弃并离开 / 保存并离开」。
+- 浏览器（隔离 source host / 临时 LOCALAPPDATA）实测：改背景图 → dirty tag；点插件 → 弹窗；留在此页 → 仍在启动遮罩且 dirty 保留；再点返回 → 再弹窗；放弃并离开 → 回设置页，重开启动遮罩无 dirty；再次改背景图 → 保存并离开 → 跳到插件页，config 的 `app.bootMask.backgroundImage` 已保存。
+- 文件选择：背景图片与动图（进度圈）字段旁均新增「选择文件…」。点击后请求 `/api/app/pick-bootmask-image`，helper 的 `app.openFileDialog` 打开原生「打开」对话框（图片过滤器、8MB 上限校验，返回路径后回填输入框）。测试机自动化成功看到 Windows「打开」窗口（文件名 Edit + 打开按钮），但窗口位于屏幕外、自动化点击未能在 helper 120s 超时内完成提交，故「选完文件 → 回填 → 预览」需人工点一次确认。
+- 检查：`npm test` 256 pass；`npm run check`、`npm run check:links`、`npm run build:ui` 通过。

@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 启动遮罩设置：背景图片与动图（进度圈）输入框旁新增「选择文件…」按钮，经 `POST /api/app/pick-bootmask-image` 调 helper 原生文件选择框（png / jpg / jpeg / webp / gif / bmp / apng，≤8 MB），回填本地绝对路径。
+
+### Changed
+
+- 启动遮罩设置复用配置页的 dirty 三选一离页守卫：初次打开记录基线，改动后显示「有未保存的更改」并启用保存，未改动时保存禁用；点侧栏 / ← 返回会弹「留在此页 / 放弃并离开 / 保存并离开」，放弃会丢弃草稿，保存成功才离开。
+
+### Tests
+
+- `npm test` 256 pass（新增 boot-mask dirty guard 与 picker 接线断言）；`npm run build:ui` 通过；隔离 source manager UI 冒烟通过（见 boot-mask-settings-evidence.md 第六轮）。
+
 ## [1.1.14] - 2026-12-23
 
 > 修复 3.1.44 播客/语音播放页：player-content 隔离覆盖 voiceplay / userfm 容器，解决与原生播客详情的叠层；getPlayingSong 从 curVoice 回填封面与主播元数据；另新增 v2 config.schema 全控件示例 schema-showcase。
