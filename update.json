@@ -1,16 +1,16 @@
 {
-  "version": "1.1.15",
+  "version": "1.1.16",
   "channel": "stable",
   "releasedAt": "2026-12-23",
-  "notes": "启动遮罩体验升级：未保存改动提示与三选一离页确认、背景图/进度圈文件选择、系统字体预览选择；同时修复 helper 文件框永久置顶，管理器禁止缩放并在关于页显示 WebView2 版本，修正安全模式按钮间距。",
+  "notes": "v2 config.schema 新增 format: \"font\" 字体选择器（可搜索/预览系统字体，也支持手动输入 font-family）；schema-showcase 1.1.0 新增「徽标字体」字体示例并要求 ExtraNCM ≥1.1.16。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.15/ExtraNCM-Setup-1.1.15.exe",
-    "sha256": "6561b75697ab251800aaf58d27d4ade4f13dd3cac0354e57d5c61b9cd3d35e36",
-    "size": 50650457
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.16/ExtraNCM-Setup-1.1.16.exe",
+    "sha256": "7070f77bf4eaabd32cf7716dfef794423f30e31ff6990d150728060b9c338d21",
+    "size": 50658657
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.15/ExtraNCM-1.1.15-win-x64.zip",
-    "sha256": "3ed7fe539217c7cc7dfedc9a05ebd362d90e5a24de4a2db78ee7a821803e7f5f",
-    "size": 60724989
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.16/ExtraNCM-1.1.16-win-x64.zip",
+    "sha256": "4e641c7127cf8f58d14bd6cc0a80fd36d214b4fa901eabc48b8a2271b8bb4807",
+    "size": 60727591
   }
 }
