@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.16] - 2026-12-23
+
+> v2 config.schema 新增 format: "font" 字体选择器（可搜索/预览系统字体，也支持手动输入 font-family）；schema-showcase 1.1.0 新增「徽标字体」字体示例并要求 ExtraNCM ≥1.1.16。
 
 ### Added
 
