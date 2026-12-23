@@ -1,6 +1,5 @@
 // 启动遮罩：首帧前盖住窗口；reload 后自动重建；淡出前保持深色背景，避免拆除瞬间白闪
 import { log, state } from './core.js';
-import { formatBootMaskLoadingText } from '../../shared/boot-mask-settings.mjs';
 
 var mask = null;
 var bgStyle = null;
@@ -19,17 +18,6 @@ function bootMaskSettings() {
     var c = window.__EXTRANCM_CONFIG__ && window.__EXTRANCM_CONFIG__.bootMask;
     return c && typeof c === 'object' ? c : {};
   } catch (e) { return {}; }
-}
-
-function bootMaskLabel(defaultText, loaded, total) {
-  try {
-    var template = bootMaskSettings().loadingText;
-    if (template) {
-      var custom = formatBootMaskLoadingText(template, loaded, total);
-      if (custom) return custom;
-    }
-  } catch (e) {}
-  return defaultText;
 }
 
 function ensureDarkBackground() {
@@ -108,7 +96,7 @@ function createMask() {
     var style = document.createElement('style');
     style.textContent = '@keyframes __ncm_boot_spin{to{transform:rotate(360deg)}}';
     var label = document.createElement('div');
-    label.textContent = bootMaskLabel('正在加载网易云…');
+    label.textContent = '正在加载网易云…';
     mask.__label = label;
     try {
       var content = document.createElement('div'); content.id = '__extrancm_boot_mask_content__';
@@ -143,8 +131,8 @@ function createMask() {
   } catch (e) {}
 }
 
-export function setBootMaskLabel(text, loaded, total) {
-  try { if (mask && mask.__label && text) mask.__label.textContent = bootMaskLabel(String(text), loaded, total); } catch (e) {}
+export function setBootMaskLabel(text) {
+  try { if (mask && mask.__label && text) mask.__label.textContent = String(text); } catch (e) {}
 }
 
 export function showBootMask() {
@@ -194,7 +182,7 @@ export function holdBootMask(reason) {
       hideScheduled = false;
       clearHideTimers();
       mask.style.opacity = '1';
-      try { if (mask.__label) mask.__label.textContent = bootMaskLabel('正在加载插件…'); } catch (e) {}
+      try { if (mask.__label) mask.__label.textContent = '正在加载插件…'; } catch (e) {}
     }
   } catch (e) {}
 }

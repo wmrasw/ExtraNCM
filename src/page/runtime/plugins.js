@@ -650,12 +650,12 @@ export function loadPlugins() {
       var i = 0;
       var bootLoaded = 0;
       var bootTotal = list.length;
-      try { setBootMaskLabel(bootTotal ? '正在加载插件 0/' + bootTotal + '…' : '正在加载插件…', 0, bootTotal); } catch (e) {}
+      try { setBootMaskLabel(bootTotal ? '正在加载插件 0/' + bootTotal + '…' : '正在加载插件…'); } catch (e) {}
       function next() {
         if (i >= list.length) { finishPlugins(); return; }
         loadOne(list[i++], function () {
           bootLoaded += 1;
-          try { setBootMaskLabel('正在加载插件 ' + bootLoaded + '/' + bootTotal + '…', bootLoaded, bootTotal); } catch (e) {}
+          try { setBootMaskLabel('正在加载插件 ' + bootLoaded + '/' + bootTotal + '…'); } catch (e) {}
           next();
         });
       }
