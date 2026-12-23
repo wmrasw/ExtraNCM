@@ -185,12 +185,14 @@ namespace ExtraNCMHelper
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
         private delegate bool ThreadEnumProc(IntPtr hWnd, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool EnumThreadWindows(uint dwThreadId, ThreadEnumProc lpfn, IntPtr lParam);
         [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
         private const uint SWP_NOMOVE = 0x0002;
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_SHOWWINDOW = 0x0040;
@@ -316,6 +318,7 @@ namespace ExtraNCMHelper
                         owner.Width = 1;
                         owner.Height = 1;
                         owner.Opacity = 0.01;
+                        // 先用置顶 owner 取得前台权；dialog 真正前台后再解除，避免永久 TOPMOST 压住右键菜单。
                         owner.TopMost = true;
                         var wa = Screen.PrimaryScreen.WorkingArea;
                         owner.Left = wa.Left + wa.Width / 2;
@@ -335,15 +338,27 @@ namespace ExtraNCMHelper
                             else dlg.Filter = "所有文件 (*.*)|*.*";
                             var topTimer = new System.Windows.Forms.Timer { Interval = 120 };
                             bool brought = false;
+                            int releaseTicks = 0;
                             topTimer.Tick += delegate
                             {
                                 try
                                 {
                                     IntPtr popup = FindDialogOnCurrentThread();
-                                    if (popup != IntPtr.Zero)
+                                    if (popup == IntPtr.Zero) return;
+                                    if (!brought)
                                     {
+                                        // 仅在首次出现时临时置顶并聚焦，确保不被 NCM 窗口压到后面；
+                                        // 随后恢复普通 z-order，否则右键菜单等弹窗会被文件框永久挡住。
+                                        brought = true;
                                         SetWindowPos(popup, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-                                        if (!brought) { brought = true; SetForegroundWindow(popup); }
+                                        SetForegroundWindow(popup);
+                                        return;
+                                    }
+                                    if (GetForegroundWindow() == popup || ++releaseTicks >= 10)
+                                    {
+                                        SetWindowPos(popup, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                                        owner.TopMost = false;
+                                        topTimer.Stop();
                                     }
                                 }
                                 catch { }

@@ -12,9 +12,13 @@
 - 启动遮罩设置复用配置页的 dirty 三选一离页守卫：初次打开记录基线，改动后显示「有未保存的更改」并启用保存，未改动时保存禁用；点侧栏 / ← 返回会弹「留在此页 / 放弃并离开 / 保存并离开」，放弃会丢弃草稿，保存成功才离开。
 - 精简启动遮罩设置文案：概述改为“对客户端启动 / 重载时显示的遮罩进行自定义；官方客户端与 Open Orpheus 共用此设置。”，去掉重复的共用提示，把开关/位置/背景可用性说明缩短；底部说明校正为包含系统字体选择与「选择文件…」的当前行为；删除预览下方的「模拟预览（缩小版）/ 已关闭…」状态文案。
 
+### Fixed
+
+- 修复 helper 文件选择框打开后长期 TOPMOST：首次出现时临时置顶并聚焦，对话框成为前台（或最多约 1.2s）后清除对话框与 owner 的 topmost，恢复普通 z-order，右键菜单可正常显示。
+
 ### Tests
 
-- `npm test` 258 pass（新增 boot-mask dirty guard / picker / font-family 选择器断言）；`npm run build:ui` 通过；隔离 source manager UI 冒烟通过（见 boot-mask-settings-evidence.md 第六、七轮）。
+- `npm test` 259 pass（新增 boot-mask dirty guard / picker / font-family / helper 文件框 topmost 回归断言）；`npm run build:ui` 通过；隔离 source manager UI 冒烟通过（见 boot-mask-settings-evidence.md 第六、七轮）。
 
 ## [1.1.14] - 2026-12-23
 

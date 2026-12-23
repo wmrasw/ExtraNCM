@@ -68,3 +68,9 @@
 - 缩短加载动画、位置、背景模糊/压暗的帮助文案；底部总说明按当前能力校正：支持 URL / data:image / 本地路径 / 选择文件、8MB、动图留空使用转圈颜色、系统字体选择或手动 CSS font-family、保存生效及无效值回退。
 
 - 删除预览下方的「模拟预览（缩小版）」/「已关闭：下次启动不会显示遮罩；以上仅为配色预览」状态行。
+
+## 第九轮（2026-12-23）：文件选择框 TopMost 修复
+
+- 用户反馈：helper 的「打开」对话框打开后始终置顶，连右键菜单都被压在下面。根因：`helper/ExtraNCMHelper.cs` 的 `owner.TopMost = true` + 120ms timer 持续 `SetWindowPos(popup, HWND_TOPMOST, ...)`。
+- 修复：仅首次出现时临时置顶并聚焦；`GetForegroundWindow() == popup`（或最多 10 个 tick ≈ 1.2s）后对对话框 `HWND_NOTOPMOST` 且 `owner.TopMost = false`，停止 timer。
+- 已重建 helper 并触发 picker 验证：对话框 `exstyle=65793`、`topmost=False`，owner `exstyle=589824`、`ownertopmost=False`；截图确认对话框仍显示在前。右键菜单待用户点一次确认。
