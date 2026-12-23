@@ -1,5 +1,6 @@
 // 页面运行时 - 从 React fiber 找到 dva store，缓存播放状态（同步 API 的基础）
 import { log } from './core.js';
+import { buildPlayingSong } from './playing-song.js';
 
 let store = null;
 let timer = null;
@@ -201,29 +202,6 @@ export function findStore() {
   return null;
 }
 
-function parseMaybe(v) {
-  if (typeof v !== 'string') return v;
-  try { return JSON.parse(v); } catch (e) { return null; }
-}
-
-function buildSong(playing) {
-  if (!playing) return null;
-  var track = parseMaybe(playing.curTrack);
-  if (!track && playing.resourceTrackId) {
-    track = { id: playing.resourceTrackId, name: playing.resourceName, duration: (playing.resourceDuration || 0) * 1000 };
-  }
-  if (!track || typeof track !== 'object' || !track.id) return null;
-  var artists = parseMaybe(playing.resourceArtists);
-  return {
-    data: track,
-    from: { fm: false },
-    artists: Array.isArray(artists) ? artists : (track.artists || null),
-    playId: playing.playId || null,
-    state: playing.playingState,
-    volume: playing.playingVolume
-  };
-}
-
 function refresh() {
   if (!store) store = findStore();
   if (!store) return;
@@ -231,7 +209,7 @@ function refresh() {
   try {
     var st = store.getState();
     snapshot.playing = st && st.playing ? st.playing : null;
-    snapshot.song = buildSong(snapshot.playing);
+    snapshot.song = buildPlayingSong(snapshot.playing);
     snapshot.updatedAt = Date.now();
     var songKey = snapshot.song && snapshot.song.data && snapshot.song.data.id ? String(snapshot.song.data.id) : null;
     var newPlayId = snapshot.playing && snapshot.playing.playId ? String(snapshot.playing.playId) : '';

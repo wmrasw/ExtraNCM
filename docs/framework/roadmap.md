@@ -119,7 +119,7 @@
 - [x] 3.1.41 基线补跑（1.1.2）：P0 7 稳定子集 smoke 17/17，3.1.44 对照 17/17；见 [smoke-1.1.2.md](../compatibility/smoke-1.1.2.md)。
 - [x] 全量 P0 10 同实例 smoke：修复 loader 的 `loadAt` 未随 plugin-state/dev-change reload 重置（`Page.frameNavigated` / `reloadPage` 重置）后，3.1.41 与 3.1.44 均 17/17，smoke 清理后的 dev reload 不再自动重启；见 [smoke-1.1.2.md](../compatibility/smoke-1.1.2.md)。
 - [ ] FM/语音/一起听、WebView2 缺失/数据保留分支与人工功能全量复测仍待补跑。
-- 2026-12-23 回归补跑（进行中）：`npm test` 253 pass / `build:examples` 8 包 / 官方客户端隔离真机与 1.1.13 升级已通过；新增 `schema-showcase` 示例；播客/语音播放页已复现并修复 player-content 隔离叠层；FM/一起听、WebView2 缺失/数据保留分支仍需人工复测。
+- 2026-12-23 回归补跑（进行中）：`npm test` 255 pass / `build:examples` 8 包 / 官方客户端隔离真机与 1.1.13 升级已通过；新增 `schema-showcase` 示例；播客/语音播放页已复现并修复 player-content 隔离叠层与封面元数据；FM/一起听、WebView2 缺失/数据保留分支仍需人工复测。
 - [ ] **暂不做（2026-12-17 决定）** 1.0.5 残余技术债：partial loaded 多 target owner 语义、detectInstallMode 自定义安装目录、helper FFT stop/start 竞态与 FindNcmWindow 筛选、DNS rebinding TOCTOU、WebView2 运行期端到端验证、release publish 对候选 update.json 的交叉校验；不进入主动开发队列，保留为维护模式 backlog，有真实反馈/需求再评估。
 
 ## Open Orpheus 兼容层（研究，不计入 1.x）

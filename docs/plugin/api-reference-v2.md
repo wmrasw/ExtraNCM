@@ -543,6 +543,9 @@ const onceOff = ctx.events.once('progress', (p) => {
 | 方法 | 说明 |
 |---|---|
 | `getPlayingSong()` | 当前歌曲，形状同 `song-changed`；无歌曲为 `null` |
+
+> 3.1.44 播客/语音（`resourceType:"voice"`）的 `curTrack` 为 null。`getPlayingSong()` 仍返回统一 shape：`data.id/name/duration` 取自 `curVoice`，`data.picUrl` 从 `curVoice.coverUrl` / `resourceCoverUrl` 回填，`data.album.name` 取 `curVoice.audio.name`，`artists` 在 `resourceArtists` 为空时使用 `curVoice.creator.nickname`。
+
 | `getPlayingProgress()` | `{ playId, current, position, duration, ratio, updatedAt }`；`current`/`position` 同为秒；`duration` 秒；无歌曲为 `null` |
 | `getPlaybackState()` | `{ state, playingState, volume, playId }`，用于初次进入页面时读取状态 |
 | `play()` / `pause()` / `togglePlay()` | 播放控制 |

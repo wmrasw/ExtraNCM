@@ -31,6 +31,20 @@ DOM 实测：`#vinyl-page-container` rect 1059×752，`#extrancm-player-takeover
 
 ![修复后：只剩 player-takeover](../assets/screenshots/podcast-takeover-fixed-2026-12-23.png)
 
+## 补充：播客封面 / 主播元数据（同日）
+
+隔离修复后，封面仍显示 ♪ 占位，说明 `ctx.ncm.getPlayingSong()` 对语音/播客的元数据也不完整。
+
+- 3.1.44 语音播放时 `playing.curTrack` 为 null，`resourceType === "voice"`；封面在 `playing.curVoice.coverUrl` / `playing.resourceCoverUrl`，主播在 `playing.curVoice.creator.nickname`，所属播单在 `curVoice.audio.name`。
+- 原 `buildSong()` 的 resource 回退只构造了 `{ id, name, duration }`，没有 `picUrl`，也忽略了 `curVoice`（即使 resourceCoverUrl 存在）。`player-takeover` 的 `coverUrl(song)` 只读 `data.picUrl` / `album.picUrl` / `data.coverUrl` 等，所以走 ♪ 占位。
+
+修复：把快照归一化抽到 `src/page/runtime/playing-song.js` 的 `buildPlayingSong()`；语音时从 `curVoice` 构造 track，回填 `data.picUrl = curVoice.coverUrl || resourceCoverUrl`，`data.album.name = curVoice.audio.name`，`artists` 在资源数组为空时取 `creator.nickname`。`store.js` 继续每轮调用同一函数生成 `getPlayingSong()`。
+
+验证：重走「播客 → 语音播放」后，`getPlayingSong` 返回 `data.picUrl=https://p4.music.126.net/...jpg`，`.pt-cover` 的 `naturalWidth=1080`、`complete=true`，占位已加 `is-hidden`；页面显示真实封面与主播名。新增 `test/playing-song.test.mjs`（2 条）覆盖普通 track 回退与 curVoice 语音归一化。`npm test` 255 pass。
+
+![修复后：播客封面上屏](../assets/screenshots/podcast-cover-fixed-2026-12-23.png)
+
+
 ## 仍未完成
 
 FM 真实页面、一起听（需房间/双端）、旧式回退页与 3.1.41 真机仍未逐项验证。

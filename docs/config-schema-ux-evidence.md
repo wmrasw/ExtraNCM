@@ -27,4 +27,4 @@
 
 ## 回归
 
-- `npm test` 253 pass（含 schema-showcase 示例守卫）；`npm run build:ui`、`npm run build:examples`、`npm run check`、`npm run check:links` 通过。
+- `npm test` 255 pass（含 schema-showcase 示例守卫）；`npm run build:ui`、`npm run build:examples`、`npm run check`、`npm run check:links` 通过。
