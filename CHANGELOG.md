@@ -5,7 +5,7 @@
 ### Added
 
 - v2 `config.schema` 新增 `format: "font"`：string 字段使用可搜索的系统字体选择器（复用 `FontFamilySelect` + `GET /api/app/fonts`），下拉项按各自字体预览，也可手动输入 CSS font-family；值仍为普通字符串，留空表示默认字体，`required` / allowClear 正常工作。
-- `schema-showcase` 示例升级为 1.1.0（`engines.extrancm >=1.1.16`）：新增 `fontFamily`（`format: "font"`，默认「微软雅黑」），徽标应用所选字体；同步示例 README 与示例守卫。
+- `schema-showcase` 示例升级为 1.1.0（`engines.extrancm >=1.1.16`）：新增 `fontFamily`（`format: "font"`，默认「微软雅黑」），徽标应用所选字体；同步示例 README 与示例守卫；已同步 ExtraNCM-plugins（commit `f2dba17`，Pages run `51325565772` success，在线 `schema-showcase` 1.1.0 / 2,658 B / sha256 `b401da60…`）。
 
 ### Tests
 

@@ -91,7 +91,7 @@ ExtraNCM 的灵感来自 BetterNCM 对网易云音乐插件生态的探索，“
 | [schema-showcase](docs/plugin/examples/schema-showcase/) | v2 `config.schema` 全控件示例：description / 校验 / dirty / 三选一、notice / font / date / file / slider / textarea / secret（v1.1.0 需 1.1.16+） |
 | [permission-demo](docs/plugin/examples/permission-demo/) · [hello-v2](docs/plugin/examples/hello-v2/) | 最小 v2 插件与权限声明 |
 
-> 示例源码在本仓库 [docs/plugin/examples](docs/plugin/examples/README.md)，并同步到 [ExtraNCM-plugins 的 `examples/`](https://github.com/wmrasw/ExtraNCM-plugins/tree/master/examples)；可直接安装的示例 `.plugin` 见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)（8 个示例，含 `theme-accent-2.0.0`、`player-takeover-2.0.0`、`schema-showcase-1.0.0`，不进入市场索引）。官方市场源 `https://wmrasw.github.io/ExtraNCM-plugins/` 由同一仓库的 Pages workflow 构建。
+> 示例源码在本仓库 [docs/plugin/examples](docs/plugin/examples/README.md)，并同步到 [ExtraNCM-plugins 的 `examples/`](https://github.com/wmrasw/ExtraNCM-plugins/tree/master/examples)；可直接安装的示例 `.plugin` 见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)（8 个示例，含 `theme-accent-2.0.0`、`player-takeover-2.0.0`、`schema-showcase-1.1.0`，不进入市场索引）。官方市场源 `https://wmrasw.github.io/ExtraNCM-plugins/` 由同一仓库的 Pages workflow 构建。
 
 管理器提供：插件 / 配置 / 市场 / 诊断 / 设置五个页面，支持启用开关、槽位冲突处理、详情抽屉、本地安装、多市场源、依赖与权限确认、安全模式、诊断 JSON 导出、全局热键、更新与回滚兜底。
 
