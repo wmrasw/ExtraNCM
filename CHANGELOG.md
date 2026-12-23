@@ -8,7 +8,7 @@
 
 ### Tests
 
-- `npm test` 253 pass（新增 schema-showcase 守卫）；`npm run build:examples` 产出 8 个示例包。
+- `npm test` 253 pass（新增 schema-showcase 守卫）；`npm run build:examples` 产出 8 个示例包；用户实机安装 `schema-showcase` 已测试并保存，dirty 时导航拦截正常。
 
 ## [1.1.13] - 2026-12-22
 

@@ -21,6 +21,10 @@
 - 官方客户端真机验收（3.1.44.205670，CDP 50114）：停掉正常 host 后，用临时 `LOCALAPPDATA=runtime/v2-acceptance/profile` + `--plugins-dev-dir` 指向 `schema-lab` 测试插件启动隔离 host；host attached=true，`loaded=["schema-lab"]`，插件 DOM 初始 `Schema Lab: 未命名 / auto`。清空 required → 字段错误并阻断（host config 保持 {}）；设置 name=真机保存成功、slider=70、interval=45、accent=#ffaa00、banner=imports/real-accept.png、notes 多行、secret → dirty；点侧栏弹出三选一，选「保存并离开」；随后用日期选择器选 31 号并保存 → config.releaseDate=2026-12-31，secrets 含 plugin.schema-lab.token，config 不含 token，UI 回到已保存，官方客户端插件 DOM 更新为 `Schema Lab: 真机保存成功 / auto`（onConfigChange 生效）。完成后停隔离 host、恢复正常 installed host，原 2 个 v1 插件重新 loaded。全程未写真实 LOCALAPPDATA 插件/配置数据。
 - 未覆盖：OO v2（当前不支持 v2，不适用）；真实系统文件选择对话框（mock 阶段验证了按钮/回填，真机通过路径输入验证保存）；未修改客户端安装目录。
 
+## 用户实机验证（2026-12-23）
+
+用户在本机 1.1.13 官方管理器安装 `schema-showcase` 后完成实机验证：已测试并保存；dirty 时导航拦截正常。
+
 ## 回归
 
-- `npm test` 252 pass；`npm run build:ui`、`npm run check`、`npm run check:links` 通过。
+- `npm test` 253 pass（含 schema-showcase 示例守卫）；`npm run build:ui`、`npm run build:examples`、`npm run check`、`npm run check:links` 通过。
