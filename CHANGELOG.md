@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 正式 v2 `config.schema` 全控件示例 [`docs/plugin/examples/schema-showcase`](docs/plugin/examples/schema-showcase)：`notice` / `required` / `date` / `file` / `slider` / `textarea` / `secret`，以及 dirty 与三选一离页确认；要求 ExtraNCM ≥ 1.1.13，权限 `files`（pick-file）与 `secrets`。
+
+### Tests
+
+- `npm test` 253 pass（新增 schema-showcase 守卫）；`npm run build:examples` 产出 8 个示例包。
+
 ## [1.1.13] - 2026-12-22
 
 > 管理器 v2 `config.schema` 表单 UX：description 行内展示、字段级校验与错误定位、dirty 状态和三选一离页确认；新增 `date` / `file` / `slider` / `textarea` / `notice` 控件与 allowClear；官方客户端隔离真机验收通过。

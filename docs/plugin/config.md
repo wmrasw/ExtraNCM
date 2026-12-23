@@ -49,7 +49,7 @@ manifest：
 
 管理器渲染表单时会用 `schema.default` 补齐缺失配置；保存时也会合并默认值。插件端仍应自己做一次默认值归一化，避免配置为空或旧版本缺字段时出错。
 
-表单 UX：`description` 行内显示；字段级校验错误会定位到字段并阻断保存；dirty 时显示「有未保存的更改」，离开页面会弹出「留在此页 / 放弃并离开 / 保存并离开」；文本、密码、颜色文本、文件路径、日期和下拉等控件支持 allowClear。
+表单 UX：`description` 行内显示；字段级校验错误会定位到字段并阻断保存；dirty 时显示「有未保存的更改」，离开页面会弹出「留在此页 / 放弃并离开 / 保存并离开」；文本、密码、颜色文本、文件路径、日期和下拉等控件支持 allowClear。完整可运行示例见 [examples/schema-showcase](./examples/schema-showcase/README.md)。
 
 保存流程：
 

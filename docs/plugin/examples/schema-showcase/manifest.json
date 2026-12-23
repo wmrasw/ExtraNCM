@@ -1,0 +1,125 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "schema-showcase",
+  "name": "Schema 表单示例",
+  "version": "1.0.0",
+  "author": "ExtraNCM",
+  "description": "v2 config.schema 全控件示例：notice / date / file / slider / textarea / required / secret",
+  "permissions": [
+    "files",
+    "secrets"
+  ],
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=1.1.13",
+    "api": ">=2.0"
+  },
+  "config": {
+    "schema": {
+      "type": "object",
+      "title": "Schema 表单示例",
+      "properties": {
+        "hint": {
+          "format": "notice",
+          "title": "Schema 表单示例",
+          "description": "都是标准 config.schema 字段：修改后点「保存配置」，或 dirty 离页时选择保存并离开。",
+          "level": "info"
+        },
+        "enabled": {
+          "type": "boolean",
+          "title": "显示状态徽标",
+          "default": true,
+          "description": "关闭后左下角的示例徽标隐藏，配置仍会保存。"
+        },
+        "label": {
+          "type": "string",
+          "title": "显示文字",
+          "default": "Schema 表单示例",
+          "required": true,
+          "description": "必填文本；清空后会出现字段级错误，保存会被阻断。"
+        },
+        "mode": {
+          "type": "string",
+          "title": "运行模式",
+          "enum": [
+            "auto",
+            "manual",
+            "off"
+          ],
+          "default": "auto",
+          "description": "下拉框；值会显示在徽标里。"
+        },
+        "opacity": {
+          "type": "integer",
+          "format": "slider",
+          "title": "不透明度",
+          "minimum": 0,
+          "maximum": 100,
+          "multipleOf": 5,
+          "default": 60,
+          "description": "滑块 + 数字输入，0–100，步长 5。"
+        },
+        "interval": {
+          "type": "integer",
+          "title": "刷新间隔（秒）",
+          "minimum": 1,
+          "maximum": 3600,
+          "default": 30,
+          "description": "数值范围 1–3600。"
+        },
+        "accent": {
+          "type": "string",
+          "format": "color",
+          "title": "强调色",
+          "default": "#7c9cff",
+          "description": "颜色选择器 + 十六进制文本输入。"
+        },
+        "startDate": {
+          "type": "string",
+          "format": "date",
+          "title": "开始日期",
+          "default": "2026-12-22",
+          "description": "日期选择器，格式为 YYYY-MM-DD。"
+        },
+        "banner": {
+          "type": "string",
+          "format": "file",
+          "title": "背景文件",
+          "accept": [
+            "image/*"
+          ],
+          "maxBytes": 8388608,
+          "description": "「选择文件…」调用 host pick-file，复制到 plugin-data/schema-showcase/imports/ 并回填相对路径（需 files 权限）。"
+        },
+        "notes": {
+          "type": "string",
+          "format": "textarea",
+          "title": "备注",
+          "default": "这是一个 schema 表单示例。",
+          "description": "多行文本输入。"
+        },
+        "apiToken": {
+          "type": "string",
+          "format": "password",
+          "secret": true,
+          "title": "访问密钥",
+          "description": "保存到 host secrets，不写入 ctx.config（需 secrets 权限）；留空保持原值。"
+        },
+        "advanced": {
+          "type": "string",
+          "title": "高级参数",
+          "default": "",
+          "description": "可选文本，可留空。"
+        }
+      }
+    }
+  }
+}

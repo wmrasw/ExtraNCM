@@ -9,13 +9,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const examples = join(root, 'docs', 'plugin', 'examples');
 
 test('examples: 示例 manifest 均通过校验并声明互斥', () => {
-  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover']) {
+  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover', 'schema-showcase']) {
     const dir = join(examples, name);
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     const errors = validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel)));
     assert.deepEqual(errors, [], name + ': ' + errors.join('; '));
-    // 1.0 示例统一以 1.0 为基线；避免示例 engines 与文档“1.0 起使用 >=1.0.0”及 0.x v2 无承诺冲突。
-    assert.equal(manifest.engines && manifest.engines.extrancm, '>=1.0.0', name + ': engines.extrancm 应为 >=1.0.0');
+    // 旧示例以 1.0 为基线；schema-showcase 使用 1.1.13 才加入的 schema 控件。
+    assert.equal(manifest.engines && manifest.engines.extrancm, name === 'schema-showcase' ? '>=1.1.13' : '>=1.0.0', name + ': engines.extrancm 基线');
     assert.equal(manifest.engines && manifest.engines.ncm, '>=3.1.41', name + ': engines.ncm 应为 >=3.1.41');
     assert.equal(manifest.engines && manifest.engines.api, '>=2.0', name + ': engines.api 应为 >=2.0');
   }
@@ -126,4 +126,27 @@ test('examples: theme-accent 与 player-takeover 符合 v2 清理与权限约束
   assert.match(ncm, /dispatchPlaying\('playing\/resume', \{ triggerScene: 'unknown' \}\)/);
   assert.doesNotMatch(ncm, /dispatchPlaying\('playing\/resume'\)/);
   assert.doesNotMatch(ncm, /triggerScene: 'user'/);
+});
+
+test('examples: schema-showcase 覆盖新 schema 控件、权限与清理', () => {
+  const dir = join(examples, 'schema-showcase');
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.slug, 'schema-showcase');
+  assert.deepEqual(manifest.permissions, ['files', 'secrets']);
+  assert.deepEqual(manifest.engines, { ncm: '>=3.1.41', extrancm: '>=1.1.13', api: '>=2.0' });
+  const props = manifest.config.schema.properties;
+  assert.equal(props.hint.format, 'notice');
+  assert.equal(props.label.required, true);
+  assert.equal(props.opacity.format, 'slider');
+  assert.equal(props.startDate.format, 'date');
+  assert.equal(props.banner.format, 'file');
+  assert.deepEqual(props.banner.accept, ['image/*']);
+  assert.equal(props.notes.format, 'textarea');
+  assert.equal(props.apiToken.secret, true);
+  const src = readFileSync(join(dir, 'main.js'), 'utf8');
+  assert.match(src, /ctx\.config/);
+  assert.match(src, /ctx\.onConfigChange/);
+  assert.match(src, /ctx\.secrets\.get\('apiToken'\)/);
+  assert.match(src, /ctx\.dispose/);
+  assert.doesNotMatch(src, /localStorage|hijack|betterncm\./);
 });

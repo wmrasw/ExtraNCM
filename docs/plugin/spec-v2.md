@@ -178,7 +178,7 @@ plugin.onUnload(function (ctx) {
 
 管理器表单 UX：`description` 在字段标题下直接展示；`required`、数值范围、`pattern`、`format: "color"`、`date`、`enum` 等错误显示在对应字段下并阻断保存；有未保存更改时显示状态并禁用无变更的保存，离开当前页面前弹出「留在此页 / 放弃并离开 / 保存并离开」三选一；文本、密码、颜色文本、文件路径、日期、下拉等控件支持 allowClear。
 
-不是完整 JSON Schema；直接改配置文件仍可绕过前端校验，插件需自行归一化。
+完整示例见 [examples/schema-showcase](./examples/schema-showcase/README.md)。不是完整 JSON Schema；直接改配置文件仍可绕过前端校验，插件需自行归一化。
 
 ## 5. 权限与信任
 

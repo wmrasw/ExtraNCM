@@ -13,6 +13,7 @@
 | [wooden-fish-page](./wooden-fish-page) | 同一个电子木鱼，改用 config.page 自定义全区域设置页 |
 | [permission-demo](./permission-demo) | 声明 files 权限：安装弹窗确认，安装后写入 plugin-data |
 | [background-picker](./background-picker) | 使用 `ctx.fs.pickFile` 选择本地图片作为背景，`ctx.fs.readFile` 读取副本 |
+| [schema-showcase](./schema-showcase) | `config.schema` 全控件：notice / required / date / file / slider / textarea / secret，dirty 与三选一离页确认（需 ExtraNCM ≥ 1.1.13） |
 | [theme-accent](./theme-accent) | 真实主题（2.0）：默认浅色，完整桥接原生 `--color*` 强调色族；统一导航/tab/搜索/列表/播放栏/心形/弹层，播放页深色底；`ctx.theme` 托管 + owner 信号 + 热更新 |
 | [player-takeover](./player-takeover) | 真实播放页接管：最小 `player-content` 插槽（框架只插入/隔离/清理）+ 插件自己用 DOM/CSS 铺满整页、透明化原生 chrome、按配置隐藏底栏并计算安全区；进度/状态通过 `AudioPlayer` 同步；旧式页回退 takeover |
 | [v2-capabilities.md](./v2-capabilities.md) | v2 能力片段索引（非可运行插件） |
@@ -36,6 +37,7 @@ build/examples/wooden-fish-1.0.0.plugin
 build/examples/wooden-fish-page-1.0.0.plugin
 build/examples/permission-demo-1.0.0.plugin
 build/examples/background-picker-1.0.0.plugin
+build/examples/schema-showcase-1.0.0.plugin
 build/examples/theme-accent-2.0.0.plugin
 build/examples/player-takeover-2.0.0.plugin
 ```
@@ -60,7 +62,7 @@ build/examples/player-takeover-2.0.0.plugin
 - 示例只演示规范，不是官方功能；
 - v2 示例使用 `ctx.storage` / `ctx.config` / `ctx.fs`，不要使用客户端 `localStorage` 做持久化；
 - 自定义配置页示例使用 sandbox iframe + postMessage，页面自己控制 padding 和滚动。
-- 示例统一以 ExtraNCM 1.0 为基线：`engines.extrancm: ">=1.0.0"`、`engines.ncm: ">=3.1.41"`、`engines.api: ">=2.0"`；下方 0.14 / 0.13 验证记录仅为历史快照，0.x v2 不享有兼容承诺；
+- 示例默认以 ExtraNCM 1.0 为基线：`engines.extrancm: ">=1.0.0"`、`engines.ncm: ">=3.1.41"`、`engines.api: ">=2.0"`；`schema-showcase` 因使用 1.1.13 新增的 schema 控件，要求 `engines.extrancm: ">=1.1.13"`。下方 0.14 / 0.13 验证记录仅为历史快照，0.x v2 不享有兼容承诺；
 
 ## 真实客户端验证（历史记录）
 
