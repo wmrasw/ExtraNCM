@@ -5,6 +5,7 @@
 ### Added
 
 - 启动遮罩设置：背景图片与动图（进度圈）输入框旁新增「选择文件…」按钮，经 `POST /api/app/pick-bootmask-image` 调 helper 原生文件选择框（png / jpg / jpeg / webp / gif / bmp / apng，≤8 MB），回填本地绝对路径。
+- 启动遮罩文本字体改为可搜索的系统字体选择框：`GET /api/app/fonts` 从 Windows InstalledFontCollection 枚举并缓存字体家族；选项按各自字体样式预览并保留手动输入；可复用 `FontFamilySelect` 组件预留给后续 v2 `config.schema`。
 
 ### Changed
 
@@ -12,7 +13,7 @@
 
 ### Tests
 
-- `npm test` 256 pass（新增 boot-mask dirty guard 与 picker 接线断言）；`npm run build:ui` 通过；隔离 source manager UI 冒烟通过（见 boot-mask-settings-evidence.md 第六轮）。
+- `npm test` 258 pass（新增 boot-mask dirty guard / picker / font-family 选择器断言）；`npm run build:ui` 通过；隔离 source manager UI 冒烟通过（见 boot-mask-settings-evidence.md 第六、七轮）。
 
 ## [1.1.14] - 2026-12-23
 

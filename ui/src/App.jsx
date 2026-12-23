@@ -4,6 +4,7 @@ import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { configFieldKind, validateConfigFields, isConfigDirty, isConfigNoticeField, isConfigSecretField, toColorPickerValue } from './config-validate.js';
 import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath } from './boot-mask-settings.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate, applyPendingPluginToggles } from './state-sync.js';
+import FontFamilySelect from './FontFamilySelect.jsx';
 
 const { Row, Col } = Grid;
 const { Text } = Typography;
@@ -2162,7 +2163,7 @@ export default function App() {
             <Button loading={bootMaskPicking === 'spinnerImage'} disabled={!!bootMaskPicking} onClick={() => pickBootMaskImage('spinnerImage')}>选择文件…</Button>
           </div>
           <span className="ncm-muted">文本字体（可选）</span>
-          <Input allowClear value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
+          <FontFamilySelect value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
         </div>
         <div className="ncm-muted" style={{ marginTop: 12 }}>图片与动图支持 http(s) URL、data:image 或本地绝对路径（如 C:/Images/bg.png），本地文件最大 8MB；动图留空时使用转圈颜色。字体填 CSS font-family，留空使用默认字体。保存后下次启动 / 重载客户端生效；越界值会回退为默认。</div>
       </Card>

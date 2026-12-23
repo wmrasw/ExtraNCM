@@ -816,6 +816,11 @@ export function startHost(opts) {
         return;
       }
       if (route === '/api/app/info') { sendJSON(res, 200, { ok: true, info: opts.getAppInfo() }); return; }
+      if (route === '/api/app/fonts') {
+        try { sendJSON(res, 200, { ok: true, result: await opts.getSystemFonts() }); }
+        catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/app/licenses') { sendJSON(res, 200, { ok: true, result: opts.getAppLicenses() }); return; }
       if (route === '/api/update/download/status' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.getUpdateDownload() }); return; }
       if (route === '/api/update/download' && req.method === 'POST') {

@@ -53,3 +53,11 @@
 - 浏览器（隔离 source host / 临时 LOCALAPPDATA）实测：改背景图 → dirty tag；点插件 → 弹窗；留在此页 → 仍在启动遮罩且 dirty 保留；再点返回 → 再弹窗；放弃并离开 → 回设置页，重开启动遮罩无 dirty；再次改背景图 → 保存并离开 → 跳到插件页，config 的 `app.bootMask.backgroundImage` 已保存。
 - 文件选择：背景图片与动图（进度圈）字段旁均新增「选择文件…」。点击后请求 `/api/app/pick-bootmask-image`，helper 的 `app.openFileDialog` 打开原生「打开」对话框（图片过滤器、8MB 上限校验，返回路径后回填输入框）。测试机自动化成功看到 Windows「打开」窗口（文件名 Edit + 打开按钮），但窗口位于屏幕外、自动化点击未能在 helper 120s 超时内完成提交，故「选完文件 → 回填 → 预览」需人工点一次确认。
 - 检查：`npm test` 256 pass；`npm run check`、`npm run check:links`、`npm run build:ui` 通过。
+
+## 第七轮（2026-12-23）：系统字体选择
+
+- host 新增 `GET /api/app/fonts`：异步调用 PowerShell/.NET `InstalledFontCollection`，缓存系统字体家族；本机返回 338 个字体，含中文名（微软雅黑、华文楷体、宋体…）。
+- 新增可复用 `ui/src/FontFamilySelect.jsx`：Arco `AutoComplete` + `virtualListProps`，保留手动输入，选项 `<span style={{ fontFamily: fontFamilyCss(name) }}>` 按字体自身预览，搜索走 AutoComplete 默认按 value 过滤；字体列表模块级缓存。
+- 启动遮罩「文本字体（可选）」由普通 Input 换成 `FontFamilySelect`。浏览器冒烟：打开下拉，选中「华文楷体」后 input value=`华文楷体`、出现「有未保存的更改」、选项 computed `fontFamily` 为华文楷体；未保存。
+- 复用边界：组件只依赖 `value/onChange` 和 `/api/app/fonts`，后续 `config.schema` 的字体格式字段可直接使用；当前未新增 schema `format`。
+- 测试：`npm test` 258 pass；`npm run check`、`check:links`、`build:ui` 通过。

@@ -619,6 +619,30 @@ function runPowerShell(args, timeoutMs) {
   });
 }
 
+let systemFontsCache = null;
+let systemFontsPromise = null;
+async function listSystemFonts() {
+  if (systemFontsCache) return systemFontsCache;
+  if (systemFontsPromise) return systemFontsPromise;
+  systemFontsPromise = (async function () {
+    if (process.platform !== 'win32') { systemFontsCache = { fonts: [], count: 0 }; return systemFontsCache; }
+    const script = [
+      '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
+      'Add-Type -AssemblyName System.Drawing',
+      '$f = New-Object System.Drawing.Text.InstalledFontCollection',
+      '@($f.Families | ForEach-Object { $_.Name }) | Sort-Object -Unique | ConvertTo-Json -Compress'
+    ].join('; ');
+    const out = await runPowerShell(['-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], 30000);
+    let parsed = JSON.parse(String(out || '').replace(/^\uFEFF/, '').trim() || '[]');
+    if (typeof parsed === 'string') parsed = [parsed];
+    const fonts = Array.from(new Set((Array.isArray(parsed) ? parsed : []).map((x) => String(x || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+    if (!fonts.length) throw new Error('未取得系统字体列表');
+    systemFontsCache = { fonts, count: fonts.length };
+    return systemFontsCache;
+  })().finally(function () { systemFontsPromise = null; });
+  return systemFontsPromise;
+}
+
 async function runManagerAction(action) {
   try {
     const out = await runPowerShell(['-File', CLOSE_MANAGERS_SCRIPT, '-Action', action], 15000);
@@ -1438,6 +1462,7 @@ host = await startHost({
   },
   getContext: context,
   readBootMaskImage: (value) => ({ dataUrl: readBootMaskImageDataUrl(value) }),
+  getSystemFonts: () => listSystemFonts(),
   pickBootMaskImage: () => pickBootMaskImage(),
   getOpenOrpheusOverview: () => getOpenOrpheusOverview(),
   getOpenOrpheusAdapterLatest: () => fetchLatestOpenOrpheusAdapterRelease(netFetch),
