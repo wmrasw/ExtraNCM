@@ -14,6 +14,7 @@ export function configFieldKind(schema) {
   if (!schema || typeof schema !== 'object' || isConfigNoticeField(schema)) return 'notice';
   if (schema.format === 'date') return 'date';
   if (schema.format === 'file') return 'file';
+  if (schema.format === 'font') return 'font';
   if (schema.type === 'number' || schema.type === 'integer') return schema.format === 'slider' ? 'slider' : 'number';
   if (schema.type === 'boolean') return 'boolean';
   if (schema.format === 'color' && !Array.isArray(schema.enum)) return 'color';

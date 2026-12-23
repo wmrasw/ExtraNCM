@@ -45,6 +45,7 @@ manifest：
 - `format: "date"` → 日期选择器（`YYYY-MM-DD`；可选 `minimum` / `maximum` 日期范围）
 - `format: "slider"` → number/integer 的滑块 + 数字输入（沿用 `minimum` / `maximum` / `multipleOf`）
 - `format: "file"` → 文件路径 +「选择文件…」；经 host `/api/plugin-data/pick-file` 复制到 `plugin-data/<slug>/imports/` 并回填相对路径，需 `files` 权限。可选 `accept`（默认 `["*/*"]`）与 `maxBytes`（默认 64MB）
+- `format: "font"` → 字体选择器：string 字段使用可搜索的已安装系统字体列表（`GET /api/app/fonts`，本机缓存），选项按各自字体预览，也可手动输入 CSS font-family；值仍为普通字符串，留空使用默认字体。
 - `format: "textarea"` → 多行文本；`format: "notice"` → 只读提示块（`title` / `description` / `level`，不写入配置）
 
 管理器渲染表单时会用 `schema.default` 补齐缺失配置；保存时也会合并默认值。插件端仍应自己做一次默认值归一化，避免配置为空或旧版本缺字段时出错。

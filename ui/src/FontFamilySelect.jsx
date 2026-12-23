@@ -20,7 +20,7 @@ export function loadSystemFonts() {
 }
 
 // 可复用的系统字体选择控件：支持手动输入 + 搜索 + 每项按自身字体预览（v2 config.schema 后续可直接复用）。
-export default function FontFamilySelect({ value, onChange, placeholder, disabled, style }) {
+export default function FontFamilySelect({ value, onChange, placeholder, disabled, style, error }) {
   const [fonts, setFonts] = useState(() => (Array.isArray(cachedFonts) ? cachedFonts : []));
   const [loading, setLoading] = useState(!Array.isArray(cachedFonts));
   useEffect(() => {
@@ -36,6 +36,7 @@ export default function FontFamilySelect({ value, onChange, placeholder, disable
       onChange={(v) => onChange(v == null ? '' : v)}
       data={data}
       loading={loading}
+      status={error ? 'error' : undefined}
       allowClear
       placeholder={placeholder}
       disabled={disabled}

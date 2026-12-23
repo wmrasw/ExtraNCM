@@ -1483,6 +1483,7 @@ export default function App() {
         </div>
       );
     }
+    if (kind === 'font') return <FontFamilySelect value={val || ''} onChange={onChange} placeholder={schema.placeholder || '默认字体'} error={!!error} />;
     if (kind === 'select') return <Select allowClear style={{ width: '100%' }} value={val} options={schema.enum.map((x) => ({ label: String(x), value: x }))} onChange={onChange} />;
     if (kind === 'secret') {
       const isSet = secretKeys.some((k) => k === 'plugin.' + plugin.slug + '.' + name);

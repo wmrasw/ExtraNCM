@@ -74,3 +74,16 @@ test('config schema UX source: 描述/错误/dirty/三选一离页守卫与四�
   assert.match(app, /isConfigNoticeField\(schema\)/);
   assert.match(app, /cfgField\b|cfgShowErrors/);
 });
+
+test('config schema font format: string font field uses the reusable FontFamilySelect and only required validation applies', () => {
+  const font = { type: 'string', format: 'font' };
+  assert.equal(configFieldKind(font), 'font');
+  assert.equal(configFieldKind({ type: 'string', format: 'textarea' }), 'textarea');
+  assert.equal(validateConfigValue(font, ''), null);
+  assert.equal(validateConfigValue(font, 'Microsoft YaHei'), null);
+  assert.match(validateConfigValue({ ...font, required: true }, ' '), /必填/);
+  assert.match(app, /if \(kind === 'font'\) return <FontFamilySelect value=\{val \|\| ''\} onChange=\{onChange\} placeholder=\{schema\.placeholder \|\| '默认字体'\} error=\{!!error\} \/>;/);
+  const component = readFileSync(join(root, 'ui', 'src', 'FontFamilySelect.jsx'), 'utf8');
+  assert.match(component, /status=\{error \? 'error' : undefined\}/);
+  assert.match(component, /export default function FontFamilySelect\(\{ value, onChange, placeholder, disabled, style, error \}\)/);
+});

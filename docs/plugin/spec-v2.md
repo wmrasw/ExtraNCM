@@ -173,6 +173,7 @@ plugin.onUnload(function (ctx) {
 - `format: "date"` → 日期选择器，值为 `YYYY-MM-DD`；可用 `minimum` / `maximum`（同格式日期字符串）限制日期范围。
 - `format: "slider"` → number/integer 的滑块 + 数字输入；沿用 `minimum` / `maximum` / `multipleOf`，未声明时为 0–100 / 步长 1。
 - `format: "file"` → 文件路径输入 +「选择文件…」，通过 host `/api/plugin-data/pick-file` 复制到 `plugin-data/<slug>/imports/` 并回填相对路径；需 `files` 权限。可选 `accept`（字符串数组，规则同 `ctx.fs.pickFile`，默认 `["*/*"]`）与 `maxBytes`（默认 64MB，硬上限 256MB）。
+- `format: "font"` → string 字体选择器：搜索已安装系统字体（`GET /api/app/fonts`）、按自身字体预览，也允许手动输入 CSS font-family；空值表示默认字体，`required` 仍校验。
 - `format: "textarea"` → 多行文本输入。
 - `format: "notice"` → 只读提示块（不写入配置）；`title` 作标题，`description` 作正文，`level` 可为 `info`（默认）/ `warning` / `error` / `success`。
 
@@ -670,7 +671,7 @@ v2 插件可声明已知可能不兼容的插件 slug：
 | v2 manifest + injects/entry 扫描、严格校验 | ✅ 1.0（含 manifest_version/binaries/hijacks/library/slots/engines/incompatibleWith） |
 | ctx 基础对象 / logger / storage / config / assets / hasPermission | ✅ |
 | 生命周期（onLoad 等待/跟踪、onAllPluginsLoaded 传 ctx、onConfigChange、onUnload/onDisable、onUninstall、dispose） | ✅ 1.0 |
-| schema 配置表单（含 min/max/multipleOf/pattern/format:color/secret/required、date/file/slider/textarea/notice、字段级校验与 dirty 离页确认） | ✅ |
+| schema 配置表单（含 min/max/multipleOf/pattern/format:color/secret/required、date/file/font/slider/textarea/notice、字段级校验与 dirty 离页确认） | ✅ |
 | config.page（sandbox iframe + postMessage init/ready/save/notify + CSP + 全区域布局） | ✅ Stable 协议（UI 隔离，非完整沙箱） |
 | v2 禁用旧版 onConfig | ✅ 忽略 + 开发者提醒 + 渲染器拒绝 |
 | ctx.fs 数据目录隔离 / 流式 writeFile / rename / unzip | ✅ |

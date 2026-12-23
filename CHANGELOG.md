@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- v2 `config.schema` 新增 `format: "font"`：string 字段使用可搜索的系统字体选择器（复用 `FontFamilySelect` + `GET /api/app/fonts`），下拉项按各自字体预览，也可手动输入 CSS font-family；值仍为普通字符串，留空表示默认字体，`required` / allowClear 正常工作。
+
+### Tests
+
+- `npm test` 263 pass（新增 `format: "font"` 字段类型 / 校验 / 渲染接线断言）；`npm run build:ui` 通过。
+
 ## [1.1.15] - 2026-12-23
 
 > 启动遮罩体验升级：未保存改动提示与三选一离页确认、背景图/进度圈文件选择、系统字体预览选择；同时修复 helper 文件框永久置顶，管理器禁止缩放并在关于页显示 WebView2 版本，修正安全模式按钮间距。
