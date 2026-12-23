@@ -1,14 +1,22 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.14] - 2026-12-23
+
+> 修复 3.1.44 播客/语音播放页：player-content 隔离覆盖 voiceplay / userfm 容器，解决与原生播客详情的叠层；getPlayingSong 从 curVoice 回填封面与主播元数据；另新增 v2 config.schema 全控件示例 schema-showcase。
 
 ### Added
 
 - 正式 v2 `config.schema` 全控件示例 [`docs/plugin/examples/schema-showcase`](docs/plugin/examples/schema-showcase)：`notice` / `required` / `date` / `file` / `slider` / `textarea` / `secret`，以及 dirty 与三选一离页确认；要求 ExtraNCM ≥ 1.1.13，权限 `files`（pick-file）与 `secrets`；已同步 ExtraNCM-plugins `3e93a6f`（Pages run `51232240013`，`examples.json` 共 8 项）。
 
+### Fixed
+
+- 修复 3.1.44 播客/语音播放页 player-content 隔离遗漏：player-content 现在同时隐藏 `#vinyl-page-container` 内的 `page_pc_songplay` / `page_pc_voiceplay` / `page_pc_userfm_songplay`，并逐元素恢复 visibility / aria-hidden / inert；修复 player-takeover 与原生播客详情叠层。
+- 修复播客/语音 `getPlayingSong()` 元数据：从 `curVoice.coverUrl` / `resourceCoverUrl` 回填 `data.picUrl`，`data.album.name` 取 `curVoice.audio.name`，`artists` 回退 `creator.nickname`；修复 player-takeover 封面 ♪ 占位。
+
 ### Tests
 
 - `npm test` 255 pass（新增 schema-showcase 守卫与 playing-song 归一化测试）；`npm run build:examples` 产出 8 个示例包；用户实机安装 `schema-showcase` 已测试并保存，dirty 时导航拦截正常。
+- 3.1.44 真机播客：叠层修复后 `page_pc_voiceplay` 隐藏/退出恢复，`data.picUrl` 回填后封面自然宽 1080、主播正常；漫游正常；一起听因无房间/双端环境未能测试（未覆盖）。
 
 ## [1.1.13] - 2026-12-22
 
