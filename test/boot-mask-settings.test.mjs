@@ -65,6 +65,17 @@ test('boot-mask settings are wired through runtimeConfig, host preview endpoint,
   assert.ok(!app.includes('showProgress'));
   assert.ok(app.includes('app.bootMask'));
   assert.ok(app.includes('自定义启动遮罩…'));
+  assert.ok(app.includes('对客户端启动 / 重载时显示的遮罩进行自定义；官方客户端与 Open Orpheus 共用此设置。'));
+  assert.ok(!app.includes('官方客户端与 Open Orpheus 共用这组设置'));
+  assert.ok(app.includes('关闭后不显示转圈或动图'));
+  assert.ok(!app.includes('n/N 加载文案照常显示'));
+  assert.ok(app.includes('修改加载动画与提示文字的显示位置'));
+  assert.ok(app.includes('仅在已设置背景图片时可用'));
+  assert.ok(!app.includes('模糊只作用于背景图'));
+  assert.ok(app.includes('文本字体可从系统字体中选择，也可手动输入 CSS font-family'));
+  assert.ok(app.includes('也可以点「选择文件…」'));
+  assert.ok(!app.includes('模拟预览（缩小版）'));
+  assert.ok(!app.includes('已关闭：下次启动不会显示遮罩'));
   assert.ok(app.includes('遮罩预览'));
   assert.ok(app.includes('backgroundColor'));
   assert.ok(app.includes('backgroundImage'));

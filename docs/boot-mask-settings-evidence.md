@@ -61,3 +61,10 @@
 - 启动遮罩「文本字体（可选）」由普通 Input 换成 `FontFamilySelect`。浏览器冒烟：打开下拉，选中「华文楷体」后 input value=`华文楷体`、出现「有未保存的更改」、选项 computed `fontFamily` 为华文楷体；未保存。
 - 复用边界：组件只依赖 `value/onChange` 和 `/api/app/fonts`，后续 `config.schema` 的字体格式字段可直接使用；当前未新增 schema `format`。
 - 测试：`npm test` 258 pass；`npm run check`、`check:links`、`build:ui` 通过。
+
+## 第八轮（2026-12-23）：文案精简
+
+- 顶部卡片介绍改为「对客户端启动 / 重载时显示的遮罩进行自定义；官方客户端与 Open Orpheus 共用此设置。」并移除「显示启动遮罩」旁重复的共用提示。
+- 缩短加载动画、位置、背景模糊/压暗的帮助文案；底部总说明按当前能力校正：支持 URL / data:image / 本地路径 / 选择文件、8MB、动图留空使用转圈颜色、系统字体选择或手动 CSS font-family、保存生效及无效值回退。
+
+- 删除预览下方的「模拟预览（缩小版）」/「已关闭：下次启动不会显示遮罩；以上仅为配色预览」状态行。

@@ -2103,7 +2103,6 @@ export default function App() {
               <div>{bootMaskPreviewText}</div>
             </div>
           </div>
-          <div className="ncm-muted">{bootMaskDraft.enabled ? '模拟预览（缩小版）' : '已关闭：下次启动不会显示遮罩；以上仅为配色预览'}</div>
           {bootMaskImageError ? <div style={{ color: '#ff7a7a' }}>{bootMaskImageError}</div> : null}
         </div>
       </Card>
@@ -2111,17 +2110,16 @@ export default function App() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Switch checked={!!bootMaskDraft.enabled} onChange={(value) => setBootMaskField('enabled', value)} />
           <span>显示启动遮罩</span>
-          <span className="ncm-muted">官方客户端与 Open Orpheus 共用这组设置</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
           <Switch checked={bootMaskDraft.showSpinner !== false} onChange={(value) => setBootMaskField('showSpinner', value)} />
           <span>加载动画</span>
-          <span className="ncm-muted">关闭后不显示转圈或动图，n/N 加载文案照常显示</span>
+          <span className="ncm-muted">关闭后不显示转圈或动图</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
           <span>提示位置</span>
           <Select value={bootMaskDraft.position} onChange={(value) => setBootMaskField('position', value)} style={{ width: 160 }} options={[{ label: '居中', value: 'center' }, { label: '右下角', value: 'bottom-right' }]} />
-          <span className="ncm-muted">右下角时：文案在左、加载动画在最右，整体靠右下</span>
+          <span className="ncm-muted">修改加载动画与提示文字的显示位置</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
           <span>缩放比例</span>
@@ -2138,7 +2136,7 @@ export default function App() {
             <Switch disabled={!bootMaskHasBackground} checked={bootMaskHasBackground && !!bootMaskDraft.backgroundDim} onChange={(value) => setBootMaskField('backgroundDim', value)} />
             <span>背景压暗</span>
           </span>
-          <span className="ncm-muted">仅在已设置背景图片时可用；模糊只作用于背景图，压暗叠加 35% 黑色</span>
+          <span className="ncm-muted">仅在已设置背景图片时可用</span>
         </div>
         <div style={{ marginTop: 18, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(160px, 1fr))', gap: 16, maxWidth: 760 }}>
           {[['backgroundColor', '背景颜色'], ['textColor', '文字颜色'], ['spinnerColor', '转圈颜色']].map(([key, label]) => (
@@ -2165,7 +2163,7 @@ export default function App() {
           <span className="ncm-muted">文本字体（可选）</span>
           <FontFamilySelect value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
         </div>
-        <div className="ncm-muted" style={{ marginTop: 12 }}>图片与动图支持 http(s) URL、data:image 或本地绝对路径（如 C:/Images/bg.png），本地文件最大 8MB；动图留空时使用转圈颜色。字体填 CSS font-family，留空使用默认字体。保存后下次启动 / 重载客户端生效；越界值会回退为默认。</div>
+        <div className="ncm-muted" style={{ marginTop: 12 }}>背景图片与动图（进度圈）支持 http(s) URL、data:image 或本地绝对路径（如 C:/Images/bg.png），也可以点「选择文件…」；本地文件最大 8MB，动图留空时使用转圈颜色。文本字体可从系统字体中选择，也可手动输入 CSS font-family，留空使用默认字体。保存后，下次启动或重载客户端生效；无效或越界值将回退为默认。</div>
       </Card>
     </>
   );
@@ -2200,7 +2198,7 @@ export default function App() {
       </Card>
       <Card style={{ marginTop: 16 }} title="启动遮罩">
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
-          客户端启动 / 重载时显示「正在加载插件…」遮罩。可自定义显示开关、加载动画、位置（居中 / 右下角）、缩放比例、背景 / 文字 / 转圈颜色，以及背景图片、动图、字体（官方客户端与 Open Orpheus 共用）。
+          对客户端启动 / 重载时显示的遮罩进行自定义；官方客户端与 Open Orpheus 共用此设置。
         </div>
         <Button type="primary" onClick={openBootMaskSettings}>自定义启动遮罩…</Button>
       </Card>
