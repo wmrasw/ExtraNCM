@@ -181,6 +181,7 @@ namespace ExtraNCMManagerHost {
       private ulong blockedNavigationId = 0;
       private bool wasMinimized;
       private string pendingUrl = null;
+      private string webview2Version = "";
       private string presenceUrl = null;
       private string presenceToken = null;
       private int presenceBusy = 0;
@@ -287,10 +288,26 @@ namespace ExtraNCMManagerHost {
         navRetries = 0;
         SetPresenceEndpoint(next);
         try {
-          if (webView != null && webView.CoreWebView2 != null) webView.Source = target;
+          if (webView != null && webView.CoreWebView2 != null) webView.Source = new Uri(AppendWebView2Version(target.AbsoluteUri));
           else pendingUrl = next;
           ForceForeground(Handle);
         } catch (Exception) { }
+      }
+
+      private string AppendWebView2Version(string raw) {
+        if (string.IsNullOrEmpty(webview2Version) || string.IsNullOrEmpty(raw)) return raw;
+        try {
+          var u = new Uri(raw, UriKind.Absolute);
+          string query = u.Query.StartsWith("?") ? u.Query.Substring(1) : u.Query;
+          var parts = new System.Collections.Generic.List<string>();
+          foreach (string part in query.Split(new char[] { '&' }, StringSplitOptions.RemoveEmptyEntries)) {
+            if (!part.StartsWith("wv2=", StringComparison.Ordinal)) parts.Add(part);
+          }
+          parts.Add("wv2=" + Uri.EscapeDataString(webview2Version));
+          var builder = new UriBuilder(u);
+          builder.Query = string.Join("&", parts.ToArray());
+          return builder.Uri.AbsoluteUri;
+        } catch (Exception) { return raw; }
       }
 
       private void SetPresenceEndpoint(string raw) {
@@ -438,6 +455,7 @@ namespace ExtraNCMManagerHost {
             envOptions.AdditionalBrowserArguments = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
             var env = await CoreWebView2Environment.CreateAsync(null, folder, envOptions);
             await webView.EnsureCoreWebView2Async(env);
+            try { webview2Version = webView.CoreWebView2.Environment.BrowserVersionString; } catch (Exception) { }
             try {
               webView.CoreWebView2.ProcessFailed += delegate(object sender, CoreWebView2ProcessFailedEventArgs args) {
                 ScheduleReload(800);
@@ -500,7 +518,7 @@ namespace ExtraNCMManagerHost {
               }
               if (navRetries < 20) { navRetries += 1; ScheduleReload(1000); }
             };
-            webView.Source = new Uri(pendingUrl != null ? pendingUrl : url);
+            webView.Source = new Uri(AppendWebView2Version(pendingUrl != null ? pendingUrl : url));
             ForceForeground(Handle);
 
           } catch (Exception ex) {

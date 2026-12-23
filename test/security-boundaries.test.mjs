@@ -17,7 +17,8 @@ test('manager-host: WebView2 顶层导航限制当前 origin，新窗口取消�
   // 旧 WebView2 事件绑定与初始加载必须保留。
   assert.match(src, /WebMessageReceived \+=/);
   assert.match(src, /NavigationCompleted \+=/);
-  assert.match(src, /webView\.Source = new Uri\(pendingUrl != null \? pendingUrl : url\)/);
+  assert.match(src, /webView\.Source = new Uri\(AppendWebView2Version\(pendingUrl != null \? pendingUrl : url\)\)/);
+  assert.match(src, /AppendWebView2Version\(target\.AbsoluteUri\)/);
   // snapshot 必须在 PostWebMessageAsString 之前做 origin 检查。
   const guard = src.indexOf('if (!IsAllowedWebViewSource()) return;');
   const post = src.indexOf('PostWebMessageAsString("snapshot:"');

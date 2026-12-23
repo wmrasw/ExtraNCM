@@ -402,6 +402,7 @@ export default function App() {
   const [orpheusUninstallOpen, setOrpheusUninstallOpen] = useState(false);
   const [changelogState, setChangelogState] = useState({ open: false, loading: false, slug: '', text: '', filename: '', available: false, truncated: false, error: '' });
   const [appInfo, setAppInfo] = useState(null);
+  const [webview2Version] = useState(() => { try { return new URLSearchParams(window.location.search).get('wv2') || ''; } catch (e) { return ''; } });
   const [appLicenses, setAppLicenses] = useState([]);
   const [aboutLoading, setAboutLoading] = useState(false);
   const [updateState, setUpdateState] = useState({ loading: false, checked: false, result: null, error: '' });
@@ -2281,6 +2282,7 @@ export default function App() {
             ['构建提交', buildCommitNode],
             ['客户端版本', (appInfo && appInfo.clientVersion) || (ctx && ctx.clientVersion) || '未知'],
             ['Node.js', (appInfo && appInfo.node) || '-'],
+            ['WebView2 版本', webview2Version || '-'],
             ['数据目录', (appInfo && appInfo.dataPath) || (ctx && ctx.dataPath) || '-']
           ].map(([k, v]) => <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value" style={{ wordBreak: 'break-all' }}>{v === null || v === undefined || v === '' ? '-' : v}</span></div>)}
         </div>

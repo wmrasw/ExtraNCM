@@ -216,3 +216,9 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 
 - 固定桌面布局：`ManagerHost` 在 WebView2 初始化后设置 `Settings.IsZoomControlEnabled = false`（Ctrl+滚轮 / Ctrl+±）与 `Settings.IsPinchZoomEnabled = false`（触控板双指 / 触屏 pinch），并用 `webView.ZoomFactor = 1.0` 归位；管理界面误触缩放不会改变。
 - 验证（2026-12-23）：重建 ManagerHost 并聚焦后，UIA 读取「设置」菜单矩形 `275×61 @ (434,620)`，发送 Ctrl+- ×5 与 Ctrl++ ×5 后矩形保持完全一致；另检查 `GetForegroundWindow() == ManagerHost.MainWindowHandle`。
+
+## 关于页显示 WebView2 版本
+
+- ManagerHost 在 `EnsureCoreWebView2Async` 后读取 `CoreWebView2.Environment.BrowserVersionString`，并在管理器 URL 上追加 `wv2` 查询参数（`NavigateTo` 重导航也会保留）。
+- 关于页从 `URLSearchParams(window.location.search).get('wv2')` 读取，显示在 Node.js 与数据目录之间，标签「WebView2 版本」；普通浏览器无此参数时显示 `-`。
+- 2026-12-23 验证：UIA 读取 About 行 `WebView2 版本` = `159.0.4402.78`，与注册表 Edge WebView2 Runtime 的 `pv` 一致。
