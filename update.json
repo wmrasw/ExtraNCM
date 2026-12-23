@@ -1,16 +1,16 @@
 {
-  "version": "1.1.13",
+  "version": "1.1.14",
   "channel": "stable",
-  "releasedAt": "2026-12-22",
-  "notes": "管理器 v2 config.schema 表单 UX：description 行内展示、字段级校验与错误定位、dirty 状态和三选一离页确认；新增 date / file / slider / textarea / notice 控件与 allowClear；官方客户端隔离真机验收通过。",
+  "releasedAt": "2026-12-23",
+  "notes": "修复 3.1.44 播客/语音播放页：player-content 隔离覆盖 voiceplay / userfm 容器，解决与原生播客详情的叠层；getPlayingSong 从 curVoice 回填封面与主播元数据；另新增 v2 config.schema 全控件示例 schema-showcase。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.13/ExtraNCM-Setup-1.1.13.exe",
-    "sha256": "954a494cba6dc7538f8f6a4ce1d3d7067858fd2da1bf0d9f8b0329dd65417800",
-    "size": 48516456
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.14/ExtraNCM-Setup-1.1.14.exe",
+    "sha256": "aafa42709c7a811a8f10cd22a95ab2ecff645ad499f5b251769c0c17e83c9787",
+    "size": 50645938
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.13/ExtraNCM-1.1.13-win-x64.zip",
-    "sha256": "3d03d3f28be8d5fedd8f4118c82ca18b893ced780311492db48a01a28f044b92",
-    "size": 58350236
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.14/ExtraNCM-1.1.14-win-x64.zip",
+    "sha256": "c49a7a9b67f4ec6cba40e1b044ff6731950caca9fe5bc32961c00a177228f3d1",
+    "size": 60717070
   }
 }
