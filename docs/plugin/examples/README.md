@@ -44,6 +44,8 @@ build/examples/player-takeover-2.0.0.plugin
 
 然后在管理器「插件」页点「安装本地插件」选择对应 `.plugin`。
 
+2026-12-23：`schema-showcase` 已同步 ExtraNCM-plugins（commit `3e93a6f`），Pages run `51232240013` success；在线 `examples.json` 现含 8 个示例，`schema-showcase` 2,527 B / sha256 `df6b47eb…`。
+
 这些示例同时镜像到 ExtraNCM-plugins 的 `examples/`；合并到该仓库后由 Pages workflow 重新生成 `examples/examples.json` 与 `.plugin` 下载（不进入市场索引）。1.0.0 已在安装版中实测：7 个 Pages 包的 size/sha256 与 `examples.json` 一致，逐个安装/加载；`player-takeover` 2.0.0 开合布局/hideFooter/退出恢复与 `theme-accent` 2.0.0 通过（6 插件环境 smoke 16/17）。
 
 ## 开发调试

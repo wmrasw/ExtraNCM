@@ -4,7 +4,7 @@
 
 ### Added
 
-- 正式 v2 `config.schema` 全控件示例 [`docs/plugin/examples/schema-showcase`](docs/plugin/examples/schema-showcase)：`notice` / `required` / `date` / `file` / `slider` / `textarea` / `secret`，以及 dirty 与三选一离页确认；要求 ExtraNCM ≥ 1.1.13，权限 `files`（pick-file）与 `secrets`。
+- 正式 v2 `config.schema` 全控件示例 [`docs/plugin/examples/schema-showcase`](docs/plugin/examples/schema-showcase)：`notice` / `required` / `date` / `file` / `slider` / `textarea` / `secret`，以及 dirty 与三选一离页确认；要求 ExtraNCM ≥ 1.1.13，权限 `files`（pick-file）与 `secrets`；已同步 ExtraNCM-plugins `3e93a6f`（Pages run `51232240013`，`examples.json` 共 8 项）。
 
 ### Tests
 
