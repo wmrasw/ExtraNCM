@@ -15,5 +15,6 @@ test('manager About page: WebView2 runtime version is passed via wv2 and display
   assert.ok(host.includes('builder.Query = string.Join("&", parts.ToArray());'));
   assert.ok(host.includes('parts.Add("wv2=" + Uri.EscapeDataString(webview2Version));'));
   assert.ok(app.includes("new URLSearchParams(window.location.search).get('wv2')"));
-  assert.ok(app.includes("['WebView2 版本', webview2Version || '-']"));
+  assert.ok(app.includes("['WebView2', webview2Version || '-']"));
+  assert.ok(!app.includes('WebView2 版本'));
 });

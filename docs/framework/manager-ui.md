@@ -220,5 +220,5 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 ## 关于页显示 WebView2 版本
 
 - ManagerHost 在 `EnsureCoreWebView2Async` 后读取 `CoreWebView2.Environment.BrowserVersionString`，并在管理器 URL 上追加 `wv2` 查询参数（`NavigateTo` 重导航也会保留）。
-- 关于页从 `URLSearchParams(window.location.search).get('wv2')` 读取，显示在 Node.js 与数据目录之间，标签「WebView2 版本」；普通浏览器无此参数时显示 `-`。
-- 2026-12-23 验证：UIA 读取 About 行 `WebView2 版本` = `159.0.4402.78`，与注册表 Edge WebView2 Runtime 的 `pv` 一致。
+- 关于页从 `URLSearchParams(window.location.search).get('wv2')` 读取，显示在 Node.js 与数据目录之间，标签「WebView2」；普通浏览器无此参数时显示 `-`。
+- 2026-12-23 验证：UIA 读取 About 行 `WebView2` = `159.0.4402.78`，与注册表 Edge WebView2 Runtime 的 `pv` 一致。

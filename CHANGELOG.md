@@ -4,7 +4,7 @@
 
 ### Added
 
-- 关于页新增「WebView2 版本」行：ManagerHost 通过 `CoreWebView2.Environment.BrowserVersionString` 读取运行时版本并随管理器 URL 的 `wv2` 参数传给页面（host → 管理器每次导航均保留），不依赖 UA 猜测。
+- 关于页新增「WebView2」行（列宽不足时「版本」会换行，直接用产品名）：ManagerHost 通过 `CoreWebView2.Environment.BrowserVersionString` 读取运行时版本并随管理器 URL 的 `wv2` 参数传给页面（host → 管理器每次导航均保留），不依赖 UA 猜测。
 - 启动遮罩设置：背景图片与动图（进度圈）输入框旁新增「选择文件…」按钮，经 `POST /api/app/pick-bootmask-image` 调 helper 原生文件选择框（png / jpg / jpeg / webp / gif / bmp / apng，≤8 MB），回填本地绝对路径。
 - 启动遮罩文本字体改为可搜索的系统字体选择框：`GET /api/app/fonts` 从 Windows InstalledFontCollection 枚举并缓存字体家族；选项按各自字体样式预览并保留手动输入；可复用 `FontFamilySelect` 组件预留给后续 v2 `config.schema`。
 
