@@ -104,6 +104,10 @@ test('pages: ctx.pages 已注入 v2 并接入启动/清理', () => {
   assert.match(plugins, /ctx\.http = \{ fetch: function \(url, opts\) \{ return ctxPost\('\/api\/net\/fetch'/);
   assert.match(plugins, /ctx\.http = \{ fetch: function/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /isolateMode === 'player'/);
+  const layersSrc = readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8');
+  assert.match(layersSrc, /PLAYER_CONTENT_IDS = \['page_pc_songplay', 'page_pc_voiceplay', 'page_pc_userfm_songplay'\]/);
+  assert.match(layersSrc, /vinyl\.querySelector\('#' \+ PLAYER_CONTENT_IDS\[i\]\)/);
+  assert.match(layersSrc, /restorePlayerContentElement\(el, saved\)/);
   assert.match(readFileSync(join(root, 'src', 'page', 'runtime', 'layers.js'), 'utf8'), /options\.isolate === false/);
   assert.match(pagesSrc, /PLAYER_OPEN_STATES = \{ opening: true, opened: true, closing: true \}/);
   assert.match(pagesSrc, /classList\.remove\('vinyl-mode'\)/);

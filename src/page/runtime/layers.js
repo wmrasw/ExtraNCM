@@ -17,18 +17,24 @@ let takeoverObserver = null;
 let applyingIsolation = false;
 const isolatedNodes = new Map();
 
-// isolate:'player'：只隐藏原生播放页内容（#vinyl-page-container #page_pc_songplay），
+// isolate:'player'：只隐藏原生播放页内容（#vinyl-page-container 内的 songplay/voiceplay/userfm_songplay），
 // 保留原生页头/页脚与主页面，让接管层跟随原生展开/收起动画且不露出原生内容。
+const PLAYER_CONTENT_IDS = ['page_pc_songplay', 'page_pc_voiceplay', 'page_pc_userfm_songplay'];
 let playerContentCount = 0;
 let playerContentObserver = null;
-let playerContentEl = null;
-let playerContentSaved = null;
+let playerContentElements = null;
 
-function restorePlayerContentIsolation() {
-  if (!playerContentEl || !playerContentSaved) { playerContentEl = null; playerContentSaved = null; return; }
+function savePlayerContentState(el) {
+  return {
+    visibility: el.style.getPropertyValue('visibility'),
+    visibilityPriority: el.style.getPropertyPriority('visibility'),
+    ariaHidden: el.getAttribute('aria-hidden'),
+    inert: el.hasAttribute('inert') ? (el.getAttribute('inert') || '') : null
+  };
+}
+
+function restorePlayerContentElement(el, saved) {
   try {
-    const el = playerContentEl;
-    const saved = playerContentSaved;
     if (saved.visibility) el.style.setProperty('visibility', saved.visibility, saved.visibilityPriority || '');
     else el.style.removeProperty('visibility');
     if (saved.ariaHidden === null) el.removeAttribute('aria-hidden');
@@ -36,28 +42,41 @@ function restorePlayerContentIsolation() {
     if (saved.inert === null) el.removeAttribute('inert');
     else el.setAttribute('inert', saved.inert);
   } catch (e) {}
-  playerContentEl = null;
-  playerContentSaved = null;
 }
 
+function restorePlayerContentIsolation() {
+  if (!playerContentElements) return;
+  playerContentElements.forEach(function (saved, el) { restorePlayerContentElement(el, saved); });
+  playerContentElements = null;
+}
+
+// 3.1.44 的语音/播客播放页不是外层 #page_pc_voiceplay，而是嵌在 #vinyl-page-container 内的
+// #page_pc_voiceplay（FM 同理）。player-content 隔离必须覆盖所有原生播放内容容器，不能只隐藏 songplay。
 function applyPlayerContentIsolation() {
   try {
     if (typeof document === 'undefined') return;
-    const el = document.querySelector('#vinyl-page-container #page_pc_songplay');
-    if (!el) return;
-    if (el !== playerContentEl) {
-      restorePlayerContentIsolation();
-      playerContentEl = el;
-      playerContentSaved = {
-        visibility: el.style.getPropertyValue('visibility'),
-        visibilityPriority: el.style.getPropertyPriority('visibility'),
-        ariaHidden: el.getAttribute('aria-hidden'),
-        inert: el.hasAttribute('inert') ? (el.getAttribute('inert') || '') : null
-      };
+    const vinyl = document.getElementById('vinyl-page-container');
+    if (!vinyl) { restorePlayerContentIsolation(); return; }
+    const next = [];
+    for (let i = 0; i < PLAYER_CONTENT_IDS.length; i++) {
+      const el = vinyl.querySelector('#' + PLAYER_CONTENT_IDS[i]);
+      if (el) next.push(el);
     }
-    el.style.setProperty('visibility', 'hidden', 'important');
-    el.setAttribute('aria-hidden', 'true');
-    el.setAttribute('inert', '');
+    if (!next.length) { restorePlayerContentIsolation(); return; }
+    const previous = playerContentElements || new Map();
+    const nextMap = new Map();
+    for (let i = 0; i < next.length; i++) {
+      const el = next[i];
+      const saved = previous.get(el) || savePlayerContentState(el);
+      nextMap.set(el, saved);
+      try {
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('inert', '');
+      } catch (e) {}
+    }
+    previous.forEach(function (saved, el) { if (!nextMap.has(el)) restorePlayerContentElement(el, saved); });
+    playerContentElements = nextMap;
   } catch (e) {}
 }
 

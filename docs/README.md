@@ -96,6 +96,7 @@ docs/
 | [compatibility/policy.md](compatibility/policy.md) | 客户端版本支持策略 |
 | [compatibility/baseline.md](compatibility/baseline.md) | 兼容基线与验证环境 |
 | [compatibility/notes.md](compatibility/notes.md) | 逐插件兼容备注（历史记录） |
+| [compatibility/podcast-voiceplay-isolation-2026-12-23.md](compatibility/podcast-voiceplay-isolation-2026-12-23.md) | 3.1.44 播客/语音播放页 player-content 隔离修复（2026-12-23 未发布） |
 | [compatibility/player-takeover-0.14.md](compatibility/player-takeover-0.14.md) | 播放页接管 0.14 历史验证 |
 | [compatibility/player-takeover-0.13.2.md](compatibility/player-takeover-0.13.2.md) | 播放页接管 0.13.2 历史验证与布局记录 |
 | [quality/acceptance-0.8.0.md](quality/acceptance-0.8.0.md) | 0.8.0 验收记录（历史） |

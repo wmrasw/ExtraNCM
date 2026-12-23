@@ -113,7 +113,7 @@
 | 3.1.44 窗口全屏 | ✅ 真机验证 | 0.14 记录 + 1.0 示例沿用；原生页头隐藏后示例自行重算安全区。 |
 | 3.1.44 FM（漫游） | ✅ 经黑胶路径 | 3.1.44 点击漫游走黑胶页（source:'vinyl'），未走旧式 #page_pc_userfm_songplay。 |
 | 3.1.44 旧式/FM/语音回退容器 | ⚠️ 仅合成验证 | 注入可见 #page_pc_voiceplay 验证 source:'page'、region 与 takeover 隔离；真实旧布局未测。 |
-| 3.1.44 语音/播客播放页 | ⚠️ 未覆盖 | 播客页可达，但未成功触发语音播放；#page_pc_voiceplay 仍为 0×0。 |
+| 3.1.44 语音/播客播放页 | ✅ 已核对（1.1.13 后修复） | 播客/语音内容嵌在 #vinyl-page-container 内的 #page_pc_voiceplay；player-content 隔离已覆盖 songplay/voiceplay/userfm_songplay，播放/退出恢复通过（见 compatibility/podcast-voiceplay-isolation-2026-12-23.md）。 |
 | 一起听 / 房间播放 | ⚠️ 未覆盖 | 依赖登录态与双端环境，未测。 |
 | 3.1.41 | ⚠️ 未重新真机验证 | 早期基线记录不覆盖当前插槽实现；发版前如有条件应补测。 |
 | 其他/未来客户端版本 | ❌ 不承诺 | 依赖 #vinyl-page-container、.page-header/.page-footer、#page_pc_songplay 等客户端 DOM；结构变化时需适配。 |
@@ -123,7 +123,7 @@
 - **读取（同步）**：getPlayingSong()（同 song-changed payload，无歌曲 null）、getPlayingProgress()（{ playId, current, position, duration, ratio, updatedAt }，单位秒，无歌曲 null）、getPlaybackState()（{ state, playingState, volume, playId }）。
 - **控制（同步返回 boolean，建议兼容 thenable）**：play()、pause()、togglePlay()、next()、prev()；seek(seconds) 合法参数同步返回 dispatch 结果（非法/非有限参数返回 Promise.resolve(false)），自动钳制到 [0, duration]，暂停且无 playId 时可能无效。
 - **seek 与进度校准**：优先查找 webpack 模块缓存中的 AudioPlayer.subscribePlayStatus，订阅 seek / playprogress / playstate；找不到时回退旧 legacyNativeCmder 的 Seek / PlayProgress 事件桥。getPlayedTime 在 seek 后仍返回旧时间轴，框架用 offset 校正回读与事件；原生 seek 事件先于 store 快照切换时记录 pending target，待回读/快照追上后校准。
-- **契约与风险**：API 签名、字段、权限（无额外权限）与返回值语义属于 Stable；但数据来自客户端 store/DOM/内部 AudioPlayer，**客户端版本覆盖不是无限承诺**：3.1.44 已真机验证进度条拖动、暂停中拖动、恢复播放与自绘 seek；一起听/语音页、3.1.41 未覆盖；客户端内部结构变化时由框架做兼容修复。
+- **契约与风险**：API 签名、字段、权限（无额外权限）与返回值语义属于 Stable；但数据来自客户端 store/DOM/内部 AudioPlayer，**客户端版本覆盖不是无限承诺**：3.1.44 已真机验证进度条拖动、暂停中拖动、恢复播放与自绘 seek；一起听/3.1.41 未覆盖；播客/语音页已于 1.1.13 后修复并核对；客户端内部结构变化时由框架做兼容修复。
 - 完整 ctx.ncm 方法表见 [api-reference-v2.md](./api-reference-v2.md)。
 
 ## 11. ctx.ncm 旧 v1 方法 — 高风险 / 不承诺
