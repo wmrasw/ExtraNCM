@@ -2696,15 +2696,9 @@ export default function App() {
               <Space>
                 {(view === 'plugins' || (view === 'config' && !configGate)) ? <Input.Search key="plugin-search" allowClear placeholder="搜索插件 / 作者 / slug" style={{ width: 240 }} value={q} onChange={(v) => setQ(v)} /> : null}
                 <Button key="refresh-plugins" onClick={load} loading={loading} style={{ width: 84 }}>刷新</Button>
-                {isOpenOrpheusMode ? (
-                  <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>重启客户端</Button>
-                ) : (
-                  <>
-                    <span key="safe-label" className="ncm-muted ncm-safe-label">安全模式</span>
-                    <Switch key="safe-mode" checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} />
-                    <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>以注入模式重启</Button>
-                  </>
-                )}
+                {!isOpenOrpheusMode ? <span key="safe-label" className="ncm-muted ncm-safe-label">安全模式</span> : null}
+                {!isOpenOrpheusMode ? <Switch key="safe-mode" checked={!!(ctx && ctx.safeMode)} onChange={toggleSafeMode} /> : null}
+                <Button key="restart-client" status="warning" onClick={restartClient} disabled={clientBusy} style={{ width: 136 }}>{isOpenOrpheusMode ? '重启客户端' : '以注入模式重启'}</Button>
                 <Button key="reload-client-page" type="primary" onClick={reloadPage} disabled={clientBusy} style={{ width: 136 }}>重载客户端页面</Button>
               </Space>
             </>

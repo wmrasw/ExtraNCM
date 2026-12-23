@@ -16,11 +16,12 @@
 
 ### Fixed
 
+- 修复插件页头部「安全模式」标签 / 开关 / 「以注入模式重启」按钮挤在一起：去掉 Space 中的 Fragment，三项作为直接子项各获得标准间距。
 - 修复 helper 文件选择框打开后长期 TOPMOST：首次出现时临时置顶并聚焦，对话框成为前台（或最多约 1.2s）后清除对话框与 owner 的 topmost，恢复普通 z-order，右键菜单可正常显示。
 
 ### Tests
 
-- `npm test` 261 pass（新增 boot-mask dirty guard / picker / font-family / helper 文件框 topmost / 管理器右键菜单与缩放守卫 / WebView2 版本透传断言）；`npm run build:ui` 通过；隔离 source manager UI 冒烟通过（见 boot-mask-settings-evidence.md 第六、七轮）。
+- `npm test` 262 pass（新增 boot-mask dirty guard / picker / font-family / helper 文件框 topmost / 管理器右键菜单与缩放守卫 / WebView2 版本透传 / 头部安全模式间距断言）；`npm run build:ui` 通过；隔离 source manager UI 冒烟通过（见 boot-mask-settings-evidence.md 第六、七轮）。
 
 ## [1.1.14] - 2026-12-23
 
