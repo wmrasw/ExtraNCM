@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath } from '../src/shared/boot-mask-settings.mjs';
-import { normalizeBootMaskSettings as normalizeUi } from '../ui/src/boot-mask-settings.js';
+import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath, formatBootMaskLoadingText } from '../src/shared/boot-mask-settings.mjs';
+import { normalizeBootMaskSettings as normalizeUi, formatBootMaskLoadingText as formatUi } from '../ui/src/boot-mask-settings.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const main = readFileSync(join(root, 'src', 'main.mjs'), 'utf8');
 const bootMask = readFileSync(join(root, 'src', 'page', 'runtime', 'boot-mask.js'), 'utf8');
+const pluginsRuntime = readFileSync(join(root, 'src', 'page', 'runtime', 'plugins.js'), 'utf8');
 const app = readFileSync(join(root, 'ui', 'src', 'App.jsx'), 'utf8');
 
 test('boot mask settings normalize colors, enabled, images, font, progress, and position safely', () => {
   assert.deepEqual(normalizeBootMaskSettings(null), { ...BOOT_MASK_DEFAULTS });
   assert.deepEqual(normalizeUi(null), { ...BOOT_MASK_DEFAULTS });
-  const good = { enabled: false, backgroundColor: '#112233', textColor: '#aabbcc', spinnerColor: '#ff8800', backgroundImage: 'https://example.com/bg.png', spinnerImage: 'https://example.com/loading.gif', fontFamily: '"Microsoft YaHei", sans-serif', showSpinner: false, position: 'bottom-right', scalePercent: 125, backgroundBlur: true, backgroundDim: true };
+  const good = { enabled: false, backgroundColor: '#112233', textColor: '#aabbcc', spinnerColor: '#ff8800', backgroundImage: 'https://example.com/bg.png', spinnerImage: 'https://example.com/loading.gif', fontFamily: '"Microsoft YaHei", sans-serif', loadingText: '正在加载插件 {loaded}/{total}…', showSpinner: false, position: 'bottom-right', scalePercent: 125, backgroundBlur: true, backgroundDim: true };
   assert.deepEqual(normalizeBootMaskSettings(good), good);
   assert.deepEqual(normalizeBootMaskSettings({ backgroundColor: 'red', textColor: '#123', spinnerColor: '#zzzzzz', backgroundImage: 'javascript:alert(1)', fontFamily: 'x;color:red' }), { ...BOOT_MASK_DEFAULTS });
   assert.ok(normalizeBootMaskSettings({ backgroundImage: 'data:image/png;base64,AAAA' }).backgroundImage.startsWith('data:image/png'));
@@ -46,6 +47,13 @@ test('boot-mask settings are wired through runtimeConfig, host preview endpoint,
   assert.ok(bootMask.includes('opts.backgroundImage'));
   assert.ok(bootMask.includes('opts.spinnerImage'));
   assert.ok(bootMask.includes('opts.fontFamily'));
+  assert.ok(bootMask.includes('formatBootMaskLoadingText'));
+  assert.ok(bootMask.includes('bootMaskLabel('));
+  assert.ok(bootMask.includes('bootMaskSettings().loadingText'));
+  assert.ok(pluginsRuntime.includes('bootLoaded, bootTotal'));
+  assert.ok(app.includes('formatBootMaskLoadingText(bootMaskDraft.loadingText, 1, 5)'));
+  assert.ok(app.includes('提示文字（可选）'));
+  assert.ok(app.includes('bootMaskDraft.loadingText'));
   assert.ok(bootMask.includes('opts.position === \'bottom-right\''));
   assert.ok(bootMask.includes('opts.showSpinner !== false'));
   assert.ok(bootMask.includes('opts.scalePercent'));
@@ -104,4 +112,22 @@ test('boot-mask settings: unsaved guard and native image picker are wired', () =
   assert.ok(main.includes('pickBootMaskImage: () => pickBootMaskImage()'));
   assert.ok(server.includes("route === '/api/app/pick-bootmask-image'"));
   assert.ok(main.includes('图片超过 8MB 上限'));
+});
+
+test('boot-mask loadingText template: optional, 80-char normalized, {loaded}/{total} tokens with fallback', () => {
+  assert.equal(BOOT_MASK_DEFAULTS.loadingText, '');
+  assert.equal(formatBootMaskLoadingText('正在加载插件 {loaded}/{total}…', 0, 5), '正在加载插件 0/5…');
+  assert.equal(formatBootMaskLoadingText('正在加载 {loaded}/{total}', 3, 5), '正在加载 3/5');
+  assert.equal(formatBootMaskLoadingText('正在加载 {loaded}/{total}…', undefined, undefined), '');
+  assert.equal(formatBootMaskLoadingText('正在加载 {loaded}/{total}…', 0, 0), '');
+  assert.equal(formatBootMaskLoadingText('请稍候…', undefined, undefined), '请稍候…');
+  assert.equal(formatBootMaskLoadingText('   ', 0, 5), '');
+  assert.equal(formatBootMaskLoadingText('', 0, 5), '');
+  assert.equal(formatUi('已加载 {loaded}/{total}', 2, 5), '已加载 2/5');
+  assert.equal(normalizeBootMaskSettings({ loadingText: '  hello {loaded}/{total}  ' }).loadingText, 'hello {loaded}/{total}');
+  assert.equal(normalizeBootMaskSettings({ loadingText: 'a\nb\tc' }).loadingText, 'a b c');
+  assert.equal(normalizeBootMaskSettings({ loadingText: 'x'.repeat(80) }).loadingText, 'x'.repeat(80));
+  assert.equal(normalizeBootMaskSettings({ loadingText: 'x'.repeat(81) }).loadingText, '');
+  assert.equal(normalizeBootMaskSettings({ loadingText: 123 }).loadingText, '');
+  assert.equal(normalizeUi({ loadingText: '自定义提示' }).loadingText, '自定义提示');
 });

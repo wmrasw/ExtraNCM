@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, Checkbox, DatePicker, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Slider, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
 import { configFieldKind, validateConfigFields, isConfigDirty, isConfigNoticeField, isConfigSecretField, toColorPickerValue } from './config-validate.js';
-import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath } from './boot-mask-settings.js';
+import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath, formatBootMaskLoadingText } from './boot-mask-settings.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate, applyPendingPluginToggles } from './state-sync.js';
 import FontFamilySelect from './FontFamilySelect.jsx';
 
@@ -2083,7 +2083,7 @@ export default function App() {
   const bootMaskPreviewCorner = !!bootMaskDraft && bootMaskDraft.position === 'bottom-right';
   const bootMaskHasBackground = !!(bootMaskDraft && String(bootMaskDraft.backgroundImage || '').trim());
   const bootMaskPreviewScale = bootMaskDraft ? Math.max(0.5, Math.min(2, (Number(bootMaskDraft.scalePercent) || 100) / 100)) : 1;
-  const bootMaskPreviewText = '正在加载插件 1/5…';
+  const bootMaskPreviewText = bootMaskDraft ? (formatBootMaskLoadingText(bootMaskDraft.loadingText, 1, 5) || '正在加载插件 1/5…') : '';
 
   const bootMaskSettingsView = !bootMaskDraft ? (
     <Card title="启动遮罩"><div style={{ padding: 30, textAlign: 'center' }}><Spin /></div></Card>
@@ -2164,8 +2164,10 @@ export default function App() {
           </div>
           <span className="ncm-muted">文本字体（可选）</span>
           <FontFamilySelect value={bootMaskDraft.fontFamily} onChange={(value) => setBootMaskField('fontFamily', value)} placeholder="例如 'Microsoft YaHei', sans-serif" />
+          <span className="ncm-muted">提示文字（可选）</span>
+          <Input allowClear maxLength={80} value={bootMaskDraft.loadingText || ''} onChange={(value) => setBootMaskField('loadingText', value)} placeholder="例如 正在加载插件 {loaded}/{total}…" />
         </div>
-        <div className="ncm-muted" style={{ marginTop: 12 }}>背景图片与动图（进度圈）支持 http(s) URL、data:image 或本地绝对路径（如 C:/Images/bg.png），也可以点「选择文件…」；本地文件最大 8MB，动图留空时使用转圈颜色。文本字体可从系统字体中选择，也可手动输入 CSS font-family，留空使用默认字体。保存后，下次启动或重载客户端生效；无效或越界值将回退为默认。</div>
+        <div className="ncm-muted" style={{ marginTop: 12 }}>背景图片与动图（进度圈）支持 http(s) URL、data:image 或本地绝对路径（如 C:/Images/bg.png），也可以点「选择文件…」；本地文件最大 8MB，动图留空时使用转圈颜色。文本字体可从系统字体中选择，也可手动输入 CSS font-family，留空使用默认字体。提示文字支持 <code>{'{loaded}'}</code> / <code>{'{total}'}</code> 占位符（如「正在加载插件 {'{loaded}'}/{'{total}'}…」），留空使用默认进度文案，最多 80 字。保存后，下次启动或重载客户端生效；无效或越界值将回退为默认。</div>
       </Card>
     </>
   );

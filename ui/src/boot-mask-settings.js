@@ -6,6 +6,7 @@ export const BOOT_MASK_DEFAULTS = Object.freeze({
   backgroundImage: '',
   spinnerImage: '',
   fontFamily: '',
+  loadingText: '',
   showSpinner: true,
   position: 'center',
   scalePercent: 100,
@@ -38,6 +39,8 @@ export function normalizeBootMaskSettings(raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const color = (value, fallback) => (typeof value === 'string' && HEX.test(value.trim()) ? value.trim().toLowerCase() : fallback);
   const font = typeof src.fontFamily === 'string' ? src.fontFamily.trim() : '';
+  const loadingTextInput = typeof src.loadingText === 'string' ? src.loadingText.replace(/[\r\n\t]+/g, ' ').trim() : '';
+  const loadingText = loadingTextInput.length <= 80 ? loadingTextInput : '';
   const scaleRaw = Number(src.scalePercent);
   const scalePercent = Number.isFinite(scaleRaw) ? Math.max(50, Math.min(200, Math.round(scaleRaw))) : 100;
   const backgroundImage = normalizedImage(src.backgroundImage);
@@ -50,6 +53,7 @@ export function normalizeBootMaskSettings(raw) {
     backgroundImage,
     spinnerImage: normalizedImage(src.spinnerImage),
     fontFamily: font.length <= 120 && FONT.test(font) ? font : '',
+    loadingText,
     showSpinner: src.showSpinner !== false,
     position: src.position === 'bottom-right' ? 'bottom-right' : 'center',
     scalePercent,
@@ -61,4 +65,14 @@ export function normalizeBootMaskSettings(raw) {
 export function bootMaskImageCss(image) {
   const value = String(image || '');
   return value ? 'url("' + value.replace(/["\\\r\n]/g, '') + '")' : '';
+}
+
+// 启动遮罩提示文字模板：留空 = 使用默认进度文案；含 {loaded}/{total} 时仅在计数可用时生效。
+export function formatBootMaskLoadingText(template, loaded, total) {
+  const tpl = typeof template === 'string' ? template.trim() : '';
+  if (!tpl) return '';
+  const hasLoaded = typeof loaded === 'number' && Number.isFinite(loaded) && loaded >= 0;
+  const hasTotal = typeof total === 'number' && Number.isFinite(total) && total > 0;
+  if ((tpl.includes('{loaded}') || tpl.includes('{total}')) && (!hasLoaded || !hasTotal)) return '';
+  return tpl.replace(/\{loaded\}/g, hasLoaded ? String(loaded) : '').replace(/\{total\}/g, hasTotal ? String(total) : '');
 }

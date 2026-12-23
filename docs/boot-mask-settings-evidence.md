@@ -74,3 +74,10 @@
 - 用户反馈：helper 的「打开」对话框打开后始终置顶，连右键菜单都被压在下面。根因：`helper/ExtraNCMHelper.cs` 的 `owner.TopMost = true` + 120ms timer 持续 `SetWindowPos(popup, HWND_TOPMOST, ...)`。
 - 修复：仅首次出现时临时置顶并聚焦；`GetForegroundWindow() == popup`（或最多 10 个 tick ≈ 1.2s）后对对话框 `HWND_NOTOPMOST` 且 `owner.TopMost = false`，停止 timer。
 - 已重建 helper 并触发 picker 验证：对话框 `exstyle=65793`、`topmost=False`，owner `exstyle=589824`、`ownertopmost=False`；截图确认对话框仍显示在前。右键菜单待用户点一次确认。
+
+
+## 第十轮（2026-12-23）：可自定义提示文字
+
+- 新增 `bootMask.loadingText`（默认空，≤80 字，换行/tab 归一为空格），启动遮罩与预览共用 `formatBootMaskLoadingText`：留空使用原阶段文案；静态模板始终覆盖；含 `{loaded}` / `{total}` 的模板仅在计数可用时插值，否则回退默认进度文案。
+- 插件加载调用改用 `setBootMaskLabel(text, bootLoaded, bootTotal)`（`plugins.js`），早期 `0/N` 与逐插件进度都能套用模板；`holdBootMask` / 初始 label 走同一 `bootMaskLabel` helper。
+- 浏览器 smoke（隔离 source host / 临时 LOCALAPPDATA）：设置 → 启动遮罩显示「提示文字（可选）」输入与说明；空值预览「正在加载插件 1/5…」；输入「正在启动 {loaded}/{total}…」后预览实时变「正在启动 1/5…」并出现「有未保存的更改」；保存后 dirty 清除，host `app.bootMask.loadingText` 为「正在启动 {loaded}/{total}…」。

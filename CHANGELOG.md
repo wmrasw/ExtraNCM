@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 启动遮罩新增可选「提示文字」：可自定义加载提示，支持 `{loaded}` / `{total}` 进度占位符（如「正在加载插件 {loaded}/{total}…」），预览同步插值；留空沿用默认阶段文案，最长 80 字。
+
+### Tests
+
+- `npm test` 264 pass（新增 `formatBootMaskLoadingText` 的模板 / 计数回退 / 80 字归一化断言）；`build:ui` / `check` / `check:links` 通过；隔离 source host 浏览器 smoke 确认「提示文字」字段、输入「正在启动 {loaded}/{total}…」后预览为「正在启动 1/5…」并 dirty，保存后 host `app.bootMask.loadingText` 落盘。
+
 ## [1.1.16] - 2026-12-23
 
 > v2 config.schema 新增 format: "font" 字体选择器（可搜索/预览系统字体，也支持手动输入 font-family）；schema-showcase 1.1.0 新增「徽标字体」字体示例并要求 ExtraNCM ≥1.1.16。
