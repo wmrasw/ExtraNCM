@@ -14,9 +14,10 @@ const Sider = Layout.Sider;
 const TabPane = Tabs.TabPane;
 
 const TYPE_LABEL = { extension: '扩展', theme: '主题', dependency: '依赖', library: '库' };
-const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', orpheus: 'Orpheus', settings: '设置', about: '关于' };
+const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', orpheus: '兼容层', settings: '设置', about: '关于' };
 const ORPHEUS_ADAPTER_RESTART_HINT = '请完全退出并重新启动 Open Orpheus；首次安装还需在 Manage Open Orpheus → Plugin Manager 中启用 ExtraNCM OpenOrpheus。';
 const ORPHEUS_LATEST_AUTO_CHECK_MS = 10 * 60 * 1000;
+const ABOUT_UPDATE_AUTO_CHECK_MS = 10 * 60 * 1000;
 const PERM_INFO = {
   'files': { title: '读写插件数据目录', scope: '仅允许访问 plugin-data/<slug>/' },
   'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
@@ -424,6 +425,7 @@ export default function App() {
   const orpheusAdapterInput = useRef(null);
   const orpheusReqRef = useRef(0);
   const orpheusLatestCheckedAtRef = useRef(0);
+  const aboutUpdateCheckedAtRef = useRef(0);
   const configFrameRef = useRef(null);
   const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
   const [settingsClientPath, setSettingsClientPath] = useState('');
@@ -772,16 +774,26 @@ export default function App() {
   useEffect(() => () => { hostActionTimersRef.current.forEach((id) => clearTimeout(id)); hostActionTimersRef.current = []; }, []);
   useEffect(() => () => { if (applyWatchdogRef.current) clearTimeout(applyWatchdogRef.current); }, []);
 
-  const checkForUpdates = async () => {
+  const checkForUpdates = async (force) => {
+    aboutUpdateCheckedAtRef.current = Date.now();
     setUpdateState((prev) => Object.assign({}, prev, { loading: true, error: '' }));
     try {
-      const r = await apiGet('/api/update/check?refresh=1', { timeoutMs: 20000 });
+      const r = await apiGet('/api/update/check' + (force ? '?refresh=1' : ''), { timeoutMs: 20000 });
       if (!r.ok) throw new Error(r.error || '检查更新失败');
       setUpdateState({ loading: false, checked: true, result: r.result || null, error: '' });
     } catch (e) {
       setUpdateState((prev) => Object.assign({}, prev, { loading: false, checked: true, error: String((e && e.message) || e) }));
     }
   };
+
+  // 进入关于页时最多每 10 分钟自动检查一次（宿主 update checker 自带 5 分钟缓存）；手动「检查更新」强制刷新。
+  useEffect(() => {
+    if (view !== 'about') return undefined;
+    const now = Date.now();
+    if (aboutUpdateCheckedAtRef.current && now - aboutUpdateCheckedAtRef.current < ABOUT_UPDATE_AUTO_CHECK_MS) return undefined;
+    checkForUpdates(false);
+    return undefined;
+  }, [view]);
 
   const stopDownloadPoll = () => {
     if (downloadPollRef.current) { clearTimeout(downloadPollRef.current); downloadPollRef.current = null; }
@@ -1132,7 +1144,7 @@ export default function App() {
     } finally { setOrpheusLatestLoading(false); }
   };
 
-  // 进入 Orpheus 页时最多每 10 分钟自动检查一次最新版本；宿主同样有 10 分钟缓存，手动「检查更新」才强制请求 GitHub。
+  // 进入兼容层页时最多每 10 分钟自动检查一次最新版本；宿主同样有 10 分钟缓存，手动「检查更新」才强制请求 GitHub。
   useEffect(() => {
     if (view !== 'orpheus') return undefined;
     const now = Date.now();
@@ -1963,10 +1975,7 @@ export default function App() {
       <>
         {orpheusLoadError ? <Alert type="error" style={{ marginBottom: 12 }} content={'读取 Open Orpheus 兼容层状态失败：' + orpheusLoadError} /> : null}
         <Card title="兼容层插件">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-            <Tag color={status.tone}>{status.label}</Tag>
-            <span style={{ fontSize: 16, fontWeight: 600, color: '#e8e8ea' }}>{status.title}</span>
-          </div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: '#e8e8ea', marginBottom: 6 }}>{status.title}</div>
           {status.detail ? <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 14 }}>{status.detail}</div> : null}
           <Space wrap>
             {installOrUpdateLabel ? <Button type="primary" onClick={installOrUpdate}>{installOrUpdateLabel}</Button> : null}
@@ -2337,16 +2346,25 @@ export default function App() {
             content={<div><div style={{ whiteSpace: 'pre-wrap' }}>{updateMeta.lastError}</div><Button size="mini" style={{ marginTop: 6 }} onClick={clearUpdateError}>清除提示</Button></div>}
           />
         ) : null}
-        <div className="ncm-detail-grid">
-          <div className="ncm-detail-row"><span className="ncm-detail-label">当前版本</span><span className="ncm-detail-value">{updateState.result ? updateState.result.currentVersion : ((appInfo && appInfo.runtimeVersion) || (ctx && ctx.runtimeVersion) || '-')}</span></div>
-          {updateState.result ? <div className="ncm-detail-row"><span className="ncm-detail-label">最新版本</span><span className="ncm-detail-value">{updateState.result.latestVersion} <Tag color={updateState.result.updateAvailable ? 'orange' : 'green'}>{updateState.result.updateAvailable ? '有新版本' : '已是最新'}</Tag></span></div> : null}
-          {updateState.result && updateState.result.channel ? <div className="ncm-detail-row"><span className="ncm-detail-label">通道</span><span className="ncm-detail-value">{updateState.result.channel}</span></div> : null}
-        </div>
+        {updateState.result ? (
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: '#e8e8ea', marginBottom: 4 }}>
+              {updateState.result.updateAvailable ? '发现新版本 v' + updateState.result.latestVersion : '当前已是最新版本'}
+            </div>
+            <div className="ncm-muted">
+              当前版本 {updateState.result.currentVersion}
+              {updateState.result.latestVersion ? ' · 最新版本 ' + updateState.result.latestVersion : ''}
+              {updateState.result.channel ? ' · 通道 ' + updateState.result.channel : ''}
+              {updateState.result.checkedAt ? ' · 检查于 ' + formatDateTimeValue(updateState.result.checkedAt) : ''}
+            </div>
+          </div>
+        ) : (
+          <div className="ncm-muted" style={{ marginBottom: 12 }}>{updateState.loading ? '正在检查最新版本…' : (updateState.error ? '暂时无法检查更新。' : '尚未检查更新。')}</div>
+        )}
         {updateState.result && updateState.result.updateAvailable && updateState.result.notes ? <pre className="ncm-changelog" style={{ marginTop: 12 }}>{updateState.result.notes}</pre> : null}
         {updateState.error ? <Alert type="error" style={{ marginTop: 10 }} content={updateState.error} /> : null}
         <Space style={{ marginTop: 12 }}>
-          <Button type="primary" loading={updateState.loading} onClick={checkForUpdates}>检查更新</Button>
-          {updateState.result && !updateState.result.updateAvailable ? <span className="ncm-muted">当前已是最新版本</span> : null}
+          <Button type={updateState.result && updateState.result.updateAvailable ? undefined : 'primary'} loading={updateState.loading} onClick={() => checkForUpdates(true)}>检查更新</Button>
         </Space>
         {updateState.result && updateState.result.updateAvailable ? (
           <div style={{ marginTop: 14 }}>
@@ -2681,8 +2699,8 @@ export default function App() {
           <Menu.Item key="plugins">插件</Menu.Item>
           <Menu.Item key="config">配置</Menu.Item>
           <Menu.Item key="market">市场</Menu.Item>
+          {isOpenOrpheusMode ? <Menu.Item key="orpheus">兼容层</Menu.Item> : null}
           <Menu.Item key="diagnostics">诊断</Menu.Item>
-          {isOpenOrpheusMode ? <Menu.Item key="orpheus">Orpheus</Menu.Item> : null}
           <Menu.Item key="settings">设置</Menu.Item>
         </Menu>
         <div className="ncm-sider-footer">
@@ -2716,7 +2734,7 @@ export default function App() {
           ) : view === 'about' ? (
             <>
               <div className="ncm-title">{VIEW_TITLE[view]}{isOpenOrpheusMode ? <Tag color="arcoblue" style={{ marginLeft: 8 }}>Open Orpheus</Tag> : null}</div>
-              <Button key="refresh-about" onClick={() => loadAbout(true)} loading={aboutLoading}>刷新</Button>
+              <Button key="refresh-about" onClick={() => { loadAbout(true); checkForUpdates(false); }} loading={aboutLoading}>刷新</Button>
             </>
           ) : view === 'orpheus' ? (
             <>

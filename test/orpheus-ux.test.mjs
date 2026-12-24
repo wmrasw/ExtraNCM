@@ -49,10 +49,17 @@ test('orpheus UI: state summary, contextual action, auto update check, folded te
   assert.ok(start >= 0 && end > start);
   const block = app.slice(start, end);
   assert.ok(app.includes("import { describeOrpheusStatus } from './orpheus-status.js';"));
+  assert.ok(app.includes("orpheus: '兼容层', settings: '设置'"));
+  assert.ok(app.includes('<Menu.Item key="orpheus">兼容层</Menu.Item>'));
+  const marketAt = app.indexOf('<Menu.Item key="market">市场</Menu.Item>');
+  const ooAt = app.indexOf('<Menu.Item key="orpheus">兼容层</Menu.Item>');
+  const diagnosticsAt = app.indexOf('<Menu.Item key="diagnostics">诊断</Menu.Item>');
+  assert.ok(marketAt >= 0 && marketAt < ooAt && ooAt < diagnosticsAt, '兼容层 must sit above 诊断 in the sidebar');
   assert.ok(app.includes("import { compareVersions as compareSemverVersions } from '../../src/shared/semver.mjs';"));
   assert.ok(app.includes('compareSemverVersions(orpheusLatestVersion, orpheusAdapterVersion) <= 0'));
   assert.ok(block.includes('describeOrpheusStatus(ov)'));
-  assert.ok(block.includes('<Tag color={status.tone}>{status.label}</Tag>'));
+  assert.ok(!block.includes('{status.tone}'));
+  assert.ok(!block.includes('{status.label}'));
   assert.ok(block.includes('{status.title}'));
   assert.ok(block.includes('{status.detail}'));
   assert.ok(block.includes('最近注入结果'));

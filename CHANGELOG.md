@@ -4,7 +4,10 @@
 
 ### Changed
 
-- 优化 Open Orpheus 管理页信息层级：顶部显示用户态状态（未安装 / 已安装未连接 / 已连接等待注入 / 运行中 / 版本不匹配 / 等待生效）与下一步说明；按状态提供「安装最新版本 / 更新到 vX」主按钮；进入页面自动检查兼容层更新（10 分钟窗口 + 宿主缓存），并把「最新版本 / 已是最新 / 有可用更新」放在同一行；ID / 控制通道 / 路径折叠到「详细状态与目录」；卸载单独分隔并说明保留 v1 插件文件。
+- 优化「兼容层」管理页（原 Orpheus 页）信息层级：顶部显示用户态状态（未安装 / 已安装未连接 / 已连接等待注入 / 运行中 / 版本不匹配 / 等待生效）与下一步说明；按状态提供「安装最新版本 / 更新到 vX」主按钮；进入页面自动检查兼容层更新（10 分钟窗口 + 宿主缓存），并把「最新版本 / 已是最新 / 有可用更新」放在同一行；ID / 控制通道 / 路径折叠到「详细状态与目录」；卸载单独分隔并说明保留 v1 插件文件。
+
+- 「兼容层」页命名与导航：侧栏和页标题 `Orpheus` 改为「兼容层」并移到「诊断」之前；去掉状态标题前重复的「已安装，未连接」等徽章，直接用状态标题作主标题。
+- 关于页「软件更新」改自动检查：进入页面最多每 10 分钟自动 `GET /api/update/check`（宿主自带 5 分钟缓存），显示「当前已是最新版本 / 发现新版本 vX」和 当前版本 · 最新版本 · 通道 · 检查时间；有更新时「检查更新」降为普通按钮，下载/安装仍是主动作；手动点「检查更新」带 `?refresh=1`，顶栏「刷新」也顺带重新检查。
 
 ### Fixed
 
@@ -13,7 +16,7 @@
 
 ### Tests
 
-- `npm test` 267 pass（新增 orpheus-status 状态映射 2 条、adapter 预发布排序与 latest 缓存/403 回归 2 条）；`check` / `check:links` / `build:ui` 通过；source host + 真实 OO overview browser smoke：latest 现为 `0.1.0-alpha.15`，页面显示「已安装，未连接」「已是最新」，无错误更新按钮，进入页自动 latest 请求 1 次、详细状态可展开；截图见 `docs/assets/screenshots/orpheus-ux-before-2026-12-24.png` / `orpheus-ux-after-2026-12-24.png`，详见 [orpheus-manager-ux-evidence-2026-12-24.md](docs/orpheus-manager-ux-evidence-2026-12-24.md)。
+- `npm test` 268 pass（新增 orpheus-status 状态映射 2 条、adapter 预发布排序与 latest 缓存/403 回归 2 条、about-update 自动检查 UI 守卫 1 条）；`check` / `check:links` / `build:ui` 通过；source host + 真实 OO overview browser smoke：latest 现为 `0.1.0-alpha.15`，页面显示「已安装，未连接」「已是最新」，无错误更新按钮，进入页自动 latest 请求 1 次、详细状态可展开；截图见 `docs/assets/screenshots/orpheus-ux-before-2026-12-24.png` / `orpheus-ux-after-2026-12-24.png`，详见 [orpheus-manager-ux-evidence-2026-12-24.md](docs/orpheus-manager-ux-evidence-2026-12-24.md)。
 
 ## [1.1.16] - 2026-12-23
 
