@@ -155,3 +155,11 @@ test('open orpheus adapter: install writes and preserves the manager-link hint',
     assert.equal(existsSync(hintFile), true);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('open orpheus adapter: prerelease numeric identifiers sort alpha.15 above alpha.9', () => {
+  const raw = ['0.1.0-alpha.9', '0.1.0-alpha.15'].map((version) => ({
+    tag_name: 'v' + version, name: version, prerelease: true, draft: false, published_at: '2026-12-20T00:00:00Z',
+    assets: [{ name: 'adapter.zip', browser_download_url: 'https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/download/v' + version + '/adapter.zip', size: 1 }]
+  }));
+  assert.deepEqual(normalizeOpenOrpheusAdapterReleases(raw).map((r) => r.version), ['0.1.0-alpha.15', '0.1.0-alpha.9']);
+});

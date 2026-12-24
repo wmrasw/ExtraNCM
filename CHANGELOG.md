@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- 优化 Open Orpheus 管理页信息层级：顶部显示用户态状态（未安装 / 已安装未连接 / 已连接等待注入 / 运行中 / 版本不匹配 / 等待生效）与下一步说明；按状态提供「安装最新版本 / 更新到 vX」主按钮；进入页面自动检查兼容层更新，并把「最新版本 / 已是最新 / 有可用更新」放在同一行；ID / 控制通道 / 路径折叠到「详细状态与目录」；卸载单独分隔并说明保留 v1 插件文件。
+
+### Fixed
+
+- 修复 Open Orpheus 兼容层预发布版本排序：`src/shared/semver.mjs` 的 prerelease 段按 semver 数字标识符比较（`alpha.15 > alpha.9`），修复更新检查把已安装 `0.1.0-alpha.15` 误判为可更新到旧版 `0.1.0-alpha.9`；Orpheus 页「已是最新」判断改用同一共享比较器。
+
+### Tests
+
+- `npm test` 266 pass（新增 orpheus-status 状态映射 2 条、adapter 预发布排序回归 1 条）；`check` / `check:links` / `build:ui` 通过；source host + 真实 OO overview browser smoke：latest 现为 `0.1.0-alpha.15`，页面显示「已安装，未连接」「已是最新」，无错误更新按钮，进入页自动 latest 请求 1 次、详细状态可展开；截图见 `docs/assets/screenshots/orpheus-ux-before-2026-12-24.png` / `orpheus-ux-after-2026-12-24.png`，详见 [orpheus-manager-ux-evidence-2026-12-24.md](docs/orpheus-manager-ux-evidence-2026-12-24.md)。
+
 ## [1.1.16] - 2026-12-23
 
 > v2 config.schema 新增 format: "font" 字体选择器（可搜索/预览系统字体，也支持手动输入 font-family）；schema-showcase 1.1.0 新增「徽标字体」字体示例并要求 ExtraNCM ≥1.1.16。

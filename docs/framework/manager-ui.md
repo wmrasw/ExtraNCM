@@ -222,3 +222,12 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - ManagerHost 在 `EnsureCoreWebView2Async` 后读取 `CoreWebView2.Environment.BrowserVersionString`，并在管理器 URL 上追加 `wv2` 查询参数（`NavigateTo` 重导航也会保留）。
 - 关于页从 `URLSearchParams(window.location.search).get('wv2')` 读取，显示在 Node.js 与数据目录之间，标签「WebView2」；普通浏览器无此参数时显示 `-`。
 - 2026-12-23 验证：UIA 读取 About 行 `WebView2` = `159.0.4402.78`，与注册表 Edge WebView2 Runtime 的 `pv` 一致。
+
+
+## Open Orpheus 管理页信息层级（2026-12-24）
+
+- 顶部用 `ui/src/orpheus-status.js` 的 `describeOrpheusStatus(overview)` 生成用户态摘要（未安装 / 版本不匹配 / 未检测到 Open Orpheus / 已安装等待生效 / 已连接等待注入 / 运行中 / 已安装未连接）与下一步说明，替代原先十行原始字段平铺。
+- 按状态只给需要的主动作：「安装最新版本 vX」或「更新到 vX」；进入 Orpheus 页自动检查一次兼容层最新版本（静默失败→页内错误+重试），更新状态直接标在「最新版本」行（已是最新 / 有可用更新）。
+- 只保留 `当前版本 / Open Orpheus 版本 / 最近注入结果` 三项摘要；插件名称/ID、版本守卫、控制通道、实时注入状态与目录收进「详细状态与目录」折叠；目录按钮同处其中。卸载按钮与主操作分隔，并说明「只移除兼容层插件；v1 插件文件会保留」。
+- `src/shared/semver.mjs` 的 prerelease 段改为按 semver 数字标识符比较，修复 `0.1.0-alpha.15` 被误判为可更新到 `0.1.0-alpha.9`；`orpheusLatestIsLatest` 使用共享 `compareVersions`。
+- source host + 真实 Open Orpheus overview：状态「已安装，未连接」、最近注入 `5 / 5 个已加载 · 2026/12/22 20:39:33`、最新版本 `0.1.0-alpha.15` / 「已是最新」；无错误更新按钮；自动 latest 请求 1 次。

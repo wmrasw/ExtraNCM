@@ -13,7 +13,20 @@ export function compareVersions(a, b) {
   if (!pa.pre && pb.pre) return 1;
   if (pa.pre && !pb.pre) return -1;
   if (pa.pre === pb.pre) return 0;
-  return String(pa.pre) < String(pb.pre) ? -1 : 1;
+  const xa = pa.pre.split('.');
+  const xb = pb.pre.split('.');
+  const xn = Math.max(xa.length, xb.length);
+  for (let i = 0; i < xn; i++) {
+    if (xa[i] === undefined) return -1;
+    if (xb[i] === undefined) return 1;
+    if (xa[i] === xb[i]) continue;
+    const an = /^\d+$/.test(xa[i]);
+    const bn = /^\d+$/.test(xb[i]);
+    if (an && bn) return Number(xa[i]) < Number(xb[i]) ? -1 : 1;
+    if (an !== bn) return an ? -1 : 1;
+    return xa[i] < xb[i] ? -1 : 1;
+  }
+  return 0;
 }
 export function satisfies(version, range) {
   const v = parseVersion(version);
