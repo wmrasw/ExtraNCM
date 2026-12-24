@@ -65,8 +65,11 @@ test('orpheus UI: state summary, contextual action, auto update check, folded te
   assert.ok(!block.includes('安装/更新到 v'));
   assert.ok(!block.includes('已安装 · 等待启用'));
   assert.ok(app.includes("if (!silent) notify.error('检查兼容层更新失败：' + msg);"));
-  assert.ok(app.includes('checkOrpheusAdapterLatest(true);'));
-  assert.ok(app.includes('checkOrpheusAdapterLatest(false)'));
+  assert.ok(app.includes('ORPHEUS_LATEST_AUTO_CHECK_MS'));
+  assert.ok(app.includes('orpheusLatestCheckedAtRef.current'));
+  assert.ok(app.includes("checkOrpheusAdapterLatest(true, false);"));
+  assert.ok(app.includes("checkOrpheusAdapterLatest(false, true)"));
+  assert.ok(app.includes("'/api/open-orpheus/adapter/latest' + (force ? '?refresh=1' : '')"));
   assert.ok(app.includes('检查更新失败：{orpheusLatestError}'));
   assert.ok(block.includes('有可用更新'));
   assert.ok(block.includes('已是最新'));

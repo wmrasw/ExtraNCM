@@ -4,15 +4,16 @@
 
 ### Changed
 
-- 优化 Open Orpheus 管理页信息层级：顶部显示用户态状态（未安装 / 已安装未连接 / 已连接等待注入 / 运行中 / 版本不匹配 / 等待生效）与下一步说明；按状态提供「安装最新版本 / 更新到 vX」主按钮；进入页面自动检查兼容层更新，并把「最新版本 / 已是最新 / 有可用更新」放在同一行；ID / 控制通道 / 路径折叠到「详细状态与目录」；卸载单独分隔并说明保留 v1 插件文件。
+- 优化 Open Orpheus 管理页信息层级：顶部显示用户态状态（未安装 / 已安装未连接 / 已连接等待注入 / 运行中 / 版本不匹配 / 等待生效）与下一步说明；按状态提供「安装最新版本 / 更新到 vX」主按钮；进入页面自动检查兼容层更新（10 分钟窗口 + 宿主缓存），并把「最新版本 / 已是最新 / 有可用更新」放在同一行；ID / 控制通道 / 路径折叠到「详细状态与目录」；卸载单独分隔并说明保留 v1 插件文件。
 
 ### Fixed
 
+- 修复自动检查更新触发 GitHub API 403：此前每次进入 Orpheus 页都会无缓存请求 GitHub Releases API，未登录每小时仅 60 次，反复进入会耗尽额度。现在宿主 `adapter/latest` 成功结果缓存 10 分钟、失败退避 60 秒并保留上次成功结果；UI 自动检查也限制为 10 分钟一次，只有手动「检查更新」带 `refresh=1` 强制请求；403 显示明确限流说明并提示「从本地 ZIP 安装…」可用。
 - 修复 Open Orpheus 兼容层预发布版本排序：`src/shared/semver.mjs` 的 prerelease 段按 semver 数字标识符比较（`alpha.15 > alpha.9`），修复更新检查把已安装 `0.1.0-alpha.15` 误判为可更新到旧版 `0.1.0-alpha.9`；Orpheus 页「已是最新」判断改用同一共享比较器。
 
 ### Tests
 
-- `npm test` 266 pass（新增 orpheus-status 状态映射 2 条、adapter 预发布排序回归 1 条）；`check` / `check:links` / `build:ui` 通过；source host + 真实 OO overview browser smoke：latest 现为 `0.1.0-alpha.15`，页面显示「已安装，未连接」「已是最新」，无错误更新按钮，进入页自动 latest 请求 1 次、详细状态可展开；截图见 `docs/assets/screenshots/orpheus-ux-before-2026-12-24.png` / `orpheus-ux-after-2026-12-24.png`，详见 [orpheus-manager-ux-evidence-2026-12-24.md](docs/orpheus-manager-ux-evidence-2026-12-24.md)。
+- `npm test` 267 pass（新增 orpheus-status 状态映射 2 条、adapter 预发布排序与 latest 缓存/403 回归 2 条）；`check` / `check:links` / `build:ui` 通过；source host + 真实 OO overview browser smoke：latest 现为 `0.1.0-alpha.15`，页面显示「已安装，未连接」「已是最新」，无错误更新按钮，进入页自动 latest 请求 1 次、详细状态可展开；截图见 `docs/assets/screenshots/orpheus-ux-before-2026-12-24.png` / `orpheus-ux-after-2026-12-24.png`，详见 [orpheus-manager-ux-evidence-2026-12-24.md](docs/orpheus-manager-ux-evidence-2026-12-24.md)。
 
 ## [1.1.16] - 2026-12-23
 

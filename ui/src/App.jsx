@@ -16,6 +16,7 @@ const TabPane = Tabs.TabPane;
 const TYPE_LABEL = { extension: '扩展', theme: '主题', dependency: '依赖', library: '库' };
 const VIEW_TITLE = { plugins: '插件', config: '配置', market: '市场', updates: '更新', diagnostics: '诊断', orpheus: 'Orpheus', settings: '设置', about: '关于' };
 const ORPHEUS_ADAPTER_RESTART_HINT = '请完全退出并重新启动 Open Orpheus；首次安装还需在 Manage Open Orpheus → Plugin Manager 中启用 ExtraNCM OpenOrpheus。';
+const ORPHEUS_LATEST_AUTO_CHECK_MS = 10 * 60 * 1000;
 const PERM_INFO = {
   'files': { title: '读写插件数据目录', scope: '仅允许访问 plugin-data/<slug>/' },
   'net.fetch': { title: '访问外网 API', scope: '仅允许 HTTPS 公网请求，受大小与超时限制' },
@@ -422,6 +423,7 @@ export default function App() {
   const localPluginInput = useRef(null);
   const orpheusAdapterInput = useRef(null);
   const orpheusReqRef = useRef(0);
+  const orpheusLatestCheckedAtRef = useRef(0);
   const configFrameRef = useRef(null);
   const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
   const [settingsClientPath, setSettingsClientPath] = useState('');
@@ -1115,13 +1117,14 @@ export default function App() {
     } catch (e) { notify.error('打开目录失败：' + ((e && e.message) || e)); }
   };
 
-  const checkOrpheusAdapterLatest = async (silent) => {
+  const checkOrpheusAdapterLatest = async (silent, force) => {
     setOrpheusLatestLoading(true); setOrpheusLatestError('');
     try {
-      const r = await apiGet('/api/open-orpheus/adapter/latest', { timeoutMs: 30000 });
+      const r = await apiGet('/api/open-orpheus/adapter/latest' + (force ? '?refresh=1' : ''), { timeoutMs: 30000 });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '检查兼容层更新失败');
       if (!r.result) throw new Error('未返回最新版本信息');
       setOrpheusLatest(r.result);
+      orpheusLatestCheckedAtRef.current = Date.now();
     } catch (e) {
       const msg = String((e && e.message) || e);
       setOrpheusLatestError(msg);
@@ -1129,10 +1132,13 @@ export default function App() {
     } finally { setOrpheusLatestLoading(false); }
   };
 
-  // 进入 Orpheus 页时自动检查一次最新版本，避免必须先找到「检查更新」才知道能否更新。
+  // 进入 Orpheus 页时最多每 10 分钟自动检查一次最新版本；宿主同样有 10 分钟缓存，手动「检查更新」才强制请求 GitHub。
   useEffect(() => {
     if (view !== 'orpheus') return undefined;
-    checkOrpheusAdapterLatest(true);
+    const now = Date.now();
+    if (orpheusLatestCheckedAtRef.current && now - orpheusLatestCheckedAtRef.current < ORPHEUS_LATEST_AUTO_CHECK_MS) return undefined;
+    orpheusLatestCheckedAtRef.current = now;
+    checkOrpheusAdapterLatest(true, false);
     return undefined;
   }, [view]);
 
@@ -1964,14 +1970,14 @@ export default function App() {
           {status.detail ? <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 14 }}>{status.detail}</div> : null}
           <Space wrap>
             {installOrUpdateLabel ? <Button type="primary" onClick={installOrUpdate}>{installOrUpdateLabel}</Button> : null}
-            <Button onClick={() => checkOrpheusAdapterLatest(false)} loading={orpheusLatestLoading}>{hasLatest ? '检查更新' : '检查最新版本'}</Button>
+            <Button onClick={() => checkOrpheusAdapterLatest(false, true)} loading={orpheusLatestLoading}>{hasLatest ? '检查更新' : '检查最新版本'}</Button>
             <input ref={orpheusAdapterInput} type="file" accept=".zip" style={{ display: 'none' }} onChange={(e) => inspectOrpheusAdapterFile(e.target.files && e.target.files[0])} />
             <Button onClick={localZip}>从本地 ZIP 安装…</Button>
           </Space>
           {orpheusLatestError ? (
             <div style={{ marginTop: 10, color: '#ff7a7a', fontSize: 13 }}>
               检查更新失败：{orpheusLatestError}
-              <Button size="mini" style={{ marginLeft: 8 }} onClick={() => checkOrpheusAdapterLatest(false)}>重试</Button>
+              <Button size="mini" style={{ marginLeft: 8 }} onClick={() => checkOrpheusAdapterLatest(false, true)}>重试</Button>
             </div>
           ) : null}
           <div className="ncm-muted" style={{ marginTop: 10 }}>安装、更新或卸载后需完全退出并重新打开 Open Orpheus；管理器不修改 Open Orpheus 的设置数据库。</div>

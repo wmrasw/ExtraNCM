@@ -702,7 +702,7 @@ export function startHost(opts) {
       if (route === '/api/open-orpheus/adapter/latest' && req.method === 'GET') {
         try {
           if (typeof opts.getOpenOrpheusAdapterLatest !== 'function') throw new Error('Open Orpheus 兼容层版本查询未配置');
-          sendJSON(res, 200, { ok: true, result: await opts.getOpenOrpheusAdapterLatest() });
+          sendJSON(res, 200, { ok: true, result: await opts.getOpenOrpheusAdapterLatest(url.searchParams.get('refresh') === '1') });
         } catch (e) { sendRouteError(res, e); }
         return;
       }

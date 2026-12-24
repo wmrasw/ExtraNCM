@@ -35,7 +35,7 @@ import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
 import { normalizeAccept, buildDialogFilter, extensionAllowed, safeImportName, normalizeMaxBytes } from './host/plugin-pick.mjs';
 import { createFileLogger } from './host/log-file.mjs';
 import { getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin, cleanupOpenOrpheusPluginStorage } from './host/open-orpheus-host.mjs';
-import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease, writeOpenOrpheusManagerLink } from './host/open-orpheus-adapter.mjs';
+import { createOpenOrpheusAdapterLatestCache, inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease, writeOpenOrpheusManagerLink } from './host/open-orpheus-adapter.mjs';
 import { atomicWriteFileSync } from './host/atomic.mjs';
 import { listLicenses, readLicense } from './host/licenses.mjs';
 import hijackBuiltins from '../data/hijack-builtins.json' with { type: 'json' };
@@ -1450,6 +1450,8 @@ async function installOpenOrpheusMarket(slug, source) {
   return { ok: true, slug: String(slug || ''), version: target ? target.version : '', source: prep.source, sourceName: prep.sourceName, installed };
 }
 
+const openOrpheusAdapterLatestCache = createOpenOrpheusAdapterLatestCache({ fetchLatest: () => fetchLatestOpenOrpheusAdapterRelease(netFetch) });
+
 host = await startHost({
   token: TOKEN,
   localDir: join(DATA_DIR, 'local'),
@@ -1465,7 +1467,7 @@ host = await startHost({
   getSystemFonts: () => listSystemFonts(),
   pickBootMaskImage: () => pickBootMaskImage(),
   getOpenOrpheusOverview: () => getOpenOrpheusOverview(),
-  getOpenOrpheusAdapterLatest: () => fetchLatestOpenOrpheusAdapterRelease(netFetch),
+  getOpenOrpheusAdapterLatest: (refresh) => openOrpheusAdapterLatestCache.get(refresh === true),
   inspectOpenOrpheusAdapter: (buffer, fileName) => inspectOpenOrpheusAdapterZip(buffer, fileName),
   installOpenOrpheusAdapter: (buffer, fileName) => installOpenOrpheusAdapterZip(buffer, fileName, { manager: managerLinkContext() }),
   installOpenOrpheusAdapterRelease: (tagName) => installOpenOrpheusAdapterRelease(netFetch, tagName, { manager: managerLinkContext() }),

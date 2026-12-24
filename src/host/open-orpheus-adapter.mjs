@@ -179,13 +179,55 @@ export function normalizeOpenOrpheusAdapterReleases(raw) {
 
 async function fetchOpenOrpheusAdapterReleases(netFetch) {
   if (typeof netFetch !== 'function') throw new Error('网络未初始化');
-  const res = await netFetch({ url: OPEN_ORPHEUS_ADAPTER_RELEASES_API, responseType: 'text', maxBytes: 2 * 1024 * 1024, timeoutMs: 15000 });
-  if (!res || !res.ok) throw new Error('检查兼容层更新失败: ' + (res ? res.status : '无响应'));
+  // 可选 GITHUB_TOKEN（例如开发机 env）可把未登录的 60 次/小时提升为 5000 次/小时；不要写日志。
+  const githubToken = String(process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim();
+  const req = { url: OPEN_ORPHEUS_ADAPTER_RELEASES_API, responseType: 'text', maxBytes: 2 * 1024 * 1024, timeoutMs: 15000 };
+  if (githubToken) req.headers = { authorization: 'Bearer ' + githubToken };
+  const res = await netFetch(req);
+  if (!res || !res.ok) {
+    const apiMessage = res && res.json && typeof res.json.message === 'string' ? res.json.message : '';
+    if (res && res.status === 403 && /api rate limit exceeded/i.test(apiMessage)) {
+      throw new Error('GitHub API 未登录请求被限流（HTTP 403，每小时 60 次）。请稍后再点「检查更新」，或使用「从本地 ZIP 安装…」；限流通常会在约一小时内自动解除。');
+    }
+    throw new Error('GitHub Releases 接口请求失败（HTTP ' + (res ? res.status : '无响应') + '）');
+  }
   let raw = res.json;
   if (!raw) { try { raw = JSON.parse(res.text); } catch { throw new Error('GitHub releases 不是 JSON'); } }
   const releases = normalizeOpenOrpheusAdapterReleases(raw);
   if (!releases.length) throw new Error('没有找到可用的兼容层 release');
   return releases;
+}
+
+export function createOpenOrpheusAdapterLatestCache({ fetchLatest, ttlMs = 10 * 60 * 1000, errorTtlMs = 60 * 1000, now = Date.now } = {}) {
+  if (typeof fetchLatest !== 'function') throw new Error('fetchLatest 必须是函数');
+  let value = null;
+  let valueAt = 0;
+  let failure = null;
+  let failureAt = 0;
+  return {
+    async get(force) {
+      const at = now();
+      if (!force) {
+        if (value && at - valueAt < ttlMs) return value;
+        if (failure && at - failureAt < errorTtlMs) {
+          if (value) return value;
+          throw failure;
+        }
+      }
+      try {
+        const next = await fetchLatest();
+        value = next;
+        valueAt = now();
+        failure = null;
+        return next;
+      } catch (e) {
+        failure = e;
+        failureAt = now();
+        if (!force && value) return value;
+        throw e;
+      }
+    }
+  };
 }
 
 export async function fetchLatestOpenOrpheusAdapterRelease(netFetch) {

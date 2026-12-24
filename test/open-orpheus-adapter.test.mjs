@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import crypto from 'node:crypto';
 import { zipSync, strToU8 } from 'fflate';
 import { openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
-import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, normalizeOpenOrpheusAdapterReleases, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease } from '../src/host/open-orpheus-adapter.mjs';
+import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, normalizeOpenOrpheusAdapterReleases, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease, createOpenOrpheusAdapterLatestCache } from '../src/host/open-orpheus-adapter.mjs';
 import { startHost } from '../src/host/server.mjs';
 
 function meta(version) {
@@ -162,4 +162,34 @@ test('open orpheus adapter: prerelease numeric identifiers sort alpha.15 above a
     assets: [{ name: 'adapter.zip', browser_download_url: 'https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/download/v' + version + '/adapter.zip', size: 1 }]
   }));
   assert.deepEqual(normalizeOpenOrpheusAdapterReleases(raw).map((r) => r.version), ['0.1.0-alpha.15', '0.1.0-alpha.9']);
+});
+
+test('open orpheus adapter: latest check cache prevents repeated GitHub requests and 403 shows a clear rate-limit message', async () => {
+  let clock = 0;
+  let calls = 0;
+  let fail = false;
+  const cache = createOpenOrpheusAdapterLatestCache({
+    fetchLatest: async () => { calls += 1; if (fail) throw new Error('rate limited'); return { version: '0.1.0-alpha.15' }; },
+    ttlMs: 600000, errorTtlMs: 60000, now: () => clock
+  });
+  assert.equal((await cache.get(false)).version, '0.1.0-alpha.15');
+  assert.equal(calls, 1);
+  clock = 599999; await cache.get(false); assert.equal(calls, 1);
+  clock = 600000; fail = true; assert.equal((await cache.get(false)).version, '0.1.0-alpha.15'); assert.equal(calls, 2);
+  clock = 600001; assert.equal((await cache.get(false)).version, '0.1.0-alpha.15'); assert.equal(calls, 2);
+  await assert.rejects(() => cache.get(true), /rate limited/); assert.equal(calls, 3);
+  fail = false; assert.equal((await cache.get(true)).version, '0.1.0-alpha.15'); assert.equal(calls, 4);
+  const netFetch = async () => ({ ok: false, status: 403, json: { message: 'API rate limit exceeded for 1.2.3.4.' }, text: '' });
+  await assert.rejects(() => fetchLatestOpenOrpheusAdapterRelease(netFetch), /GitHub API 未登录请求被限流.*从本地 ZIP 安装/);
+  const prevToken = process.env.GITHUB_TOKEN;
+  let seenAuth = '';
+  try {
+    process.env.GITHUB_TOKEN = 'test-token';
+    const raw = [{ tag_name: 'v0.1.0-alpha.15', name: 'alpha15', prerelease: true, draft: false, published_at: '2026-12-22T12:48:28Z', assets: [{ name: 'a.zip', browser_download_url: 'https://github.com/x/a.zip', size: 1, digest: 'sha256:' + 'a'.repeat(64) }] }];
+    const rel = await fetchLatestOpenOrpheusAdapterRelease(async (req) => { seenAuth = (req.headers && req.headers.authorization) || ''; return { ok: true, status: 200, json: raw }; });
+    assert.equal(rel.version, '0.1.0-alpha.15');
+    assert.equal(seenAuth, 'Bearer test-token');
+  } finally {
+    if (prevToken === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = prevToken;
+  }
 });
