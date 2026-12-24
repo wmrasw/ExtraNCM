@@ -22,6 +22,10 @@ test('About software update: auto check with 10-min throttle, state headline, fo
   assert.ok(about.includes('发现新版本 v'));
   assert.ok(about.includes('当前已是最新版本'));
   assert.ok(about.includes('检查于 '));
+  assert.ok(about.includes("fontSize: 16, color: '#e8e8ea', marginBottom: 4"));
+  assert.ok(!about.includes('fontWeight: 600'));
+  assert.ok(about.includes('<summary style={{ cursor: \'pointer\', color: \'#c9cdd4\', userSelect: \'none\' }}>更新说明</summary>'));
+  assert.ok(about.includes('<pre className="ncm-changelog" style={{ marginTop: 8 }}>{updateState.result.notes}</pre>'));
   assert.ok(about.includes('updateState.result.updateAvailable ? undefined : \'primary\''));
   assert.ok(about.includes('onClick={() => checkForUpdates(true)}'));
   assert.ok(app.includes("loadAbout(true); checkForUpdates(false);"));

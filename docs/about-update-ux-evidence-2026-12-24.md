@@ -3,8 +3,8 @@
 ## 改动
 
 - 进入关于页自动 GET `/api/update/check`（不强制刷新；宿主 update checker 自带 5 分钟缓存），UI 层同样按 10 分钟节流；手动「检查更新」才带 `?refresh=1`。
-- 有结果时顶部显示「当前已是最新版本」或「发现新版本 vX」标题，下方显示 当前版本 · 最新版本 · 通道 · 检查时间；移除旧的状态 Tag 和旧 detail-grid 重复行。
-- 有更新时「检查更新」为普通按钮（下载/安装仍是 primary）；无更新时保持 primary。顶栏「刷新」同时调用 `loadAbout(true)` 与 `checkForUpdates(false)`。
+- 有结果时顶部显示「当前已是最新版本」或「发现新版本 vX」标题（普通字重，不加粗），下方显示 当前版本 · 最新版本 · 通道 · 检查时间；移除旧的状态 Tag 和旧 detail-grid 重复行。
+- 有更新时「检查更新」为普通按钮（下载/安装仍是 primary）；无更新时保持 primary。更新说明改为 `<details>`「更新说明」，默认收起，展开后显示原有 `<pre class="ncm-changelog">`。顶栏「刷新」同时调用 `loadAbout(true)` 与 `checkForUpdates(false)`。
 
 ## 验证
 
@@ -15,4 +15,4 @@
 
 ![about-update](assets/screenshots/about-update-2026-12-24.png)
 
-- 未做「发现新版本」状态的实机验证（当前最新发布=1.1.16=当前版本）；由源码条件与旧下载/安装流程保留断言覆盖。
+- 以浏览器 fetch stub（不写盘）模拟 `updateAvailable=true / latestVersion=1.1.17` 验证「发现新版本」状态：标题 computed `fontWeight=400`，`<details>` 默认 `open=false`，点击「更新说明」后 `open=true` 并显示正文；截图 `assets/screenshots/about-update-available-2026-12-24.png`。

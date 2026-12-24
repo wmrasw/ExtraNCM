@@ -2348,7 +2348,7 @@ export default function App() {
         ) : null}
         {updateState.result ? (
           <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 16, fontWeight: 600, color: '#e8e8ea', marginBottom: 4 }}>
+            <div style={{ fontSize: 16, color: '#e8e8ea', marginBottom: 4 }}>
               {updateState.result.updateAvailable ? '发现新版本 v' + updateState.result.latestVersion : '当前已是最新版本'}
             </div>
             <div className="ncm-muted">
@@ -2361,7 +2361,12 @@ export default function App() {
         ) : (
           <div className="ncm-muted" style={{ marginBottom: 12 }}>{updateState.loading ? '正在检查最新版本…' : (updateState.error ? '暂时无法检查更新。' : '尚未检查更新。')}</div>
         )}
-        {updateState.result && updateState.result.updateAvailable && updateState.result.notes ? <pre className="ncm-changelog" style={{ marginTop: 12 }}>{updateState.result.notes}</pre> : null}
+        {updateState.result && updateState.result.updateAvailable && updateState.result.notes ? (
+          <details style={{ marginTop: 12 }}>
+            <summary style={{ cursor: 'pointer', color: '#c9cdd4', userSelect: 'none' }}>更新说明</summary>
+            <pre className="ncm-changelog" style={{ marginTop: 8 }}>{updateState.result.notes}</pre>
+          </details>
+        ) : null}
         {updateState.error ? <Alert type="error" style={{ marginTop: 10 }} content={updateState.error} /> : null}
         <Space style={{ marginTop: 12 }}>
           <Button type={updateState.result && updateState.result.updateAvailable ? undefined : 'primary'} loading={updateState.loading} onClick={() => checkForUpdates(true)}>检查更新</Button>
