@@ -26,6 +26,12 @@ test('About software update: auto check with 10-min throttle, state headline, fo
   assert.ok(!about.includes('fontWeight: 600'));
   assert.ok(about.includes('<summary style={{ cursor: \'pointer\', color: \'#c9cdd4\', userSelect: \'none\' }}>更新说明</summary>'));
   assert.ok(about.includes('<pre className="ncm-changelog" style={{ marginTop: 8 }}>{updateState.result.notes}</pre>'));
+  assert.ok(about.includes('{updateState.result && updateState.result.notes ? ('));
+  assert.ok(!about.includes('updateState.result.updateAvailable && updateState.result.notes'));
+  const aboutView = app.slice(app.indexOf('const aboutView = ('), app.indexOf('const configCandidates'));
+  assert.ok(aboutView.includes('className="ncm-row"'));
+  assert.ok(!aboutView.includes('ncm-detail-grid'));
+  assert.ok(!aboutView.includes('ncm-detail-label'));
   assert.ok(about.includes('updateState.result.updateAvailable ? undefined : \'primary\''));
   assert.ok(about.includes('onClick={() => checkForUpdates(true)}'));
   assert.ok(app.includes("loadAbout(true); checkForUpdates(false);"));

@@ -2321,7 +2321,7 @@ export default function App() {
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 14 }}>
           © 2026 wmrasw · Apache License 2.0
         </div>
-        <div className="ncm-detail-grid">
+        <div style={{ wordBreak: 'break-all' }}>
           {[
             ['版本', (appInfo && appInfo.runtimeVersion) || (ctx && ctx.runtimeVersion) || '-'],
             ['构建提交', buildCommitNode],
@@ -2329,7 +2329,7 @@ export default function App() {
             ['Node.js', (appInfo && appInfo.node) || '-'],
             ['WebView2', webview2Version || '-'],
             ['数据目录', (appInfo && appInfo.dataPath) || (ctx && ctx.dataPath) || '-']
-          ].map(([k, v]) => <div className="ncm-detail-row" key={k}><span className="ncm-detail-label">{k}</span><span className="ncm-detail-value" style={{ wordBreak: 'break-all' }}>{v === null || v === undefined || v === '' ? '-' : v}</span></div>)}
+          ].map(([k, v]) => <div className="ncm-row" key={k}><span className="ncm-k">{k}</span><span className="ncm-v">{v === null || v === undefined || v === '' ? '-' : v}</span></div>)}
         </div>
         <Space style={{ marginTop: 16 }} wrap>
           <Button type="primary" onClick={() => openUrl('https://github.com/wmrasw/ExtraNCM')}>GitHub 仓库</Button>
@@ -2361,7 +2361,7 @@ export default function App() {
         ) : (
           <div className="ncm-muted" style={{ marginBottom: 12 }}>{updateState.loading ? '正在检查最新版本…' : (updateState.error ? '暂时无法检查更新。' : '尚未检查更新。')}</div>
         )}
-        {updateState.result && updateState.result.updateAvailable && updateState.result.notes ? (
+        {updateState.result && updateState.result.notes ? (
           <details style={{ marginTop: 12 }}>
             <summary style={{ cursor: 'pointer', color: '#c9cdd4', userSelect: 'none' }}>更新说明</summary>
             <pre className="ncm-changelog" style={{ marginTop: 8 }}>{updateState.result.notes}</pre>
