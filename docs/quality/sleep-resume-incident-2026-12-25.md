@@ -38,7 +38,8 @@
 
 - `npm test` 273 pass（新增 `test/sleep-resume-recovery.test.mjs` 3 条：纯 helper 的 153s/正常 150ms、30s 宽限边界、source 接线）；`npm run build` / `check` / `check:links` 通过。
 - 重建后用 source host 启动并 attach 3 插件；通过 CDP 对页面做 35s `Page.setWebLifecycleState:frozen`→`active` 的睡眠型墙钟跳变模拟：`06:39:25.818Z` reload 显示 boot mask，冻结 35s 后 `06:40:01.843Z` mounted、`06:40:03.742Z` plugins loaded 3；此后日志没有「页面长时间未渲染」「页面持续无法渲染」「关闭正在运行」或自动重启；快照 attached=true、attachAttempts=0。上一次 `页面长时间未渲染` 是修复前 `04:17:04.593Z`。
-- 限制：没有让真实机器再次进入睡眠；host 侧 30s grace/45s watchdog 的端到端路径本次只由纯 helper 和 source 断言覆盖；页面侧 30s gap 用 CDP 冻结验证。
+- ⚠ 该冻结模拟的副作用：`Page.setWebLifecycleState('active')` 后 `document.visibilityState` 仍保持 `hidden`（DOM 完整但不再绘制），实测造成客户端白屏；依次尝试 `Page.bringToFront`、再次 active 无效，`Emulation.setFocusEmulationEnabled` 只能临时 visible。最后用 `/api/client/start` 重启到新文档恢复 `visibilityState=visible`、rAF 正常、3 插件 loaded。
+- 结论：CDP freeze/thaw 只证明页面侧 wall-clock gap reset 生效（没有 false recover）；**不能**证明 host 侧 30s grace / 45s watchdog 的端到端，也不能替代真实睡眠回归。未再对运行中的 client 使用该模拟。
 
 ## 规避与后续
 

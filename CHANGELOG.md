@@ -8,7 +8,7 @@
 
 ### Tests
 
-- `npm test` 273 pass（新增 `test/sleep-resume-recovery.test.mjs` 3 条：sleep gap helper、30s resume grace、45s attach watchdog 接线）；`npm run build` / `check` / `check:links` 通过；CDP 35s freeze/thaw 模拟后无「页面长时间未渲染」/自动重启，attached=true、3 插件 loaded。
+- `npm test` 273 pass（新增 `test/sleep-resume-recovery.test.mjs` 3 条：sleep gap helper、30s resume grace、45s attach watchdog 接线）；`npm run build` / `check` / `check:links` 通过；页面侧 CDP 35s freeze/thaw 模拟后无「页面长时间未渲染」/自动重启，attached=true、3 插件 loaded（该模拟会留 `visibilityState=hidden` 白屏，已 `client/start` 恢复；host 侧 grace/watchdog 仅单测/source 断言）。
 
 ## [1.1.18] - 2026-12-25
 
