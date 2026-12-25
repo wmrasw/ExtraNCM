@@ -1,16 +1,16 @@
 {
-  "version": "1.1.18",
+  "version": "1.1.19",
   "channel": "stable",
   "releasedAt": "2026-12-25",
-  "notes": "v2 config.schema 支持 visibleWhen 条件显隐与可折叠分组；schema-showcase 1.2.0 新增示例；隐藏字段不参与校验但保留值，组内出错自动展开定位。",
+  "notes": "修复 Windows 休眠/唤醒后 boot-mask 将睡眠墙钟误判为页面 15s 未渲染、触发自动重启客户端的问题；增加 30s 唤醒恢复宽限与 45s 失联 watchdog。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.18/ExtraNCM-Setup-1.1.18.exe",
-    "sha256": "d1d7b455726ea4924bdecae04ba49bae9bf04373839e880529347fb69e35131b",
-    "size": 51055969
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.19/ExtraNCM-Setup-1.1.19.exe",
+    "sha256": "63976a926512df157444f5ccb02a79987cfc85effe88a7b836c2d2038b35015c",
+    "size": 51063200
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.18/ExtraNCM-1.1.18-win-x64.zip",
-    "sha256": "fe80eab2deb2227c0e28247a697e0b557432c7e626bcf7b525de1e942300e086",
-    "size": 61142836
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.19/ExtraNCM-1.1.19-win-x64.zip",
+    "sha256": "b6599d76769655792365d179188fc00a89b29cdd6a0f785be218afd910ed0840",
+    "size": 61150085
   }
 }
