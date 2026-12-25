@@ -1,16 +1,16 @@
 {
-  "version": "1.1.16",
+  "version": "1.1.17",
   "channel": "stable",
-  "releasedAt": "2026-12-23",
-  "notes": "v2 config.schema 新增 format: \"font\" 字体选择器（可搜索/预览系统字体，也支持手动输入 font-family）；schema-showcase 1.1.0 新增「徽标字体」字体示例并要求 ExtraNCM ≥1.1.16。",
+  "releasedAt": "2026-12-25",
+  "notes": "「兼容层」管理页（原 Orpheus 页）状态与操作层级优化，页名移到「诊断」前并去掉重复徽章；关于页软件更新自动检查、可折叠更新说明、统一行式信息表及版本标签；修复预发布版本排序与 GitHub API 403 限流缓存。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.16/ExtraNCM-Setup-1.1.16.exe",
-    "sha256": "7070f77bf4eaabd32cf7716dfef794423f30e31ff6990d150728060b9c338d21",
-    "size": 50658657
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.17/ExtraNCM-Setup-1.1.17.exe",
+    "sha256": "09f560fb3dab1c3f4baaa0da91d2fdb9231a8c4f78593fd0ebbdb424bc74fc42",
+    "size": 50851859
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.16/ExtraNCM-1.1.16-win-x64.zip",
-    "sha256": "4e641c7127cf8f58d14bd6cc0a80fd36d214b4fa901eabc48b8a2271b8bb4807",
-    "size": 60727591
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.17/ExtraNCM-1.1.17-win-x64.zip",
+    "sha256": "91de62123d4c3f984c2a2531b0db23d4ef08d7949ab0c9d88bcc1b993f871c73",
+    "size": 60931348
   }
 }
