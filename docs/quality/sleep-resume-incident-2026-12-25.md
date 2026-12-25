@@ -28,7 +28,7 @@
 - 14:34Z 调用 host `/api/client/start`（等价管理器「以注入模式重启」）→ `ok:true, port:61842`。约 2 秒后 `attached:true`，3 插件 loaded（MaterialYouTheme / RefinedNowPlayingNext / schema-showcase），`attachAttempts:0`。
 - 之后重启为带修复的 source host，重新 attach 成功（3 插件 loaded）。
 
-## 修复（未发布，based on 1.1.18）
+## 修复（已随 1.1.19 发布）
 
 - `src/shared/sleep-recovery.mjs`：抽出 `SLEEP_GAP_MS=90000`、`RESUME_RECOVERY_GRACE_MS=30000`、`RESUME_ATTACH_WAIT_MS=45000`、`BOOT_POLL_GAP_MS=30000` 与 `isWallClockGap()` / `inResumeGrace()`。
 - `src/page/runtime/boot-mask.js`：poll 回调先检测 `isWallClockGap(lastPollAt, now, BOOT_POLL_GAP_MS)`；>30s 的墙钟跳变视为从睡眠恢复，重置 `startedAt`/`lastPollAt`、清 `RECOVER_KEY` 并 return，不进入 `maybeRecover()`；下一次真实 15s 从零开始计时。
