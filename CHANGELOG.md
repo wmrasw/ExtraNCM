@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.18] - 2026-12-25
+
+> v2 config.schema 支持 visibleWhen 条件显隐与可折叠分组；schema-showcase 1.2.0 新增示例；隐藏字段不参与校验但保留值，组内出错自动展开定位。
 
 ### Added
 
