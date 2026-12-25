@@ -46,7 +46,7 @@ build/examples/player-takeover-2.0.0.plugin
 
 2026-12-23：`schema-showcase` 已同步 ExtraNCM-plugins（commit `3e93a6f`），Pages run `51232240013` success；在线 `examples.json` 现含 8 个示例，`schema-showcase` 2,527 B / sha256 `df6b47eb…`。
 
-2026-12-25：`schema-showcase` 1.2.0 新增 visibleWhen / 可折叠分组，待 1.1.18 发版后再同步 ExtraNCM-plugins。
+2026-12-25（1.1.18 已发布）：`schema-showcase` 1.2.0 已同步 ExtraNCM-plugins（commit `da12226`），Pages run `51702902360` success；在线 `examples.json` 该条为 1.2.0、2,947 B / sha256 `317b6be5…`。
 
 2026-12-23（1.1.16 未发布）：`schema-showcase` 1.1.0 已同步 ExtraNCM-plugins（commit `f2dba17`），Pages run `51325565772` success；在线 `examples.json` 该条为 1.1.0、2,658 B / sha256 `b401da60…`，旧 1.0.0 URL 404。
 
@@ -68,7 +68,7 @@ build/examples/player-takeover-2.0.0.plugin
 - 示例只演示规范，不是官方功能；
 - v2 示例使用 `ctx.storage` / `ctx.config` / `ctx.fs`，不要使用客户端 `localStorage` 做持久化；
 - 自定义配置页示例使用 sandbox iframe + postMessage，页面自己控制 padding 和滚动。
-- 示例默认以 ExtraNCM 1.0 为基线：`engines.extrancm: ">=1.0.0"`、`engines.ncm: ">=3.1.41"`、`engines.api: ">=2.0"`；`schema-showcase` v1.2.0 因使用 1.1.18 新增的 `visibleWhen` / 可折叠分组与 1.1.16 的 `format: "font"`，要求 `engines.extrancm: ">=1.1.18"`（在线 ExtraNCM-plugins 仍为 1.1.0）。下方 0.14 / 0.13 验证记录仅为历史快照，0.x v2 不享有兼容承诺；
+- 示例默认以 ExtraNCM 1.0 为基线：`engines.extrancm: ">=1.0.0"`、`engines.ncm: ">=3.1.41"`、`engines.api: ">=2.0"`；`schema-showcase` v1.2.0 因使用 1.1.18 新增的 `visibleWhen` / 可折叠分组与 1.1.16 的 `format: "font"`，要求 `engines.extrancm: ">=1.1.18"`。下方 0.14 / 0.13 验证记录仅为历史快照，0.x v2 不享有兼容承诺；
 
 ## 真实客户端验证（历史记录）
 

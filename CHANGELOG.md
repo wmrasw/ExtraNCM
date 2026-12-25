@@ -13,6 +13,7 @@
 ### Tests
 
 - `npm test` 270 pass（新增 `test/config-schema-conditional.test.mjs` 2 条）；`check` / `check:links` / `build:ui` / `build:examples` 通过；source host + schema-showcase 1.2.0 browser smoke：默认不渲染 `extraDetail`、打开「显示补充说明」后出现并可切回隐藏；「高级设置」默认 `open=false`，点击后展开 notes/apiToken/advanced；切回后 dirty 回到 false；详见 [config-schema-conditional-evidence-2026-12-25.md](docs/config-schema-conditional-evidence-2026-12-25.md)。
+- schema-showcase 1.2.0 已同步 ExtraNCM-plugins（commit `da12226`；Pages run `51702902360` success；在线 2,947 B / sha256 `317b6be5…`）。
 
 ## [1.1.17] - 2026-12-25
 
