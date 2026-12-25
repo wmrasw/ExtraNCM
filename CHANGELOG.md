@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.19] - 2026-12-25
+
+> 修复 Windows 休眠/唤醒后 boot-mask 将睡眠墙钟误判为页面 15s 未渲染、触发自动重启客户端的问题；增加 30s 唤醒恢复宽限与 45s 失联 watchdog。
 
 ### Fixed
 
