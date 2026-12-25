@@ -165,7 +165,8 @@ plugin.onUnload(function (ctx) {
 - `type`: object/string/number/integer/boolean（object 需 `properties`）
 - `enum` → 下拉框
 - `title` / `description` / `default`
-- `group` / `section`
+- `group` / `section` → 分组；可选 `config.schema.groups.<组名> = { collapsible: true, defaultOpen: false, description? }` 将分组渲染为可折叠区（1.1.18 起；`defaultOpen` 默认 true，`description` 显示在组内）。
+- `visibleWhen: { field, equals }` → 字段级条件显示（1.1.18 起）：仅当同一 schema 的 `field` 当前值严格等于 `equals` 时显示。支持 `notEquals`、`in`（值数组）与 `truthy: true`；判定使用当前表单值并回退到 `default`。隐藏字段跳过 required 等校验，但值保留并随保存写入，切回显示时恢复。
 - `secret: true` / `format: "password"`：不写入 `ctx.config`，管理器保存到 host secrets 的 `plugin.<slug>.<name>`，插件用 `ctx.secrets.get(name)` 读取（需 `secrets` 权限，详见 [config.md](./config.md) §2.1）
 - `minimum` / `maximum` / `multipleOf` → number/integer 输入范围与步进（0.13 起）
 - `pattern` → string 正则；`format: "color"` → 十六进制颜色 + 管理器取色器/保存前校验（0.13 起）
@@ -671,7 +672,7 @@ v2 插件可声明已知可能不兼容的插件 slug：
 | v2 manifest + injects/entry 扫描、严格校验 | ✅ 1.0（含 manifest_version/binaries/hijacks/library/slots/engines/incompatibleWith） |
 | ctx 基础对象 / logger / storage / config / assets / hasPermission | ✅ |
 | 生命周期（onLoad 等待/跟踪、onAllPluginsLoaded 传 ctx、onConfigChange、onUnload/onDisable、onUninstall、dispose） | ✅ 1.0 |
-| schema 配置表单（含 min/max/multipleOf/pattern/format:color/secret/required、date/file/font/slider/textarea/notice、字段级校验与 dirty 离页确认） | ✅ |
+| schema 配置表单（含 min/max/multipleOf/pattern/format:color/secret/required、date/file/font/slider/textarea/notice、visibleWhen / 可折叠分组、字段级校验与 dirty 离页确认） | ✅ |
 | config.page（sandbox iframe + postMessage init/ready/save/notify + CSP + 全区域布局） | ✅ Stable 协议（UI 隔离，非完整沙箱） |
 | v2 禁用旧版 onConfig | ✅ 忽略 + 开发者提醒 + 渲染器拒绝 |
 | ctx.fs 数据目录隔离 / 流式 writeFile / rename / unzip | ✅ |

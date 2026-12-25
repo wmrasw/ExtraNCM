@@ -14,8 +14,8 @@ test('examples: 示例 manifest 均通过校验并声明互斥', () => {
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     const errors = validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel)));
     assert.deepEqual(errors, [], name + ': ' + errors.join('; '));
-    // 旧示例以 1.0 为基线；schema-showcase 1.1.0 使用 1.1.16 的 format:font 控件。
-    assert.equal(manifest.engines && manifest.engines.extrancm, name === 'schema-showcase' ? '>=1.1.16' : '>=1.0.0', name + ': engines.extrancm 基线');
+    // 旧示例以 1.0 为基线；schema-showcase 1.2.0 使用 1.1.18 的 visibleWhen / 可折叠分组与 1.1.16 的 format:font。
+    assert.equal(manifest.engines && manifest.engines.extrancm, name === 'schema-showcase' ? '>=1.1.18' : '>=1.0.0', name + ': engines.extrancm 基线');
     assert.equal(manifest.engines && manifest.engines.ncm, '>=3.1.41', name + ': engines.ncm 应为 >=3.1.41');
     assert.equal(manifest.engines && manifest.engines.api, '>=2.0', name + ': engines.api 应为 >=2.0');
   }
@@ -132,9 +132,9 @@ test('examples: schema-showcase 覆盖新 schema 控件、权限与清理', () =
   const dir = join(examples, 'schema-showcase');
   const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
   assert.equal(manifest.slug, 'schema-showcase');
-  assert.equal(manifest.version, '1.1.0');
+  assert.equal(manifest.version, '1.2.0');
   assert.deepEqual(manifest.permissions, ['files', 'secrets']);
-  assert.deepEqual(manifest.engines, { ncm: '>=3.1.41', extrancm: '>=1.1.16', api: '>=2.0' });
+  assert.deepEqual(manifest.engines, { ncm: '>=3.1.41', extrancm: '>=1.1.18', api: '>=2.0' });
   const props = manifest.config.schema.properties;
   assert.equal(props.hint.format, 'notice');
   assert.equal(props.label.required, true);
@@ -147,11 +147,21 @@ test('examples: schema-showcase 覆盖新 schema 控件、权限与清理', () =
   assert.equal(props.fontFamily.type, 'string');
   assert.equal(props.fontFamily.default, '微软雅黑');
   assert.equal(props.apiToken.secret, true);
+  assert.equal(props.showExtraDetail.type, 'boolean');
+  assert.equal(props.showExtraDetail.default, false);
+  assert.deepEqual(props.extraDetail.visibleWhen, { field: 'showExtraDetail', equals: true });
+  assert.equal(props.notes.group, '高级设置');
+  assert.equal(props.apiToken.group, '高级设置');
+  assert.equal(props.advanced.group, '高级设置');
+  assert.equal(manifest.config.schema.groups['高级设置'].collapsible, true);
+  assert.equal(manifest.config.schema.groups['高级设置'].defaultOpen, false);
   const src = readFileSync(join(dir, 'main.js'), 'utf8');
   assert.match(src, /ctx\.config/);
   assert.match(src, /ctx\.onConfigChange/);
   assert.match(src, /ctx\.secrets\.get\('apiToken'\)/);
   assert.match(src, /el\.style\.fontFamily = cfg\.fontFamily/);
+  assert.match(src, /cfg\.showExtraDetail/);
+  assert.match(src, /cfg\.extraDetail/);
   assert.match(src, /ctx\.dispose/);
   assert.doesNotMatch(src, /localStorage|hijack|betterncm\./);
 });

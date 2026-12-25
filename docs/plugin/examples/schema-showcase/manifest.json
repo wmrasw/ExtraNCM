@@ -3,9 +3,9 @@
   "api_version": "2.0",
   "slug": "schema-showcase",
   "name": "Schema 表单示例",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "ExtraNCM",
-  "description": "v2 config.schema 全控件示例：notice / font / date / file / slider / textarea / required / secret",
+  "description": "v2 config.schema 全控件示例：notice / font / date / file / slider / textarea / required / secret / visibleWhen / 可折叠分组",
   "permissions": [
     "files",
     "secrets"
@@ -19,7 +19,7 @@
   },
   "engines": {
     "ncm": ">=3.1.41",
-    "extrancm": ">=1.1.16",
+    "extrancm": ">=1.1.18",
     "api": ">=2.0"
   },
   "config": {
@@ -45,6 +45,22 @@
           "default": "Schema 表单示例",
           "required": true,
           "description": "必填文本；清空后会出现字段级错误，保存会被阻断。"
+        },
+        "showExtraDetail": {
+          "type": "boolean",
+          "title": "显示补充说明",
+          "default": false,
+          "description": "打开后才会出现下面的「补充说明」字段（visibleWhen 示例）。"
+        },
+        "extraDetail": {
+          "type": "string",
+          "title": "补充说明",
+          "default": "",
+          "description": "由 visibleWhen 控制：只有开启「显示补充说明」时才显示。",
+          "visibleWhen": {
+            "field": "showExtraDetail",
+            "equals": true
+          }
         },
         "mode": {
           "type": "string",
@@ -111,20 +127,30 @@
           "format": "textarea",
           "title": "备注",
           "default": "这是一个 schema 表单示例。",
-          "description": "多行文本输入。"
+          "description": "多行文本输入。",
+          "group": "高级设置"
         },
         "apiToken": {
           "type": "string",
           "format": "password",
           "secret": true,
           "title": "访问密钥",
-          "description": "保存到 host secrets，不写入 ctx.config（需 secrets 权限）；留空保持原值。"
+          "description": "保存到 host secrets，不写入 ctx.config（需 secrets 权限）；留空保持原值。",
+          "group": "高级设置"
         },
         "advanced": {
           "type": "string",
           "title": "高级参数",
           "default": "",
-          "description": "可选文本，可留空。"
+          "description": "可选文本，可留空。",
+          "group": "高级设置"
+        }
+      },
+      "groups": {
+        "高级设置": {
+          "collapsible": true,
+          "defaultOpen": false,
+          "description": "默认收起的高级设置组，点击标题展开。"
         }
       }
     }

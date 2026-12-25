@@ -41,7 +41,7 @@
 ## 3. config.schema — Stable
 
 - 配置可选：不需要管理器渲染配置的插件可以完全不写 config。**若声明 config，必须提供 config.schema 或 config.page**，否则校验失败。
-- schema 支持子集：object/string/number/integer/boolean、enum、title/description/default、group/section、secret/format:"password"、minimum/maximum/multipleOf、pattern、format:"color"、required、format:"font" / "date" / "slider" / "file" / "textarea" / "notice"；不是完整 JSON Schema。管理器提供 description 行内显示、字段级校验、dirty 状态与三选一离页确认（留在此页 / 放弃并离开 / 保存并离开）；`format:"file"` 走 `/api/plugin-data/pick-file`，需 `files` 权限。
+- schema 支持子集：object/string/number/integer/boolean、enum、title/description/default、group/section、groups 可折叠分组、visibleWhen 条件显示、secret/format:"password"、minimum/maximum/multipleOf、pattern、format:"color"、required、format:"font" / "date" / "slider" / "file" / "textarea" / "notice"；不是完整 JSON Schema。管理器提供 description 行内显示、字段级校验、dirty 状态与三选一离页确认（留在此页 / 放弃并离开 / 保存并离开）；`format:"file"` 走 `/api/plugin-data/pick-file`，需 `files` 权限。
 - `secret: true` / `format: "password"` 字段不进入 `ctx.config`/`config.json`，而是由管理器写入 host secrets 的 `plugin.<slug>.<name>`；插件需声明 `secrets` 权限并用 `ctx.secrets.get(name)` 读取；表单留空表示保持原值。详见 [config.md](./config.md) §2.1。
 - 管理器负责渲染、补默认值与保存前校验；插件仍应自行归一化缓存/旧配置。
 - 管理器与 config.page 的保存经 SSE 动作通道触发 onConfigChange(ctx, next)（约 150ms；EventSource 不可用时回退约 1.5s 轮询）。ctx.setConfig / ctx.saveConfig 是同步本地写入 + 异步 host 持久化（notify:false），不会触发 onConfigChange。详见 [config.md](./config.md)。

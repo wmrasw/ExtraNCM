@@ -10,6 +10,21 @@ export function isConfigSecretField(schema) {
   return !!(schema && (schema.format === 'password' || schema.secret));
 }
 
+// visibleWhen: { field: '<其它字段名>', equals|notEquals|in|truthy }. 未知条件按可见处理，避免隐藏用户配置。
+export function isConfigFieldVisible(schema, values, properties) {
+  const rule = schema && schema.visibleWhen;
+  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return true;
+  const field = typeof rule.field === 'string' ? rule.field : '';
+  if (!field) return true;
+  const target = properties && properties[field];
+  const value = values && Object.prototype.hasOwnProperty.call(values, field) ? values[field] : (target ? target.default : undefined);
+  if (Object.prototype.hasOwnProperty.call(rule, 'equals')) return value === rule.equals;
+  if (Object.prototype.hasOwnProperty.call(rule, 'notEquals')) return value !== rule.notEquals;
+  if (Array.isArray(rule.in)) return rule.in.some((x) => x === value);
+  if (rule.truthy === true) return !!value;
+  return true;
+}
+
 export function configFieldKind(schema) {
   if (!schema || typeof schema !== 'object' || isConfigNoticeField(schema)) return 'notice';
   if (schema.format === 'date') return 'date';
@@ -67,6 +82,7 @@ export function validateConfigFields(properties, values) {
   Object.keys(props).forEach((name) => {
     const schema = props[name] || {};
     if (isConfigNoticeField(schema) || isConfigSecretField(schema)) return;
+    if (!isConfigFieldVisible(schema, values, props)) return;
     const value = values && Object.prototype.hasOwnProperty.call(values, name) ? values[name] : schema.default;
     const error = validateConfigValue(schema, value);
     if (error) out[name] = error;

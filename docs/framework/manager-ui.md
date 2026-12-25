@@ -240,3 +240,10 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 进入关于页时最多每 10 分钟自动 GET `/api/update/check`（不强制刷新，宿主 update checker 自带 5 分钟缓存）；手动「检查更新」才带 `?refresh=1`。
 - 有结果时显示「当前已是最新版本」或「发现新版本 vX」标题（不加粗），以及 `当前版本 · 最新版本 · 通道 · 检查时间`；去掉旧的状态 Tag。更新说明默认折叠为 `<details>`「更新说明」，最新 release 带 notes 时始终显示（已是最新也显示）。关于信息表使用与诊断/兼容层相同的 `ncm-row` 样式（无外框、156px 标签列）。有更新时「检查更新」降为普通按钮，下载/安装保持主动作；顶栏「刷新」顺带触发一次非强制检查。
 - 浏览器实测（source host）：首次进入关于页 `/api/update/check` 1 次且无 query；切到插件再回关于无新增检查请求；手动点「检查更新」发送 `?refresh=1` 且检查时间更新 16:09:44→16:10:58；截图 `docs/assets/screenshots/about-update-2026-12-24.png`。
+
+
+## config.schema 条件显示与可折叠分组（2026-12-25）
+
+- `visibleWhen: { field, equals }` 字段级条件显隐：支持 `notEquals` / `in` / `truthy`，判定值取当前表单值并回退 `default`；隐藏字段不渲染、跳过 required 等校验，但值保留并随保存写入。
+- `config.schema.groups.<组名> = { collapsible: true, defaultOpen: false, description? }`：分组显示为可点击的 `<details><summary>`（默认展开；`defaultOpen:false` 收起，显示「已折叠 N 项，点击展开」）。组内字段在折叠时不渲染；保存遇到组内首个字段错误时自动展开该组并延迟定位字段。
+- schema-showcase 1.2.0 实测：默认 `extraDetail` 不渲染；切换 `showExtraDetail` 后出现；高级设置默认 `open=false`（3 项），点击 `summary` 后 `open=true` 显示 notes/apiToken/advanced；切回默认值后 dirty=false。

@@ -37,7 +37,8 @@ manifest：
 - `enum` → 下拉框
 - `title` / `description`
 - `default`
-- `group` / `section` → 分组
+- `group` / `section` → 分组；`config.schema.groups.<组名> = { collapsible: true, defaultOpen: false, description? }` → 可折叠分组（1.1.18 起；默认展开，`defaultOpen:false` 时默认收起）
+- `visibleWhen: { field, equals }` → 条件显示（1.1.18 起；支持 `notEquals` / `in` / `truthy:true`）；隐藏字段不参与 required 等校验，但值保留并随保存写入
 - `secret: true` / `format: "password"` → 密钥字段
 - `minimum` / `maximum` / `multipleOf` → number/integer 输入范围与步进（0.13 起；插件仍应自行归一化，避免配置被手工改写）
 - `pattern` → string 正则校验；`format: "color"` → 十六进制颜色（`#RGB`/`#RGBA`/`#RRGGBB`/`#RRGGBBAA`），管理器显示取色器 + 文本输入并在保存前校验（0.13 起）

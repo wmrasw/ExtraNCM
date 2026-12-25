@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Checkbox, DatePicker, Drawer, Grid, Input, InputNumber, Layout, Menu, Message, Modal, Notification, Progress, Select, Slider, Space, Spin, Switch, Table, Tabs, Tag, Typography } from '@arco-design/web-react';
 import { apiGet, apiPost, apiPostBinary } from './api.js';
-import { configFieldKind, validateConfigFields, isConfigDirty, isConfigNoticeField, isConfigSecretField, toColorPickerValue } from './config-validate.js';
+import { configFieldKind, validateConfigFields, isConfigDirty, isConfigNoticeField, isConfigSecretField, isConfigFieldVisible, toColorPickerValue } from './config-validate.js';
 import { BOOT_MASK_DEFAULTS, normalizeBootMaskSettings, bootMaskImageCss, isLocalBootMaskImagePath } from './boot-mask-settings.js';
 import { parseSnapshotMessage, normalizeSnapshot, createSnapshotGate, applyPendingPluginToggles } from './state-sync.js';
 import FontFamilySelect from './FontFamilySelect.jsx';
@@ -358,6 +358,7 @@ export default function App() {
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState(null);
+  const [cfgGroupOpen, setCfgGroupOpen] = useState({});
   const [cfgValues, setCfgValues] = useState({});
   const [cfgBaseline, setCfgBaseline] = useState({});
   const [cfgTouched, setCfgTouched] = useState({});
@@ -1400,7 +1401,13 @@ export default function App() {
       setCfgShowErrors(true);
       setCfgFormError('有 ' + errorNames.length + ' 个字段需要修正：' + (props[errorNames[0]].title || errorNames[0]) + '：' + fieldErrors[errorNames[0]]);
       notify.error('请先修正 ' + errorNames.length + ' 个字段');
-      focusConfigField(errorNames[0]);
+      const firstSchema = props[errorNames[0]] || {};
+      const firstGroup = String(firstSchema.group || firstSchema.section || '常规');
+      const groupMeta = plugin.configSchema && plugin.configSchema.groups && plugin.configSchema.groups[firstGroup];
+      if (groupMeta && groupMeta.collapsible === true) {
+        setCfgGroupOpen((prev) => Object.assign({}, prev, { [String(plugin.slug || '') + '::' + firstGroup]: true }));
+      }
+      window.setTimeout(() => focusConfigField(errorNames[0]), 60);
       return false;
     }
     setCfgSaving(true);
@@ -1558,6 +1565,7 @@ export default function App() {
     setConfigSlug(plugin.slug);
     setCfgValues(initial);
     setCfgBaseline(Object.assign({}, initial));
+    setCfgGroupOpen({});
     setCfgTouched({});
     setCfgShowErrors(false);
     setCfgFormError('');
@@ -2562,9 +2570,11 @@ export default function App() {
     <Card>
       {selectedConfig.configSchema && selectedConfig.configSchema.properties ? (() => {
         const props = selectedConfig.configSchema.properties;
+        const schemaGroups = selectedConfig.configSchema.groups && typeof selectedConfig.configSchema.groups === 'object' ? selectedConfig.configSchema.groups : {};
         const groups = {};
         Object.keys(props).forEach((name) => {
           const schema = props[name] || {};
+          if (!isConfigFieldVisible(schema, cfgValues, props)) return;
           const group = String(schema.group || schema.section || '常规');
           if (!groups[group]) groups[group] = [];
           groups[group].push(name);
@@ -2599,10 +2609,17 @@ export default function App() {
         return (
           <div>
             {cfgFormError ? <Alert type="error" style={{ marginBottom: 14 }} content={cfgFormError} /> : null}
-            {Object.keys(groups).map((group) => (
-              <div key={group} style={{ marginBottom: 18 }}>
-                {group !== '常规' ? <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 10 }}>{group}</div> : null}
-                {groups[group].map((name) => {
+            {Object.keys(groups).map((group) => {
+              const groupMeta = schemaGroups[group] || {};
+              const collapsible = groupMeta.collapsible === true;
+              const groupKey = String(selectedConfig.slug || '') + '::' + group;
+              const defaultOpen = groupMeta.defaultOpen !== false;
+              const isOpen = !collapsible || (Object.prototype.hasOwnProperty.call(cfgGroupOpen, groupKey) ? !!cfgGroupOpen[groupKey] : defaultOpen);
+              const toggleGroup = () => setCfgGroupOpen((prev) => {
+                const current = Object.prototype.hasOwnProperty.call(prev, groupKey) ? !!prev[groupKey] : defaultOpen;
+                return Object.assign({}, prev, { [groupKey]: !current });
+              });
+              const fields = groups[group].map((name) => {
                   const schema = props[name] || {};
                   if (isConfigNoticeField(schema)) {
                     return (
@@ -2630,9 +2647,25 @@ export default function App() {
                       </div>
                     </div>
                   );
-                })}
-              </div>
-            ))}
+              });
+              if (!collapsible) {
+                return (
+                  <div key={group} style={{ marginBottom: 18 }}>
+                    {group !== '常规' ? <div style={{ color: '#e8e8ea', fontWeight: 600, marginBottom: 10 }}>{group}</div> : null}
+                    {fields}
+                  </div>
+                );
+              }
+              return (
+                <details key={group} open={isOpen} style={{ marginBottom: 18 }}>
+                  <summary onClick={(e) => { e.preventDefault(); toggleGroup(); }} style={{ cursor: 'pointer', color: '#e8e8ea', fontWeight: 600, marginBottom: 10, userSelect: 'none' }}>
+                    {group}<span className="ncm-muted" style={{ marginLeft: 8, fontWeight: 400 }}>{isOpen ? '点击收起' : '已折叠 ' + groups[group].length + ' 项，点击展开'}</span>
+                  </summary>
+                  {groupMeta.description ? <div className="ncm-muted" style={{ marginBottom: 10 }}>{String(groupMeta.description)}</div> : null}
+                  {isOpen ? <div>{fields}</div> : null}
+                </details>
+              );
+            })}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <Button type="primary" loading={cfgSaving} disabled={(!dirty && !errorCount) || cfgSaving} onClick={() => saveConfigFor(selectedConfig)}>保存配置</Button>
               <Button onClick={resetDefaults} disabled={cfgSaving}>重置默认值</Button>

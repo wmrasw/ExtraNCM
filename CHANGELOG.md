@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- v2 `config.schema` 新增 `visibleWhen` 条件显隐：`{ field, equals }`（另支持 `notEquals` / `in` / `truthy`）；基于同 schema 字段当前值和默认值判断，隐藏字段跳过 required 等校验，但值保留并随保存写入。
+- v2 `config.schema` 新增可折叠分组：`config.schema.groups.<组名> = { collapsible: true, defaultOpen: false, description? }`；默认展开，`defaultOpen:false` 时收起，点组标题展开/收起；组内字段校验失败保存时会自动展开并定位。
+- `schema-showcase` 1.2.0（`engines.extrancm >=1.1.18`）加入 `visibleWhen` 示例（显示补充说明 / 补充说明）与默认收起的「高级设置」分组（notes / apiToken / advanced）；主 JS 在 `showExtraDetail` 开启时展示补充文案。
+
+### Tests
+
+- `npm test` 270 pass（新增 `test/config-schema-conditional.test.mjs` 2 条）；`check` / `check:links` / `build:ui` / `build:examples` 通过；source host + schema-showcase 1.2.0 browser smoke：默认不渲染 `extraDetail`、打开「显示补充说明」后出现并可切回隐藏；「高级设置」默认 `open=false`，点击后展开 notes/apiToken/advanced；切回后 dirty 回到 false；详见 [config-schema-conditional-evidence-2026-12-25.md](docs/config-schema-conditional-evidence-2026-12-25.md)。
+
 ## [1.1.17] - 2026-12-25
 
 > 「兼容层」管理页（原 Orpheus 页）状态与操作层级优化，页名移到「诊断」前并去掉重复徽章；关于页软件更新自动检查、可折叠更新说明、统一行式信息表及版本标签；修复预发布版本排序与 GitHub API 403 限流缓存。

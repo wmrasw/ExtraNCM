@@ -167,7 +167,7 @@
 | `ctx.market.addSource / removeSource / listOwnSources` | ✅ | Stable | 需 `market.sources`；addSource 返回 `{source,sources}`，`id` 由宿主生成，移除用返回的 `source.id`；HTTPS-only、每插件最多 8 个、禁用/卸载清理 |
 | `ctx.hasPermission` | ✅ | Stable | `Promise<boolean>` 权限判定；v1 恒 true |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |
-| `ctx.config.schema` | ✅ | Stable | 管理器表单；支持 min/max/multipleOf/pattern/format:color/secret/required，以及 date/file/font/slider/textarea/notice 控件、字段级校验与 dirty 离页确认 |
+| `ctx.config.schema` | ✅ | Stable | 管理器表单；支持 min/max/multipleOf/pattern/format:color/secret/required，以及 date/file/font/slider/textarea/notice 控件、visibleWhen 条件显示与可折叠分组、字段级校验与 dirty 离页确认 |
 | `ctx.config.page` | ✅ | Stable 协议 | manager sandbox iframe + postMessage init/ready/save/notify；CSP 为 `default-src 'none'` 等实际值（见 [config.md](./config.md)）；`theme/colorScheme` 当前固定 dark；UI 隔离，非完整安全沙箱 |
 | v2 兼容桥守卫 | ✅ | Stable 契约 | v2 词法入口的 `betterncm`/`betterncm_native`/`betterncmFetch`/`require('betterncm')`：放行/拦截（`EXTRANCM_V2_COMPAT_BLOCKED`）/首次提醒；**非沙箱**，`window.*` 可绕过；v1 不变；见 [v2-compat-guard.md](./v2-compat-guard.md) |
 | `client.launch` | ✅ | Stable | 白名单 `--force-device-scale-factor`（0.5–3），最多 8 项；详情页冲突提示 + 启动时先声明者胜并写日志；只作用于 ExtraNCM 启动的客户端 |
