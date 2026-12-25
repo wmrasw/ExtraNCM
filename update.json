@@ -1,16 +1,16 @@
 {
-  "version": "1.1.17",
+  "version": "1.1.18",
   "channel": "stable",
   "releasedAt": "2026-12-25",
-  "notes": "「兼容层」管理页（原 Orpheus 页）状态与操作层级优化，页名移到「诊断」前并去掉重复徽章；关于页软件更新自动检查、可折叠更新说明、统一行式信息表及版本标签；修复预发布版本排序与 GitHub API 403 限流缓存。",
+  "notes": "v2 config.schema 支持 visibleWhen 条件显隐与可折叠分组；schema-showcase 1.2.0 新增示例；隐藏字段不参与校验但保留值，组内出错自动展开定位。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.17/ExtraNCM-Setup-1.1.17.exe",
-    "sha256": "09f560fb3dab1c3f4baaa0da91d2fdb9231a8c4f78593fd0ebbdb424bc74fc42",
-    "size": 50851859
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.18/ExtraNCM-Setup-1.1.18.exe",
+    "sha256": "d1d7b455726ea4924bdecae04ba49bae9bf04373839e880529347fb69e35131b",
+    "size": 51055969
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.17/ExtraNCM-1.1.17-win-x64.zip",
-    "sha256": "91de62123d4c3f984c2a2531b0db23d4ef08d7949ab0c9d88bcc1b993f871c73",
-    "size": 60931348
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.18/ExtraNCM-1.1.18-win-x64.zip",
+    "sha256": "fe80eab2deb2227c0e28247a697e0b557432c7e626bcf7b525de1e942300e086",
+    "size": 61142836
   }
 }
