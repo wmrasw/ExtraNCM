@@ -11,6 +11,8 @@
 
 - 关于页 ExtraNCM 信息表改为与诊断 / 兼容层一致的 `ncm-row` 样式（无外框、156px 标签列），不再使用 detail-grid 表格外观。
 
+- 关于页信息表的 `Node.js` / `WebView2` 标签在改用 156px 标签列后补上「版本」：`Node.js 版本`、`WebView2 版本`。
+
 ### Fixed
 
 - 修复自动检查更新触发 GitHub API 403：此前每次进入 Orpheus 页都会无缓存请求 GitHub Releases API，未登录每小时仅 60 次，反复进入会耗尽额度。现在宿主 `adapter/latest` 成功结果缓存 10 分钟、失败退避 60 秒并保留上次成功结果；UI 自动检查也限制为 10 分钟一次，只有手动「检查更新」带 `refresh=1` 强制请求；403 显示明确限流说明并提示「从本地 ZIP 安装…」可用。

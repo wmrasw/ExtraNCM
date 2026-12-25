@@ -2326,8 +2326,8 @@ export default function App() {
             ['版本', (appInfo && appInfo.runtimeVersion) || (ctx && ctx.runtimeVersion) || '-'],
             ['构建提交', buildCommitNode],
             ['客户端版本', (appInfo && appInfo.clientVersion) || (ctx && ctx.clientVersion) || '未知'],
-            ['Node.js', (appInfo && appInfo.node) || '-'],
-            ['WebView2', webview2Version || '-'],
+            ['Node.js 版本', (appInfo && appInfo.node) || '-'],
+            ['WebView2 版本', webview2Version || '-'],
             ['数据目录', (appInfo && appInfo.dataPath) || (ctx && ctx.dataPath) || '-']
           ].map(([k, v]) => <div className="ncm-row" key={k}><span className="ncm-k">{k}</span><span className="ncm-v">{v === null || v === undefined || v === '' ? '-' : v}</span></div>)}
         </div>
