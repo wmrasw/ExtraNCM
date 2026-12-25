@@ -1,5 +1,6 @@
 // 启动遮罩：首帧前盖住窗口；reload 后自动重建；淡出前保持深色背景，避免拆除瞬间白闪
 import { log, state } from './core.js';
+import { BOOT_POLL_GAP_MS, isWallClockGap } from '../../shared/sleep-recovery.mjs';
 
 var mask = null;
 var bgStyle = null;
@@ -11,6 +12,7 @@ var holdReasons = new Set();
 var holdTimer = null;
 var loadedWatchTimer = null;
 var startedAt = Date.now();
+var lastPollAt = Date.now();
 var RECOVER_KEY = '__ncm_core_boot_recover_at__';
 
 function bootMaskSettings() {
@@ -121,9 +123,21 @@ function createMask() {
         } catch (e) {}
       }, 1000);
     }
+    startedAt = Date.now();
+    lastPollAt = Date.now();
     hideTimer = setTimeout(function () { if (rootReady()) scheduleHide(); }, 12000);
     pollTimer = setInterval(function () {
       try {
+        var now = Date.now();
+        if (isWallClockGap(lastPollAt, now, BOOT_POLL_GAP_MS)) {
+          // 定时器被系统睡眠挂起后，Date.now() 会跨过整个睡眠时长；
+          // 把它当成一次新的页面加载宽限期，而不是“页面 15 秒未渲染”。
+          lastPollAt = now;
+          startedAt = now;
+          try { sessionStorage.removeItem(RECOVER_KEY); } catch (e) {}
+          return;
+        }
+        lastPollAt = now;
         if (rootReady()) { try { sessionStorage.removeItem(RECOVER_KEY); } catch (e) {} scheduleHide(); return; }
         maybeRecover();
       } catch (e) {}

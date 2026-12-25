@@ -18,6 +18,7 @@ import { argKey } from './shared/plugin-launch.mjs';
 import { incompatibleSlugs } from './shared/plugin-incompatible.mjs';
 import { normalizeBootMaskSettings } from './shared/boot-mask-settings.mjs';
 import { readBootMaskImageDataUrl, resolveBootMaskImages } from './shared/boot-mask-images.mjs';
+import { SLEEP_GAP_MS, RESUME_RECOVERY_GRACE_MS, RESUME_ATTACH_WAIT_MS, inResumeGrace } from './shared/sleep-recovery.mjs';
 import { createPluginState } from './host/plugin-state.mjs';
 import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
@@ -374,6 +375,7 @@ const storageAudit = createStorageAudit({
 });
 let lastResumeAt = null;
 let lastPowerTick = Date.now();
+let resumeAttachWatchdog = null;
 const pluginCapabilities = new Map();
 const pluginTickets = new Map();
 const ticketSlugs = new Map();
@@ -829,9 +831,10 @@ setInterval(function () {
   const now = Date.now();
   const gap = now - lastPowerTick;
   lastPowerTick = now;
-  if (gap > 90000) {
+  if (gap > SLEEP_GAP_MS) {
     lastResumeAt = now;
     log('检测到系统休眠/长时间挂起，间隔 ' + Math.round(gap / 1000) + 's');
+    scheduleResumeAttachWatchdog();
     setTimeout(function () {
       if (!isClientRunning()) log('唤醒后客户端未运行（可能随休眠退出），等待手动启动');
     }, 5000);
@@ -1031,9 +1034,31 @@ async function launchClientInjected() {
   } finally { launchInProgress = false; }
 }
 
+function scheduleResumeAttachWatchdog() {
+  if (resumeAttachWatchdog) clearTimeout(resumeAttachWatchdog);
+  resumeAttachWatchdog = setTimeout(async function () {
+    resumeAttachWatchdog = null;
+    if (shuttingDown || launchInProgress || recoveryRestarting) return;
+    try { await refreshClientProcess(); } catch (e) { return; }
+    if (!isClientRunning()) return;
+    let attached = false;
+    try { attached = !!(loader && loader.status && loader.status.attached); } catch (e) {}
+    if (attached) return;
+    log('唤醒后 ' + Math.round(RESUME_ATTACH_WAIT_MS / 1000) + 's 仍未能重新连接客户端，自动以注入模式重启客户端');
+    recoverySuspended = false;
+    recoveryRestartCount = 0;
+    try { await launchClientInjected(); log('唤醒恢复完成：客户端已重启并重新注入'); }
+    catch (e) { log('唤醒后自动恢复失败:', String((e && e.message) || e)); }
+  }, RESUME_ATTACH_WAIT_MS);
+}
+
 function recoverRuntime(reason) {
   if (recoverySuspended) return { ok: false, reason: '自动恢复已暂停，请手动以注入模式重启' };
   if (recoveryRestarting) return { ok: true, restarting: true, reason: 'already restarting' };
+  if (inResumeGrace(lastResumeAt, Date.now(), RESUME_RECOVERY_GRACE_MS)) {
+    log('休眠唤醒恢复宽限期内，暂不自动重启客户端');
+    return { ok: true, deferred: true, reason: 'resume-grace' };
+  }
   if (recoveryRestartCount >= 2) {
     recoverySuspended = true;
     log('自动恢复已连续失败，暂停自动重启；等待手动以注入模式重启');

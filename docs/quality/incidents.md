@@ -1,5 +1,13 @@
 # 事故与规则（Incidents & Rules）
 
+## 2026-12-25 · Windows 反复休眠/唤醒触发自动重启，随后 CDP 失联
+
+**现象**：用户报「网易云崩溃」。没有 cloudmusic 的 Application Error/WER/dump；实际是 Windows 反复 System Idle 睡眠（唤醒源 Realtek 网卡）后，boot-mask watchdog 把睡眠墙钟当成页面 15s 未渲染，触发 `/api/runtime/recover`；host 在 10:28:41 / 10:33:40 自动「以注入模式重启客户端」。之后 12:22 最后 `cdp closed` 起永久 `attached:false / loaded:[]`，CDP 端口 LISTENING 但请求超时。
+
+**修复**：新增 [sleep-resume-incident-2026-12-25.md](sleep-resume-incident-2026-12-25.md) 的记录；boot-mask 检测 >30s 墙钟跳变时重置 15s 渲染计并清 RECOVER_KEY；host 在检测到 >90s 休眠后 30s 内 `recoverRuntime` 只 deferred，45s 后仍 attached=false 才自动以注入模式重启一次（`test/sleep-resume-recovery.test.mjs` 3 条；`npm test` 273 pass；CDP 35s freeze/thaw 验证通过，日志无页面长时间未渲染/自动重启）。
+
+**规则**：Windows 睡眠会挂起页面定时器但推进 Date.now()，任何 watchdog 都先做墙钟 gap 检测，不能把休眠时长当页面卡死；唤醒后给 CDP/页面一个宽限窗口再决定是否重启；CDP 端口能连但 HTTP 超时要单独纳入恢复。见 [睡眠恢复事故记录](sleep-resume-incident-2026-12-25.md)。
+
 ## 2026-12-19 · 官方模式「已注入」却显示未注入（双 host）
 
 **现象**：官方客户端模式里插件已加载（旧 host 的 `attached:true`），但管理器仍提示「客户端正在运行，但没有以调试端口启动：插件不会运行」，注入状态显示未注入。

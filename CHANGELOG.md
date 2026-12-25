@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 修复 Windows 休眠/唤醒后页面 watchdog 把睡眠墙钟误判为 15 秒未渲染、触发 `recoverRuntime` 自动重启网易云的问题：boot-mask 检测 >30s 墙钟跳变后重置 15s 宽限并清除 recover 标记；host 在 >90s 休眠 gap 后 30s 内拒绝自动重启，并在 45s 后仍未 attached 时自动以注入模式重启一次（恢复 12:22 后 CDP 目标卡死的失联）。详见 [sleep-resume-incident-2026-12-25.md](docs/quality/sleep-resume-incident-2026-12-25.md)。
+
+### Tests
+
+- `npm test` 273 pass（新增 `test/sleep-resume-recovery.test.mjs` 3 条：sleep gap helper、30s resume grace、45s attach watchdog 接线）；`npm run build` / `check` / `check:links` 通过；CDP 35s freeze/thaw 模拟后无「页面长时间未渲染」/自动重启，attached=true、3 插件 loaded。
+
 ## [1.1.18] - 2026-12-25
 
 > v2 config.schema 支持 visibleWhen 条件显隐与可折叠分组；schema-showcase 1.2.0 新增示例；隐藏字段不参与校验但保留值，组内出错自动展开定位。
