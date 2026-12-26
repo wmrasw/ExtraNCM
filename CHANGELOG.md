@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.20] - 2026-12-26
+
+> 插件可读取只读环境快照：v2 ctx.env / v1 betterncm.env，包含 framework / host 与版本；官方客户端与 Open Orpheus 兼容层均可判断。
 
 ### Added
 
