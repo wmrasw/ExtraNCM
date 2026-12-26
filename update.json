@@ -1,16 +1,16 @@
 {
-  "version": "1.1.19",
+  "version": "1.1.20",
   "channel": "stable",
-  "releasedAt": "2026-12-25",
-  "notes": "修复 Windows 休眠/唤醒后 boot-mask 将睡眠墙钟误判为页面 15s 未渲染、触发自动重启客户端的问题；增加 30s 唤醒恢复宽限与 45s 失联 watchdog。",
+  "releasedAt": "2026-12-26",
+  "notes": "插件可读取只读环境快照：v2 ctx.env / v1 betterncm.env，包含 framework / host 与版本；官方客户端与 Open Orpheus 兼容层均可判断。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.19/ExtraNCM-Setup-1.1.19.exe",
-    "sha256": "63976a926512df157444f5ccb02a79987cfc85effe88a7b836c2d2038b35015c",
-    "size": 51063200
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.20/ExtraNCM-Setup-1.1.20.exe",
+    "sha256": "4144f13623df72d2381b9c8a1500aa6ebae34fdea68ccb73fac7591552148479",
+    "size": 51061754
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.19/ExtraNCM-1.1.19-win-x64.zip",
-    "sha256": "b6599d76769655792365d179188fc00a89b29cdd6a0f785be218afd910ed0840",
-    "size": 61150085
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.20/ExtraNCM-1.1.20-win-x64.zip",
+    "sha256": "4d54a24b6e0b1e0d10648de9c42a1f139b6c674ce9fd945a05a8d33d112a2940",
+    "size": 61153429
   }
 }
