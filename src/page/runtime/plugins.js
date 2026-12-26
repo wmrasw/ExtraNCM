@@ -1,5 +1,6 @@
 // 页面运行时 - 插件加载与生命周期
-import { apiGet, hostPost, hostPostCap, hostPostBinary, log, state, pluginStatus, loadedPlugins, runtimeFlags, hooks } from './core.js';
+import { apiGet, hostPost, hostPostCap, hostPostBinary, log, state, pluginStatus, loadedPlugins, runtimeFlags, hooks, RUNTIME_VERSION } from './core.js';
+import { buildPluginEnv, PLUGIN_HOST_NCM } from '../../shared/plugin-env.mjs';
 import { createCleanupTracker } from './cleanup.js';
 import { sortPluginRecords } from './plugin-order.js';
 import { closePluginConfigPage } from './config-page.js';
@@ -93,6 +94,7 @@ function libraryTarget(libSlug) {
     var ctx = createTarget();
     ctx.slug = rec.slug;
     ctx.apiVersion = rec.apiVersion || 1;
+    ctx.env = buildPluginEnv({ frameworkVersion: RUNTIME_VERSION, host: PLUGIN_HOST_NCM, hostVersion: state.clientVersion || null });
     ctx.ctx = ctx;
     var pagePath = String((window.location && location.pathname) || '');
     ctx.target = pagePath.indexOf('/pub/subApp.html') >= 0 ? 'subApp' : (pagePath.indexOf('/pub/app.html') >= 0 ? 'main' : pagePath);

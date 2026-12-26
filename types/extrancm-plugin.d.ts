@@ -357,9 +357,25 @@ export interface ExtraNCMTheme {
   onOwnerChange(fn: (state: ExtraNCMThemeOwnerState) => void): () => void;
 }
 
+/** 插件可读的宿主/框架环境快照；只读，按需使用，不代表能力探测。 */
+export interface ExtraNCMPluginEnv {
+  /** 提供当前 ExtraNCM 运行时/兼容层的框架 ID。 */
+  readonly framework: 'extrancm';
+  /** ExtraNCM 版本；在 Open Orpheus 适配层下为适配层版本。 */
+  readonly frameworkVersion: string | null;
+  /** 当前宿主：官方网易云客户端 ncm，或 Open Orpheus。 */
+  readonly host: 'ncm' | 'open-orpheus' | 'unknown';
+  /** ncm 客户端版本，或 Open Orpheus 版本。 */
+  readonly hostVersion: string | null;
+  /** 仅 Open Orpheus 兼容层：ExtraNCM-OpenOrpheus 适配层版本。 */
+  readonly adapterVersion?: string;
+}
+
 export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
+  /** 环境探测：框架/宿主 ID 与版本；v2 首选入口（v1 也可读 ctx.env）。 */
+  env: ExtraNCMPluginEnv;
   ctx: ExtraNCMPluginContext;
   manifest: ExtraNCMManifestSnapshot;
   /** 当前页面 target 的事件目标（同名事件总线）。 */
@@ -494,6 +510,8 @@ export interface ExtraNCMBetterncmHost {
 
 export interface ExtraNCMBetterncmCompat {
   version: string;
+  /** 环境探测：v1 首选入口（与 ctx.env 同一份只读快照）。 */
+  env: ExtraNCMPluginEnv;
   app: ExtraNCMBetterncmApp;
   fs: ExtraNCMBetterncmFs;
   ncm: ExtraNCMNcm;

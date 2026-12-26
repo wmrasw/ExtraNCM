@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 插件环境探测：v2 `ctx.env` / v1 `betterncm.env` 提供同一形状的只读快照：`framework`（`'extrancm'`）、`frameworkVersion`、`host`（`'ncm' | 'open-orpheus' | 'unknown'`）、`hostVersion`、可选 `adapterVersion`；对象 `Object.freeze`。官方客户端为 `host:'ncm' / hostVersion:客户端版本`；Open Orpheus 兼容层为 `host:'open-orpheus' / hostVersion:Open Orpheus 版本`，`frameworkVersion` 与 `adapterVersion` 为该适配层版本。用于宿主差异分支，不替代能力 feature-detect。
+- 类型声明新增 `ExtraNCMPluginEnv`（`ctx.env`、`betterncm.env`），并同步脚手架 types 副本与 v2 规范 / API reference / API coverage / stability 文档。
+
+### Tests
+
+- `npm test` 276 pass（新增 `test/plugin-env.test.mjs` 3 条：官方/OO 快照、未知 host 与缺失版本、v1/v2 接线与类型）；`npm run build` / `check` / `check:links` 通过。
+
 ## [1.1.19] - 2026-12-25
 
 > 修复 Windows 休眠/唤醒后 boot-mask 将睡眠墙钟误判为页面 15s 未渲染、触发自动重启客户端的问题；增加 30s 唤醒恢复宽限与 45s 失联 watchdog。

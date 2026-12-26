@@ -139,6 +139,28 @@ plugin.onUnload(function (ctx) {
 | `ctx.ncm` 旧 v1 方法 | ✅ 兼容 | 高风险/不承诺 | dispatch/call/探测/lyrics 等，见 [stability.md](./stability.md) §11 |
 | `ctx.services` / v1 兼容全局 | ✅ | 见稳定性文档 | v2 词法入口经兼容桥守卫放行/拦截/提醒 |
 
+### 环境探测：`ctx.env`
+
+插件可读取同一份只读环境快照，自行决定是否分支；框架不替插件做适配选择。
+
+| 字段 | 值 |
+|---|---|
+| `framework` | `'extrancm'`（当前由 ExtraNCM 运行时/兼容层提供） |
+| `frameworkVersion` | 官方客户端为 ExtraNCM 版本（如 `1.1.19`）；Open Orpheus 兼容层为其适配层版本（如 `0.1.0-alpha.16`） |
+| `host` | `'ncm'`（官方客户端）或 `'open-orpheus'`；未知为 `'unknown'` |
+| `hostVersion` | 官方客户端版本（如 `3.1.44.205670`）或 Open Orpheus 版本（如 `0.22.4`）；未知为 `null` |
+| `adapterVersion` | 仅 Open Orpheus 兼容层：ExtraNCM-OpenOrpheus 适配层版本 |
+
+```js
+if (ctx.env.framework === 'extrancm' && ctx.env.host === 'open-orpheus') {
+  // OO 下的宿主差异处理
+}
+```
+
+- v2 使用 `ctx.env`；v1 使用 `betterncm.env`（同一形状；官方客户端与 Open Orpheus 兼容层都提供）。v1 也可读取传给回调的 `ctx.env`（若处于回调内）。
+- 这是**环境探测**，不是能力检测：API 是否存在仍用 feature-detect（如 `typeof ctx.foo === 'function'`），未知宿主/缺失版本不要当作 `false`。
+- 对象 `Object.freeze`，无 token/路径等敏感信息；每次加载页面按当前环境生成。
+
 ### 受限文件导入：`ctx.fs.pickFile`
 
 用于自定义背景图、头像、本地音频、字体等“用户主动选择单个文件”的场景。框架经可选 helper 调系统文件选择框，把文件复制到 `plugin-data/<slug>/imports/`，插件通过 `ctx.fs.readFile()` 读取副本；插件不能获得源文件绝对路径，也不能遍历用户目录。

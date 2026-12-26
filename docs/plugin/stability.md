@@ -27,6 +27,7 @@
 | manifest v2 校验（manifest_version 2、slug、严格 semver、入口、injects、engines、permissions 等） | Stable | 扫描器只接受 manifest_version 1 或 2；v2 走严格校验，失败不加载。规则见 [spec-v2.md](./spec-v2.md) §8。 |
 | plugin.onLoad / onAllPluginsLoaded / onConfigChange / onUnload / onDisable / onUninstall / ctx.dispose | Stable | 回调收到 ctx（onConfigChange 为 (ctx, nextConfig)）。**只有 onLoad 会被等待/跟踪**（返回 Promise 时启动遮罩最多等 3 秒，异步错误记为插件错误）；其余钩子同步调用、不等待 Promise（例外：用户卸载清理路径会 await `onUninstall`，2s 总超时），关键清理须同步完成。onAllPluginsLoaded 在入口执行并注册 onLoad 后调用，不等待异步 onLoad settle。 |
 | ctx 身份与核心成员（slug、apiVersion、ctx、manifest、target、logger、storage、config、getConfig、setConfig、saveConfig、assets.url、dispose、hasPermission） | Stable | ctx.manifest 是规范化摘要，不是原始 manifest；ctx.config 是当前配置快照。ctx.pluginPath / ctx.path 仅供定位，不要依赖绝对路径格式；ctx.mainPlugin 是 v1 兼容 EventTarget。 |
+| ctx.env / betterncm.env（环境探测快照） | Stable | `framework`/`frameworkVersion`/`host`/`hostVersion`/可选 `adapterVersion` 只读；供插件判断官方客户端/Open Orpheus；未知 host 用 `unknown`；不是能力检测，不替代 feature detection。 |
 | 生命周期隔离 | Stable | 单插件回调异常会被捕获并记录，不影响其他插件；禁用/卸载自动清理框架追踪资源，范围见 [lifecycle.md](./lifecycle.md)。 |
 
 **1.x 内允许的演进**：为 manifest 新增**可选**字段（缺省保持现有行为）、新增 ctx 方法/可选参数、返回对象新增可选字段、事件/枚举新增取值。已有必填字段、字段类型/含义、回调参数顺序与权限要求不变。未知 manifest 顶层字段目前不报错但也不保证生效，不要依赖它传递语义。

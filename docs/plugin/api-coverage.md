@@ -73,6 +73,7 @@
 
 | API | 状态 | 稳定性 | 说明 |
 |---|---|---|---|
+| `betterncm.env` | ✅ | v1（v2 用 `ctx.env`） | 只读环境快照：framework、frameworkVersion、host、hostVersion、adapterVersion；见 [spec-v2.md](./spec-v2.md) §3 与 [api-reference-v2.md](./api-reference-v2.md) |
 | `betterncm.services` | ✅ | v1 / Stable 可用 | 托盘、通知、全局热键、打开管理器（基于 `legacyNativeCmder`）；`ctx.services` 别名 |
 | `betterncm.host.net.fetch` | ✅ | v1（v2 用 `ctx.http.fetch`） | host HTTPS 代理：公网 IP/DNS 校验、逐跳重定向校验、超时/大小上限 |
 | `betterncm.host.secrets.*` | ✅ | v1（v2 用 `ctx.secrets`） | 敏感字段存 `secrets.json` |

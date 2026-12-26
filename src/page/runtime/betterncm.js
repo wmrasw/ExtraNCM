@@ -1,5 +1,6 @@
 // 页面运行时 - betterncm API 兼容层
 import { state, RUNTIME_VERSION, log, hostGet, hostPost, hostPostBinary, syncNative, clientVersion, loadedPlugins } from './core.js';
+import { buildPluginEnv, PLUGIN_HOST_NCM } from '../../shared/plugin-env.mjs';
 import { findApiFunctionImpl } from './webpack.js';
 import { createServices } from './services.js';
 import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying, noteSeek } from './store.js';
@@ -22,6 +23,10 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying, noteSeek } fr
       }
       return node;
     };
+  }
+
+  function makeNcmPluginEnv() {
+    return buildPluginEnv({ frameworkVersion: RUNTIME_VERSION, host: PLUGIN_HOST_NCM, hostVersion: state.clientVersion || clientVersion() || null });
   }
 
   function makeBetterncm() {
@@ -298,12 +303,16 @@ import { getPlayingSnapshot, getProgressSnapshot, dispatchPlaying, noteSeek } fr
         setClickThrough: function (enabled) { return bt.host.rpc('overlay.setClickThrough', { enabled: !!enabled }); }
       }
     };
+    bt.env = makeNcmPluginEnv();
     bt.reload = function () { location.reload(); };
     return bt;
   }
 
 export function installBetterncm() {
-    if (window.betterncm) return window.betterncm;
+    if (window.betterncm) {
+      try { window.betterncm.env = makeNcmPluginEnv(); } catch (e) {}
+      return window.betterncm;
+    }
     var bt = makeBetterncm();
     window.betterncm = bt;
     // 兼容旧插件：客户端初始化早期可能还没有全局 APP_CONF，补一个基础版本对象

@@ -75,6 +75,18 @@ plugin.onConfigChange(function (ctx, next) {
 | `ctx.path` | string | 插件文件路径（仅供定位） |
 | `ctx.mainPlugin` | EventTarget | v1 兼容主插件对象 |
 
+## `ctx.env`（环境探测）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `env.framework` | `'extrancm'` | 当前由 ExtraNCM 运行时/兼容层提供（v1 `betterncm.env` 形状相同） |
+| `env.frameworkVersion` | string \| null | ExtraNCM 版本；OO 下为兼容层版本 |
+| `env.host` | `'ncm' \| 'open-orpheus' \| 'unknown'` | 宿主 ID |
+| `env.hostVersion` | string \| null | 官方客户端版本或 Open Orpheus 版本 |
+| `env.adapterVersion` | string（可选） | 仅 Open Orpheus 兼容层提供 |
+
+只读（`Object.freeze`）；用于宿主差异分支，不要替代 feature detection。v1 用 `betterncm.env`。
+
 ## `ctx.logger`
 
 ~~~js
