@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.22] - 2026-12-27
 
 > Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin，并接入 v2 config.schema 表单保存/热更新；v1/v2 主题冲突按 v2 优先落地（自动停用已加载 v1 theme）；权限 host 服务 `files` / `net.fetch` / `local.net` / `secrets` 与 secret 字段已接（其余权限仍拒绝）；`ctx.pages` / `ctx.layers` 已接。
 
