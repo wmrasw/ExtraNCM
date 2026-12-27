@@ -2271,7 +2271,7 @@ export default function App() {
       <Card style={{ marginTop: 16 }} title="快捷方式">
         <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
           {isOpenOrpheusMode
-            ? '按当前 Open Orpheus 模式重建开始菜单和桌面的 ExtraNCM 管理器快捷方式；不会创建网易云音乐（ExtraNCM）入口。'
+            ? '重建开始菜单和桌面的 ExtraNCM 管理器快捷方式；将不会创建网易云音乐（ExtraNCM）入口。'
             : '重建开始菜单和桌面的 ExtraNCM 管理器与网易云音乐（ExtraNCM）快捷方式。'}
         </div>
         <Button loading={shortcutRecreating} onClick={recreateShortcuts}>重新创建快捷方式</Button>
