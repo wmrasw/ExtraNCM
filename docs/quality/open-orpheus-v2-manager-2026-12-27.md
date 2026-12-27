@@ -40,3 +40,11 @@
 - adapter v2 loader 加载 `slots:['theme']` 前，遍历 loaded v1 `manifest.type==='theme'`，调用 v1 `compat.disablePlugin` 持久停用，写 `themesDisabled`。
 - main `readOpenOrpheusOverview` 从 `resultsV2.themesDisabled` 过滤 `loadedV1` / `multiLoadOrder`，并合并到 `injection.disabled`；`injection.v2.themesDisabled` 保留。
 - 实机两轮 reload：首轮 themesDisabled=[MaterialYouTheme]；次轮 v1 disabledAtStart 含它、themesDisabled=[]；控制台 overview loaded=4 v1+theme-accent，MaterialYouTheme loaded:false/disabled:true。
+
+## 权限 host 服务 + secret 字段（2026-12-27）
+
+- adapter 支持 `files`/`net.fetch`/`local.net`/`secrets`：per-load random capability ticket → slug → manifest 权限 host 侧判断；`ctx.fs` 使用 plugin-data/<slug>（越界拒绝），`ctx.http.fetch`/`ctx.local.fetch` 复用主仓 net proxy，`ctx.secrets` 单独 secrets.json。
+- manager：新增 OO action `list-plugin-secrets`/`set-plugin-secret`/`remove-plugin-secret`；OO v2 config.schema secret 字段改走 adapter，不再走 main `/api/secrets`；main capability `pluginSecrets`。
+- 卸载 keepData:false 时同时清 plugin-data 与 secrets 命名空间（app config/localStorage 也已清）。
+- Live：perm-probe（4 权限）loaded；ctx.fs read/write OK，ctx.local.fetch 127.0.0.1 → 200，ctx.http.fetch 同地址被 blocked；manager set apiToken → reload 插件读到 manager-token；uninstall 后 plugin-data/secrets 清空。adapter 70 pass，main 285 pass。
+- 未做：helper.overlay/audio.fft/process.spawn 等剩余权限、ctx.pages/ctx.layers、pickFile 实机对话框、浏览器 UI 点击 E2E。

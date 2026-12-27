@@ -1397,6 +1397,17 @@ export default function App() {
     } catch (e) {}
   };
 
+  const isOoV2ConfigPlugin = (plugin) => isOpenOrpheusMode && Number(plugin && plugin.apiVersion) === 2;
+  const fetchSecretKeysFor = async (plugin) => {
+    if (isOoV2ConfigPlugin(plugin)) {
+      const r = await apiPost('/api/open-orpheus/action', { action: 'list-plugin-secrets', slug: plugin.slug });
+      const data = r && r.result && r.result.result;
+      if (!r || !r.ok || !data || data.ok !== true) throw new Error((r && r.error) || (r && r.result && r.result.error) || (data && data.error) || '读取密钥失败');
+      return (Array.isArray(data.keys) ? data.keys : []).map((n) => 'plugin.' + plugin.slug + '.' + n);
+    }
+    const fresh = await apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.'));
+    return (fresh && fresh.keys) || [];
+  };
   const saveConfigFor = async (plugin) => {
     if (!plugin) return false;
     if (isOpenOrpheusMode && !(Number(plugin.apiVersion) === 2 && plugin.configSchema && plugin.configSchema.properties)) { notifyOOModePlaceholder('配置保存'); return false; }
@@ -1432,13 +1443,20 @@ export default function App() {
         if (v !== undefined && v !== null && String(v).length > 0) pendingSecrets.push([name, String(v)]);
       }
       for (const [name, value] of pendingSecrets) {
-        const r = await apiPost('/api/secrets/set', { key: 'plugin.' + plugin.slug + '.' + name, value });
-        if (!r.ok) throw new Error('密钥保存失败：' + name);
+        if (isOoV2ConfigPlugin(plugin)) {
+          const r = await apiPost('/api/open-orpheus/action', { action: 'set-plugin-secret', slug: plugin.slug, name, value });
+          const data = r && r.result && r.result.result;
+          if (!r || !r.ok || !data || data.ok !== true) throw new Error('密钥保存失败：' + name + (r && r.error ? '：' + r.error : ''));
+        } else {
+          const r = await apiPost('/api/secrets/set', { key: 'plugin.' + plugin.slug + '.' + name, value });
+          if (!r.ok) throw new Error('密钥保存失败：' + name);
+        }
       }
       const r2 = await apiPost('/api/plugin-config', { slug: plugin.slug, config: normal, notify: true });
       if (!r2.ok) throw new Error(r2.error || '保存失败');
-      const fresh = await apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.'));
-      setSecretKeys((fresh && fresh.keys) || []);
+      let freshKeys = secretKeys;
+      try { freshKeys = await fetchSecretKeysFor(plugin); } catch (e) {}
+      setSecretKeys(freshKeys);
       const saved = Object.assign({}, normal);
       setCfgValues(saved);
       setCfgBaseline(saved);
@@ -1584,7 +1602,7 @@ export default function App() {
     cfgLeaveActionRef.current = null;
     setSecretKeys([]);
     setView('config');
-    apiGet('/api/secrets/list?prefix=' + encodeURIComponent('plugin.' + plugin.slug + '.')).then((res) => setSecretKeys((res && res.keys) || [])).catch(() => {});
+    fetchSecretKeysFor(plugin).then((keys) => setSecretKeys(keys)).catch(() => setSecretKeys([]));
   };
   const toggleSafeMode = async (on) => {
     if (isOpenOrpheusMode) { notifyOOModePlaceholder('安全模式'); return; }

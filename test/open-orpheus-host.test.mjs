@@ -115,7 +115,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
   const calls = [];
   const control = await listenControl((req, res) => {
     if (req.headers['x-open-orpheus-control'] !== 'tok') { res.writeHead(401, {'content-type':'application/json'}); res.end(JSON.stringify({ok:false,error:'unauthorized'})); return; }
-    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, pluginConfigSave:true, pluginUninstall:true, pluginStorageCleanup:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
+    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, pluginConfigSave:true, pluginSecrets:true, pluginUninstall:true, pluginStorageCleanup:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
     let body = ''; req.on('data', (c) => body += c); req.on('end', () => {
       calls.push([req.url, JSON.parse(body || '{}')]);
       res.writeHead(200, {'content-type':'application/json'});
@@ -134,6 +134,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     assert.equal(view.host.capabilities.reload, true);
     assert.equal(view.host.capabilities.pluginConfig, true);
     assert.equal(view.host.capabilities.pluginConfigSave, true);
+    assert.equal(view.host.capabilities.pluginSecrets, true);
     assert.equal(view.host.capabilities.restart, true);
     assert.equal(view.host.capabilities.pluginUninstall, true);
     assert.equal(view.host.capabilities.pluginStorageCleanup, true);
@@ -161,11 +162,21 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     const sc = await runOpenOrpheusAction({ action:'set-plugin-config', slug:'hello-v2', config:{ message:'x' } }, { dataDir: root });
     assert.equal(sc.ok, true);
     assert.deepEqual(calls[6], ['/v1/actions/plugin-config', { slug:'hello-v2', config:{ message:'x' } }]);
+    const ls = await runOpenOrpheusAction({ action:'list-plugin-secrets', slug:'hello-v2' }, { dataDir: root });
+    assert.equal(ls.ok, true);
+    assert.deepEqual(calls[7], ['/v1/actions/plugin-secrets', { slug:'hello-v2', op:'list' }]);
+    const ss = await runOpenOrpheusAction({ action:'set-plugin-secret', slug:'hello-v2', name:'token', value:'abc' }, { dataDir: root });
+    assert.equal(ss.ok, true);
+    assert.deepEqual(calls[8], ['/v1/actions/plugin-secrets', { slug:'hello-v2', op:'set', name:'token', value:'abc' }]);
+    const sr = await runOpenOrpheusAction({ action:'remove-plugin-secret', slug:'hello-v2', name:'token' }, { dataDir: root });
+    assert.equal(sr.ok, true);
+    assert.deepEqual(calls[9], ['/v1/actions/plugin-secrets', { slug:'hello-v2', op:'remove', name:'token' }]);
 
     await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-enabled', slug:'bad slug', enabled:true }, { dataDir: root }), /slug 无效/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'open-config', slug:'bad slug' }, { dataDir: root }), /slug 无效/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-config', slug:'bad slug', config:{} }, { dataDir: root }), /slug 无效/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-config', slug:'ok', config:[] }, { dataDir: root }), /config 必须是对象/);
+    await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-secret', slug:'hello-v2', name:'' , value:'x' }, { dataDir: root }), /密钥名无效/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'market-install' }, { dataDir: root }), /不支持的 Open Orpheus 操作/);
   } finally { await new Promise((r) => control.close(r)); rmSync(root, { recursive: true, force: true }); }
 });

@@ -29,6 +29,7 @@ const CAPABILITIES = Object.freeze({
   pluginList: true,
   pluginConfig: false,
   pluginConfigSave: false,
+  pluginSecrets: false,
   pluginToggle: false,
   pluginUninstall: false,
   pluginStorageCleanup: false,
@@ -687,6 +688,7 @@ export async function getOpenOrpheusOverview(options = {}) {
   const capabilities = Object.assign({}, CAPABILITIES, {
     pluginConfig: probe.available && caps.pluginConfig === true,
     pluginConfigSave: probe.available && caps.pluginConfigSave === true,
+    pluginSecrets: probe.available && caps.pluginSecrets === true,
     pluginToggle: probe.available && caps.pluginToggle === true,
     pluginUninstall: probe.available && caps.pluginUninstall === true,
     pluginStorageCleanup: probe.available && caps.pluginStorageCleanup === true,
@@ -759,6 +761,19 @@ export async function runOpenOrpheusAction(input, options = {}) {
     if (!payload.config || typeof payload.config !== 'object' || Array.isArray(payload.config)) { const e = new Error('config 必须是对象'); e.statusCode = 400; throw e; }
     const result = await controlRequest(probe.descriptor, '/v1/actions/plugin-config', { method: 'POST', body: { slug, config: payload.config } });
     return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '保存 v2 插件配置失败'); e.statusCode = 502; throw e; })();
+  }
+  if (action === 'list-plugin-secrets' || action === 'set-plugin-secret' || action === 'remove-plugin-secret') {
+    const slug = typeof payload.slug === 'string' ? payload.slug : '';
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
+    const secretOp = action === 'list-plugin-secrets' ? 'list' : action === 'set-plugin-secret' ? 'set' : 'remove';
+    const body = { slug, op: secretOp };
+    if (secretOp !== 'list') {
+      if (typeof payload.name !== 'string' || !payload.name || payload.name.length > 200) { const e = new Error('密钥名无效'); e.statusCode = 400; throw e; }
+      body.name = payload.name;
+      if (secretOp === 'set') body.value = payload.value == null ? '' : String(payload.value);
+    }
+    const result = await controlRequest(probe.descriptor, '/v1/actions/plugin-secrets', { method: 'POST', body });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '插件密钥操作失败'); e.statusCode = 502; throw e; })();
   }
   if (action === 'restart') {
     const result = await controlRequest(probe.descriptor, '/v1/actions/restart', { method: 'POST', body: {} });
