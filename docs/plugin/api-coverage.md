@@ -164,7 +164,7 @@
 | `ctx.process.spawn / kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启（无 shell、cwd plugin-data）、参数 32×2048、进程树清理；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ | 不支持 | 未实现；`exec` 仅 manifest/安装确认 |
 | `ctx.audio.openFFT` | ✅ | Stable 契约 | 音频/FFT；需 `audio.fft` + helper；仅系统输出 WASAPI loopback、1024 点、8–256 bins、1–30fps；页面 SSE 接收；单实例独占 owner，返回 `available/streamId/busy/owner/error/close` |
-| `ctx.host.overlay` | ✅ | Stable 契约（2026-12-28 扩展） | helper 悬浮窗，需 `helper.overlay`；旧 `showText/update/hide/close` + 新 `showPage(options)` → handle（update/setBounds/setOpacity/setClickThrough/show/hide/close）；页面经 `window.extrancmOverlay.onData` 收数据；单实例独占 owner；仅 `overlay.*` 方法 |
+| `ctx.host.overlay` | ✅ | Stable 契约（2026-12-28 扩展） | helper 悬浮窗，需 `helper.overlay`；旧 `showText/update/hide/close` + 新 `showPage(options)` → handle（update/setBounds/setOpacity/setClickThrough/show/hide/close）；页面经 `window.extrancmOverlay.onData` 收数据、`postMessage` ↔ handle.onMessage；单实例独占 owner；仅 `overlay.*` 方法 |
 | `ctx.market.addSource / removeSource / listOwnSources` | ✅ | Stable | 需 `market.sources`；addSource 返回 `{source,sources}`，`id` 由宿主生成，移除用返回的 `source.id`；HTTPS-only、每插件最多 8 个、禁用/卸载清理 |
 | `ctx.hasPermission` | ✅ | Stable | `Promise<boolean>` 权限判定；v1 恒 true |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |

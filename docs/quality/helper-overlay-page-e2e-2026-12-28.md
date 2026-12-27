@@ -1,6 +1,6 @@
 # main helper：自定义 HTML overlay 页面端到端（2026-12-28）
 
-状态：**已实现**。与 OO Electron 的 `ctx.host.overlay.showPage` / handle 对齐；旧 `showText/update/hide/close` 保留。共享提案见 [overlay-window-proposal.md](../plugin/overlay-window-proposal.md)。
+状态：**已实现**。与 OO Electron 的 `ctx.host.overlay.showPage` / handle 对齐；旧 `showText/update/hide/close` 保留。补充 page→host `postMessage` ↔ `handle.onMessage`，跨宿主几何一致性见 [overlay-parity-2026-12-28.md](overlay-parity-2026-12-28.md)。共享提案见 [overlay-window-proposal.md](../plugin/overlay-window-proposal.md)。
 
 ## 落地内容
 
@@ -44,12 +44,20 @@
 
 ### 3. 自动测试
 
-- 新增：`test/overlay-page.test.mjs`（路径/URL 校验）、`test/helper-overlay-page.test.mjs`（runtime/RPC/打包/DWM/DIP/UDF 静态契约）；main **290 pass**（原 286 +4），adapter 88 pass。
+- 新增：`test/overlay-page.test.mjs`（路径/URL 校验 + dispatch expression）、`test/helper-overlay-page.test.mjs`（runtime/RPC/打包/DWM/DIP/UDF/消息静态契约）；main **292 pass**（原 286 +6），adapter **90 pass**。
 
 ## 已知限制
 
-- 单窗口、单 owner；无 page→host 自定义消息（仅 `onData` 与可选 `ready`）；`setClickThrough(true)` 时整窗穿透（透明像素也不单独放行）。
+- 单窗口、单 owner；`setClickThrough(true)` 时整窗穿透（透明像素也不单独放行）。
+- page→host 消息：helper 发送 `overlay.message` stdout 事件（`dataJson` + `ownerSlug`），main `handleHelperEvent` 经 `loader.evalPage` 调 `window.__extrancmV2OverlayDispatch[slug]`；OO 走 preload IPC → main → executeJavaScript 同一 dispatch 表；JSON-only、onMessage 注册前最多缓 100 条。若 loader 未 attach，main 日志会写 `overlay message skipped`（best-effort）。
 - DIP 换算是系统级 DPI（`GetDpiForSystem`）；混合 DPI 多屏未精细适配；独占全屏游戏上 topmost 不保证。
 - WebView2 首实例约 ~96MB 内存（FullWidget M0 报告）；只在 showPage 时启动；WebView2 runtime 缺失时 showPage reject。
 - 上述 DSH 沙箱 UDF 回退路径是为本地验证；正常用户环境应走默认 LocalAppData 路径。
 - 自动测试未做真实像素/鼠标穿透（见 [helper-webview2-overlay-spike-2026-12-28.md](helper-webview2-overlay-spike-2026-12-28.md) 的实机证据）。
+
+## page→host 消息（2026-12-28 补充）
+
+- direct helper：测试页 `setTimeout(() => window.extrancmOverlay.postMessage({type:'hello', n:7}), 700)` → stdout 收到
+  `{"event":"overlay.message","data":{"dataJson":"{\"type\":\"hello\",\"n\":7}","ownerSlug":"test-owner"}}`。
+- OO 实机：同一 probe 页 `setTimeout(metrics postMessage,300)` 与按钮点击 `postMessage({type:'click',n:1})` 均到插件 `handle.onMessage`：main `window.__parity.messages` 从 `[metrics]` 变为 `[metrics, click]`，最后一条 `{type:'click',n:1}`；早到消息缓存与 unsubscribe 有单测。
+- main host 的 helper 事件解析 + dispatch expression 已接（`handleHelperEvent` / `loader.evalPage`）；单测覆盖 expression；本次 E2E 无客户端页面 attach，所以真实注入页的 loader 打通待下次客户端实机回归。

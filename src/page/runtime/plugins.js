@@ -169,6 +169,16 @@ function libraryTarget(libSlug) {
       return Promise.resolve(true);
     };
     function v2OverlayCall(method, params) { return ctxPost('/api/helper/rpc', { method: method, params: params || {}, slug: rec.slug }); }
+    var overlayMessageListeners = [];
+    var overlayMessagePending = [];
+    window.__extrancmV2OverlayDispatch = window.__extrancmV2OverlayDispatch || {};
+    window.__extrancmV2OverlayDispatch[rec.slug] = function (data) {
+      if (overlayMessageListeners.length) {
+        for (var mi = 0; mi < overlayMessageListeners.length; mi++) { try { overlayMessageListeners[mi](data); } catch (e) {} }
+      } else if (overlayMessagePending.length < 100) {
+        overlayMessagePending.push(data);
+      }
+    };
     function makeOverlayPageHandle(initial) {
       return {
         state: initial,
@@ -178,7 +188,13 @@ function libraryTarget(libSlug) {
         setClickThrough: function (enabled) { return v2OverlayCall('overlay.setClickThrough', { enabled: enabled === true }); },
         hide: function () { return v2OverlayCall('overlay.hide', {}); },
         show: function () { return v2OverlayCall('overlay.show', {}); },
-        close: function () { return v2OverlayCall('overlay.close', {}); }
+        close: function () { return v2OverlayCall('overlay.close', {}); },
+        onMessage: function (fn) {
+          if (typeof fn !== 'function') return function () {};
+          overlayMessageListeners.push(fn);
+          if (overlayMessagePending.length) { var q = overlayMessagePending.splice(0); for (var i = 0; i < q.length; i++) { try { fn(q[i]); } catch (e) {} } }
+          return function () { var i = overlayMessageListeners.indexOf(fn); if (i >= 0) overlayMessageListeners.splice(i, 1); };
+        }
       };
     }
     ctx.host = {

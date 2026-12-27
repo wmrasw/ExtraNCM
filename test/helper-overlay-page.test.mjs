@@ -42,3 +42,13 @@ test('helper overlay page: UDF has AppData default plus app-runtime/temp fallbac
   assert.ok(helper.includes('CreateOverlayWindowAsync'));
   assert.ok(helper.includes('if (webEnv != null)'));
 });
+
+test('helper overlay page: both hosts wire page→host postMessage and handle.onMessage', () => {
+  assert.match(runtime, /window\.__extrancmV2OverlayDispatch\[rec\.slug\] = function \(data\)/);
+  assert.match(runtime, /onMessage: function \(fn\)/);
+  assert.match(main, /function handleHelperEvent\(msg\)/);
+  assert.match(main, /overlayMessageDispatchExpression\(slug, data\)/);
+  assert.match(readFileSync('src/host/helper.mjs', 'utf8'), /msg\.event/);
+  assert.ok(webOverlay.includes('extrancm-overlay-message'));
+  assert.ok(webOverlay.includes('PageMessage'));
+});

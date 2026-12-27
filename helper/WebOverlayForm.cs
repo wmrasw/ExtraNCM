@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -40,12 +42,15 @@ namespace ExtraNCMHelper
             "}); } catch (e) {}" +
             "window.extrancmOverlay = {" +
             "  onData: function (fn) { if (typeof fn !== 'function') return function () {}; listeners.push(fn); if (hasPending) { hasPending = false; try { fn(pending); } catch (e) {} } return function () { var i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; }," +
-            "  ready: function () { try { window.chrome.webview.postMessage(JSON.stringify({ type: 'ready' })); } catch (e) {} }" +
+            "  ready: function () { try { window.chrome.webview.postMessage(JSON.stringify({ type: 'ready' })); } catch (e) {} }," +
+            "  postMessage: function (payload) { try { window.chrome.webview.postMessage(JSON.stringify({ type: 'extrancm-overlay-message', data: payload === undefined ? null : payload })); return true; } catch (e) { return false; } }" +
             "};" +
             "})();";
 
         private readonly WebView2 web;
+        private readonly JavaScriptSerializer ser = new JavaScriptSerializer();
         private readonly TaskCompletionSource<bool> navTcs = new TaskCompletionSource<bool>();
+        public event Action<string> PageMessage;
         private CoreWebView2 core;
         private readonly string pageUrl;
         public readonly string PageName;
@@ -172,8 +177,15 @@ namespace ExtraNCMHelper
             {
                 string raw = e.TryGetWebMessageAsString();
                 if (String.IsNullOrEmpty(raw)) return;
-                if (raw.IndexOf("ready", StringComparison.Ordinal) < 0) return;
-                if (raw.IndexOf("ready", StringComparison.OrdinalIgnoreCase) >= 0) PageReady = true;
+                Dictionary<string, object> d = ser.Deserialize<Dictionary<string, object>>(raw);
+                if (d == null) return;
+                string type = d.ContainsKey("type") ? Convert.ToString(d["type"]) : "";
+                if (type == "ready") { PageReady = true; return; }
+                if (type == "extrancm-overlay-message")
+                {
+                    object data = d.ContainsKey("data") ? d["data"] : null;
+                    try { if (PageMessage != null) PageMessage(ser.Serialize(data)); } catch { }
+                }
             }
             catch { }
         }

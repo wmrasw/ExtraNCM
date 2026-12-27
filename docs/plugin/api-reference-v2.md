@@ -341,13 +341,14 @@ await ov.close();
 ```
 
 - `page` 只接受插件包内 `.html/.htm` 相对路径：路径越界、外部 URL、非 HTML 一律拒绝；host 生成同源 loopback URL（OO 走 capability asset URL；main 走 `/local/plugins/<slug>/...`）。
-- `OverlayPageHandle` 方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照。`x/y/width/height` 按 **DIP** 语义并钳制到屏幕 workArea（main helper 以系统 DPI 换算为物理像素；混合 DPI 多屏仍为已知限制）。
+- `OverlayPageHandle` 方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照；`onMessage(handler)` 接收页面发来的数据并返回取消订阅函数。`x/y/width/height` 按 **DIP** 语义并钳制到屏幕 workArea（main helper 以系统 DPI 换算为物理像素；混合 DPI 多屏仍为已知限制）。
 - overlay 页面与插件主页面共享同一套页面内助手：
   ```js
   window.extrancmOverlay.onData((data) => { /* 初始 data + 此后 update(data) */ });
+  window.extrancmOverlay.postMessage({ type: 'click', n: 1 }); // page → host（JSON 可序列化）
   window.extrancmOverlay.ready(); // 可选
   ```
-  页面在 sandbox / contextIsolation / 无 Node 环境运行；不要依赖宿主 token。当前只有 host→page 的数据通道（`onData`），没有 page→host 自定义消息。
+  页面在 sandbox / contextIsolation / 无 Node 环境运行；不要依赖宿主 token。host→page 用 `onData`；page→host 用 `postMessage(payload)`，插件侧 `handle.onMessage(fn)` 接收，`fn` 返回取消订阅函数。早期消息在 `onMessage` 注册前会缓存（最多 100 条）；跨宿主只支持 JSON 可序列化数据。
 - 窗口：无边框透明、置顶、不抢焦点；WebView2 需要 DWM extend；main helper 在 WebView2 runtime 缺失时 showPage reject（旧 showText 仍可用）。首次 showPage 可能稍慢（初始化 WebView2），host 给 60s 超时。
 - **helper.overlay 是全局单实例独占**：第一个使用 `overlay.*` 的 v2 插件成为 owner；其它插件调用会报 `helper.overlay 正被插件 <slug> 占用`；owner 调用 `close()` 或插件卸载/禁用/页面重载后释放并关闭窗口；`hide()` 不释放占用；`showPage` 与 `showText` 共用同一个 owner 槽位（不要同时打开）。
 - 被识别的插件（能力票据/带 slug）只能调用 `overlay.*`；`app.captureScreen`、`app.openFileDialog`、`app.openFolder`、`hotkey.register`、`audio.fft.*` 等方法只由 host 内部或 v1 原始通道使用；

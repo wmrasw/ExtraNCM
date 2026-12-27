@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { log } from '../shared/util.mjs';
 
-export function createHelperManager({ rootDir }) {
+export function createHelperManager({ rootDir, onEvent }) {
   const exe = join(rootDir, 'helper', 'bin', 'extrancm-helper.exe');
   const state = { available: existsSync(exe), running: false, child: null, pending: new Map(), seq: 0, buffer: '', lastError: null, capabilities: null };
   const MAX_BUFFER = 1024 * 1024;
@@ -13,6 +13,10 @@ export function createHelperManager({ rootDir }) {
     if (!line.trim()) return;
     let msg;
     try { msg = JSON.parse(line); } catch (e) { return; }
+    if (msg && msg.event) {
+      try { if (typeof onEvent === 'function') onEvent(msg); } catch (e) { log('helper event handler error:', String((e && e.message) || e)); }
+      return;
+    }
     const p = state.pending.get(String(msg.id));
     if (!p) return;
     state.pending.delete(String(msg.id));

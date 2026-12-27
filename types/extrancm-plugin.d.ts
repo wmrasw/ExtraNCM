@@ -114,6 +114,15 @@ export interface ExtraNCMOverlayPageHandle {
   hide(): Promise<ExtraNCMOverlayPageState>;
   show(): Promise<ExtraNCMOverlayPageState>;
   close(): Promise<ExtraNCMOverlayState>;
+  /** 页面 window.extrancmOverlay.postMessage(payload) 到达时回调；返回取消订阅函数。 */
+  onMessage(handler: (data: unknown) => void): () => void;
+}
+
+export interface ExtraNCMOverlayPageBridge {
+  onData(callback: (data: unknown) => void): void | (() => void);
+  ready(): void;
+  /** 发 JSON 数据到插件 handle.onMessage；返回 false 表示序列化/发送失败。 */
+  postMessage(payload: unknown): boolean;
 }
 
 export interface ExtraNCMOverlay {
@@ -611,5 +620,7 @@ declare global {
     loadedPlugins?: Record<string, unknown>;
     betterncm?: ExtraNCMBetterncmCompat;
     betterncm_native?: ExtraNCMBetterncmNative;
+    /** 仅在 ctx.host.overlay.showPage 的 overlay 页面内存在。 */
+    extrancmOverlay?: ExtraNCMOverlayPageBridge;
   }
 }

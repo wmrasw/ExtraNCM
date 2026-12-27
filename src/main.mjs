@@ -4,7 +4,7 @@ import { join, dirname, basename, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash } from 'node:crypto';
 import { safeUnzip, safeEntryRel } from './shared/zip.mjs';
-import { resolveOverlayPage } from './shared/overlay-page.mjs';
+import { resolveOverlayPage, overlayMessageDispatchExpression } from './shared/overlay-page.mjs';
 import { spawn, execFile, exec } from 'node:child_process';
 import { startHost } from './host/server.mjs';
 import { acquireHostLock, releaseHostLock } from './host/singleton.mjs';
@@ -196,7 +196,7 @@ function recreateShortcutsNow() {
 const eventLoopMonitor = createEventLoopMonitor();
 const pluginState = createPluginState(DATA_DIR);
 const safety = createSafetyState(DATA_DIR);
-const helper = createHelperManager({ rootDir: ROOT });
+const helper = createHelperManager({ rootDir: ROOT, onEvent: handleHelperEvent });
 const secrets = createSecretStore(DATA_DIR);
 const netFetch = createNetProxy({});
 const localNetFetch = createLocalNetProxy({});
@@ -443,6 +443,21 @@ let audioFftSeq = 0;
 let audioFftId = 0;
 // helper 的悬浮窗与 FFT 都是全局单实例：owner 状态机独立成纯模块，便于单测。
 const helperOwnership = createHelperOwnership();
+
+function handleHelperEvent(msg) {
+  if (!msg || msg.event !== 'overlay.message') return;
+  const d = msg.data || {};
+  const slug = String(d.ownerSlug || helperOwnership.owners().overlay || '');
+  if (!slug) return;
+  let data;
+  try { data = JSON.parse(String(d.dataJson == null ? 'null' : d.dataJson)); } catch (e) { return; }
+  try {
+    if (!loader || typeof loader.evalPage !== 'function') { log('overlay message skipped: loader not ready'); return; }
+    loader.evalPage(overlayMessageDispatchExpression(slug, data)).then(function (r) {
+      if (!r || !r.ok) log('overlay message skipped:', String((r && r.error) || 'unknown'));
+    }).catch(function (e) { log('overlay message dispatch error:', String((e && e.message) || e)); });
+  } catch (e) { log('overlay message dispatch error:', String((e && e.message) || e)); }
+}
 
 function stopAudioFftLoop(reason) {
   if (audioFftTimer) { clearInterval(audioFftTimer); audioFftTimer = null; }
@@ -1725,6 +1740,7 @@ host = await startHost({
       const pageInfo = resolveOverlayPage(slug, p.page, { dataDir: DATA_DIR, hostPort: host.port, ensurePluginFiles: ensurePluginFiles });
       p.page = pageInfo.page;
       p.url = pageInfo.url;
+      p.ownerSlug = slug;
       timeoutMs = 60000;
     }
     const callHelper = function () { return helper.request(method, p, timeoutMs); };

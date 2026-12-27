@@ -22,3 +22,7 @@ export function resolveOverlayPage(slug, page, opts) {
   const url = 'http://127.0.0.1:' + port + '/local/plugins/' + encodeURIComponent(safe) + '/' + rel.split('/').map(encodeURIComponent).join('/');
   return { page: rel, url };
 }
+
+export function overlayMessageDispatchExpression(slug, data) {
+  return '(function(){try{var f=window.__extrancmV2OverlayDispatch&&window.__extrancmV2OverlayDispatch[' + JSON.stringify(String(slug || '')) + '];if(typeof f==="function")f(' + JSON.stringify(data === undefined ? null : data) + ');}catch(e){}})()';
+}

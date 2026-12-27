@@ -563,6 +563,7 @@ namespace ExtraNCMHelper
         private readonly StreamWriter stdout;
         private CoreWebView2Environment webEnv;
         private WebOverlayForm webOverlay;
+        private string pageOwnerSlug = "";
 
         public RpcHost(HiddenForm form)
         {
@@ -764,6 +765,7 @@ namespace ExtraNCMHelper
             if (webEnv != null)
             {
                 var reuse = new WebOverlayForm(px, opacity, clickThrough, page, url);
+                reuse.PageMessage += OnPageMessage;
                 try { await reuse.InitializeAsync(webEnv, initialJson); return reuse; }
                 catch (Exception ex) { try { reuse.Close(); } catch { } last = ex; }
             }
@@ -773,8 +775,10 @@ namespace ExtraNCMHelper
                 {
                     Directory.CreateDirectory(dir);
                     var eo = new CoreWebView2EnvironmentOptions();
+                    eo.AdditionalBrowserArguments = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
                     var env = await CoreWebView2Environment.CreateAsync(null, dir, eo);
                     var ov = new WebOverlayForm(px, opacity, clickThrough, page, url);
+                    ov.PageMessage += OnPageMessage;
                     try { await ov.InitializeAsync(env, initialJson); }
                     catch { try { ov.Close(); } catch { } throw; }
                     webEnv = env;
@@ -810,6 +814,7 @@ namespace ExtraNCMHelper
             Uri u;
             if (!Uri.TryCreate(url, UriKind.Absolute, out u) || !u.IsLoopback) throw new Exception("overlay 页面 URL 必须为本地回环地址");
             string page = p.ContainsKey("page") ? Convert.ToString(p["page"]) : "";
+            pageOwnerSlug = p.ContainsKey("ownerSlug") ? Convert.ToString(p["ownerSlug"]) : "";
             double opacity = ToDoubleOr(p, "opacity", 1.0);
             opacity = Math.Max(0.05, Math.Min(1.0, opacity));
             bool ct = p.ContainsKey("clickThrough") && Convert.ToBoolean(p["clickThrough"]);
@@ -826,6 +831,19 @@ namespace ExtraNCMHelper
             if (p.ContainsKey("data") && p["data"] != null) initialJson = json.Serialize(p["data"]);
             webOverlay = await CreateOverlayWindowAsync(px, opacity, ct, page, url, initialJson);
             return webOverlay.Snapshot();
+        }
+
+        private void OnPageMessage(string dataJson)
+        {
+            try
+            {
+                var evt = new Dictionary<string, object> {
+                    { "event", "overlay.message" },
+                    { "data", new Dictionary<string, object> { { "dataJson", dataJson == null ? "null" : dataJson }, { "ownerSlug", pageOwnerSlug } } }
+                };
+                lock (writeLock) { stdout.WriteLine(json.Serialize(evt)); }
+            }
+            catch { }
         }
 
         private object ControlPageOverlay(string method, Dictionary<string, object> p)

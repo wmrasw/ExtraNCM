@@ -48,7 +48,7 @@ await ov.close();
 ```js
 window.extrancmOverlay.onData((data) => { ... });  // host -> page
 window.extrancmOverlay.ready();                    // 可选：页面就绪
-window.extrancmOverlay.postMessage(payload);       // 可选：page -> host（阶段 2）
+window.extrancmOverlay.postMessage(payload);       // page -> host；handle.onMessage(fn) 接收（已实现）
 ```
 
 - 数据只走 JSON；Electron 用 contextBridge preload，WebView2 用 `AddScriptToExecuteOnDocumentCreatedAsync` 注入等价 shim + `PostWebMessageAsJson`。

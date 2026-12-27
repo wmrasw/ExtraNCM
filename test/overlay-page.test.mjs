@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { resolveOverlayPage } from '../src/shared/overlay-page.mjs';
+import vm from 'node:vm';
+import { resolveOverlayPage, overlayMessageDispatchExpression } from '../src/shared/overlay-page.mjs';
 
 function setup() {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-overlay-page-'));
@@ -30,4 +31,11 @@ test('overlay page: resolves only plugin-local HTML to a loopback URL', () => {
     assert.throws(() => resolveOverlayPage('demo', 'overlay.html', Object.assign({}, opts, { ensurePluginFiles: () => false })), /无法准备插件文件/);
     assert.throws(() => resolveOverlayPage('demo', 'overlay.html', Object.assign({}, opts, { hostPort: 0 })), /端口未就绪/);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('overlay message expression: invokes the page dispatch map for the right slug', () => {
+  const seen = [];
+  const expr = overlayMessageDispatchExpression('demo', { hello: 'world', n: 1 });
+  vm.runInNewContext(expr, { window: { __extrancmV2OverlayDispatch: { demo: (d) => seen.push(d), other: () => seen.push('wrong') } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(seen)), [{ hello: 'world', n: 1 }]);
 });
