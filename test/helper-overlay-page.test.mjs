@@ -44,11 +44,25 @@ test('helper overlay page: UDF has AppData default plus app-runtime/temp fallbac
 });
 
 test('helper overlay page: both hosts wire page→host postMessage and handle.onMessage', () => {
-  assert.match(runtime, /window\.__extrancmV2OverlayDispatch\[rec\.slug\] = function \(data\)/);
+  assert.match(runtime, /window\.__extrancmV2OverlayDispatch\[rec\.slug\] = function \(data, kind\)/);
   assert.match(runtime, /onMessage: function \(fn\)/);
   assert.match(main, /function handleHelperEvent\(msg\)/);
-  assert.match(main, /overlayMessageDispatchExpression\(slug, data\)/);
+  assert.match(main, /overlayMessageDispatchExpression\(slug, data, kind\)/);
   assert.match(readFileSync('src/host/helper.mjs', 'utf8'), /msg\.event/);
   assert.ok(webOverlay.includes('extrancm-overlay-message'));
   assert.ok(webOverlay.includes('PageMessage'));
+});
+
+test('helper overlay page: lifecycle callbacks and helper events are wired in both hosts', () => {
+  for (const m of ['onReady', 'onClosed', 'onError']) assert.ok(runtime.includes(m + ': function'), 'runtime handle missing ' + m);
+  assert.match(runtime, /window\.__extrancmV2OverlayDispatch\[rec\.slug\] = function \(data, kind\)/);
+  assert.match(main, /ev !== 'overlay\.ready' && ev !== 'overlay\.closed' && ev !== 'overlay\.error'/);
+  assert.match(main, /helperOwnership\.releaseOverlay\(slug\)/);
+  assert.ok(webOverlay.includes('PageReadyEvent'));
+  assert.ok(webOverlay.includes('PageCloseRequest'));
+  assert.ok(webOverlay.includes('PageErrorEvent'));
+  assert.ok(webOverlay.includes('type: \'close\''));
+  assert.ok(helper.includes('overlay.ready'));
+  assert.ok(helper.includes('overlay.closed'));
+  assert.ok(helper.includes('overlay.error'));
 });

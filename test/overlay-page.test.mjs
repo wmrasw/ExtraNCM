@@ -39,3 +39,10 @@ test('overlay message expression: invokes the page dispatch map for the right sl
   vm.runInNewContext(expr, { window: { __extrancmV2OverlayDispatch: { demo: (d) => seen.push(d), other: () => seen.push('wrong') } } });
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), [{ hello: 'world', n: 1 }]);
 });
+
+test('overlay message expression: optional lifecycle kind is passed as the second argument', () => {
+  const seen = [];
+  const expr = overlayMessageDispatchExpression('demo', { reason: 'page' }, 'closed');
+  vm.runInNewContext(expr, { window: { __extrancmV2OverlayDispatch: { demo: (...args) => seen.push(args) } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(seen)), [[{ reason: 'page' }, 'closed']]);
+});

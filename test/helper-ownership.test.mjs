@@ -121,3 +121,14 @@ test('helper ownership: overlay 仅 helper 调用成功后占用，失败/超时
   own.commitOverlay(t2);
   assert.equal(own.owners().overlay, null);
 });
+
+test('helper ownership: releaseOverlay clears owner after page-side close', () => {
+  const own = createHelperOwnership();
+  own.guardOverlay('page-owner', 'overlay.showPage');
+  assert.equal(own.owners().overlay, 'page-owner');
+  assert.equal(own.releaseOverlay('page-owner'), true);
+  assert.equal(own.owners().overlay, null);
+  assert.equal(own.releaseOverlay('page-owner'), false);
+  own.guardOverlay('next-owner', 'overlay.showPage');
+  assert.equal(own.owners().overlay, 'next-owner');
+});

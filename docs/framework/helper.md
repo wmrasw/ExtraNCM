@@ -8,7 +8,7 @@
 
 | 能力 | helper RPC | v2 暴露 / 入口 | v1 / 内部入口 | 限制 |
 |---|---|---|---|---|
-| 置顶悬浮窗（文本 / HTML） | `overlay.create/update/show/hide/close/setClickThrough` + `overlay.showPage/updatePage/setBounds/setOpacity` | `ctx.host.overlay`：旧 `showText/update/hide/close`；新 `showPage(options)` → handle | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；其余为底层 RPC | 全局单实例；旧模式单 Label 文本；新模式 WebView2 自定义 HTML（透明 DWM、置顶、整窗点击穿透、bounds/opacity、`window.extrancmOverlay.onData` / `postMessage`（page→host 经 helper stdout 事件 → host → 插件页 `handle.onMessage`））；无多窗口；page→host 走 postMessage；系统 DPI 换算；WebView2 runtime 缺失时 showPage reject |
+| 置顶悬浮窗（文本 / HTML） | `overlay.create/update/show/hide/close/setClickThrough` + `overlay.showPage/updatePage/setBounds/setOpacity` | `ctx.host.overlay`：旧 `showText/update/hide/close`；新 `showPage(options)` → handle | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；其余为底层 RPC | 全局单实例；旧模式单 Label 文本；新模式 WebView2 自定义 HTML（透明 DWM、置顶、整窗点击穿透、bounds/opacity、`window.extrancmOverlay.onData` / `postMessage` / `ready` / `close`（page→host 经 helper stdout 事件 → host → 插件页 `handle.onMessage` / `onReady` / `onClosed` / `onError`））；无多窗口；page→host 走 postMessage；系统 DPI 换算；WebView2 runtime 缺失时 showPage reject |
 | 系统音频 FFT | `audio.fft.start/read/stop` | `ctx.audio.openFFT`（`/api/audio/fft` + SSE `/api/audio/fft/stream`） | host 内部 / 诊断 | WASAPI loopback（仅系统输出默认设备）；8–256 bins、1–30fps（host 上限；helper 支持到 60）；固定 1024 点 FFT、对数幅度 0–1；要求输出格式为 32-bit float；单路全局；无输入源/设备/进程选择、无原始 PCM |
 | 主屏截图 | `app.captureScreen` | - | v1 `app.takeBackgroundScreenshot()`；host 内部 | 仅主屏；PNG base64；可按 maxWidth 缩放；无单窗口/光标/区域；v2 被识别插件调用会被拒 |
 | 网易云窗口外框 | `app.windowRect` | - | v1 `app.getNCMWinPos()`；host 内部 | 按客户端 PID / 进程名 / 标题查找；只返回外框 rect；无客户区/显示器/DPI/最小化状态 |

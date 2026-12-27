@@ -445,18 +445,32 @@ let audioFftId = 0;
 const helperOwnership = createHelperOwnership();
 
 function handleHelperEvent(msg) {
-  if (!msg || msg.event !== 'overlay.message') return;
+  if (!msg) return;
+  const ev = String(msg.event || '');
+  if (ev !== 'overlay.message' && ev !== 'overlay.ready' && ev !== 'overlay.closed' && ev !== 'overlay.error') return;
   const d = msg.data || {};
   const slug = String(d.ownerSlug || helperOwnership.owners().overlay || '');
   if (!slug) return;
-  let data;
-  try { data = JSON.parse(String(d.dataJson == null ? 'null' : d.dataJson)); } catch (e) { return; }
+  let data = null;
+  let kind = '';
+  if (ev === 'overlay.message') {
+    try { data = JSON.parse(String(d.dataJson == null ? 'null' : d.dataJson)); } catch (e) { return; }
+  } else if (ev === 'overlay.ready') {
+    kind = 'ready';
+  } else if (ev === 'overlay.closed') {
+    kind = 'closed';
+    data = { reason: String(d.reason || 'host') };
+    helperOwnership.releaseOverlay(slug);
+  } else if (ev === 'overlay.error') {
+    kind = 'error';
+    data = { message: String(d.message || 'error') };
+  }
   try {
-    if (!loader || typeof loader.evalPage !== 'function') { log('overlay message skipped: loader not ready'); return; }
-    loader.evalPage(overlayMessageDispatchExpression(slug, data)).then(function (r) {
-      if (!r || !r.ok) log('overlay message skipped:', String((r && r.error) || 'unknown'));
-    }).catch(function (e) { log('overlay message dispatch error:', String((e && e.message) || e)); });
-  } catch (e) { log('overlay message dispatch error:', String((e && e.message) || e)); }
+    if (!loader || typeof loader.evalPage !== 'function') { log('overlay ' + (kind || 'message') + ' skipped: loader not ready'); return; }
+    loader.evalPage(overlayMessageDispatchExpression(slug, data, kind)).then(function (r) {
+      if (!r || !r.ok) log('overlay ' + (kind || 'message') + ' skipped:', String((r && r.error) || 'unknown'));
+    }).catch(function (e) { log('overlay dispatch error:', String((e && e.message) || e)); });
+  } catch (e) { log('overlay dispatch error:', String((e && e.message) || e)); }
 }
 
 function stopAudioFftLoop(reason) {

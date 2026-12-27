@@ -116,6 +116,12 @@ export interface ExtraNCMOverlayPageHandle {
   close(): Promise<ExtraNCMOverlayState>;
   /** 页面 window.extrancmOverlay.postMessage(payload) 到达时回调；返回取消订阅函数。 */
   onMessage(handler: (data: unknown) => void): () => void;
+  /** 页面调用 window.extrancmOverlay.ready() 时触发；已就绪会立即回调。 */
+  onReady(handler: () => void): () => void;
+  /** overlay 关闭时触发 reason: plugin / page / host / crashed；已关闭会立即回调。 */
+  onClosed(handler: (reason: string) => void): () => void;
+  /** 运行期错误（如 renderer/WebView2 process failed）时触发；已发生会立即回调。 */
+  onError(handler: (error: { message: string }) => void): () => void;
 }
 
 export interface ExtraNCMOverlayPageBridge {
@@ -123,6 +129,8 @@ export interface ExtraNCMOverlayPageBridge {
   ready(): void;
   /** 发 JSON 数据到插件 handle.onMessage；返回 false 表示序列化/发送失败。 */
   postMessage(payload: unknown): boolean;
+  /** 请求 host 关闭当前 overlay（handle.onClosed 收到 reason=page）。 */
+  close(): boolean;
 }
 
 export interface ExtraNCMOverlay {

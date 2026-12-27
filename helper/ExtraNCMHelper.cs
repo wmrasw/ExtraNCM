@@ -618,7 +618,12 @@ namespace ExtraNCMHelper
                         bool pageActive = webOverlay != null && !webOverlay.IsDisposed;
                         if (pageActive)
                         {
-                            if (method == "overlay.close") { webOverlay.Close(); webOverlay = null; result = new Dictionary<string, object> { { "closed", true } }; return; }
+                            if (method == "overlay.close") {
+                                string closeReason = p.ContainsKey("reason") ? Convert.ToString(p["reason"]) : "host";
+                                webOverlay.Close(); webOverlay = null;
+                                WriteOverlayEvent("overlay.closed", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug }, { "reason", closeReason } });
+                                result = new Dictionary<string, object> { { "closed", true } }; return;
+                            }
                             if (method == "overlay.hide") { webOverlay.Hide(); var hideSnap = webOverlay.Snapshot() as Dictionary<string, object>; if (hideSnap != null) hideSnap["hidden"] = true; result = hideSnap; return; }
                             if (method == "overlay.show") { webOverlay.Show(); result = webOverlay.Snapshot(); return; }
                             if (method == "overlay.setClickThrough")
@@ -765,7 +770,7 @@ namespace ExtraNCMHelper
             if (webEnv != null)
             {
                 var reuse = new WebOverlayForm(px, opacity, clickThrough, page, url);
-                reuse.PageMessage += OnPageMessage;
+                WireOverlayEvents(reuse);
                 try { await reuse.InitializeAsync(webEnv, initialJson); return reuse; }
                 catch (Exception ex) { try { reuse.Close(); } catch { } last = ex; }
             }
@@ -778,7 +783,7 @@ namespace ExtraNCMHelper
                     eo.AdditionalBrowserArguments = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
                     var env = await CoreWebView2Environment.CreateAsync(null, dir, eo);
                     var ov = new WebOverlayForm(px, opacity, clickThrough, page, url);
-                    ov.PageMessage += OnPageMessage;
+                    WireOverlayEvents(ov);
                     try { await ov.InitializeAsync(env, initialJson); }
                     catch { try { ov.Close(); } catch { } throw; }
                     webEnv = env;
@@ -831,6 +836,47 @@ namespace ExtraNCMHelper
             if (p.ContainsKey("data") && p["data"] != null) initialJson = json.Serialize(p["data"]);
             webOverlay = await CreateOverlayWindowAsync(px, opacity, ct, page, url, initialJson);
             return webOverlay.Snapshot();
+        }
+
+        private void WireOverlayEvents(WebOverlayForm ov)
+        {
+            ov.PageMessage += OnPageMessage;
+            ov.PageReadyEvent += OnPageReady;
+            ov.PageCloseRequest += OnPageCloseRequest;
+            ov.PageErrorEvent += OnPageError;
+        }
+
+        private void WriteOverlayEvent(string name, Dictionary<string, object> data)
+        {
+            try
+            {
+                var evt = new Dictionary<string, object> { { "event", name }, { "data", data } };
+                lock (writeLock) { stdout.WriteLine(json.Serialize(evt)); }
+            }
+            catch { }
+        }
+
+        private void OnPageReady()
+        {
+            WriteOverlayEvent("overlay.ready", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug } });
+        }
+
+        private void OnPageError(string message)
+        {
+            WriteOverlayEvent("overlay.error", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug }, { "message", message == null ? "error" : message } });
+        }
+
+        private void OnPageCloseRequest()
+        {
+            try
+            {
+                if (webOverlay == null || webOverlay.IsDisposed) return;
+                var old = webOverlay;
+                webOverlay = null;
+                try { old.Close(); } catch { }
+                WriteOverlayEvent("overlay.closed", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug }, { "reason", "page" } });
+            }
+            catch { }
         }
 
         private void OnPageMessage(string dataJson)

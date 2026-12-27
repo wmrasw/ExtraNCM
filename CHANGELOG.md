@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- overlay 生命周期：`handle.onReady()` / `onClosed(reason)` / `onError()`，页面 `window.extrancmOverlay.close()`（onClosed reason=page），helper `overlay.ready/closed/error` 事件、owner 释放与 lifecycle 状态粘性缓存；main 295 pass / adapter 92 pass。见 [overlay-lifecycle-2026-12-28.md](docs/quality/overlay-lifecycle-2026-12-28.md)。
+
 ## [1.1.24] - 2026-12-28
 
 > 自定义 HTML overlay 页面：OO Electron + main helper WebView2 对齐（showPage/handle，透明/置顶/点透/DPI，onData 与 postMessage↔onMessage）；官方客户端 3.1.44 真机验证，跨宿主 720×230@1.5 几何一致。

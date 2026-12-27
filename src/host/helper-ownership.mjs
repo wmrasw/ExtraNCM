@@ -69,6 +69,7 @@ export function createHelperOwnership() {
     abortOverlay: abortOverlay,
     runOverlay: runOverlay,
     guardOverlay: guardOverlay,
+    releaseOverlay(slug) { const who = String(slug || ''); if (overlayOwner && overlayOwner === who) { overlayOwner = null; overlayPending = null; return true; } return false; },
 
     // FFT：start 前检查占用；start 成功后 claim；read/stop 按 owner 校验。
     fftBusyResult: fftBusyResult,

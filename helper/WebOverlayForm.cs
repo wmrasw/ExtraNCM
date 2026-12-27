@@ -43,7 +43,8 @@ namespace ExtraNCMHelper
             "window.extrancmOverlay = {" +
             "  onData: function (fn) { if (typeof fn !== 'function') return function () {}; listeners.push(fn); if (hasPending) { hasPending = false; try { fn(pending); } catch (e) {} } return function () { var i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; }," +
             "  ready: function () { try { window.chrome.webview.postMessage(JSON.stringify({ type: 'ready' })); } catch (e) {} }," +
-            "  postMessage: function (payload) { try { window.chrome.webview.postMessage(JSON.stringify({ type: 'extrancm-overlay-message', data: payload === undefined ? null : payload })); return true; } catch (e) { return false; } }" +
+            "  postMessage: function (payload) { try { window.chrome.webview.postMessage(JSON.stringify({ type: 'extrancm-overlay-message', data: payload === undefined ? null : payload })); return true; } catch (e) { return false; } }," +
+            "  close: function () { try { window.chrome.webview.postMessage(JSON.stringify({ type: 'close' })); return true; } catch (e) { return false; } }" +
             "};" +
             "})();";
 
@@ -51,6 +52,9 @@ namespace ExtraNCMHelper
         private readonly JavaScriptSerializer ser = new JavaScriptSerializer();
         private readonly TaskCompletionSource<bool> navTcs = new TaskCompletionSource<bool>();
         public event Action<string> PageMessage;
+        public event Action PageReadyEvent;
+        public event Action PageCloseRequest;
+        public event Action<string> PageErrorEvent;
         private CoreWebView2 core;
         private readonly string pageUrl;
         public readonly string PageName;
@@ -138,7 +142,10 @@ namespace ExtraNCMHelper
             core.NewWindowRequested += delegate(object sender, CoreWebView2NewWindowRequestedEventArgs e) { e.Handled = true; };
             core.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs e) { if (!IsSamePageUrl(e.Uri)) e.Cancel = true; };
             core.WebMessageReceived += OnWebMessageReceived;
-            core.ProcessFailed += delegate (object sender, CoreWebView2ProcessFailedEventArgs e) { NavFailure = "process-failed:" + e.ProcessFailedKind; };
+            core.ProcessFailed += delegate (object sender, CoreWebView2ProcessFailedEventArgs e) {
+                NavFailure = "process-failed:" + e.ProcessFailedKind;
+                try { if (PageErrorEvent != null) PageErrorEvent(NavFailure); } catch { }
+            };
             await core.AddScriptToExecuteOnDocumentCreatedAsync(ShimJs);
 
             core.Navigate(pageUrl);
@@ -180,7 +187,8 @@ namespace ExtraNCMHelper
                 Dictionary<string, object> d = ser.Deserialize<Dictionary<string, object>>(raw);
                 if (d == null) return;
                 string type = d.ContainsKey("type") ? Convert.ToString(d["type"]) : "";
-                if (type == "ready") { PageReady = true; return; }
+                if (type == "ready") { if (!PageReady) { PageReady = true; try { if (PageReadyEvent != null) PageReadyEvent(); } catch { } } return; }
+                if (type == "close") { try { if (PageCloseRequest != null) PageCloseRequest(); } catch { } return; }
                 if (type == "extrancm-overlay-message")
                 {
                     object data = d.ContainsKey("data") ? d["data"] : null;
