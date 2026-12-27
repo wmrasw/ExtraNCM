@@ -1,16 +1,16 @@
 {
-  "version": "1.1.21",
+  "version": "1.1.22",
   "channel": "stable",
   "releasedAt": "2026-12-27",
-  "notes": "安装器/便携版首次启动可选宿主（官方客户端 / Open Orpheus）；Open Orpheus 模式不创建“网易云音乐（ExtraNCM）”入口；设置页新增“重新创建快捷方式”。",
+  "notes": "Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin，并接入 v2 config.schema 表单保存/热更新；v1/v2 主题冲突按 v2 优先落地（自动停用已加载 v1 theme）；权限 host 服务 files / net.fetch / local.net / secrets 与 secret 字段已接（其余权限仍拒绝）；ctx.pages / ctx.layers 已接。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.21/ExtraNCM-Setup-1.1.21.exe",
-    "sha256": "ad2fd3de5c9502622c342ed275856e5044c0ee4bf47ea95e7b48b715455b57da",
-    "size": 51069025
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.22/ExtraNCM-Setup-1.1.22.exe",
+    "sha256": "fe9f861d7a6a964d1e5f9ca9fc6d069dbb4c455f631ad415318b16b735266f33",
+    "size": 51075586
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.21/ExtraNCM-1.1.21-win-x64.zip",
-    "sha256": "23091dcc62dc7f2f30b984e5a8abc66e6f2f74707277bed924aa2055dd0cb800",
-    "size": 61160115
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.22/ExtraNCM-1.1.22-win-x64.zip",
+    "sha256": "a3492a0e1713a1948b659b0bd405a2cf86c6d5f20e1f342f9146f0dc6fbbf151",
+    "size": 61169789
   }
 }
