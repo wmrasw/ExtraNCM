@@ -13,7 +13,7 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.24 为当前发布版本（2026-12-28 发布中；release 完成后回填 run/tag/update 提交）。
+1.1.24 为当前发布版本（2026-12-28 发布：annotated tag `v1.1.24` → `2b3b886`，Release workflow run `52148760179`（dry-run `52148523840`），`update.json` 由 `9a50726` 推回，发布于 2026-12-27T18:04:30Z）。
 
 历史版本：1.1.22（2026-12-27 发布：tag `v1.1.22` 60264d9 → `f8ce08e`，Release workflow run `52122567445`（dry-run `52122256749`），`update.json` 由 `dc540df` 推回，发布于 2026-12-27T14:32:25Z）。
 
@@ -136,6 +136,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 
 - 1.1.14：Release run 51254705292 / dry-run 51253302185，tag `v1.1.14` → c42a1d7，`update.json` 由 031c149 推回，发布于 2026-12-23T05:22:45Z；最终资产 Setup aafa4270…（50,645,938 B）/ ZIP c49a7a9b…（60,717,070 B）/ SHA256SUMS.txt 9c3cca59…（186 B）与 update.json digest 一致；buildCommit c42a1d7、Setup VersionInfo=1.1.14、ZIP current.txt=1.1.14、412 entries；npm test 255 pass / check / check:links / build:examples / source check / check:release full 通过；1.1.14 候选升级 EXIT=0，最终 Setup 覆盖重装后 app/info buildCommit=c42a1d7、installMode=installer、appDirs 仅 1.1.14、原 3 插件 loaded、update/check current=latest=1.1.14 / updateAvailable=false；播客播放/封面/退出恢复通过；漫游正常；一起听未覆盖；升级后 smoke 16/17（runtime-report 首报时序）。
+- 1.1.24：Release run 52148760179 / dry-run 52148523840，annotated tag `v1.1.24` → `2b3b886`，`update.json` 由 `9a50726` 推回，发布于 2026-12-27T18:04:30Z；最终资产 Setup `620437e0…`（51,096,379 B）/ ZIP `e705d2ae…`（61,468,120 B）/ `SHA256SUMS.txt`（`49b25bee…`，186 B）；adapter 0.2.0-alpha.3。
 - 1.1.23：Release run 52130704183 / dry-run 52130403744，annotated tag `v1.1.23` 99b845e → `cfca5df`，`update.json` 由 `6fc52f0` 推回，发布于 2026-12-27T15:34:57Z；最终资产 Setup `67e2883d…`（51,075,465 B）/ ZIP `e19a4f83…`（61,175,988 B）/ `SHA256SUMS.txt` `441273f9…`（186 B）与 `update.json` digest 一致；`npm test` 286 pass / adapter 80 pass；Open Orpheus v2 assets/config.page/theme order + 502 gate。
 - 1.1.22：Release run 52122567445 / dry-run 52122256749，annotated tag `v1.1.22` 60264d9 → `f8ce08e`，`update.json` 由 `dc540df` 推回，发布于 2026-12-27T14:32:25Z；最终资产 Setup `fe9f861d…`（51,075,586 B）/ ZIP `a3492a0e…`（61,169,789 B）/ `SHA256SUMS.txt` `5cd4cdaa…`（186 B）与 `update.json` digest 一致；`npm test` 285 pass / `check` / `check:links` / `build:examples` / source check；Open Orpheus v2 管理接入 + adapter 0.2.0-alpha.1。
 - 1.1.21：Release run 52101596980 / dry-run 52101317974，annotated tag `v1.1.21` c6ee8669 → `88229fa`，`update.json` 由 `4657b75` 推回，发布于 2026-12-27T11:33:35Z；最终资产 Setup ad2fd3de…（51,069,025 B）/ ZIP 23091dcc…（61,160,115 B）/ SHA256SUMS.txt 62728f18…（186 B）与 update.json digest 一致；buildCommit 88229fa；npm test 281 pass / check / check:links / build:examples / source check / check:release full 通过；VM 候选测试发现并修复安装器快捷方式文案、OO 诊断重复警告、OO 空 v1 插件目录注入、OO 配置页「打开管理器」路径回退；adapter alpha.18 同日发布；最终资产未在本机再次覆盖重装。
