@@ -54,3 +54,6 @@
 - adapter 移植 main layers.js + pages.js/pages-pure.js：`ctx.layers.{mount,z}` 和 `ctx.pages.{current,onChange,region,watchRegion,mount,back}`；OO DOM id / store 兼容。
 - live pages-probe：current kind main page_pc_home；region {204,72,853,489}；watchRegion 初值同；overlay z 20000；layers/content mount 父节点与 rect OK；player-content mount 到 vinyl-page-container 且 #page_pc_songplay hidden→visible；back 未开播放页返回 method:none。
 - adapter 72 pass（新增 layers/pages 各 1 条 VM 测试）。仍未实机：vinyl 打开态 current/back 成功路径、takeover 隔离专门验证。
+
+
+> 2026-12-27 WIP 更新：v2 优先的自动停用策略已改为按启用顺序「停旧启新」，见 [open-orpheus-v2-theme-order-2026-12-27.md](open-orpheus-v2-theme-order-2026-12-27.md)。

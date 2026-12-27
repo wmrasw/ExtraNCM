@@ -491,10 +491,11 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
   const v2Loaded = resultsV2 ? strList(resultsV2.loadedPluginsAfter) : [];
   const loaded = Array.from(new Set(loadedV1.concat(v2Loaded)));
   const loadedSet = new Set(loaded);
-  const disabled = Array.from(new Set((results ? strList(results.disabledPluginsAtStart) : []).concat(v2ThemesDisabled)));
-  const disabledSet = new Set(disabled);
   const pluginResults = results && Array.isArray(results.pluginResults) ? results.pluginResults.filter((p) => p && typeof p === 'object') : [];
   const v2PluginResults = resultsV2 && Array.isArray(resultsV2.pluginResults) ? resultsV2.pluginResults.filter((p) => p && typeof p === 'object') : [];
+  const v2Disabled = v2PluginResults.filter((p) => p.state === 'disabled').map((p) => String(p.slug || '')).filter(Boolean);
+  const disabled = Array.from(new Set((results ? strList(results.disabledPluginsAtStart) : []).concat(v2ThemesDisabled, v2Disabled)));
+  const disabledSet = new Set(disabled);
   const plugins = pluginResults.map((p) => {
     const errors = pluginErrors(p);
     const slug = String(p.slug || p.name || '');

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Open Orpheus v1/v2 主题槽位冲突改为「停用旧插件、启用新插件」：显式启用记录顺序，最近启用者获胜；无记录时按 name/slug 字典序兜底；落选的 v2 theme 持久 disabled 并写 `conflictWinner`。overview 的 `injection.disabled` 也纳入 v2 `state:'disabled'` 的插件。
+
 ### Added
 
 - Open Orpheus v2 `ctx.assets.url`：adapter 以 capability loopback URL 提供插件包内只读资源；OO overview 透传 `pluginAssets` capability（adapter 75 pass，见 adapter 仓 `docs/v2-assets-evidence.md`）。

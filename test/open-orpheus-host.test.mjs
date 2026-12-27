@@ -588,6 +588,30 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
 });
 
 
+
+test('open orpheus provider: a v2 theme disabled by conflict stays off while the v1 winner remains loaded', () => {
+  const { root, p } = makeDataDir();
+  writeFileSync(p.resultsV2File, JSON.stringify({
+    startedAt: 1500, pluginCount: 1, loadedPluginsAfter: [], themesDisabled: [], runtimeErrors: [],
+    pluginResults: [{ slug: 'new-theme', name: 'New Theme', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'theme', slots: ['theme'], state: 'disabled', conflictWinner: 'ok', themesDisabled: [] }],
+  }));
+  const o = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
+  assert.ok(o.injection.loaded.includes('ok'));
+  assert.equal(o.injection.loaded.includes('new-theme'), false);
+  assert.ok(o.injection.disabled.includes('new-theme'));
+  assert.deepEqual(o.injection.v2.themesDisabled, []);
+  const nv = o.plugins.find((x) => x.slug === 'new-theme');
+  assert.equal(nv.loaded, false);
+  assert.equal(nv.disabled, true);
+  const snap = buildOpenOrpheusManagerSnapshot(Object.assign({}, o, { control: { available: true, state: { active: true, injected: true, tickCount: 1 } } }));
+  const nrow = snap.plugins.plugins.find((x) => x.slug === 'new-theme');
+  assert.equal(nrow.loaded, false);
+  assert.equal(nrow.disabled, true);
+  assert.ok(snap.plugins.runtime.loaded.includes('ok'));
+  assert.ok(!snap.plugins.runtime.loaded.includes('new-theme'));
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('open orpheus provider: excludes v1 themes auto-disabled by a v2 theme', () => {
   const { root, p } = makeDataDir();
   writeFileSync(p.resultsV2File, JSON.stringify({
