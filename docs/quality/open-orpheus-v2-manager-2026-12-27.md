@@ -13,12 +13,12 @@
 
 ## 验证
 
-- `npm test`：284 pass（新增 v2 本地 inspect/install、overview/snapshot 合并与 config 接线断言；原有 v1 测试通过）。
+- `npm test`：285 pass（新增 v2 本地 inspect/install、overview/snapshot 合并、config 接线与 theme conflict 断言；原有 v1 测试通过）。
 - `npm run check` 通过。
 
 ## 仍未做
 
-- v2/v1 主题冲突仍是后续（v2 preview 里 v1 MaterialYouTheme 可以 coexist）。
+- v1/v2 主题冲突已按 v2 优先落地：v2 theme 加载前自动停用已加载的 v1 theme（成 `themesDisabled`），overview 过滤 loaded/loadOrder 并标记 v1 disabled；v1 主题之后需手动重新启用。详见 adapter 仓 `docs/v2-theme-conflict-evidence.md`。
 - 已完成 **manager-host HTTP E2E**（隔离 `LOCALAPPDATA`，真实调用 snapshot / inspect-local-binary / install-local-binary / reload / set-plugin-enabled / plugin-config / uninstall）：v2 安装→发现→save→toggle→uninstall 全链路通过；浏览器 UI 点击 E2E 仍未跑。E2E 发现 adapter 卸载后 app config `plugin.theme-accent` 残留，已在 adapter 修复并复测（详见 adapter `v2-manager-e2e-evidence.md`）。
 
 ## 配置热更新（本轮新增）
@@ -34,3 +34,9 @@
 - 真实 HTTP 路由：snapshot → inspect/install theme-accent → reload → snapshot 出现 v2 row（loaded/apiVersion2/configSchema）→ /api/plugin-config 改 accent 成功且 snapshot config 更新 → disable → loaded false/disabled true → enable → loaded true → uninstall → reload 后 v1-only。
 - E2E 抓到：v2 uninstall 后 adapter app config `plugin.theme-accent` 残留；adapter 的 `controlUninstallPlugin` 现在在 keepData=false 时写 undefined 清除（appConfigCleared:true），复测通过。
 - 注意：这是 manager host HTTP API E2E，不是浏览器点击 UI E2E。
+
+## 主题槽位冲突（2026-12-27）
+
+- adapter v2 loader 加载 `slots:['theme']` 前，遍历 loaded v1 `manifest.type==='theme'`，调用 v1 `compat.disablePlugin` 持久停用，写 `themesDisabled`。
+- main `readOpenOrpheusOverview` 从 `resultsV2.themesDisabled` 过滤 `loadedV1` / `multiLoadOrder`，并合并到 `injection.disabled`；`injection.v2.themesDisabled` 保留。
+- 实机两轮 reload：首轮 themesDisabled=[MaterialYouTheme]；次轮 v1 disabledAtStart 含它、themesDisabled=[]；控制台 overview loaded=4 v1+theme-accent，MaterialYouTheme loaded:false/disabled:true。

@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-> Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin，并接入 v2 config.schema 表单保存/热更新；v1/v2 主题冲突仍待后续。
+> Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin，并接入 v2 config.schema 表单保存/热更新；v1/v2 主题冲突按 v2 优先落地（自动停用已加载 v1 theme）。
 
 ### Added
 
@@ -10,10 +10,11 @@
 - `buildOpenOrpheusManagerSnapshot` 对 v2 行透传 apiVersion/manifestVersion/slots/permissions，不再硬编码 v1；现有 OO 管理页可以直接列出 v2 插件。
 - OO 本地插件 `inspect-local-binary` / 安装路径接受通过 `validateV2Manifest` 的 `manifest_version:2` 包，返回 v2 的 type/slots/permissions；v1 安装行为不变。
 - Open Orpheus v2 `config.schema`：快照带 `configSchema`/`config`，UI 仅对 OO v2 放开保存；`/api/plugin-config` 在 OO 模式按 v2 slug 走 `set-plugin-config` → 控制通道 `/v1/actions/plugin-config` → adapter `state.setConfig` 触发 `onConfigChange`，并写 results/app config。菜单展示「保存配置」按钮路径可用。
+- Open Orpheus v1/v2 主题冲突：v2 theme 加载前自动停用已加载的 v1 `type:theme`（v1 `compat.disablePlugin`，持久 disabled），v2 results 报 `themesDisabled`；overview 过滤 loaded/loadOrder 并标记 v1 为 disabled。v2 主题卸载后不会自动恢复 v1 主题。
 
 ### Tests
 
-- `npm test` 284 pass。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线断言；另完成 manager-host HTTP E2E（安装→v2 row→config save→toggle→uninstall），并修复未卸载 app config 残留。
+- `npm test` 285 pass。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线、theme conflict 断言；另完成 manager-host HTTP E2E（安装→v2 row→config save→toggle→uninstall），并修复未卸载 app config 残留。
 
 ## [1.1.21] - 2026-12-27
 

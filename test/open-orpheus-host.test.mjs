@@ -572,3 +572,28 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
   assert.equal(snap.plugins.runtime.statuses['hello-v2'], undefined);
   rmSync(root, { recursive: true, force: true });
 });
+
+
+test('open orpheus provider: excludes v1 themes auto-disabled by a v2 theme', () => {
+  const { root, p } = makeDataDir();
+  writeFileSync(p.resultsV2File, JSON.stringify({
+    startedAt: 1500, pluginCount: 1, loadedPluginsAfter: ['new-theme'], themesDisabled: ['ok'], runtimeErrors: [],
+    pluginResults: [{ slug: 'new-theme', name: 'New Theme', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'theme', slots: ['theme'], state: 'loaded', themesDisabled: ['ok'] }],
+  }));
+  const o = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
+  assert.deepEqual(o.injection.loaded, ['new-theme']);
+  assert.equal(o.injection.disabled.includes('ok'), true);
+  assert.deepEqual(o.injection.v2.themesDisabled, ['ok']);
+  assert.equal(o.injection.loadOrder.includes('ok'), false);
+  assert.equal(o.injection.loadOrder.includes('new-theme'), true);
+  const old = o.plugins.find((x) => x.slug === 'ok');
+  assert.equal(old.loaded, false);
+  assert.equal(old.disabled, true);
+  const snap = buildOpenOrpheusManagerSnapshot(Object.assign({}, o, { control: { available: true, state: { active: true, injected: true, tickCount: 1 } } }));
+  const row = snap.plugins.plugins.find((x) => x.slug === 'ok');
+  assert.equal(row.loaded, false);
+  assert.equal(row.disabled, true);
+  assert.ok(snap.plugins.runtime.loaded.includes('new-theme'));
+  assert.ok(!snap.plugins.runtime.loaded.includes('ok'));
+  rmSync(root, { recursive: true, force: true });
+});

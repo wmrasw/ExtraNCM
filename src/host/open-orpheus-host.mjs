@@ -483,11 +483,13 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     clientVersion: strList([actual.clientVersion])[0] || (results && strList([results.clientVersion])[0]) || '',
   };
 
-  const loadedV1 = results ? strList(results.loadedPluginsAfter) : [];
+  const v2ThemesDisabled = resultsV2 ? strList(resultsV2.themesDisabled) : [];
+  const v2ThemesDisabledSet = new Set(v2ThemesDisabled);
+  const loadedV1 = (results ? strList(results.loadedPluginsAfter) : []).filter((s) => !v2ThemesDisabledSet.has(s));
   const v2Loaded = resultsV2 ? strList(resultsV2.loadedPluginsAfter) : [];
   const loaded = Array.from(new Set(loadedV1.concat(v2Loaded)));
   const loadedSet = new Set(loaded);
-  const disabled = results ? strList(results.disabledPluginsAtStart) : [];
+  const disabled = Array.from(new Set((results ? strList(results.disabledPluginsAtStart) : []).concat(v2ThemesDisabled)));
   const disabledSet = new Set(disabled);
   const pluginResults = results && Array.isArray(results.pluginResults) ? results.pluginResults.filter((p) => p && typeof p === 'object') : [];
   const v2PluginResults = resultsV2 && Array.isArray(resultsV2.pluginResults) ? resultsV2.pluginResults.filter((p) => p && typeof p === 'object') : [];
@@ -567,7 +569,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
   const v1PluginCount = results && typeof results.pluginCount === 'number' ? results.pluginCount : pluginResults.length;
   const v2PluginCount = resultsV2 && typeof resultsV2.pluginCount === 'number' ? resultsV2.pluginCount : v2PluginResults.length;
   const pluginCount = v1PluginCount + v2PluginCount;
-  const loadOrder = Array.from(new Set((results ? strList(results.multiLoadOrder) : []).concat(v2Loaded)));
+  const loadOrder = Array.from(new Set((results ? strList(results.multiLoadOrder) : []).filter((s) => !v2ThemesDisabledSet.has(s)).concat(v2Loaded)));
   const v2Info = resultsV2 ? {
     hasResults: true,
     at: isoFromValue(resultsV2.startedAt),
@@ -575,6 +577,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     pluginCount: v2PluginCount,
     loadedCount: v2Loaded.length,
     loaded: v2Loaded,
+    themesDisabled: v2ThemesDisabled,
     runtimeErrors: v2RuntimeErrors,
     errorCount: v2RuntimeErrors.length + v2PluginResults.filter((p) => p && p.error).length,
   } : null;
