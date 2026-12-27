@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.21] - 2026-12-27
 
 > 安装器/便携版首次启动可选宿主（官方客户端 / Open Orpheus）；Open Orpheus 模式不创建“网易云音乐（ExtraNCM）”入口；设置页新增“重新创建快捷方式”。
 
