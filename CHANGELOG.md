@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.23] - 2026-12-27
+
+> Open Orpheus v2 管理接入补完：ctx.assets.url、config.page 与 pluginAssets；theme 冲突按启用顺序停旧启新；清理插件特判并改 URL 驱动 coverCors；修复 secret 列表 502 噪音。
+
+### Fixed
+
+- Open Orpheus v2 管理器只对声明 `secrets` 权限的插件调用 `list-plugin-secrets`，消除未声明权限插件的 502 控制台错误。
 
 ### Changed
 
@@ -8,8 +14,12 @@
 
 ### Added
 
-- Open Orpheus v2 `ctx.assets.url`：adapter 以 capability loopback URL 提供插件包内只读资源；OO overview 透传 `pluginAssets` capability（adapter 75 pass，见 adapter 仓 `docs/v2-assets-evidence.md`）。
-- Open Orpheus v2 `config.page`：OO v2 results/快照透传 `configPageUrl`；管理器 OO 模式用 capability iframe 加载自定义配置页，init/ready/save → OO config + `onConfigChange`；实机 UI E2E 通过（adapter 75 pass，见 adapter 仓 `docs/v2-config-page-evidence.md`）。
+- Open Orpheus v2 `ctx.assets.url`：adapter 以 capability loopback URL 提供插件包内只读资源；OO overview 透传 `pluginAssets` capability（adapter 80 pass，见 adapter 仓 `docs/v2-assets-evidence.md`）。
+- Open Orpheus v2 `config.page`：OO v2 results/快照透传 `configPageUrl`；管理器 OO 模式用 capability iframe 加载自定义配置页，init/ready/save → OO config + `onConfigChange`；实机 UI E2E 通过（adapter 80 pass，见 adapter 仓 `docs/v2-config-page-evidence.md`）。
+
+### Tests
+
+- `npm test` 286 pass；adapter 80 pass。assets / config.page / theme 冲突 / URL 驱动 coverCors 实机验证；
 
 ## [1.1.22] - 2026-12-27
 

@@ -1400,6 +1400,7 @@ export default function App() {
   const isOoV2ConfigPlugin = (plugin) => isOpenOrpheusMode && Number(plugin && plugin.apiVersion) === 2;
   const fetchSecretKeysFor = async (plugin) => {
     if (isOoV2ConfigPlugin(plugin)) {
+      if (!Array.isArray(plugin.permissions) || plugin.permissions.indexOf('secrets') < 0) return [];
       const r = await apiPost('/api/open-orpheus/action', { action: 'list-plugin-secrets', slug: plugin.slug });
       const data = r && r.result && r.result.result;
       if (!r || !r.ok || !data || data.ok !== true) throw new Error((r && r.error) || (r && r.result && r.result.error) || (data && data.error) || '读取密钥失败');

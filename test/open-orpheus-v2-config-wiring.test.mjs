@@ -17,6 +17,7 @@ test('OO v2 config wiring: manager allows schema save only for v2, main routes t
   assert.match(host, /\/v1\/actions\/plugin-config/);
   assert.match(host, /pluginConfigSave: probe\.available && caps\.pluginConfigSave === true/);
   assert.match(app, /action: 'list-plugin-secrets'/);
+  assert.match(app, /if \(isOoV2ConfigPlugin\(plugin\)\) \{\n      if \(!Array\.isArray\(plugin\.permissions\) \|\| plugin\.permissions\.indexOf\('secrets'\) < 0\) return \[\];/);
   assert.match(app, /action: 'set-plugin-secret'/);
   assert.match(host, /action === 'list-plugin-secrets'/);
   assert.match(app, /selectedConfig\.configPageUrl/);
