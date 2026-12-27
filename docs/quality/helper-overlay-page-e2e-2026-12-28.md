@@ -60,4 +60,4 @@
 - direct helper：测试页 `setTimeout(() => window.extrancmOverlay.postMessage({type:'hello', n:7}), 700)` → stdout 收到
   `{"event":"overlay.message","data":{"dataJson":"{\"type\":\"hello\",\"n\":7}","ownerSlug":"test-owner"}}`。
 - OO 实机：同一 probe 页 `setTimeout(metrics postMessage,300)` 与按钮点击 `postMessage({type:'click',n:1})` 均到插件 `handle.onMessage`：main `window.__parity.messages` 从 `[metrics]` 变为 `[metrics, click]`，最后一条 `{type:'click',n:1}`；早到消息缓存与 unsubscribe 有单测。
-- main host 的 helper 事件解析 + dispatch expression 已接（`handleHelperEvent` / `loader.evalPage`）；单测覆盖 expression；本次 E2E 无客户端页面 attach，所以真实注入页的 loader 打通待下次客户端实机回归。
+- main host 的 helper 事件解析 + dispatch expression 已接（`handleHelperEvent` / `loader.evalPage`）；**随后官方客户端 3.1.44.205670 真机已验通**：见 [overlay-official-client-e2e-2026-12-28.md](overlay-official-client-e2e-2026-12-28.md)。
