@@ -4,7 +4,7 @@
 
 ### Added
 
-- Open Orpheus adapter `0.2.0-alpha.3` WIP：`ctx.process.spawn` / `ctx.process.kill`（manifest 声明二进制、sha256/platform/path 校验、per-slug 生命周期；adapter 84 pass）。
+- Open Orpheus adapter `0.2.0-alpha.3` WIP：`ctx.process.spawn` / `ctx.process.kill`（manifest 声明二进制、sha256/platform/path 校验、per-slug 生命周期）；OO Electron 自定义 overlay 页面窗口原型（showPage + handle）已跑通，main helper WebView2 spike 可行、生产 parity 待做；adapter 88 pass。
 
 ## [1.1.23] - 2026-12-27
 

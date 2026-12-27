@@ -101,6 +101,7 @@ docs/
 | [compatibility/player-takeover-0.14.md](compatibility/player-takeover-0.14.md) | 播放页接管 0.14 历史验证 |
 | [compatibility/player-takeover-0.13.2.md](compatibility/player-takeover-0.13.2.md) | 播放页接管 0.13.2 历史验证与布局记录 |
 | [quality/open-orpheus-v2-manager-2026-12-27.md](quality/open-orpheus-v2-manager-2026-12-27.md) | Open Orpheus v2 管理接入（2026-12-27 WIP） |
+| [quality/helper-webview2-overlay-spike-2026-12-28.md](quality/helper-webview2-overlay-spike-2026-12-28.md) | helper WebView2 自定义 overlay 可行性 spike（2026-12-28） |
 | [quality/open-orpheus-v2-theme-order-2026-12-27.md](quality/open-orpheus-v2-theme-order-2026-12-27.md) | Open Orpheus v2 theme 冲突改为停旧启新（2026-12-27 WIP） |
 | [quality/open-orpheus-v2-config-page-2026-12-27.md](quality/open-orpheus-v2-config-page-2026-12-27.md) | Open Orpheus v2 config.page 管理器接入（2026-12-27 WIP） |
 | [quality/open-orpheus-v2-ui-e2e-2026-12-27.md](quality/open-orpheus-v2-ui-e2e-2026-12-27.md) | Open Orpheus v2 管理器 UI 点击 E2E（2026-12-27） |

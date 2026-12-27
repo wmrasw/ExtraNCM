@@ -2,6 +2,12 @@
 
 状态：**未实现设计草案**（2026-12-28）。目标是同一份 v2 契约在官方客户端（helper + WebView2）与 Open Orpheus（Electron BrowserWindow）都能落地；不能做成 OO 独有。
 
+## 验证状态（2026-12-28）
+
+- OO 侧 Electron 原型已实机跑通（transparent card、bounds/opacity/click-through、数据更新、cleanup）；见 adapter 仓 docs/v2-overlay-window-evidence.md。
+- main 侧 helper WebView2 spike 已实机证明可行：WinForms Form + WebView2 控件即可，无需 NativeWindow；详见 [helper-webview2-overlay-spike-2026-12-28.md](../quality/helper-webview2-overlay-spike-2026-12-28.md)。
+- **尚未生产实现，未发版**；必须先做 main helper parity 再发布 OO 扩展。
+
 ## 动机
 
 现有 `ctx.host.overlay.showText/update` 只有单行纯文本、固定样式、单实例，能表达的东西极少。把它扩展为：
