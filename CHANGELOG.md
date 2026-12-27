@@ -2,17 +2,18 @@
 
 ## [Unreleased]
 
-> Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin；v2 配置表单与 v1/v2 主题冲突仍待后续。
+> Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin，并接入 v2 config.schema 表单保存/热更新；v1/v2 主题冲突仍待后续。
 
 ### Added
 
 - Open Orpheus 管理概览合并 `alpha-results-v2.json`：`injection.loaded` / `pluginCount` / `loadOrder` / runtime errors 合并 v1 与 v2；插件行带 `apiVersion:2`、`manifestVersion:2`、`slots`、`permissions`、`author`、`description`（v1 行形状不变）。
 - `buildOpenOrpheusManagerSnapshot` 对 v2 行透传 apiVersion/manifestVersion/slots/permissions，不再硬编码 v1；现有 OO 管理页可以直接列出 v2 插件。
 - OO 本地插件 `inspect-local-binary` / 安装路径接受通过 `validateV2Manifest` 的 `manifest_version:2` 包，返回 v2 的 type/slots/permissions；v1 安装行为不变。
+- Open Orpheus v2 `config.schema`：快照带 `configSchema`/`config`，UI 仅对 OO v2 放开保存；`/api/plugin-config` 在 OO 模式按 v2 slug 走 `set-plugin-config` → 控制通道 `/v1/actions/plugin-config` → adapter `state.setConfig` 触发 `onConfigChange`，并写 results/app config。菜单展示「保存配置」按钮路径可用。
 
 ### Tests
 
-- `npm test` 283 pass。新增 v2 本地 inspect/install 与 `alpha-results-v2` 合并/快照断言。
+- `npm test` 284 pass。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线断言。
 
 ## [1.1.21] - 2026-12-27
 

@@ -606,7 +606,7 @@ export function startHost(opts) {
         if (!body.slug) { sendJSON(res, 200, { ok: false, error: 'missing slug' }); return; }
         const cap = requestCapability(req, opts);
         if (cap && String(body.slug) !== cap.slug) throw new Error('插件能力票据与 slug 不匹配');
-        const saved = opts.setPluginConfig(String(body.slug), body.config || {}, !!body.notify);
+        const saved = await opts.setPluginConfig(String(body.slug), body.config || {}, !!body.notify);
         sendJSON(res, 200, { ok: true, config: saved });
       } catch (e) { sendRouteError(res, e); }
       return;

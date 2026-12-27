@@ -1399,7 +1399,7 @@ export default function App() {
 
   const saveConfigFor = async (plugin) => {
     if (!plugin) return false;
-    if (isOpenOrpheusMode) { notifyOOModePlaceholder('配置保存'); return false; }
+    if (isOpenOrpheusMode && !(Number(plugin.apiVersion) === 2 && plugin.configSchema && plugin.configSchema.properties)) { notifyOOModePlaceholder('配置保存'); return false; }
     const props = (plugin.configSchema && plugin.configSchema.properties) || {};
     const normal = Object.assign({}, schemaDefaults(plugin), cfgValues);
     Object.keys(props).forEach((name) => { if (isConfigNoticeField(props[name])) delete normal[name]; });

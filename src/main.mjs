@@ -1633,7 +1633,17 @@ host = await startHost({
     pluginCapabilities.set(String(slug), Object.assign({}, pluginCapabilities.get(String(slug)) || {}, caps || {}));
     return true;
   },
-  setPluginConfig: (slug, config, notify) => {
+  setPluginConfig: async (slug, config, notify) => {
+    if (String(fsApi.configRead('app.managerHostMode', 'extrancm') || 'extrancm') === 'open-orpheus') {
+      const overview = await getOpenOrpheusOverview();
+      const target = Array.isArray(overview.plugins) ? overview.plugins.find((p) => p && p.slug === slug && p.apiVersion === 2) : null;
+      if (target) {
+        const r = await runOpenOrpheusAction({ action: 'set-plugin-config', slug, config: config || {} });
+        const result = r && r.result && r.result.ok === true ? r.result : null;
+        if (!result) throw new Error((r && r.error) || '保存 v2 插件配置失败');
+        return result.config || config || {};
+      }
+    }
     fsApi.configWrite('plugin.' + slug, config || {});
     if (notify) runtimeActions.push({ at: Date.now(), type: 'config-changed', slug: slug, config: config || {} });
     return config || {};

@@ -28,6 +28,7 @@ const pendingOpenOrpheusStorageResidue = new Map();
 const CAPABILITIES = Object.freeze({
   pluginList: true,
   pluginConfig: false,
+  pluginConfigSave: false,
   pluginToggle: false,
   pluginUninstall: false,
   pluginStorageCleanup: false,
@@ -539,8 +540,10 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       loaded: loadedSet.has(v2slug),
       disabled: p.state === 'disabled',
       sourceEvaluated: p.state !== 'error',
-      hasConfig: false,
-      configSchema: null, configPage: '',
+      hasConfig: !!(p.configSchema && typeof p.configSchema === 'object'),
+      configSchema: (p.configSchema && typeof p.configSchema === 'object') ? p.configSchema : null,
+      configPage: '',
+      config: (p.config && typeof p.config === 'object' && !Array.isArray(p.config)) ? p.config : {},
       permissions: strList(p.permissions),
       incompatibleWith: strList(p.incompatibleWith),
       hijackCount: 0, hijackRanges: [],
@@ -680,6 +683,7 @@ export async function getOpenOrpheusOverview(options = {}) {
   const caps = health && health.capabilities && typeof health.capabilities === 'object' ? health.capabilities : {};
   const capabilities = Object.assign({}, CAPABILITIES, {
     pluginConfig: probe.available && caps.pluginConfig === true,
+    pluginConfigSave: probe.available && caps.pluginConfigSave === true,
     pluginToggle: probe.available && caps.pluginToggle === true,
     pluginUninstall: probe.available && caps.pluginUninstall === true,
     pluginStorageCleanup: probe.available && caps.pluginStorageCleanup === true,
@@ -746,6 +750,13 @@ export async function runOpenOrpheusAction(input, options = {}) {
     const result = await controlRequest(probe.descriptor, '/v1/actions/plugin-enabled', { method: 'POST', body: { slug, enabled: payload.enabled } });
     return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '切换插件状态失败'); e.statusCode = 502; throw e; })();
   }
+  if (action === 'set-plugin-config') {
+    const slug = typeof payload.slug === 'string' ? payload.slug : '';
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug)) { const e = new Error('插件 slug 无效'); e.statusCode = 400; throw e; }
+    if (!payload.config || typeof payload.config !== 'object' || Array.isArray(payload.config)) { const e = new Error('config 必须是对象'); e.statusCode = 400; throw e; }
+    const result = await controlRequest(probe.descriptor, '/v1/actions/plugin-config', { method: 'POST', body: { slug, config: payload.config } });
+    return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '保存 v2 插件配置失败'); e.statusCode = 502; throw e; })();
+  }
   if (action === 'restart') {
     const result = await controlRequest(probe.descriptor, '/v1/actions/restart', { method: 'POST', body: {} });
     return result && result.ok === true ? result : (() => { const e = new Error((result && result.error) || '重启 Open Orpheus 失败'); e.statusCode = 502; throw e; })();
@@ -806,6 +817,7 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       hijackRanges: Array.isArray(p.hijackRanges) ? p.hijackRanges : [],
       hasExecutables: false, incompatibleWith: strList(p.incompatibleWith), requires: strList(p.requirements), loadAfter: strList(p.loadAfter), loadBefore: strList(p.loadBefore),
       description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
+      config: (p.config && typeof p.config === 'object' && !Array.isArray(p.config)) ? p.config : {},
       entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,
       requireRestart: !!p.requireRestart, betterNcmVersion: String(p.betterNcmVersion || ''), ncmVersionReq: String(p.ncmVersionReq || ''),
       ncm3Compatible: p.ncm3Compatible !== false,

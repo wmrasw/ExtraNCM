@@ -115,7 +115,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
   const calls = [];
   const control = await listenControl((req, res) => {
     if (req.headers['x-open-orpheus-control'] !== 'tok') { res.writeHead(401, {'content-type':'application/json'}); res.end(JSON.stringify({ok:false,error:'unauthorized'})); return; }
-    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, pluginUninstall:true, pluginStorageCleanup:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
+    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, pluginConfigSave:true, pluginUninstall:true, pluginStorageCleanup:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
     let body = ''; req.on('data', (c) => body += c); req.on('end', () => {
       calls.push([req.url, JSON.parse(body || '{}')]);
       res.writeHead(200, {'content-type':'application/json'});
@@ -133,6 +133,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     assert.equal(view.host.capabilities.pluginToggle, true);
     assert.equal(view.host.capabilities.reload, true);
     assert.equal(view.host.capabilities.pluginConfig, true);
+    assert.equal(view.host.capabilities.pluginConfigSave, true);
     assert.equal(view.host.capabilities.restart, true);
     assert.equal(view.host.capabilities.pluginUninstall, true);
     assert.equal(view.host.capabilities.pluginStorageCleanup, true);
@@ -157,9 +158,14 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     const ck = await runOpenOrpheusAction({ action:'cleanup-storage-keys', slug:'ok', keys:['a','b'] }, { dataDir: root });
     assert.equal(ck.ok, true);
     assert.deepEqual(calls[5], ['/v1/actions/cleanup-storage-keys', { slug:'ok', keys:['a','b'] }]);
+    const sc = await runOpenOrpheusAction({ action:'set-plugin-config', slug:'hello-v2', config:{ message:'x' } }, { dataDir: root });
+    assert.equal(sc.ok, true);
+    assert.deepEqual(calls[6], ['/v1/actions/plugin-config', { slug:'hello-v2', config:{ message:'x' } }]);
 
     await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-enabled', slug:'bad slug', enabled:true }, { dataDir: root }), /slug 无效/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'open-config', slug:'bad slug' }, { dataDir: root }), /slug 无效/);
+    await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-config', slug:'bad slug', config:{} }, { dataDir: root }), /slug 无效/);
+    await assert.rejects(() => runOpenOrpheusAction({ action:'set-plugin-config', slug:'ok', config:[] }, { dataDir: root }), /config 必须是对象/);
     await assert.rejects(() => runOpenOrpheusAction({ action:'market-install' }, { dataDir: root }), /不支持的 Open Orpheus 操作/);
   } finally { await new Promise((r) => control.close(r)); rmSync(root, { recursive: true, force: true }); }
 });
@@ -537,7 +543,7 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
   const { root, p } = makeDataDir();
   writeFileSync(p.resultsV2File, JSON.stringify({
     startedAt: 1500, clientVersion: '3.1.44.205670', pluginCount: 1, loadedPluginsAfter: ['hello-v2'], runtimeErrors: [],
-    pluginResults: [{ slug: 'hello-v2', name: 'Hello V2', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'extension', slots: [], permissions: [], author: 'Example', description: 'v2 hello', configSchema: null, state: 'loaded', domAdded: 1 }],
+    pluginResults: [{ slug: 'hello-v2', name: 'Hello V2', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'theme', slots: ['theme'], permissions: [], author: 'Example', description: 'v2 hello', configSchema: { type: 'object', properties: { enabled: { type: 'boolean', default: true } } }, config: { enabled: true }, state: 'loaded', domAdded: 1 }],
   }));
   const o = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
   assert.equal(o.injection.pluginCount, 3);
@@ -557,8 +563,11 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
   assert.equal(row.apiVersion, 2);
   assert.equal(row.manifestVersion, 2);
   assert.equal(row.loaded, true);
-  assert.deepEqual(row.slots, []);
-  assert.equal(row.configSchema, null);
+  assert.equal(row.configSchema.properties.enabled.default, true);
+  assert.deepEqual(row.config, { enabled: true });
+  assert.equal(row.hasConfigPage, true);
+  assert.deepEqual(row.slots, ['theme']);
+  assert.equal(row.type, 'theme');
   assert.ok(snap.plugins.runtime.loaded.includes('hello-v2'));
   assert.equal(snap.plugins.runtime.statuses['hello-v2'], undefined);
   rmSync(root, { recursive: true, force: true });
