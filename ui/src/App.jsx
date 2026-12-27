@@ -2527,7 +2527,7 @@ export default function App() {
     return () => window.removeEventListener('message', onMessage);
   }, [selectedConfig, notify, load]);
 
-  const configPageSrc = selectedConfig && selectedConfig.configPage ? (window.location.origin + '/local/plugins/' + encodeURIComponent(selectedConfig.slug) + '/' + String(selectedConfig.configPage).split('/').map(encodeURIComponent).join('/')) : '';
+  const configPageSrc = selectedConfig && selectedConfig.configPage ? (String(selectedConfig.configPageUrl || '') || (isOpenOrpheusMode ? '' : (window.location.origin + '/local/plugins/' + encodeURIComponent(selectedConfig.slug) + '/' + String(selectedConfig.configPage).split('/').map(encodeURIComponent).join('/')))) : '';
   useEffect(() => {
     if (!fullConfigPage || !configPageSrc) { setConfigFrameStatus({ state: 'idle', error: '' }); return; }
     let cancelled = false;

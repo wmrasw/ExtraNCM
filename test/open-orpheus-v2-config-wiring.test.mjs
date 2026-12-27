@@ -19,5 +19,7 @@ test('OO v2 config wiring: manager allows schema save only for v2, main routes t
   assert.match(app, /action: 'list-plugin-secrets'/);
   assert.match(app, /action: 'set-plugin-secret'/);
   assert.match(host, /action === 'list-plugin-secrets'/);
+  assert.match(app, /selectedConfig\.configPageUrl/);
+  assert.match(host, /configPageUrl: String\(p\.configPageUrl \|\| ''\)/);
   assert.match(host, /\/v1\/actions\/plugin-secrets/);
 });

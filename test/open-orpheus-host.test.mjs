@@ -555,7 +555,7 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
   const { root, p } = makeDataDir();
   writeFileSync(p.resultsV2File, JSON.stringify({
     startedAt: 1500, clientVersion: '3.1.44.205670', pluginCount: 1, loadedPluginsAfter: ['hello-v2'], runtimeErrors: [],
-    pluginResults: [{ slug: 'hello-v2', name: 'Hello V2', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'theme', slots: ['theme'], permissions: [], author: 'Example', description: 'v2 hello', configSchema: { type: 'object', properties: { enabled: { type: 'boolean', default: true } } }, config: { enabled: true }, state: 'loaded', domAdded: 1 }],
+    pluginResults: [{ slug: 'hello-v2', name: 'Hello V2', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'theme', slots: ['theme'], permissions: [], author: 'Example', description: 'v2 hello', configSchema: { type: 'object', properties: { enabled: { type: 'boolean', default: true } } }, configPage: 'settings.html', configPageUrl: 'http://127.0.0.1:9/v1/assets/cap/settings.html', config: { enabled: true }, state: 'loaded', domAdded: 1 }],
   }));
   const o = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
   assert.equal(o.injection.pluginCount, 3);
@@ -578,6 +578,8 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
   assert.equal(row.configSchema.properties.enabled.default, true);
   assert.deepEqual(row.config, { enabled: true });
   assert.equal(row.hasConfigPage, true);
+  assert.equal(row.configPage, 'settings.html');
+  assert.equal(row.configPageUrl, 'http://127.0.0.1:9/v1/assets/cap/settings.html');
   assert.deepEqual(row.slots, ['theme']);
   assert.equal(row.type, 'theme');
   assert.ok(snap.plugins.runtime.loaded.includes('hello-v2'));

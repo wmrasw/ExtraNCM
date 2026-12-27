@@ -5,6 +5,7 @@
 ### Added
 
 - Open Orpheus v2 `ctx.assets.url`：adapter 以 capability loopback URL 提供插件包内只读资源；OO overview 透传 `pluginAssets` capability（adapter 75 pass，见 adapter 仓 `docs/v2-assets-evidence.md`）。
+- Open Orpheus v2 `config.page`：OO v2 results/快照透传 `configPageUrl`；管理器 OO 模式用 capability iframe 加载自定义配置页，init/ready/save → OO config + `onConfigChange`；实机 UI E2E 通过（adapter 75 pass，见 adapter 仓 `docs/v2-config-page-evidence.md`）。
 
 ## [1.1.22] - 2026-12-27
 
