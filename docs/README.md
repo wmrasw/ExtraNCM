@@ -99,6 +99,7 @@ docs/
 | [compatibility/podcast-voiceplay-isolation-2026-12-23.md](compatibility/podcast-voiceplay-isolation-2026-12-23.md) | 3.1.44 播客/语音播放页隔离与封面元数据修复（2026-12-23 未发布） |
 | [compatibility/player-takeover-0.14.md](compatibility/player-takeover-0.14.md) | 播放页接管 0.14 历史验证 |
 | [compatibility/player-takeover-0.13.2.md](compatibility/player-takeover-0.13.2.md) | 播放页接管 0.13.2 历史验证与布局记录 |
+| [quality/open-orpheus-v2-manager-2026-12-27.md](quality/open-orpheus-v2-manager-2026-12-27.md) | Open Orpheus v2 管理接入（2026-12-27 WIP） |
 | [quality/acceptance-0.8.0.md](quality/acceptance-0.8.0.md) | 0.8.0 验收记录（历史） |
 
 ## 历史

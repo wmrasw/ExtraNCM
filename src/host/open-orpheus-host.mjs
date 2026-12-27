@@ -3,7 +3,7 @@
 // The snapshot view is always available from the adapter's published files.
 // When the adapter exposes its token-protected loopback control channel, the
 // overview is enriched with live state and reload/plugin-toggle capabilities.
-// Local v1 .plugin inspect/install/uninstall is supported by the manager
+// Local v1/v2 .plugin inspect/install/uninstall is supported by the manager
 // through the allowlisted plugin directory. Config editing and market remain unsupported.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,6 +12,8 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { safeUnzip } from '../shared/zip.mjs';
 import { atomicWriteFileSync } from './atomic.mjs';
 import { incompatibleSlugs } from '../shared/plugin-incompatible.mjs';
+import { validateV2Manifest } from './plugin-validate.mjs';
+import { normalizeSlots } from '../shared/plugin-slots.mjs';
 
 export const OPEN_ORPHEUS_ADAPTER_ID = 'com.wmrasw.extrancm-openorpheus';
 
@@ -219,14 +221,24 @@ function parseV1PluginBuffer(buffer, fileName) {
   let meta;
   try { meta = JSON.parse(strFromU8(raw)); } catch { throw new Error('manifest.json 不是有效 JSON'); }
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('manifest.json 内容无效');
-  if (Number(meta.manifest_version) !== 1) throw new Error('仅支持 manifest_version: 1 的 v1 .plugin');
+  const mv = Number(meta.manifest_version);
+  if (mv === 2) {
+    const names = new Set(Object.keys(entries).map((n) => String(n).replace(/\\/g, '/').replace(/^\.\//, '')));
+    const verr = validateV2Manifest(meta, (rel) => names.has(String(rel).replace(/^\\.\//, '')));
+    if (verr.length) throw new Error('v2 manifest 无效: ' + verr.join('; '));
+    const v2slug = String(meta.slug || '').trim();
+    const v2name = String(meta.name || v2slug).trim();
+    const v2version = String(meta.version || '').trim();
+    return { meta, name: v2name, version: v2version, slug: v2slug, fileName: safeName, buffer: input, manifestVersion: 2, apiVersion: 2 };
+  }
+  if (mv !== 1) throw new Error('仅支持 manifest_version: 1 或 2 的 .plugin');
   const name = String(meta.name || '').trim();
   const version = String(meta.version || '').trim();
   if (!name) throw new Error('manifest 缺少 name');
   if (!version) throw new Error('manifest 缺少 version');
   const slug = v1SlugOf(meta, safeName);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(slug)) throw new Error('manifest slug 无效：' + slug);
-  return { meta, name, version, slug, fileName: safeName, buffer: input };
+  return { meta, name, version, slug, fileName: safeName, buffer: input, manifestVersion: 1, apiVersion: 1 };
 }
 
 function v1InstallInfo(parsed, opts = {}) {
@@ -236,13 +248,20 @@ function v1InstallInfo(parsed, opts = {}) {
   let destSlug = '';
   try { const destMeta = readV1Manifest(dest); if (destMeta) destSlug = v1SlugOf(destMeta, parsed.fileName); } catch {}
   if (destSlug && destSlug !== parsed.slug) throw new Error('目标文件名已被另一个插件占用：' + parsed.fileName + '（' + destSlug + '）');
+  const type = normalizeV1Type(parsed.meta);
+  const isV2 = parsed.manifestVersion === 2;
+  const slots = isV2 ? normalizeSlots(parsed.meta.slots, { isV2: true, type: parsed.meta.type }) : slotsForV1Type(type);
+  const permissions = isV2 && Array.isArray(parsed.meta.permissions) ? Array.from(new Set(parsed.meta.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [];
+  const requirements = isV2 && Array.isArray(parsed.meta.requirements) ? parsed.meta.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64) : [];
+  const hinfo = hijackManifestInfo(parsed.meta);
   return {
     name: parsed.name, slug: parsed.slug, version: parsed.version,
     author: parsed.meta.author ? String(parsed.meta.author) : '',
     description: parsed.meta.description ? String(parsed.meta.description) : '',
-    type: normalizeV1Type(parsed.meta), manifestVersion: 1, apiVersion: 1,
+    type, manifestVersion: parsed.manifestVersion || 1, apiVersion: parsed.apiVersion || 1,
     fileSize: parsed.buffer.byteLength, file: parsed.fileName,
-    permissions: [], requirements: [], incompatibleWith: incompatibleSlugs(parsed.meta), executables: [], hasExecutables: false, hijackCount: hijackManifestInfo(parsed.meta).hijackCount, hijackRanges: hijackManifestInfo(parsed.meta).hijackRanges,
+    slots, permissions, requirements, incompatibleWith: incompatibleSlugs(parsed.meta), executables: [], hasExecutables: false,
+    hijackCount: hinfo.hijackCount, hijackRanges: hinfo.hijackRanges,
     existing: existing ? { file: existing.file, name: String(existing.meta && existing.meta.name || existing.file), version: String(existing.meta && existing.meta.version || '') } : null,
   };
 }
@@ -252,7 +271,7 @@ export function inspectOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
   return v1InstallInfo(parseV1PluginBuffer(buffer, fileName), opts || {});
 }
 
-/** Install a validated v1 .plugin into the Open Orpheus user plugin directory. */
+/** Install a validated v1/v2 .plugin into the Open Orpheus user plugin directory. */
 export function installOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
   const parsed = parseV1PluginBuffer(buffer, fileName);
   const info = v1InstallInfo(parsed, opts || {});
@@ -415,6 +434,7 @@ export function openOrpheusPaths({ env = process.env, dataDir } = {}) {
     unpackedDir: path.join(root, 'extrancm-openorheus', 'unpacked'),
     logFile: path.join(adapterDir, 'alpha.log'),
     resultsFile: path.join(adapterDir, 'alpha-results.json'),
+    resultsV2File: path.join(adapterDir, 'alpha-results-v2.json'),
     guardFile: path.join(adapterDir, 'alpha-guard.json'),
     metadataFile: path.join(adapterDir, 'metadata.json'),
   };
@@ -436,6 +456,8 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
   const guard = readJsonFile(paths.guardFile);
   const results = readJsonFile(paths.resultsFile);
   const resultMtimeMs = statMtimeMs(paths.resultsFile);
+  const resultsV2 = readJsonFile(paths.resultsV2File);
+  const resultV2MtimeMs = statMtimeMs(paths.resultsV2File);
   const pluginFiles = listPluginFiles(paths.userPluginsDir);
   const manifestBySlug = manifestBySlugFor(paths.userPluginsDir);
   const logTail = tailLines(paths.logFile);
@@ -460,11 +482,14 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     clientVersion: strList([actual.clientVersion])[0] || (results && strList([results.clientVersion])[0]) || '',
   };
 
-  const loaded = results ? strList(results.loadedPluginsAfter) : [];
+  const loadedV1 = results ? strList(results.loadedPluginsAfter) : [];
+  const v2Loaded = resultsV2 ? strList(resultsV2.loadedPluginsAfter) : [];
+  const loaded = Array.from(new Set(loadedV1.concat(v2Loaded)));
   const loadedSet = new Set(loaded);
   const disabled = results ? strList(results.disabledPluginsAtStart) : [];
   const disabledSet = new Set(disabled);
   const pluginResults = results && Array.isArray(results.pluginResults) ? results.pluginResults.filter((p) => p && typeof p === 'object') : [];
+  const v2PluginResults = resultsV2 && Array.isArray(resultsV2.pluginResults) ? resultsV2.pluginResults.filter((p) => p && typeof p === 'object') : [];
   const plugins = pluginResults.map((p) => {
     const errors = pluginErrors(p);
     const slug = String(p.slug || p.name || '');
@@ -490,9 +515,43 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     };
   });
   const seen = new Set(plugins.map((p) => p.slug));
-  for (const slug of loaded) if (!seen.has(slug)) plugins.push({ slug, name: slug, version: '', author: '', type: 'extension', slots: [], apiVersion: 1, loaded: true, disabled: false, sourceEvaluated: true, errors: [] });
+  for (const slug of loadedV1) if (!seen.has(slug)) plugins.push({ slug, name: slug, version: '', author: '', type: 'extension', slots: [], apiVersion: 1, loaded: true, disabled: false, sourceEvaluated: true, errors: [] });
+  for (const p of v2PluginResults) {
+    const v2slug = String(p.slug || p.name || '');
+    if (!v2slug || seen.has(v2slug)) continue;
+    const errs = [];
+    if (p.error) errs.push({ kind: 'v2', message: clip(p.error) });
+    const v2type = normalizeV1Type({ type: p.type });
+    plugins.push({
+      slug: v2slug,
+      name: String(p.name || v2slug),
+      version: p.version == null ? '' : String(p.version),
+      author: String(p.author || ''),
+      type: v2type,
+      slots: Array.isArray(p.slots) ? strList(p.slots) : slotsForV1Type(v2type),
+      apiVersion: 2,
+      manifestVersion: 2,
+      description: clip(String(p.description || '')),
+      authorLink: '', homepage: String(p.homepage || ''), repository: String(p.repository || ''),
+      entry: String(p.entry || ''),
+      file: '', fileSize: 0,
+      ncm3Compatible: true,
+      loaded: loadedSet.has(v2slug),
+      disabled: p.state === 'disabled',
+      sourceEvaluated: p.state !== 'error',
+      hasConfig: false,
+      configSchema: null, configPage: '',
+      permissions: strList(p.permissions),
+      incompatibleWith: strList(p.incompatibleWith),
+      hijackCount: 0, hijackRanges: [],
+      requireRestart: false, betterNcmVersion: '', ncmVersionReq: '',
+      errors: errs,
+    });
+    seen.add(v2slug);
+  }
 
-  const runtimeErrors = results ? strList(results.runtimeErrors).map((x) => clip(x)).filter(Boolean) : [];
+  const v2RuntimeErrors = resultsV2 ? strList(resultsV2.runtimeErrors).map((x) => clip(x)).filter(Boolean) : [];
+  const runtimeErrors = [...(results ? strList(results.runtimeErrors).map((x) => clip(x)).filter(Boolean) : []), ...v2RuntimeErrors];
   const preloadErrors = results ? strList(results.preloadErrors).map((x) => clip(x)).filter(Boolean) : [];
   const sourceErrors = plugins.flatMap((p) => p.errors.map((e) => ({ slug: p.slug, kind: e.kind, message: e.message })));
   const errors = [
@@ -502,7 +561,20 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     ...sourceErrors.map((e) => ({ scope: e.kind, slug: e.slug, message: e.message })),
   ];
   const at = results ? isoFromValue(results.startedAt) : null;
-  const pluginCount = results && typeof results.pluginCount === 'number' ? results.pluginCount : plugins.length;
+  const v1PluginCount = results && typeof results.pluginCount === 'number' ? results.pluginCount : pluginResults.length;
+  const v2PluginCount = resultsV2 && typeof resultsV2.pluginCount === 'number' ? resultsV2.pluginCount : v2PluginResults.length;
+  const pluginCount = v1PluginCount + v2PluginCount;
+  const loadOrder = Array.from(new Set((results ? strList(results.multiLoadOrder) : []).concat(v2Loaded)));
+  const v2Info = resultsV2 ? {
+    hasResults: true,
+    at: isoFromValue(resultsV2.startedAt),
+    resultMtime: isoFromMs(resultV2MtimeMs),
+    pluginCount: v2PluginCount,
+    loadedCount: v2Loaded.length,
+    loaded: v2Loaded,
+    runtimeErrors: v2RuntimeErrors,
+    errorCount: v2RuntimeErrors.length + v2PluginResults.filter((p) => p && p.error).length,
+  } : null;
   const injection = {
     hasResults: !!results,
     at,
@@ -511,12 +583,13 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     loadedCount: loaded.length,
     loaded,
     disabled,
-    loadOrder: results ? strList(results.multiLoadOrder) : [],
+    loadOrder,
     runtimeErrors,
     preloadErrors,
     sourceErrors,
     errorCount: errors.length,
     errors,
+    v2: v2Info,
   };
 
   const adapter = {
@@ -617,7 +690,7 @@ export async function getOpenOrpheusOverview(options = {}) {
   const host = Object.assign({}, READ_ONLY_HOST, {
     mode: probe.available ? 'controlled' : 'read-only',
     note: probe.available
-      ? '控制通道已连接：可重载主页面、启用/停用 v1 插件、打开兼容层插件配置页；可本地安装/卸载 v1 .plugin；市场仍不支持。'
+      ? '控制通道已连接：可重载主页面、启用/停用 v1/v2 插件、打开兼容层插件配置页；可本地安装/卸载 v1/v2 .plugin；市场仍不支持（v2 配置表单暂未接）。'
       : READ_ONLY_HOST.note,
     capabilities,
   });
@@ -726,12 +799,12 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       ok: true, slug: String(p.slug || ''), name: String(p.name || p.slug || ''), version: String(p.version || ''),
       author: String(p.author || ''), type: p.type === 'theme' || p.type === 'player' || p.type === 'combo' || p.type === 'library' ? p.type : 'extension',
       slots: Array.isArray(p.slots) ? strList(p.slots) : [],
-      disabled: !!p.disabled, loaded: loadedSet.has(String(p.slug || '')), apiVersion: 1, manifestVersion: 1,
-      nativePlugin: false, ncm3Compatible: true, hasConfigPage: p.hasConfig === true, configSchema: null, configPage: '',
-      permissions: [], hijackCount,
+      disabled: !!p.disabled, loaded: loadedSet.has(String(p.slug || '')), apiVersion: Number(p.apiVersion) === 2 ? 2 : 1, manifestVersion: Number(p.manifestVersion) === 2 ? 2 : 1,
+      nativePlugin: false, ncm3Compatible: p.ncm3Compatible !== false, hasConfigPage: p.hasConfig === true, configSchema: p.configSchema || null, configPage: String(p.configPage || ''),
+      permissions: strList(p.permissions), hijackCount,
       hijackRestartRequired: !!(attached && hijackCount > 0 && !p.disabled && loadedSet.has(String(p.slug || '')) && !hijackSelectedPlugins.has(String(p.slug || ''))),
       hijackRanges: Array.isArray(p.hijackRanges) ? p.hijackRanges : [],
-      hasExecutables: false, incompatibleWith: strList(p.incompatibleWith), requires: [], loadAfter: [], loadBefore: [],
+      hasExecutables: false, incompatibleWith: strList(p.incompatibleWith), requires: strList(p.requirements), loadAfter: strList(p.loadAfter), loadBefore: strList(p.loadBefore),
       description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
       entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,
       requireRestart: !!p.requireRestart, betterNcmVersion: String(p.betterNcmVersion || ''), ncmVersionReq: String(p.ncmVersionReq || ''),

@@ -363,8 +363,31 @@ test('open orpheus provider: validates, installs (including replace) and uninsta
   assert.ok(existsSync(uninstalled.backedUp[0]));
   await assert.rejects(() => uninstallOpenOrpheusPlugin('local-test', { dataDir: root }), /未找到已安装的插件/);
   assert.throws(() => inspectOpenOrpheusPluginBuffer(buf, '../escape.plugin', { dataDir: root }), /路径分隔符/);
-  assert.throws(() => inspectOpenOrpheusPluginBuffer(testV1PluginZip({ manifest_version: 2, name: 'Bad', slug: 'bad2', version: '1.0.0' }), 'bad2.plugin', { dataDir: root }), /manifest_version: 1/);
+  assert.throws(() => inspectOpenOrpheusPluginBuffer(testV1PluginZip({ manifest_version: 2, name: 'Bad', slug: 'bad2', version: '1.0.0' }), 'bad2.plugin', { dataDir: root }), /v2 manifest 无效/);
+  assert.throws(() => inspectOpenOrpheusPluginBuffer(testV1PluginZip({ manifest_version: 3, name: 'Bad', slug: 'bad3', version: '1.0.0' }), 'bad3.plugin', { dataDir: root }), /仅支持 manifest_version: 1 或 2/);
   assert.throws(() => inspectOpenOrpheusPluginBuffer(Buffer.from('not a zip'), 'bad3.plugin', { dataDir: root }), /插件包无效/);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('open orpheus provider: validates and installs local v2 .plugin files with v2 slots/permissions', () => {
+  const { root } = makeDataDir();
+  const dir = openOrpheusPaths({ dataDir: root }).userPluginsDir;
+  const manifest = { manifest_version: 2, api_version: '2.0', name: 'V2 Theme Local', slug: 'v2-theme-local', version: '2.0.0', author: 'V2', description: 'v2 local', type: 'theme', slots: ['theme'], permissions: [], injects: { Main: [{ file: 'main.js' }] }, engines: { extrancm: '>=1.0.0', api: '>=2.0' } };
+  const buf = testV1PluginZip(manifest);
+  const info = inspectOpenOrpheusPluginBuffer(buf, 'V2-Theme-2.0.0.plugin', { dataDir: root });
+  assert.equal(info.name, 'V2 Theme Local');
+  assert.equal(info.slug, 'v2-theme-local');
+  assert.equal(info.version, '2.0.0');
+  assert.equal(info.manifestVersion, 2);
+  assert.equal(info.apiVersion, 2);
+  assert.equal(info.type, 'theme');
+  assert.deepEqual(info.slots, ['theme']);
+  assert.deepEqual(info.permissions, []);
+  const installed = installOpenOrpheusPluginBuffer(buf, 'V2-Theme-2.0.0.plugin', { dataDir: root });
+  assert.equal(installed.ok, true);
+  assert.ok(existsSync(join(dir, 'V2-Theme-2.0.0.plugin')));
+  const bad = testV1PluginZip({ ...manifest, permissions: ['unknown'] });
+  assert.throws(() => inspectOpenOrpheusPluginBuffer(bad, 'bad-v2.plugin', { dataDir: root }), /v2 manifest 无效:.*未知权限/);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -507,4 +530,36 @@ test('open orpheus provider: OO uninstall returns residue keys and pending clean
     assert.equal(again.ok, false);
     assert.match(again.error, /没有待清理的残留/);
   } finally { await new Promise((r) => control.close(r)); rmSync(root, { recursive: true, force: true }); }
+});
+
+
+test('open orpheus provider: merges alpha-results-v2 into overview and manager snapshot', () => {
+  const { root, p } = makeDataDir();
+  writeFileSync(p.resultsV2File, JSON.stringify({
+    startedAt: 1500, clientVersion: '3.1.44.205670', pluginCount: 1, loadedPluginsAfter: ['hello-v2'], runtimeErrors: [],
+    pluginResults: [{ slug: 'hello-v2', name: 'Hello V2', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'extension', slots: [], permissions: [], author: 'Example', description: 'v2 hello', configSchema: null, state: 'loaded', domAdded: 1 }],
+  }));
+  const o = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
+  assert.equal(o.injection.pluginCount, 3);
+  assert.equal(o.injection.loadedCount, 2);
+  assert.deepEqual(o.injection.loaded, ['ok', 'hello-v2']);
+  assert.equal(o.injection.v2.loadedCount, 1);
+  assert.equal(o.injection.v2.pluginCount, 1);
+  assert.deepEqual(o.plugins.map((x) => x.slug), ['ok', 'bad', 'hello-v2']);
+  const v2 = o.plugins.find((x) => x.slug === 'hello-v2');
+  assert.equal(v2.apiVersion, 2);
+  assert.equal(v2.manifestVersion, 2);
+  assert.equal(v2.loaded, true);
+  assert.equal(v2.author, 'Example');
+  assert.equal(v2.description, 'v2 hello');
+  const snap = buildOpenOrpheusManagerSnapshot(Object.assign({}, o, { control: { available: true, state: { active: true, injected: true, tickCount: 1 } } }));
+  const row = snap.plugins.plugins.find((x) => x.slug === 'hello-v2');
+  assert.equal(row.apiVersion, 2);
+  assert.equal(row.manifestVersion, 2);
+  assert.equal(row.loaded, true);
+  assert.deepEqual(row.slots, []);
+  assert.equal(row.configSchema, null);
+  assert.ok(snap.plugins.runtime.loaded.includes('hello-v2'));
+  assert.equal(snap.plugins.runtime.statuses['hello-v2'], undefined);
+  rmSync(root, { recursive: true, force: true });
 });

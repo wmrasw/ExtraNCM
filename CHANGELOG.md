@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+> Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin；v2 配置表单与 v1/v2 主题冲突仍待后续。
+
+### Added
+
+- Open Orpheus 管理概览合并 `alpha-results-v2.json`：`injection.loaded` / `pluginCount` / `loadOrder` / runtime errors 合并 v1 与 v2；插件行带 `apiVersion:2`、`manifestVersion:2`、`slots`、`permissions`、`author`、`description`（v1 行形状不变）。
+- `buildOpenOrpheusManagerSnapshot` 对 v2 行透传 apiVersion/manifestVersion/slots/permissions，不再硬编码 v1；现有 OO 管理页可以直接列出 v2 插件。
+- OO 本地插件 `inspect-local-binary` / 安装路径接受通过 `validateV2Manifest` 的 `manifest_version:2` 包，返回 v2 的 type/slots/permissions；v1 安装行为不变。
+
+### Tests
+
+- `npm test` 283 pass。新增 v2 本地 inspect/install 与 `alpha-results-v2` 合并/快照断言。
+
 ## [1.1.21] - 2026-12-27
 
 > 安装器/便携版首次启动可选宿主（官方客户端 / Open Orpheus）；Open Orpheus 模式不创建“网易云音乐（ExtraNCM）”入口；设置页新增“重新创建快捷方式”。

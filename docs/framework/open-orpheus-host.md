@@ -18,7 +18,7 @@
 - Open Orpheus 专属对象：`兼容层插件`（原 UI 的「适配器 / adapter」）、`兼容层插件目录`（adapterDir）、`Open Orpheus 版本`（原「宿主版本」）、`控制模式`（原「宿主模式」）、`兼容层能力`（原「宿主能力」）。
 - `插件目录` 指 userPluginsDir；`兼容层插件目录` 指 adapterDir，二者不再混叫。
 - `重载客户端页面` 同时用于官方客户端与 Open Orpheus；OO 的「重载主页面」旧文案已移除。
-- v2 支持仍未完成（不是刻意不支持）：OO 市场不再对 v2 做额外标注/前置拦截，沿用官方 `marketCompatibility` 文案与过滤；权限提示统一为「v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝」。
+- v2 支持（2026-12-27 WIP，未发布）：OO adapter 提供 `alpha-results-v2.json`；主管理器概览/快照合并 v2 行（apiVersion/manifestVersion 2、slots、permissions）并接受本地 v2 `.plugin` 安装校验。v2 的配置表单/保存、v1-v2 主题冲突与更多 ctx 能力尚未接。OO 市场沿用官方 `marketCompatibility` 文案与过滤；权限提示统一为「v1 插件权限仅作提示，不限制调用；v2 插件未声明的调用会被拒绝」。
 - 用户已确认：保留 `控制通道` / `控制模式` / `版本守卫` / `兼容层能力` 等 OO 诊断词；配置方式改回官方 `旧版应用内` 标签 + 官方旧版占位页 + `打开应用旧配置窗口` 按钮；重启 modal 保留 `重启 Open Orpheus？`；原 `已安装 · 等待启用` 状态徽章在 2026-12-24 改为状态标题摘要后删除，页面菜单也更名为「兼容层」。
 - 2026-12-19 按用户要求删除冗余提示：市场/配置/设置三个 OO 说明 Alert；Orpheus 描述只保留「负责把 ExtraNCM 的插件能力接入 Open Orpheus」；「当前模式」不再带括号实现说明。
 
@@ -26,7 +26,7 @@
 
 - `GET /api/open-orpheus/snapshot` 返回**与 `/api/snapshot` 相同形状**的 `context / plugins / runtime / hijacks`；App 仍走 `normalizeSnapshot → snapshotGate → applySnapshotState` 原链路。
 - `context.hostMode = "open-orpheus"`，含 `attached/clientRunning/clientVersion/pluginsDir/bootId/eventLoop` 等原字段；`context.openOrpheus` 带 `available/reason/message/control/...` 供提示用。
-- `plugins.plugins[]` 填成原插件对象：`ok:true`、`nativePlugin:false`、`ncm3Compatible:true`、`apiVersion:1`、`disabled`、以及从 v1 `.plugin` manifest 读出的 `author`、`type`、`slots`（MaterialYouTheme→theme，其余 extension）、版本、slug。
+- `plugins.plugins[]` 填成原插件对象：`ok:true`、`nativePlugin:false`、`ncm3Compatible:true`、`disabled`，以及从 v1 `.plugin` manifest 或 v2 results 读出的 `apiVersion`/`manifestVersion`、`author`、`type`、`slots`、`permissions`。v1 沿用旧字段；v2 行为 apiVersion:2、manifestVersion:2。
 - 原 `pluginsView` 未另起：统计卡、搜索、主题/扩展/已禁用 Tabs、Table、启用 Switch、详情 Drawer 都复用。
 - Open Orpheus 的 写操作仍走 `POST /api/open-orpheus/action`：Switch → `{action:"set-plugin-enabled", slug, enabled: !!p.disabled}`；头部 `重载客户端页面` → `{action:"reload"}`；成功后 1s / 3s 各刷新一次，失败 notify.error。
 - 头部在 OO 模式：显示 `Open Orpheus` Tag；隐藏安全模式 Switch 与「以注入模式重启」；保留 搜索（仅插件页）/ 刷新 / 重载客户端页面；隐藏 ExtraNCM 的未注入/崩溃等告警。`ctx.openOrpheus.available === false` 时显示 warning Alert。
