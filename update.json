@@ -1,16 +1,16 @@
 {
-  "version": "1.1.23",
+  "version": "1.1.24",
   "channel": "stable",
   "releasedAt": "2026-12-27",
-  "notes": "Open Orpheus v2 管理接入补完：ctx.assets.url、config.page 与 pluginAssets；theme 冲突按启用顺序停旧启新；清理插件特判并改 URL 驱动 coverCors；修复 secret 列表 502 噪音。",
+  "notes": "自定义 HTML overlay 页面：OO Electron + main helper WebView2 对齐（showPage/handle，透明/置顶/点透/DPI，onData 与 postMessage↔onMessage）；官方客户端 3.1.44 真机验证，跨宿主 720×230@1.5 几何一致。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.23/ExtraNCM-Setup-1.1.23.exe",
-    "sha256": "67e2883dc9fab504f269de8d5e0df1049c42f4f95f659ff346c5b193f08ce963",
-    "size": 51075465
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.24/ExtraNCM-Setup-1.1.24.exe",
+    "sha256": "620437e0d42d96f0edeafc9e0420f1bfc50b41adb6e3241a1b3faf8602803b44",
+    "size": 51096379
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.23/ExtraNCM-1.1.23-win-x64.zip",
-    "sha256": "e19a4f83db660b46832afa5feec7fbfd23ea65f56a43dff99250c325d286a21f",
-    "size": 61175988
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.24/ExtraNCM-1.1.24-win-x64.zip",
+    "sha256": "e705d2ae47f31593f85ba98a5514a76fa8580899588806aa355e6fe9bf6d50e1",
+    "size": 61468120
   }
 }
