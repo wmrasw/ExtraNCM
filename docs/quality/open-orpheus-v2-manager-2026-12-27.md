@@ -48,3 +48,9 @@
 - 卸载 keepData:false 时同时清 plugin-data 与 secrets 命名空间（app config/localStorage 也已清）。
 - Live：perm-probe（4 权限）loaded；ctx.fs read/write OK，ctx.local.fetch 127.0.0.1 → 200，ctx.http.fetch 同地址被 blocked；manager set apiToken → reload 插件读到 manager-token；uninstall 后 plugin-data/secrets 清空。adapter 70 pass，main 285 pass。
 - 未做：helper.overlay/audio.fft/process.spawn 等剩余权限、ctx.pages/ctx.layers、pickFile 实机对话框、浏览器 UI 点击 E2E。
+
+## ctx.pages / ctx.layers（2026-12-27）
+
+- adapter 移植 main layers.js + pages.js/pages-pure.js：`ctx.layers.{mount,z}` 和 `ctx.pages.{current,onChange,region,watchRegion,mount,back}`；OO DOM id / store 兼容。
+- live pages-probe：current kind main page_pc_home；region {204,72,853,489}；watchRegion 初值同；overlay z 20000；layers/content mount 父节点与 rect OK；player-content mount 到 vinyl-page-container 且 #page_pc_songplay hidden→visible；back 未开播放页返回 method:none。
+- adapter 72 pass（新增 layers/pages 各 1 条 VM 测试）。仍未实机：vinyl 打开态 current/back 成功路径、takeover 隔离专门验证。
