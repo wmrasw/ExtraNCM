@@ -1,16 +1,16 @@
 {
-  "version": "1.1.22",
+  "version": "1.1.23",
   "channel": "stable",
   "releasedAt": "2026-12-27",
-  "notes": "Open Orpheus 管理模式开始接入 v2：管理器读取适配器 alpha-results-v2 的 v2 行与 slot/permission 元数据，允许本地校验安装 manifest_version:2 的 .plugin，并接入 v2 config.schema 表单保存/热更新；v1/v2 主题冲突按 v2 优先落地（自动停用已加载 v1 theme）；权限 host 服务 files / net.fetch / local.net / secrets 与 secret 字段已接（其余权限仍拒绝）；ctx.pages / ctx.layers 已接。",
+  "notes": "Open Orpheus v2 管理接入补完：ctx.assets.url、config.page 与 pluginAssets；theme 冲突按启用顺序停旧启新；清理插件特判并改 URL 驱动 coverCors；修复 secret 列表 502 噪音。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.22/ExtraNCM-Setup-1.1.22.exe",
-    "sha256": "fe9f861d7a6a964d1e5f9ca9fc6d069dbb4c455f631ad415318b16b735266f33",
-    "size": 51075586
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.23/ExtraNCM-Setup-1.1.23.exe",
+    "sha256": "67e2883dc9fab504f269de8d5e0df1049c42f4f95f659ff346c5b193f08ce963",
+    "size": 51075465
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.22/ExtraNCM-1.1.22-win-x64.zip",
-    "sha256": "a3492a0e1713a1948b659b0bd405a2cf86c6d5f20e1f342f9146f0dc6fbbf151",
-    "size": 61169789
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.23/ExtraNCM-1.1.23-win-x64.zip",
+    "sha256": "e19a4f83db660b46832afa5feec7fbfd23ea65f56a43dff99250c325d286a21f",
+    "size": 61175988
   }
 }
