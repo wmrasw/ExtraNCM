@@ -73,3 +73,15 @@ test('OO toggle applies optimistic local state and gives clear 503 guidance', ()
   assert.ok(app.includes("if (msg.indexOf('HTTP 503') === 0) notify.error('无法切换插件：Open Orpheus 未运行或尚未完成注入。请先启动 Open Orpheus 后再试。');"));
   assert.ok(app.includes('scheduleHostReload([1000, 3000]);'));
 });
+
+
+test('OO diagnostics availability alert renders once (reason kept as a data row)', () => {
+  const start = app.indexOf('function OpenOrpheusDiagnosticsView');
+  const end = app.indexOf('function DiagnosticsView', start);
+  assert.ok(start >= 0 && end > start);
+  const diag = app.slice(start, end);
+  assert.doesNotMatch(diag, /oo\.available === false \? <Alert/);
+  assert.doesNotMatch(diag, /control\.available === false \? <Alert/);
+  assert.match(diag, /label="不可用原因"/);
+  assert.match(app, /ctx\.openOrpheus\.message \|\| 'Open Orpheus 暂不可用/);
+});

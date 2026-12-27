@@ -17,9 +17,13 @@
 - 官方客户端路径向导文案更新：不再只写“首次使用便携版”，并明确未安装可稍后再配置。
 - 安装器开始菜单「网易云音乐（ExtraNCM）」与 `ncmicon` 任务只在官方客户端模式创建；OO 模式卸载/重建也清理对应旧入口。
 
+### Fixed
+
+- 修复 Open Orpheus 诊断页重复显示同一可用性警告：外层全局警告已负责展示，移除诊断页内重复的两条 Alert；诊断「运行时」新增「不可用原因」数据行（如 `adapter-not-installed`）保留内部原因。
+
 ### Tests
 
-- `npm test` 280 pass（新增 `test/installer-host-mode.test.mjs` 4 条静态契约）；`npm run check` / `check:links` / `build` / `build:portable` / `build:installer` 通过；`/HOSTMODE=open-orpheus` 静默安装验证 AppID 模式、快捷方式省略与旧入口清理，`/HOSTMODE=extrancm` 恢复官方入口；`/api/shortcuts/recreate` 在 OO / 官方模式与启动器 CLI 均实机通过。
+- `npm test` 281 pass（新增 `test/installer-host-mode.test.mjs` 4 条静态契约）；`npm run check` / `check:links` / `build` / `build:portable` / `build:installer` 通过；`/HOSTMODE=open-orpheus` 静默安装验证 AppID 模式、快捷方式省略与旧入口清理，`/HOSTMODE=extrancm` 恢复官方入口；`/api/shortcuts/recreate` 在 OO / 官方模式与启动器 CLI 均实机通过。
 
 ## [1.1.20] - 2026-12-26
 

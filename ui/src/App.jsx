@@ -281,8 +281,6 @@ function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh, onOpenFolder }) {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      {oo.available === false ? <Alert type="warning" content={(oo.message || 'Open Orpheus 不可用') + (oo.reason ? '（' + oo.reason + '）' : '')} /> : null}
-      {control.available === false ? <Alert type="warning" content={'控制通道不可用：' + (control.reason || '未知原因') + '。当前只能查看最近一次注入快照，启用/停用与重载暂不可用。'} /> : null}
       <Card title="运行时" extra={<Space><span className="ncm-muted">每 5 秒自动刷新</span><Button onClick={onRefresh} loading={loading}>刷新</Button></Space>}>
         <Info label="Open Orpheus 版本" value={env.hostVersion || '-'} />
         <Info label="控制模式" value={hostModeText} />
@@ -292,6 +290,7 @@ function OpenOrpheusDiagnosticsView({ ctx, loading, onRefresh, onOpenFolder }) {
         <Info label="兼容层插件已安装" value={adapter.installed ? '是' : '否'} />
         <Info label="版本守卫" value={guardText} />
         <Info label="最近快照时间" value={fmtTime(oo.generatedAt)} />
+        {oo.available === false ? <Info label="不可用原因" value={oo.reason || '-'} /> : null}
         <Info label="兼容层能力" value={enabledCaps.length ? enabledCaps.join('、') : '无'} />
         {guardErrors.length ? <div className="ncm-row"><span className="ncm-k">守卫错误</span><span className="ncm-v"><Pre value={guardErrors} /></span></div> : null}
       </Card>

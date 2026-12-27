@@ -12,10 +12,15 @@
 
 ## 验证
 
-- `npm test` 280 pass；`npm run check` / `check:links` / `build` / `build:portable` / `build:installer` 通过。
+- `npm test` 281 pass；`npm run check` / `check:links` / `build` / `build:portable` / `build:installer` 通过。
 - Launcher 临时 LOCALAPPDATA 实测：`--set-host-mode open-orpheus` 和以后 `extrancm` 均保留其它 config 字段；空 config 也能生成合法 JSON。
 - 静默安装实测（Desktop 拷出的 1.1.20 构建，`/HOSTMODE=open-orpheus /SILENT`）：config=`open-orpheus`；开始菜单与桌面只剩「ExtraNCM 管理器.lnk」，旧「网易云音乐（ExtraNCM）.lnk」两个均被清掉。
 - 不带 HOSTMODE 再静默安装：仍为 `open-orpheus`（记住上次状态）。
 - `/HOSTMODE=extrancm`：config=`extrancm`，开始菜单与桌面都恢复「网易云音乐（ExtraNCM）.lnk」。
 - 设置按钮 API 实测：OO 模式调用 `/api/shortcuts/recreate` -> 两个管理器快捷方式 mtime 更新，网易云入口不存在；官方模式删除管理器开始菜单与网易云桌面快捷方式后调用 -> 两者恢复。
 - 未做：便携版首次启动选择框的自动化点击（C# 已编译通过；逻辑/文案由静态契约覆盖）。
+
+## 后续修正
+
+- 安装器文案：桌面任务改为「创建桌面快捷方式（ExtraNCM管理器；官方客户端模式还将创建客户端入口）」；图标任务去掉「（仅官方客户端模式）」。
+- 修复诊断页重复可用性警告：移除诊断内部重复 Alert，保留外层全局 Alert；诊断「运行时」新增「不可用原因」行。
