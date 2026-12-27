@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -110,13 +111,56 @@ namespace ExtraNCMLauncher
                     return;
                 }
 
+                if (args.Contains("--set-host-mode"))
+                {
+                    string mode = null;
+                    for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--set-host-mode") mode = args[i + 1];
+                    try { WriteHostMode(mode); }
+                    catch { Environment.ExitCode = 1; }
+                    return;
+                }
+                if (args.Contains("--recreate-shortcuts"))
+                {
+                    try { RecreateHostShortcuts(baseDir); }
+                    catch (Exception ex)
+                    {
+                        try
+                        {
+                            string dataDir = Path.Combine(LocalDataDir(), "ExtraNCM");
+                            Directory.CreateDirectory(dataDir);
+                            File.WriteAllText(Path.Combine(dataDir, "shortcut-error.txt"), ex.ToString());
+                        }
+                        catch { }
+                        Environment.ExitCode = 1;
+                    }
+                    return;
+                }
+
                 string nodeExe = Path.Combine(appDir, "node.exe");
                 string mainJs = Path.Combine(appDir, "src", "main.mjs");
                 if (!File.Exists(nodeExe)) throw new FileNotFoundException("找不到便携版 node.exe", nodeExe);
                 if (!File.Exists(mainJs)) throw new FileNotFoundException("找不到框架入口", mainJs);
 
-                bool firstRunSetup = !File.Exists(ClientPathConfigFile());
-                bool managerMode = args.Contains("--manager") || firstRunSetup;
+                string hostMode = ReadHostMode();
+                bool hostChoiceRequired = string.IsNullOrEmpty(ReadHostModeRaw());
+                if (hostChoiceRequired)
+                {
+                    string chosen = PromptHostMode();
+                    if (string.IsNullOrEmpty(chosen)) return;
+                    WriteHostMode(chosen);
+                    hostMode = chosen;
+                    if (!IsHostInstalled(hostMode))
+                    {
+                        string hostName = hostMode == "open-orpheus" ? "Open Orpheus" : "网易云音乐客户端";
+                        MessageBox.Show(
+                            "未检测到 " + hostName + " 的安装。\n\n可以忽略此提示继续使用；稍后启动管理器时会引导设置路径，或在「设置 → 管理模式」中切换宿主。",
+                            "ExtraNCM - 未检测到宿主",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+                    }
+                }
+                bool firstRunSetup = hostChoiceRequired || (hostMode == "extrancm" && !File.Exists(ClientPathConfigFile()));
+                bool managerMode = args.Contains("--manager") || firstRunSetup || hostMode == "open-orpheus";
                 var hostArgs = args.Where(a => a != "--manager" && a != "--restart-manager").ToList();
                 if (managerMode && !hostArgs.Contains("--no-launch")) hostArgs.Insert(0, "--no-launch");
                 string argumentLine = "\"src/main.mjs\"";
@@ -330,14 +374,14 @@ namespace ExtraNCMLauncher
             return shell.GetType().InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { path });
         }
 
-        private static void SaveShortcut(string path, string target, string workingDir, string iconPath)
+        private static void SaveShortcut(string path, string target, string workingDir, string arguments, string iconPath)
         {
             object shell = CreateShell();
             object link = ShortcutObject(shell, path);
             Type t = link.GetType();
             t.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { target });
             t.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { workingDir });
-            t.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { "" });
+            t.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { arguments ?? "" });
             if (!string.IsNullOrEmpty(iconPath)) t.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, link, new object[] { iconPath + ",0" });
             t.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, link, null);
         }
@@ -352,6 +396,145 @@ namespace ExtraNCMLauncher
                 return value == null ? null : value.ToString();
             }
             catch { return null; }
+        }
+
+        private static string HostModeConfigFile()
+        {
+            return Path.Combine(LocalDataDir(), "ExtraNCM", "config.json");
+        }
+
+        private static string ReadHostModeRaw()
+        {
+            try
+            {
+                string file = HostModeConfigFile();
+                if (!File.Exists(file)) return null;
+                string text = File.ReadAllText(file);
+                Match m = Regex.Match(text, "\"app\\.managerHostMode\"\\s*:\\s*\"([^\"]*)\"");
+                if (!m.Success) return null;
+                string value = m.Groups[1].Value;
+                return (value == "extrancm" || value == "open-orpheus") ? value : null;
+            }
+            catch { return null; }
+        }
+
+        private static string ReadHostMode()
+        {
+            return ReadHostModeRaw() ?? "extrancm";
+        }
+
+        private static void WriteHostMode(string mode)
+        {
+            if (mode != "extrancm" && mode != "open-orpheus") throw new ArgumentException("invalid host mode");
+            string file = HostModeConfigFile();
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            string text = File.Exists(file) ? File.ReadAllText(file) : "{}";
+            if (string.IsNullOrWhiteSpace(text)) text = "{}";
+            Match m = Regex.Match(text, "\"app\\.managerHostMode\"\\s*:\\s*\"[^\"]*\"");
+            if (m.Success)
+            {
+                text = text.Substring(0, m.Index) + "\"app.managerHostMode\": \"" + mode + "\"" + text.Substring(m.Index + m.Length);
+            }
+            else
+            {
+                int end = text.LastIndexOf('}');
+                if (end < 0) throw new InvalidDataException("config.json invalid");
+                string before = text.Substring(0, end).TrimEnd();
+                string sep = before.EndsWith("{") ? "\n  " : ",\n  ";
+                text = before + sep + "\"app.managerHostMode\": \"" + mode + "\"\n" + text.Substring(end);
+            }
+            File.WriteAllText(file, text, new UTF8Encoding(false));
+        }
+
+        private static string PromptHostMode()
+        {
+            using (var form = new Form())
+            {
+                form.Text = "ExtraNCM 首次启动";
+                form.ClientSize = new Size(460, 200);
+                form.StartPosition = FormStartPosition.CenterScreen;
+                form.FormBorderStyle = FormBorderStyle.FixedDialog;
+                form.MinimizeBox = false;
+                form.MaximizeBox = false;
+                form.ShowInTaskbar = false;
+                var title = new Label { AutoSize = true, Text = "选择 ExtraNCM 要使用的宿主", Location = new Point(20, 16) };
+                var hint = new Label { AutoSize = true, Text = "之后可在管理器「设置 → 管理模式」中更改。", Location = new Point(20, 46) };
+                var official = new RadioButton { AutoSize = true, Text = "官方客户端（网易云音乐）", Location = new Point(24, 84), Checked = true };
+                var oo = new RadioButton { AutoSize = true, Text = "Open Orpheus", Location = new Point(24, 114) };
+                var ok = new Button { Text = "确定", DialogResult = DialogResult.OK, Location = new Point(284, 154), Size = new Size(80, 30) };
+                var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Location = new Point(372, 154), Size = new Size(80, 30) };
+                form.Controls.AddRange(new Control[] { title, hint, official, oo, ok, cancel });
+                form.AcceptButton = ok;
+                form.CancelButton = cancel;
+                if (form.ShowDialog() != DialogResult.OK) return null;
+                return oo.Checked ? "open-orpheus" : "extrancm";
+            }
+        }
+
+        private static bool IsOpenOrpheusInstalled()
+        {
+            try
+            {
+                string root = Path.Combine(LocalDataDir(), "OpenOrpheus");
+                if (File.Exists(Path.Combine(root, "open-orpheus.exe"))) return true;
+                if (Directory.Exists(root))
+                {
+                    foreach (string dir in Directory.GetDirectories(root, "app-*"))
+                        if (File.Exists(Path.Combine(dir, "open-orpheus.exe"))) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static bool IsHostInstalled(string mode)
+        {
+            if (mode == "open-orpheus") return IsOpenOrpheusInstalled();
+            try { return File.Exists(ReadClientPath()); }
+            catch { return false; }
+        }
+
+        private static string StartMenuFolder()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "ExtraNCM");
+        }
+
+        private static void DeleteOwnShortcut(string path, string launcher)
+        {
+            try
+            {
+                if (!File.Exists(path)) return;
+                string target = ShortcutTarget(path);
+                if (!string.IsNullOrEmpty(target) && string.Equals(target, launcher, StringComparison.OrdinalIgnoreCase))
+                    File.Delete(path);
+            }
+            catch { }
+        }
+
+        private static void RecreateHostShortcuts(string baseDir)
+        {
+            string launcher = Path.Combine(baseDir, "ExtraNCM.exe");
+            if (!File.Exists(launcher)) throw new FileNotFoundException("找不到 ExtraNCM.exe", launcher);
+            string mode = ReadHostMode();
+            string group = StartMenuFolder();
+            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            Directory.CreateDirectory(group);
+            Directory.CreateDirectory(desktop);
+            SaveShortcut(Path.Combine(group, "ExtraNCM 管理器.lnk"), launcher, baseDir, "--manager", launcher);
+            SaveShortcut(Path.Combine(desktop, "ExtraNCM 管理器.lnk"), launcher, baseDir, "--manager", launcher);
+            string startNcm = Path.Combine(group, "网易云音乐（ExtraNCM）.lnk");
+            string deskNcm = LauncherShortcutPath();
+            if (mode == "extrancm")
+            {
+                string icon = ShortcutIcon(baseDir);
+                SaveShortcut(startNcm, launcher, baseDir, "", icon);
+                SaveShortcut(deskNcm, launcher, baseDir, "", icon);
+            }
+            else
+            {
+                DeleteOwnShortcut(startNcm, launcher);
+                DeleteOwnShortcut(deskNcm, launcher);
+            }
         }
 
         private static string LocalDataDir()
@@ -399,7 +582,7 @@ namespace ExtraNCMLauncher
                 string path = LauncherShortcutPath();
                 string launcher = Path.Combine(baseDir, "ExtraNCM.exe");
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                SaveShortcut(path, launcher, baseDir, ShortcutIcon(baseDir));
+                SaveShortcut(path, launcher, baseDir, "", ShortcutIcon(baseDir));
             }
             catch { }
         }

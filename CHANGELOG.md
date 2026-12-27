@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased]
+
+> 安装器/便携版首次启动可选宿主（官方客户端 / Open Orpheus）；Open Orpheus 模式不创建“网易云音乐（ExtraNCM）”入口；设置页新增“重新创建快捷方式”。
+
+### Added
+
+- Inno Setup 新增「选择宿主」向导页（官方客户端 / Open Orpheus）：默认读取上次的 `app.managerHostMode`，仍可改选；可用 `/HOSTMODE=open-orpheus|extrancm` 覆盖。Open Orpheus 模式跳过网易云客户端路径页，不创建「网易云音乐（ExtraNCM）」开始菜单/桌面入口并清理旧入口；官方客户端模式保持原入口与 `--takeover-shortcuts`。
+- 未检测到所选宿主时仅信息提示，不再硬阻断：官方客户端路径为空/无效时可直接继续并清空路径，管理器启动会再走“配置网易云音乐位置”向导；选择 Open Orpheus 而未检测到其安装时同样只提示。
+- 便携版首次启动（`app.managerHostMode` 缺失）弹出宿主选择对话框；无宿主安装时提示可继续，选择写入 config。Open Orpheus 模式下双击 `ExtraNCM.exe` 只打开管理器，不再错误启动官方客户端。
+- 管理器「设置 → 快捷方式 → 重新创建快捷方式」：按当前管理模式重建开始菜单/桌面快捷方式（OO 模式只建管理器入口、并清理旧网易云入口）；新增 token 保护接口 `POST /api/shortcuts/recreate`。
+- 启动器新增 CLI：`--set-host-mode <extrancm|open-orpheus>`、`--recreate-shortcuts`。
+
+### Changed
+
+- 官方客户端路径向导文案更新：不再只写“首次使用便携版”，并明确未安装可稍后再配置。
+- 安装器开始菜单「网易云音乐（ExtraNCM）」与 `ncmicon` 任务只在官方客户端模式创建；OO 模式卸载/重建也清理对应旧入口。
+
+### Tests
+
+- `npm test` 280 pass（新增 `test/installer-host-mode.test.mjs` 4 条静态契约）；`npm run check` / `check:links` / `build` / `build:portable` / `build:installer` 通过；`/HOSTMODE=open-orpheus` 静默安装验证 AppID 模式、快捷方式省略与旧入口清理，`/HOSTMODE=extrancm` 恢复官方入口；`/api/shortcuts/recreate` 在 OO / 官方模式与启动器 CLI 均实机通过。
+
 ## [1.1.20] - 2026-12-26
 
 > 插件可读取只读环境快照：v2 ctx.env / v1 betterncm.env，包含 framework / host 与版本；官方客户端与 Open Orpheus 兼容层均可判断。

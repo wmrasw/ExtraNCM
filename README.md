@@ -59,17 +59,17 @@ ExtraNCM 的灵感来自 BetterNCM 对网易云音乐插件生态的探索，“
 
 | 方式 | 适合 | 步骤 |
 | --- | --- | --- |
-| **安装版（推荐）** | 大多数用户 | 从 [Releases](https://github.com/wmrasw/ExtraNCM/releases/latest) 下载 `ExtraNCM-Setup-x.y.z.exe` → 运行（无需管理员）→ 自动检测或手动选择 `cloudmusic.exe` → 安装后从“网易云音乐（ExtraNCM）”入口启动 |
-| **便携版** | 想免安装或随身携带 | 下载 `ExtraNCM-x.y.z-win-x64.zip` → 解压 → 运行 `ExtraNCM.exe` → 首次启动向导选择 `cloudmusic.exe` |
+| **安装版（推荐）** | 大多数用户 | 从 [Releases](https://github.com/wmrasw/ExtraNCM/releases/latest) 下载 `ExtraNCM-Setup-x.y.z.exe` → 运行（无需管理员）→ 选择宿主（官方客户端 / Open Orpheus）→ 官方客户端模式下自动检测或选择 `cloudmusic.exe` → 从对应入口启动 |
+| **便携版** | 想免安装或随身携带 | 下载 `ExtraNCM-x.y.z-win-x64.zip` → 解压 → 运行 `ExtraNCM.exe` → 首次启动选择宿主（官方客户端 / Open Orpheus）并配置 `cloudmusic.exe` |
 
 - **系统要求**：Windows 10 / 11；网易云音乐 3.1.x（完整基线 3.1.41.205564，当前目标 3.1.44.205670）；便携版需要系统已有 WebView2 Runtime，安装版会自动处理。
-- **安装位置**：per-user 安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不写系统目录，不需要管理员权限；会创建独立的“网易云音乐（ExtraNCM）”快捷方式，不修改公共桌面原快捷方式。
+- **安装位置**：per-user 安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，不写系统目录，不需要管理员权限；官方客户端模式会创建独立的“网易云音乐（ExtraNCM）”快捷方式；Open Orpheus 模式不创建该入口，只保留“ExtraNCM 管理器”。两种模式都不修改公共桌面原快捷方式。
 - **下载提示**：安装包尚未代码签名，SmartScreen 可能提示“未知发布者”；请只从本仓库 Releases 下载，并核对 Release 附件 `SHA256SUMS.txt`、GitHub 资产摘要或 `update.json` 中的 SHA256。
 - 更多细节：[便携版](docs/framework/portable.md) · [安装器](docs/framework/installer.md)。
 
 ### 5 分钟上手
 
-1. **启动**：运行安装版快捷方式或便携版 `ExtraNCM.exe`。它会启动后台 host，并启动 / 注入网易云；客户端已经在运行时则直接附加。
+1. **启动**：运行安装版快捷方式或便携版 `ExtraNCM.exe`。官方客户端模式会启动后台 host，并启动 / 注入网易云；Open Orpheus 模式则打开管理器，由 Open Orpheus 自己的入口启动 OO。
 2. **打开管理器**：在客户端内按全局热键 `Ctrl+Alt+Shift+M`（可在设置页修改），或使用桌面“ExtraNCM 管理器”快捷方式。
 3. **安装插件**：在「插件」页点击“安装本地插件”选择 `.plugin`；或在「市场」页浏览、查看权限与兼容性后安装。管理器默认内置官方源「ExtraNCM 官方插件源」（[ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)，市场页 `spectrum-overlay`）；官方仓库的 `examples/` 提供示例包（不进入市场），见[示例包清单](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)。
 4. **启用与配置**：插件可随时启用 / 禁用；有配置的插件会出现在「配置」页（标准表单或插件自定义页）。主题、播放页为独占槽位，冲突时管理器会提示。

@@ -175,6 +175,23 @@ const RUNTIME_SOURCE = readFileSync(RUNTIME_BUNDLE, 'utf8');
 const fsApi = createFsApi({ dataDir: DATA_DIR, allowDirs: [PLUGINS_DIR, PLUGINS_DEV_DIR] });
 const pluginFsApi = createFsApi({ dataDir: DATA_DIR, allowAll: true });
 const pluginDataStore = createPluginDataStore(DATA_DIR);
+function recreateShortcutsNow() {
+  return new Promise(function (resolve, reject) {
+    const launcher = join(PACKAGE_BASE_DIR, 'ExtraNCM.exe');
+    if (!existsSync(launcher)) { reject(new Error('未找到 ExtraNCM.exe 启动器；此功能仅在安装版/便携版可用')); return; }
+    const errFile = join(DATA_DIR, 'shortcut-error.txt');
+    try { unlinkSync(errFile); } catch (e) {}
+    execFile(launcher, ['--recreate-shortcuts'], { windowsHide: true, timeout: 20000 }, function (err) {
+      if (err) {
+        let detail = String((err && err.message) || err);
+        try { const e = String(readFileSync(errFile, 'utf8') || '').trim(); if (e) detail = e.split(/\r?\n/)[0]; } catch (e) {}
+        reject(new Error('重建快捷方式失败：' + detail)); return;
+      }
+      resolve({ ok: true, hostMode: String(fsApi.configRead('app.managerHostMode', 'extrancm') || 'extrancm') });
+    });
+  });
+}
+
 const eventLoopMonitor = createEventLoopMonitor();
 const pluginState = createPluginState(DATA_DIR);
 const safety = createSafetyState(DATA_DIR);
@@ -1522,6 +1539,7 @@ host = await startHost({
   getPluginSource: (slug, file) => file ? readPluginAsset(PLUGINS_DIR, PLUGINS_DEV_DIR, slug, file) : readPluginCode(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
   getPluginChangelog: (slug) => readPluginChangelog(PLUGINS_DIR, PLUGINS_DEV_DIR, slug),
   getClientPath: () => clientPathState(),
+  recreateShortcuts: recreateShortcutsNow,
   detectClientPath: () => detectClientPath(),
   saveClientPath: (path) => saveClientPath(path),
   pickClientPath: async () => {

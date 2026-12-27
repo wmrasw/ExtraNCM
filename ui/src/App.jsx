@@ -435,6 +435,7 @@ export default function App() {
   const [firstRunPath, setFirstRunPath] = useState({ open: false, path: '', detecting: false, saving: false });
   const firstRunInit = useRef(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [shortcutRecreating, setShortcutRecreating] = useState(false);
   const [showClientPanel, setShowClientPanel] = useState(false);
   const [bootMaskPage, setBootMaskPage] = useState(false);
   const [bootMaskDraft, setBootMaskDraft] = useState(null);
@@ -945,6 +946,17 @@ export default function App() {
       notify.success(isOpenOrpheusMode ? '已保存；管理器快捷键立即生效' : '已保存；客户端内 5 秒内生效');
     } catch (e) { notify.error('保存失败：' + e.message); }
     finally { setSettingsSaving(false); }
+  };
+
+  const recreateShortcuts = async () => {
+    if (shortcutRecreating) return;
+    setShortcutRecreating(true);
+    try {
+      const r = await apiPost('/api/shortcuts/recreate', {});
+      if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '重建快捷方式失败');
+      notify.success(isOpenOrpheusMode ? '已按 Open Orpheus 模式重建快捷方式' : '已重建快捷方式');
+    } catch (e) { notify.error('重建快捷方式失败：' + ((e && e.message) || e)); }
+    finally { setShortcutRecreating(false); }
   };
 
   const switchHostMode = async (next) => {
@@ -2256,6 +2268,14 @@ export default function App() {
         </div>
         <Button type="primary" onClick={openBootMaskSettings}>自定义启动遮罩…</Button>
       </Card>
+      <Card style={{ marginTop: 16 }} title="快捷方式">
+        <div className="ncm-muted" style={{ lineHeight: 1.8, marginBottom: 12 }}>
+          {isOpenOrpheusMode
+            ? '按当前 Open Orpheus 模式重建开始菜单和桌面的 ExtraNCM 管理器快捷方式；不会创建网易云音乐（ExtraNCM）入口。'
+            : '重建开始菜单和桌面的 ExtraNCM 管理器与网易云音乐（ExtraNCM）快捷方式。'}
+        </div>
+        <Button loading={shortcutRecreating} onClick={recreateShortcuts}>重新创建快捷方式</Button>
+      </Card>
       <Card style={{ marginTop: 16 }} title="文件位置">
         <div className="ncm-muted" style={{ marginBottom: 10 }}>
           {isOpenOrpheusMode ? 'Open Orpheus 的插件、数据目录和日志。' : '插件、数据目录和导出的诊断文件。'}
@@ -3019,7 +3039,7 @@ export default function App() {
         cancelText="稍后"
         confirmLoading={clientPathSaving}
       >
-        <Alert type="info" content="首次使用便携版需要先告诉 ExtraNCM 网易云客户端的位置。通常可以自动检测；请选择 cloudmusic.exe 而不是桌面快捷方式。" />
+        <Alert type="info" content="尚未设置网易云音乐客户端路径。请选择 cloudmusic.exe 而不是桌面快捷方式；如暂时没有安装，可以先点「稍后」，安装后到「设置 → 网易云客户端路径」再配置。" />
         <Input
           style={{ width: '100%', marginTop: 14 }}
           value={firstRunPath.path}

@@ -70,16 +70,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
-english.DesktopTask=Create desktop shortcuts (ExtraNCM Manager + NetEase entry)
-chinesesimplified.DesktopTask=创建桌面快捷方式（ExtraNCM 管理器 + 网易云音乐入口）
-english.IconTask=Use the NetEase Cloud Music icon for the launch entry
-chinesesimplified.IconTask=网易云启动入口使用网易云音乐图标
+english.DesktopTask=Create desktop shortcuts (ExtraNCM Manager + NetEase entry in official mode)
+chinesesimplified.DesktopTask=创建桌面快捷方式（ExtraNCM 管理器；官方客户端模式另建网易云入口）
+english.IconTask=Use the NetEase Cloud Music icon for the launch entry (official mode only)
+chinesesimplified.IconTask=网易云启动入口使用网易云音乐图标（仅官方客户端模式）
 english.UninstallDeleteData=Delete ExtraNCM settings and plugin data?%n%nChoose No to keep them for a future reinstall.
 chinesesimplified.UninstallDeleteData=是否删除 ExtraNCM 的配置和插件数据？%n%n选择“否”将保留，以便以后重新安装。
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopTask}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "ncmicon"; Description: "{cm:IconTask}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
+Name: "ncmicon"; Description: "{cm:IconTask}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce; Check: IsOfficialHostSelected
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "README-便携版.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -90,11 +90,12 @@ Type: files; Name: "{app}\README-便携版.txt"
 
 [Icons]
 Name: "{group}\ExtraNCM 管理器"; Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; WorkingDir: "{app}"
-Name: "{group}\网易云音乐（ExtraNCM）"; Filename: "{app}\ExtraNCM.exe"; WorkingDir: "{app}"; IconFilename: "{code:GetNcmIcon}"
+Name: "{group}\网易云音乐（ExtraNCM）"; Filename: "{app}\ExtraNCM.exe"; WorkingDir: "{app}"; IconFilename: "{code:GetNcmIcon}"; Check: IsOfficialHostSelected
 Name: "{autodesktop}\ExtraNCM 管理器"; Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\ExtraNCM.exe"; Parameters: "--takeover-shortcuts"; Tasks: desktopicon; Flags: runhidden waituntilterminated
+Filename: "{app}\ExtraNCM.exe"; Parameters: "--set-host-mode {code:GetHostMode}"; Flags: runhidden waituntilterminated
+Filename: "{app}\ExtraNCM.exe"; Parameters: "--takeover-shortcuts"; Tasks: desktopicon; Check: IsOfficialHostSelected; Flags: runhidden waituntilterminated
 Filename: "{app}\ExtraNCM.exe"; Parameters: "--manager"; Description: "{cm:LaunchProgram,ExtraNCM}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
@@ -103,11 +104,17 @@ Filename: "{app}\ExtraNCM.exe"; Parameters: "--stop"; Flags: runhidden
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\app"
+Type: files; Name: "{group}\ExtraNCM 管理器.lnk"
+Type: files; Name: "{group}\网易云音乐（ExtraNCM）.lnk"
+Type: dirifempty; Name: "{group}"
+Type: files; Name: "{autodesktop}\ExtraNCM 管理器.lnk"
+Type: files; Name: "{autodesktop}\网易云音乐（ExtraNCM）.lnk"
 Type: dirifempty; Name: "{app}"
 
 [Code]
 var
   ClientPathPage: TInputFileWizardPage;
+  HostModePage: TInputOptionWizardPage;
   DownloadPage: TDownloadWizardPage;
 
 function IsWebView2Installed: Boolean;
@@ -123,6 +130,67 @@ begin
   if not Result then
     if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) then
       Result := (V <> '') and (V <> '0.0.0.0');
+end;
+
+function IsOfficialHostSelected: Boolean;
+begin
+  Result := (HostModePage = nil) or (HostModePage.SelectedValueIndex = 0);
+end;
+
+function GetHostMode(Param: String): String;
+begin
+  if HostModePage.SelectedValueIndex = 1 then Result := 'open-orpheus' else Result := 'extrancm';
+end;
+
+function ReadExistingHostMode: String;
+var
+  Value: AnsiString;
+  Text: String;
+begin
+  Result := 'extrancm';
+  if LoadStringFromFile(ExpandConstant('{localappdata}\ExtraNCM\config.json'), Value) then
+  begin
+    Text := String(Value);
+    if Pos('"app.managerHostMode": "open-orpheus"', Text) > 0 then
+      Result := 'open-orpheus'
+    else if Pos('"app.managerHostMode": "extrancm"', Text) > 0 then
+      Result := 'extrancm';
+  end;
+end;
+
+function GetRequestedHostMode: String;
+var
+  Requested: String;
+begin
+  Requested := ExpandConstant('{param:HOSTMODE|}');
+  if (Requested = 'open-orpheus') or (Requested = 'extrancm') then
+    Result := Requested
+  else
+    Result := ReadExistingHostMode;
+end;
+
+function IsOpenOrpheusInstalled: Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := False;
+  if FileExists(ExpandConstant('{localappdata}\OpenOrpheus\open-orpheus.exe')) then
+  begin
+    Result := True;
+    exit;
+  end;
+  if FindFirst(ExpandConstant('{localappdata}\OpenOrpheus\app-*\open-orpheus.exe'), FindRec) then
+  begin
+    Result := True;
+    FindClose(FindRec);
+  end;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if PageID = ClientPathPage.ID then
+    Result := HostModePage.SelectedValueIndex = 1;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -210,10 +278,21 @@ var
 begin
   DownloadPage := CreateDownloadPage('下载 WebView2 Runtime', '管理器需要 Microsoft Edge WebView2 Runtime，正在从微软官方下载…', nil);
   DownloadPage.ShowBaseNameInsteadOfUrl := True;
-  ClientPathPage := CreateInputFilePage(wpSelectDir,
+  HostModePage := CreateInputOptionPage(wpSelectDir,
+    '选择宿主',
+    '选择 ExtraNCM 要接入的宿主',
+    '官方客户端模式会创建「网易云音乐（ExtraNCM）」入口；Open Orpheus 模式不会创建该入口。之后可在管理器「设置 → 管理模式」中更改。',
+    True, False);
+  HostModePage.Add('官方客户端（网易云音乐）');
+  HostModePage.Add('Open Orpheus');
+  if GetRequestedHostMode = 'open-orpheus' then
+    HostModePage.SelectedValueIndex := 1
+  else
+    HostModePage.SelectedValueIndex := 0;
+  ClientPathPage := CreateInputFilePage(HostModePage.ID,
     '网易云音乐位置',
     '选择网易云音乐 cloudmusic.exe',
-    'ExtraNCM 需要知道网易云音乐客户端的位置。通常可以自动检测；如果不是默认安装目录，请手动选择 cloudmusic.exe。');
+    '官方客户端模式需要知道网易云音乐客户端的位置。通常可以自动检测；如果尚未安装或找不到，可以留空继续，管理器启动时会再询问路径。');
   ClientPathPage.Add('cloudmusic.exe 路径:', '可执行文件|cloudmusic.exe|所有文件|*.*', '.exe');
   Existing := ReadExistingClientPath;
   if (Existing <> '') and FileExists(Existing) then
@@ -263,14 +342,25 @@ begin
     if not DownloadWebView2IfNeeded then Result := False;
     exit;
   end;
+  if CurPageID = HostModePage.ID then
+  begin
+    if HostModePage.SelectedValueIndex = 1 then
+    begin
+      if not IsOpenOrpheusInstalled then
+        MsgBox('未检测到 Open Orpheus 的安装（预期位置：%LOCALAPPDATA%\OpenOrpheus）。' + #13#10 + #13#10 +
+               '仍可继续安装；管理器和 Open Orpheus 安装完成后可以再重试。',
+               mbInformation, MB_OK);
+    end;
+    exit;
+  end;
   if CurPageID = ClientPathPage.ID then
   begin
     if not FileExists(Trim(ClientPathPage.Values[0])) then
     begin
-      MsgBox('请选择有效的 cloudmusic.exe。' + #13#10 + #13#10 +
-             '如果还没安装网易云音乐，请先安装客户端，再运行 ExtraNCM 安装器。',
-             mbError, MB_OK);
-      Result := False;
+      MsgBox('未检测到有效的 cloudmusic.exe。' + #13#10 + #13#10 +
+             '仍可继续安装；之后启动管理器时会再次询问网易云音乐客户端路径。',
+             mbInformation, MB_OK);
+      ClientPathPage.Values[0] := '';
     end;
   end;
 end;
@@ -280,9 +370,9 @@ var
   DataDir: String;
 begin
   DataDir := ExpandConstant('{localappdata}\ExtraNCM');
-  if FileExists(DataDir + '\use-netease-icon.txt') then
+  if FileExists(DataDir + '\use-netease-icon.txt') and FileExists(Trim(ClientPathPage.Values[0])) then
     Result := Trim(ClientPathPage.Values[0])
-  else if (not WizardSilent()) and WizardIsTaskSelected('ncmicon') then
+  else if (not WizardSilent()) and WizardIsTaskSelected('ncmicon') and FileExists(Trim(ClientPathPage.Values[0])) then
     Result := Trim(ClientPathPage.Values[0])
   else
     Result := ExpandConstant('{app}\ExtraNCM.exe');
@@ -309,6 +399,11 @@ begin
         SaveStringToFile(DataDir + '\use-netease-icon.txt', '1', False)
       else
         DeleteFile(DataDir + '\use-netease-icon.txt');
+    end;
+    if HostModePage.SelectedValueIndex = 1 then
+    begin
+      DeleteFile(ExpandConstant('{group}\网易云音乐（ExtraNCM）.lnk'));
+      DeleteFile(ExpandConstant('{autodesktop}\网易云音乐（ExtraNCM）.lnk'));
     end;
   end;
 end;

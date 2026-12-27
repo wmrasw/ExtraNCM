@@ -63,13 +63,15 @@ ExtraNCM-<version>-win-x64\
 
 `ExtraNCM.exe` 默认启动 host；客户端未运行时启动并注入，客户端已运行时只恢复/置顶窗口，不重启、不重载。默认不会自动打开管理器。
 
-**首次启动**：如果没有 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`，启动器会自动打开管理器并进入“配置网易云音乐位置”向导；保存路径后，下次默认启动才会拉起客户端。
+**首次启动**：如果 `app.managerHostMode` 尚未配置，启动器会先弹出「选择宿主」对话框（官方客户端 / Open Orpheus）并写入 `config.json`；未检测到所选宿主时只给提示、允许继续。选择官方客户端且没有 `client-path.txt` 时，启动器会自动打开管理器并进入“配置网易云音乐位置”向导；选择 Open Orpheus 时不需要 `client-path.txt`，之后默认启动只打开管理器（不会启动官方客户端）。
 
 模式：
 
 ~~~powershell
 .\ExtraNCM.exe                  # host + 客户端
 .\ExtraNCM.exe --manager        # host + WebView2 管理器
+.\ExtraNCM.exe --set-host-mode open-orpheus  # 写入宿主模式（extrancm|open-orpheus）
+.\ExtraNCM.exe --recreate-shortcuts         # 按当前宿主重建开始菜单/桌面快捷方式
 .\ExtraNCM.exe --stop           # 停止 host
 .\ExtraNCM.exe --no-launch      # 只启动 host，不启动客户端
 .\ExtraNCM.exe --port=59123     # 指定 host 端口，便于测试
@@ -87,7 +89,7 @@ ExtraNCM-<version>-win-x64\
 
 ## 网易云位置
 
-首次启动可在管理器向导中自动检测/浏览选择/手动填写；之后可在「设置 → 网易云客户端路径」修改并保存。
+仅官方客户端模式需要：首次启动可在管理器向导中自动检测/浏览选择/手动填写；之后可在「设置 → 网易云客户端路径」修改并保存。
 
 host 读取 `%LOCALAPPDATA%\ExtraNCM\client-path.txt`；不存在时查注册表：
 
