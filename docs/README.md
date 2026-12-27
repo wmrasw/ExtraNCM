@@ -39,6 +39,7 @@ docs/
 | [plugin/spec-v2.md](plugin/spec-v2.md) | v2 规范（当前主线） |
 | [plugin/spec-v1.md](plugin/spec-v1.md) | v1 BetterNCM 兼容规范 |
 | [plugin/api-reference-v2.md](plugin/api-reference-v2.md) | v2 `ctx` API 参考 |
+| [plugin/overlay-window-proposal.md](plugin/overlay-window-proposal.md) | 自定义页面 overlay 窗口提案（未实现草案，main/OO 共用契约） |
 | [plugin/stability.md](plugin/stability.md) | 1.0 稳定性分级与兼容承诺 |
 | [plugin/api-coverage.md](plugin/api-coverage.md) | BetterNCM API 覆盖状态 |
 | [plugin/config.md](plugin/config.md) | schema / config.page 配置 |
