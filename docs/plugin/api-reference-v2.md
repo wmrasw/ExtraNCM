@@ -309,18 +309,47 @@ await ctx.process.kill(proc.pid); // { killed: boolean }
 
 ## `ctx.host.overlay`
 
-需要权限：`helper.overlay`。依赖可选伴生 helper；缺失时调用 reject，插件应降级。**v2 只暴露以下四个方法**（`overlay.show` / `overlay.setClickThrough` 仅 v1/底层 RPC 存在）。
+需要权限：`helper.overlay`。依赖可选伴生 helper；缺失时调用 reject，插件应降级。
 
 | 方法 | 说明 |
 |---|---|
-| `showText(text, options)` | 创建/显示桌面悬浮窗 |
-| `update(text, options)` | 更新文本/位置 |
+| `showText(text, options)` | 创建/显示桌面悬浮窗（旧文本模式） |
+| `update(text, options)` | 更新文本/位置（旧文本模式） |
 | `hide()` | 隐藏（不释放 owner） |
 | `close()` | 关闭并释放 owner |
+| `showPage(options)` | 打开自定义 HTML overlay 窗口，返回 `OverlayPageHandle` |
 
-`options` 通常包括 `x`、`y`、`width`、`height`、`fontSize`、`opacity`；helper 返回 `{ hwnd, visible, left, top, width, height }`（hide 为 `{ hidden:true }`、close 为 `{ closed:true }`）。
+旧文本模式的 `options` 通常包括 `x`、`y`、`width`、`height`、`fontSize`、`opacity`；helper 返回 `{ hwnd, visible, left, top, width, height }`（hide 为 `{ hidden:true }`、close 为 `{ closed:true }`）。旧文本模式返回坐标为 helper 原有像素值。
 
-- helper 悬浮窗是**全局单实例独占**：第一个使用 `overlay.*` 的 v2 插件成为 owner；其它插件调用会报 `helper.overlay 正被插件 <slug> 占用`；owner 调用 `close()` 或插件卸载/禁用/页面重载后释放并关闭悬浮窗；`hide()` 不释放占用；
+### 自定义 HTML overlay：`showPage(options)`
+
+```js
+const ov = await ctx.host.overlay.showPage({
+  page: 'overlay.html',        // 必填：插件包内 HTML 相对路径
+  x: 40, y: 700,               // 可选；默认主屏工作区底部居中
+  width: 420, height: 120,     // 可选：DIP（逻辑像素），默认 480×140
+  opacity: 0.9,                // 0.05..1；窗口整体透明度
+  clickThrough: false,         // true 时整窗鼠标穿透
+  data: { lyric: '...' }       // 初始数据
+});
+await ov.update({ lyric: '下一句' });      // 数据更新，不 reload 页面
+await ov.setBounds({ x: 50, y: 680, width: 500, height: 140 });
+await ov.setOpacity(0.6);
+await ov.setClickThrough(true);
+await ov.hide(); await ov.show();
+await ov.close();
+```
+
+- `page` 只接受插件包内 `.html/.htm` 相对路径：路径越界、外部 URL、非 HTML 一律拒绝；host 生成同源 loopback URL（OO 走 capability asset URL；main 走 `/local/plugins/<slug>/...`）。
+- `OverlayPageHandle` 方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照。`x/y/width/height` 按 **DIP** 语义并钳制到屏幕 workArea（main helper 以系统 DPI 换算为物理像素；混合 DPI 多屏仍为已知限制）。
+- overlay 页面与插件主页面共享同一套页面内助手：
+  ```js
+  window.extrancmOverlay.onData((data) => { /* 初始 data + 此后 update(data) */ });
+  window.extrancmOverlay.ready(); // 可选
+  ```
+  页面在 sandbox / contextIsolation / 无 Node 环境运行；不要依赖宿主 token。当前只有 host→page 的数据通道（`onData`），没有 page→host 自定义消息。
+- 窗口：无边框透明、置顶、不抢焦点；WebView2 需要 DWM extend；main helper 在 WebView2 runtime 缺失时 showPage reject（旧 showText 仍可用）。首次 showPage 可能稍慢（初始化 WebView2），host 给 60s 超时。
+- **helper.overlay 是全局单实例独占**：第一个使用 `overlay.*` 的 v2 插件成为 owner；其它插件调用会报 `helper.overlay 正被插件 <slug> 占用`；owner 调用 `close()` 或插件卸载/禁用/页面重载后释放并关闭窗口；`hide()` 不释放占用；`showPage` 与 `showText` 共用同一个 owner 槽位（不要同时打开）。
 - 被识别的插件（能力票据/带 slug）只能调用 `overlay.*`；`app.captureScreen`、`app.openFileDialog`、`app.openFolder`、`hotkey.register`、`audio.fft.*` 等方法只由 host 内部或 v1 原始通道使用；
 - owner 信息与 helper capabilities 可在 `/api/helper/status` 查看；完整能力/限制见 [helper.md](../framework/helper.md)。
 

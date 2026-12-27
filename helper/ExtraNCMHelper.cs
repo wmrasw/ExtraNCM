@@ -6,6 +6,7 @@ using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Net;
@@ -14,6 +15,7 @@ using System.Diagnostics;
 using System.Drawing.Imaging;
 using NAudio.Wave;
 using NAudio.Dsp;
+using Microsoft.Web.WebView2.Core;
 
 namespace ExtraNCMHelper
 {
@@ -559,6 +561,8 @@ namespace ExtraNCMHelper
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private readonly object writeLock = new object();
         private readonly StreamWriter stdout;
+        private CoreWebView2Environment webEnv;
+        private WebOverlayForm webOverlay;
 
         public RpcHost(HiddenForm form)
         {
@@ -595,38 +599,61 @@ namespace ExtraNCMHelper
         private object Dispatch(string method, Dictionary<string, object> p)
         {
             if (method == "ping") return new Dictionary<string, object> { { "pong", true }, { "pid", System.Diagnostics.Process.GetCurrentProcess().Id } };
-            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "version", "0.4.0" } };
+            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "overlayPage", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "version", "0.4.0" } };
             if (method == "quit") { form.BeginInvoke((Action)(() => Application.ExitThread())); return new Dictionary<string, object> { { "quitting", true } }; }
             if (method == "audio.fft.start") return AudioFftCapture.Start(p);
             if (method == "audio.fft.read") return AudioFftCapture.Read();
             if (method == "audio.fft.stop") return AudioFftCapture.StopCapture();
+            if (method == "overlay.showPage") return OpenPageOverlay(p);
+            if (method == "overlay.updatePage" || method == "overlay.setBounds" || method == "overlay.setOpacity") return ControlPageOverlay(method, p);
             if (method == "overlay.create" || method == "overlay.update" || method == "overlay.show" || method == "overlay.hide" || method == "overlay.close" || method == "overlay.setClickThrough")
             {
                 object result = null;
+                Exception dispatchError = null;
                 form.Invoke((Action)(() =>
                 {
-                    var ov = form.EnsureOverlay();
-                    if (method == "overlay.close")
+                    try
                     {
-                        ov.Close();
-                        form.Overlay = null;
-                        result = new Dictionary<string, object> { { "closed", true } };
-                        return;
+                        bool pageActive = webOverlay != null && !webOverlay.IsDisposed;
+                        if (pageActive)
+                        {
+                            if (method == "overlay.close") { webOverlay.Close(); webOverlay = null; result = new Dictionary<string, object> { { "closed", true } }; return; }
+                            if (method == "overlay.hide") { webOverlay.Hide(); var hideSnap = webOverlay.Snapshot() as Dictionary<string, object>; if (hideSnap != null) hideSnap["hidden"] = true; result = hideSnap; return; }
+                            if (method == "overlay.show") { webOverlay.Show(); result = webOverlay.Snapshot(); return; }
+                            if (method == "overlay.setClickThrough")
+                            {
+                                bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
+                                webOverlay.SetClickThrough(enabled);
+                                result = webOverlay.Snapshot();
+                                return;
+                            }
+                            throw new Exception("页面 overlay 已打开；请先 overlay.close");
+                        }
+                        var ov = form.EnsureOverlay();
+                        if (method == "overlay.close")
+                        {
+                            ov.Close();
+                            form.Overlay = null;
+                            result = new Dictionary<string, object> { { "closed", true } };
+                            return;
+                        }
+                        if (method == "overlay.hide") { ov.Hide(); result = new Dictionary<string, object> { { "hidden", true } }; return; }
+                        if (method == "overlay.setClickThrough")
+                        {
+                            bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
+                            ov.SetClickThrough(enabled);
+                            result = new Dictionary<string, object> { { "clickThrough", enabled } };
+                            return;
+                        }
+                        string text = p.ContainsKey("text") ? Convert.ToString(p["text"]) : null;
+                        int? x = ToInt(p, "x"), y = ToInt(p, "y"), w = ToInt(p, "width"), h = ToInt(p, "height"), fs = ToInt(p, "fontSize");
+                        double? opacity = p.ContainsKey("opacity") ? Convert.ToDouble(p["opacity"]) : (double?)null;
+                        ov.UpdateOverlay(text, x, y, w, h, fs, opacity);
+                        result = new Dictionary<string, object> { { "hwnd", ov.Handle.ToInt64() }, { "visible", ov.Visible }, { "left", ov.Left }, { "top", ov.Top }, { "width", ov.Width }, { "height", ov.Height } };
                     }
-                    if (method == "overlay.hide") { ov.Hide(); result = new Dictionary<string, object> { { "hidden", true } }; return; }
-                    if (method == "overlay.setClickThrough")
-                    {
-                        bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
-                        ov.SetClickThrough(enabled);
-                        result = new Dictionary<string, object> { { "clickThrough", enabled } };
-                        return;
-                    }
-                    string text = p.ContainsKey("text") ? Convert.ToString(p["text"]) : null;
-                    int? x = ToInt(p, "x"), y = ToInt(p, "y"), w = ToInt(p, "width"), h = ToInt(p, "height"), fs = ToInt(p, "fontSize");
-                    double? opacity = p.ContainsKey("opacity") ? Convert.ToDouble(p["opacity"]) : (double?)null;
-                    ov.UpdateOverlay(text, x, y, w, h, fs, opacity);
-                    result = new Dictionary<string, object> { { "hwnd", ov.Handle.ToInt64() }, { "visible", ov.Visible }, { "left", ov.Left }, { "top", ov.Top }, { "width", ov.Width }, { "height", ov.Height } };
+                    catch (Exception ex) { dispatchError = ex; }
                 }));
+                if (dispatchError != null) throw new Exception(dispatchError.Message);
                 return result;
             }
             if (method == "app.openFolder")
@@ -709,6 +736,164 @@ namespace ExtraNCMHelper
             }
             throw new Exception("unknown method: " + method);
         }
+
+        private static List<string> WebView2DataDirs()
+        {
+            var dirs = new List<string>();
+            string overrideDir = Environment.GetEnvironmentVariable("EXTRANCM_HELPER_WEBVIEW_DIR");
+            if (!String.IsNullOrEmpty(overrideDir)) { dirs.Add(overrideDir); return dirs; }
+            string baseDir = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            if (String.IsNullOrEmpty(baseDir)) baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (!String.IsNullOrEmpty(baseDir)) dirs.Add(Path.Combine(Path.Combine(baseDir, "ExtraNCM"), "helper-webview2"));
+            try
+            {
+                string helperDir = Path.GetDirectoryName(Application.ExecutablePath);
+                string appRoot = Path.GetFullPath(Path.Combine(helperDir, "..", ".."));
+                dirs.Add(Path.Combine(appRoot, "runtime", "helper-webview2"));
+            }
+            catch { }
+            try { dirs.Add(Path.Combine(Path.GetTempPath(), "ExtraNCM-helper-webview2")); } catch { }
+            var unique = new List<string>();
+            foreach (string d in dirs) { bool dup = false; foreach (string x in unique) if (String.Equals(x, d, StringComparison.OrdinalIgnoreCase)) dup = true; if (!dup) unique.Add(d); }
+            return unique;
+        }
+
+        private async Task<WebOverlayForm> CreateOverlayWindowAsync(Rectangle px, double opacity, bool clickThrough, string page, string url, string initialJson)
+        {
+            Exception last = null;
+            if (webEnv != null)
+            {
+                var reuse = new WebOverlayForm(px, opacity, clickThrough, page, url);
+                try { await reuse.InitializeAsync(webEnv, initialJson); return reuse; }
+                catch (Exception ex) { try { reuse.Close(); } catch { } last = ex; }
+            }
+            foreach (string dir in WebView2DataDirs())
+            {
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    var eo = new CoreWebView2EnvironmentOptions();
+                    var env = await CoreWebView2Environment.CreateAsync(null, dir, eo);
+                    var ov = new WebOverlayForm(px, opacity, clickThrough, page, url);
+                    try { await ov.InitializeAsync(env, initialJson); }
+                    catch { try { ov.Close(); } catch { } throw; }
+                    webEnv = env;
+                    return ov;
+                }
+                catch (Exception ex)
+                {
+                    last = ex;
+                }
+            }
+            throw new Exception("WebView2 overlay 初始化失败: " + (last == null ? "unknown" : last.Message));
+        }
+
+        private object OpenPageOverlay(Dictionary<string, object> p)
+        {
+            object result = null;
+            Exception error = null;
+            var done = new ManualResetEventSlim(false);
+            form.BeginInvoke((Action)(async delegate {
+                try { result = await OpenPageOverlayOnUi(p); }
+                catch (Exception ex) { error = ex; }
+                finally { done.Set(); }
+            }));
+            if (!done.Wait(60000)) throw new Exception("overlay.showPage 超时");
+            if (error != null) throw new Exception(error.Message);
+            return result;
+        }
+
+        private async Task<object> OpenPageOverlayOnUi(Dictionary<string, object> p)
+        {
+            string url = p.ContainsKey("url") ? Convert.ToString(p["url"]) : "";
+            if (String.IsNullOrEmpty(url)) throw new Exception("缺少 overlay 页面 URL");
+            Uri u;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out u) || !u.IsLoopback) throw new Exception("overlay 页面 URL 必须为本地回环地址");
+            string page = p.ContainsKey("page") ? Convert.ToString(p["page"]) : "";
+            double opacity = ToDoubleOr(p, "opacity", 1.0);
+            opacity = Math.Max(0.05, Math.Min(1.0, opacity));
+            bool ct = p.ContainsKey("clickThrough") && Convert.ToBoolean(p["clickThrough"]);
+
+            if (form.Overlay != null && !form.Overlay.IsDisposed) { form.Overlay.Close(); form.Overlay = null; }
+            if (webOverlay != null && !webOverlay.IsDisposed) { webOverlay.Close(); webOverlay = null; }
+
+            int dpi = WebOverlayForm.GetSystemDpi();
+            double[] dip = NormalizeOverlayBoundsDip(p, null, dpi);
+            double scale = dpi / 96.0;
+            Rectangle px = new Rectangle((int)Math.Round(dip[0] * scale), (int)Math.Round(dip[1] * scale), (int)Math.Round(dip[2] * scale), (int)Math.Round(dip[3] * scale));
+
+            string initialJson = null;
+            if (p.ContainsKey("data") && p["data"] != null) initialJson = json.Serialize(p["data"]);
+            webOverlay = await CreateOverlayWindowAsync(px, opacity, ct, page, url, initialJson);
+            return webOverlay.Snapshot();
+        }
+
+        private object ControlPageOverlay(string method, Dictionary<string, object> p)
+        {
+            object result = null;
+            Exception error = null;
+            form.Invoke((Action)(() =>
+            {
+                try { result = ControlPageOverlayOnUi(method, p); }
+                catch (Exception ex) { error = ex; }
+            }));
+            if (error != null) throw new Exception(error.Message);
+            return result;
+        }
+
+        private object ControlPageOverlayOnUi(string method, Dictionary<string, object> p)
+        {
+            if (webOverlay == null || webOverlay.IsDisposed) throw new Exception("没有已打开的页面 overlay");
+            if (method == "overlay.updatePage")
+            {
+                if (p.ContainsKey("data")) webOverlay.PostDataJson(json.Serialize(p["data"]));
+                return webOverlay.Snapshot();
+            }
+            if (method == "overlay.setBounds")
+            {
+                int dpi = WebOverlayForm.GetSystemDpi();
+                double[] dip = NormalizeOverlayBoundsDip(p, webOverlay.GetBoundsDip(), dpi);
+                webOverlay.SetBoundsDip(dip[0], dip[1], dip[2], dip[3]);
+                return webOverlay.Snapshot();
+            }
+            if (method == "overlay.setOpacity")
+            {
+                double v = p.ContainsKey("opacity") && p["opacity"] != null ? Convert.ToDouble(p["opacity"]) : 1.0;
+                webOverlay.SetOpacityValue(v);
+                return webOverlay.Snapshot();
+            }
+            throw new Exception("unknown overlay control: " + method);
+        }
+
+        private static double ToDoubleOr(Dictionary<string, object> p, string key, double fallback)
+        {
+            if (!p.ContainsKey(key) || p[key] == null) return fallback;
+            try { double v = Convert.ToDouble(p[key]); return Double.IsNaN(v) || Double.IsInfinity(v) ? fallback : v; } catch { return fallback; }
+        }
+
+        private static double[] NormalizeOverlayBoundsDip(Dictionary<string, object> p, RectangleF? current, int dpi)
+        {
+            double scale = dpi / 96.0;
+            Rectangle areaPx = Screen.PrimaryScreen.WorkingArea;
+            bool hasPoint = p.ContainsKey("x") || p.ContainsKey("y");
+            if (hasPoint)
+            {
+                double gx = ToDoubleOr(p, "x", current.HasValue ? current.Value.X : 0);
+                double gy = ToDoubleOr(p, "y", current.HasValue ? current.Value.Y : 0);
+                try { Screen s = Screen.FromPoint(new Point((int)Math.Round(gx * scale), (int)Math.Round(gy * scale))); if (s != null) areaPx = s.WorkingArea; } catch { }
+            }
+            double ax = areaPx.X / scale, ay = areaPx.Y / scale, aw = areaPx.Width / scale, ah = areaPx.Height / scale;
+            double curW = current.HasValue ? current.Value.Width : 480, curH = current.HasValue ? current.Value.Height : 140;
+            double w = Math.Round(Clamp(ToDoubleOr(p, "width", curW), 120, Math.Min(4096, aw)));
+            double h = Math.Round(Clamp(ToDoubleOr(p, "height", curH), 60, Math.Min(4096, ah)));
+            double x = p.ContainsKey("x") ? ToDoubleOr(p, "x", ax) : (current.HasValue ? current.Value.X : ax + (aw - w) / 2.0);
+            double y = p.ContainsKey("y") ? ToDoubleOr(p, "y", ay) : (current.HasValue ? current.Value.Y : ay + ah - h - 60);
+            x = Math.Round(Clamp(x, ax, ax + Math.Max(0, aw - w)));
+            y = Math.Round(Clamp(y, ay, ay + Math.Max(0, ah - h)));
+            return new double[] { x, y, w, h };
+        }
+
+        private static double Clamp(double v, double lo, double hi) { return Math.Max(lo, Math.Min(hi, v)); }
 
         private static int? ToInt(Dictionary<string, object> p, string key)
         {

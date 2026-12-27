@@ -124,7 +124,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.secrets` | ✅ | Stable | 插件命名空间密钥；需 `secrets` |
 | `ctx.process.spawn` / `kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启、生命周期；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ 未实现 | 不支持 | `exec` 权限仅 manifest/安装确认 |
-| `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗，仅 showText/update/hide/close；需 `helper.overlay`，单实例独占 |
+| `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗 `showText/update/hide/close` + `showPage` 自定义 HTML handle；需 `helper.overlay`，单实例独占 |
 | `ctx.audio.openFFT` | ✅ | Stable 契约 | helper WASAPI 系统输出 FFT；SSE 推送；需 `audio.fft`，单实例独占 |
 | `ctx.market.addSource` / `removeSource` / `listOwnSources` | ✅ | Stable | 插件源管理；需 `market.sources` |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |
@@ -709,7 +709,7 @@ v2 插件可声明已知可能不兼容的插件 slug：
 | ctx.process.spawn / kill（声明二进制、sha256/平台、宿主代启、生命周期） | ✅ Stable |
 | exec 权限 / ctx.process.exec | ⏸ 未实现（仅 manifest/安装确认） |
 | ctx.audio.openFFT（helper WASAPI 系统输出 loopback、SSE、单实例 owner、busy/owner） | ✅ Stable 契约（helper 可选） |
-| ctx.host.overlay（仅 4 方法、helper.overlay 仅 overlay.*、单实例 owner） | ✅ Stable 契约（helper 可选） |
+| ctx.host.overlay（showText/update/hide/close + showPage 自定义 HTML handle、helper.overlay 仅 overlay.*、单实例 owner） | ✅ Stable 契约（helper 可选） |
 | ctx.market（HTTPS-only、ownerSlug、数量限制、禁用/卸载清理） | ✅ Stable |
 | client.launch（白名单 --force-device-scale-factor；详情冲突提示 + 先声明者胜 + 日志） | ✅ Stable |
 | v2 兼容桥守卫（放行/拦截/提醒，非沙箱，v1 不变） | ✅ Stable 契约 |

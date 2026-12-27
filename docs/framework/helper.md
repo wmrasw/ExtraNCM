@@ -8,7 +8,7 @@
 
 | 能力 | helper RPC | v2 暴露 / 入口 | v1 / 内部入口 | 限制 |
 |---|---|---|---|---|
-| 置顶悬浮窗 | `overlay.create/update/show/hide/close/setClickThrough` | 仅 `ctx.host.overlay`：`showText` / `update` / `hide` / `close`（对应 create/update/hide/close） | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；`overlay.show` / `setClickThrough` 仅 v1/底层 RPC | 全局单实例；单 Label 文本；固定深色半透明底/白字；可设文本、x/y/宽高、字号、透明度；点击穿透仅 v1/底层可调；无颜色/对齐/圆角/多行富文本/多窗口/拖动 |
+| 置顶悬浮窗（文本 / HTML） | `overlay.create/update/show/hide/close/setClickThrough` + `overlay.showPage/updatePage/setBounds/setOpacity` | `ctx.host.overlay`：旧 `showText/update/hide/close`；新 `showPage(options)` → handle | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；其余为底层 RPC | 全局单实例；旧模式单 Label 文本；新模式 WebView2 自定义 HTML（透明 DWM、置顶、整窗点击穿透、bounds/opacity、`window.extrancmOverlay.onData`）；无多窗口/page→host 自定义消息；系统 DPI 换算；WebView2 runtime 缺失时 showPage reject |
 | 系统音频 FFT | `audio.fft.start/read/stop` | `ctx.audio.openFFT`（`/api/audio/fft` + SSE `/api/audio/fft/stream`） | host 内部 / 诊断 | WASAPI loopback（仅系统输出默认设备）；8–256 bins、1–30fps（host 上限；helper 支持到 60）；固定 1024 点 FFT、对数幅度 0–1；要求输出格式为 32-bit float；单路全局；无输入源/设备/进程选择、无原始 PCM |
 | 主屏截图 | `app.captureScreen` | - | v1 `app.takeBackgroundScreenshot()`；host 内部 | 仅主屏；PNG base64；可按 maxWidth 缩放；无单窗口/光标/区域；v2 被识别插件调用会被拒 |
 | 网易云窗口外框 | `app.windowRect` | - | v1 `app.getNCMWinPos()`；host 内部 | 按客户端 PID / 进程名 / 标题查找；只返回外框 rect；无客户区/显示器/DPI/最小化状态 |
@@ -29,7 +29,7 @@
 ## 权限与可调用范围
 
 - v2 插件调用 `/api/helper/rpc` 需要 `helper.overlay`；**被识别的插件（能力票据或带 slug）只允许 `overlay.*` 方法**，调用 `app.captureScreen`、`app.openFileDialog`、`app.openFolder`、`hotkey.register`、`audio.fft.*` 等会直接报错；
-- `ctx.host.overlay` 是唯一暴露给 v2 的 overlay 入口，且只提供 `showText` / `update` / `hide` / `close` 四个方法（`overlay.show` / `overlay.setClickThrough` 仅 v1/底层 RPC 可用）；`ctx.audio.openFFT` 走独立的 `/api/audio/fft` + `audio.fft` 权限；
+- `ctx.host.overlay` 是唯一暴露给 v2 的 overlay 入口：旧 `showText` / `update` / `hide` / `close`，以及 `showPage(options)` → `OverlayPageHandle`（`update` / `setBounds` / `setOpacity` / `setClickThrough` / `hide` / `show` / `close`）；`overlay.show` / `overlay.setClickThrough` 顶层 RPC 仅 v1/底层可用（页面 handle 提供控制方法）；`ctx.audio.openFFT` 走独立的 `/api/audio/fft` + `audio.fft` 权限；
 - v1 兼容通道只带 host token、不带插件身份，保持原始行为（v1 为信任模式；语义与限制见 [api-coverage.md](../plugin/api-coverage.md)）；
 - 文件选择、截图、窗口、打开目录、管理器热键等由 host 内部直接调用，不经插件 helper 路由；
 - `ctx.fs.pickFile` 只把用户主动选择的单文件复制到 `plugin-data/<slug>/imports/`，不向插件暴露源路径。
@@ -46,7 +46,9 @@ helper 的悬浮窗和 FFT 都是全局单例；从 v2 的 owner 视角按**独�
 ## 已知限制 / 暂不补的功能
 
 - 只支持主屏截图与**系统输出** loopback；不提供麦克风、应用/进程级捕获、设备选择、原始波形；
-- overlay 只有单行/文本样式（Label）；没有富文本/HTML、多窗口、锚定网易云窗口、多显示器/DPI 精细适配；
+- 旧文本 overlay 只有单行/文本样式（Label）；`showPage` 自定义 HTML 是独立 WebView2 窗口（单实例），没有多窗口、page→host 自定义消息、锚定网易云窗口、混合 DPI 多屏精细适配；
+- `showPage` 需要 WebView2 Runtime（SDK 1.0.4370.26；`build:helper` 会把 3 个 DLL 放进 `helper/bin`）；缺失时 showPage reject、旧 Label 文本 overlay 不受影响；helper `capabilities` 新增 `overlayPage:true`；
+- WebView2 用户数据目录默认 `%LOCALAPPDATA%\ExtraNCM\helper-webview2`，失败时回退 app 的 `runtime/helper-webview2` 再回退 `%TEMP%\ExtraNCM-helper-webview2`；可用 `EXTRANCM_HELPER_WEBVIEW_DIR` 覆盖（测试/排障）；
 - `SetProcessDPIAware()` 仅系统级 DPI 感知；混合 DPI 多显示器下坐标可能偏差；
 - 不提供任意命令执行、注册表/开机启动/计划任务、输入 hook、窗口注入、网络监听、托盘/热键第二套实现；
 - 新能力需有真实插件需求，且保持 helper 可选、可缺失降级；不为单个界面偏好堆参数。

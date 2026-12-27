@@ -1,6 +1,6 @@
 # helper WebView2 overlay 可行性 spike（2026-12-28）
 
-> 只写 `runtime/helper-webview2-spike/`（未提交、未改生产代码）。本记录保留结论与复现入口，供 main 侧正式实现参考。
+> 只写 `runtime/helper-webview2-spike/`（未提交、未改生产代码）。本记录保留结论与复现入口，供 main 侧正式实现参考。**后续已生产实现**：见 [helper-overlay-page-e2e-2026-12-28.md](helper-overlay-page-e2e-2026-12-28.md)。
 
 ## 结论
 

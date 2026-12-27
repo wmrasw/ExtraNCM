@@ -4,7 +4,8 @@
 
 ### Added
 
-- Open Orpheus adapter `0.2.0-alpha.3` WIP：`ctx.process.spawn` / `ctx.process.kill`（manifest 声明二进制、sha256/platform/path 校验、per-slug 生命周期）；OO Electron 自定义 overlay 页面窗口原型（showPage + handle）已跑通，main helper WebView2 spike 可行、生产 parity 待做；adapter 88 pass。
+- Open Orpheus adapter `0.2.0-alpha.3` WIP：`ctx.process.spawn` / `ctx.process.kill`（manifest 声明二进制、sha256/platform/path 校验、per-slug 生命周期）；OO Electron 自定义 overlay 页面窗口原型（showPage + handle）已跑通；adapter 88 pass。
+- main helper 自定义 HTML overlay 页面：`ctx.host.overlay.showPage(options)` → handle（update/setBounds/setOpacity/setClickThrough/show/hide/close），`window.extrancmOverlay.onData` 共享页面契约，helper WebView2 透明/置顶/点透/DPI，page 路径校验与单 owner 清理；`overlayPage` capability；main 290 pass。见 [helper-overlay-page-e2e-2026-12-28.md](docs/quality/helper-overlay-page-e2e-2026-12-28.md)。
 
 ## [1.1.23] - 2026-12-27
 

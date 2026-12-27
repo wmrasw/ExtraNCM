@@ -1,12 +1,12 @@
-# 自定义页面 overlay 窗口（提案草案）
+# 自定义页面 overlay 窗口（设计记录）
 
-状态：**未实现设计草案**（2026-12-28）。目标是同一份 v2 契约在官方客户端（helper + WebView2）与 Open Orpheus（Electron BrowserWindow）都能落地；不能做成 OO 独有。
+状态：**已采纳并实现**（2026-12-28）。同一份 v2 契约已在官方客户端（main helper + WebView2）与 Open Orpheus（Electron BrowserWindow）两侧落地。正式 API/边界见 [api-reference-v2.md](api-reference-v2.md) 的 `ctx.host.overlay` 段。
 
-## 验证状态（2026-12-28）
+## 实现状态（2026-12-28）
 
-- OO 侧 Electron 原型已实机跑通（transparent card、bounds/opacity/click-through、数据更新、cleanup）；见 adapter 仓 docs/v2-overlay-window-evidence.md。
-- main 侧 helper WebView2 spike 已实机证明可行：WinForms Form + WebView2 控件即可，无需 NativeWindow；详见 [helper-webview2-overlay-spike-2026-12-28.md](../quality/helper-webview2-overlay-spike-2026-12-28.md)。
-- **尚未生产实现，未发版**；必须先做 main helper parity 再发布 OO 扩展。
+- OO 侧 Electron 原型已实机跑通并在 adapter 仓完成 `showPage`/handle：见 adapter 仓 `docs/v2-overlay-window-evidence.md`。
+- main 侧 helper WebView2 已生产实现并与 host 端到端验证：见 [helper-overlay-page-e2e-2026-12-28.md](../quality/helper-overlay-page-e2e-2026-12-28.md)；spike 记录见 [helper-webview2-overlay-spike-2026-12-28.md](../quality/helper-webview2-overlay-spike-2026-12-28.md)。
+- 尚未发版；本文件保留设计记录与阶段背景，当前行为以 api-reference-v2 / helper.md / stability.md 为准。
 
 ## 动机
 

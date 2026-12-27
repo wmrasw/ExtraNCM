@@ -157,7 +157,7 @@ plugin.onAllPluginsLoaded(function (ctx) {
 | `ctx.local.fetch` | 本机/局域网 HTTP(S) 请求（localhost、私网 IP、`.local`/`.lan` 等） | `local.net` |
 | `ctx.secrets` | 插件命名空间密钥 | `secrets` |
 | `ctx.fs.pickFile` | 用户选择单文件副本到 imports/（accept 必填数组） | `files` |
-| `ctx.host.overlay` | 桌面悬浮窗（仅 showText/update/hide/close，单实例独占） | `helper.overlay` |
+| `ctx.host.overlay` | 桌面悬浮窗：showText/update/hide/close + showPage 自定义 HTML handle，单实例独占 | `helper.overlay` |
 | `ctx.audio.openFFT` | 实时 FFT bins（helper 可选，单实例独占，系统输出 loopback） | `audio.fft` |
 | `ctx.process.spawn` / `kill` | 运行 manifest.binaries 声明的包内程序 | `process.spawn` |
 | `ctx.market.addSource` 等 | 插件源管理（id 由宿主生成） | `market.sources` |

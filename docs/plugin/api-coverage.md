@@ -77,7 +77,7 @@
 | `betterncm.services` | ✅ | v1 / Stable 可用 | 托盘、通知、全局热键、打开管理器（基于 `legacyNativeCmder`）；`ctx.services` 别名 |
 | `betterncm.host.net.fetch` | ✅ | v1（v2 用 `ctx.http.fetch`） | host HTTPS 代理：公网 IP/DNS 校验、逐跳重定向校验、超时/大小上限 |
 | `betterncm.host.secrets.*` | ✅ | v1（v2 用 `ctx.secrets`） | 敏感字段存 `secrets.json` |
-| `betterncm.host.overlay.*` | ✅ | v1（v2 用 `ctx.host.overlay`） | helper 透明置顶悬浮窗；v2 仅 showText/update/hide/close 且全局单实例独占；v1 额外保留 setClickThrough |
+| `betterncm.host.overlay.*` | ✅ | v1（v2 用 `ctx.host.overlay`） | helper 透明置顶悬浮窗；v2 `showText/update/hide/close` + `showPage` 自定义 HTML（handle）；全局单实例独占；v1 额外保留 setClickThrough |
 | `betterncm.host.helperStatus / rpc / capabilities` | ✅ | v1 / 高风险 | 伴生 helper 状态与 JSON-RPC；helper 可选、单实例；v2 被识别插件只允许 `overlay.*`（`/api/helper/rpc`），v1 原始通道保持兼容；能力不承诺；见 [helper.md](../framework/helper.md) |
 | `betterncm.plugin.getAll / get` | ✅ | v1 | 已加载插件上下文；v2 守卫拦截，请用 `ctx.library` / `ctx.libraries` 与事件 |
 | `betterncmFetch` + `BETTERNCM_FILES_PATH` / `API_PATH` / `API_KEY` / `API_PORT` | ✅ | v1 | 旧插件兼容全局，host token 自动带上；v2 守卫拦截 `betterncmFetch` |
@@ -164,7 +164,7 @@
 | `ctx.process.spawn / kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启（无 shell、cwd plugin-data）、参数 32×2048、进程树清理；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ | 不支持 | 未实现；`exec` 仅 manifest/安装确认 |
 | `ctx.audio.openFFT` | ✅ | Stable 契约 | 音频/FFT；需 `audio.fft` + helper；仅系统输出 WASAPI loopback、1024 点、8–256 bins、1–30fps；页面 SSE 接收；单实例独占 owner，返回 `available/streamId/busy/owner/error/close` |
-| `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗，需 `helper.overlay`；仅 `showText/update/hide/close`；单实例独占 owner；仅 `overlay.*` 方法 |
+| `ctx.host.overlay` | ✅ | Stable 契约（2026-12-28 扩展） | helper 悬浮窗，需 `helper.overlay`；旧 `showText/update/hide/close` + 新 `showPage(options)` → handle（update/setBounds/setOpacity/setClickThrough/show/hide/close）；页面经 `window.extrancmOverlay.onData` 收数据；单实例独占 owner；仅 `overlay.*` 方法 |
 | `ctx.market.addSource / removeSource / listOwnSources` | ✅ | Stable | 需 `market.sources`；addSource 返回 `{source,sources}`，`id` 由宿主生成，移除用返回的 `source.id`；HTTPS-only、每插件最多 8 个、禁用/卸载清理 |
 | `ctx.hasPermission` | ✅ | Stable | `Promise<boolean>` 权限判定；v1 恒 true |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |

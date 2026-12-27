@@ -80,11 +80,49 @@ export interface ExtraNCMOverlayState {
   [key: string]: unknown;
 }
 
+export interface ExtraNCMOverlayPageOptions {
+  /** 插件包内 HTML 相对路径（如 'overlay.html'）；禁止外部 URL。 */
+  page: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  /** 窗口整体透明度 0.05..1（默认 1）。 */
+  opacity?: number;
+  /** true 时整窗鼠标穿透。 */
+  clickThrough?: boolean;
+  /** 初始 data，页面经 window.extrancmOverlay.onData 收到。 */
+  data?: unknown;
+}
+
+export interface ExtraNCMOverlayPageState extends ExtraNCMOverlayState {
+  open?: boolean;
+  page?: string;
+  kind?: 'page';
+  x?: number;
+  y?: number;
+  opacity?: number;
+  clickThrough?: boolean;
+}
+
+export interface ExtraNCMOverlayPageHandle {
+  state: ExtraNCMOverlayPageState;
+  update(data: unknown): Promise<ExtraNCMOverlayPageState>;
+  setBounds(bounds: { x?: number; y?: number; width?: number; height?: number }): Promise<ExtraNCMOverlayPageState>;
+  setOpacity(opacity: number): Promise<ExtraNCMOverlayPageState>;
+  setClickThrough(enabled: boolean): Promise<ExtraNCMOverlayPageState>;
+  hide(): Promise<ExtraNCMOverlayPageState>;
+  show(): Promise<ExtraNCMOverlayPageState>;
+  close(): Promise<ExtraNCMOverlayState>;
+}
+
 export interface ExtraNCMOverlay {
   showText(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
   update(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
   hide(): Promise<ExtraNCMOverlayState>;
   close(): Promise<ExtraNCMOverlayState>;
+  /** 打开插件包内自定义 HTML overlay 窗口；同一 owner 单实例。 */
+  showPage(options: ExtraNCMOverlayPageOptions): Promise<ExtraNCMOverlayPageHandle>;
 }
 
 export interface ExtraNCMHost {

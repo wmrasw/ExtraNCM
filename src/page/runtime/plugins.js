@@ -168,12 +168,26 @@ function libraryTarget(libSlug) {
       if (ctx.apiVersion === 2) return Promise.resolve((ctx.manifest.permissions || []).indexOf(String(perm)) >= 0);
       return Promise.resolve(true);
     };
+    function v2OverlayCall(method, params) { return ctxPost('/api/helper/rpc', { method: method, params: params || {}, slug: rec.slug }); }
+    function makeOverlayPageHandle(initial) {
+      return {
+        state: initial,
+        update: function (data) { return v2OverlayCall('overlay.updatePage', { data: data }); },
+        setBounds: function (bounds) { return v2OverlayCall('overlay.setBounds', bounds || {}); },
+        setOpacity: function (opacity) { return v2OverlayCall('overlay.setOpacity', { opacity: opacity }); },
+        setClickThrough: function (enabled) { return v2OverlayCall('overlay.setClickThrough', { enabled: enabled === true }); },
+        hide: function () { return v2OverlayCall('overlay.hide', {}); },
+        show: function () { return v2OverlayCall('overlay.show', {}); },
+        close: function () { return v2OverlayCall('overlay.close', {}); }
+      };
+    }
     ctx.host = {
       overlay: {
         showText: function (text, opts) { return ctxPost('/api/helper/rpc', { method: 'overlay.create', params: Object.assign({ text: String(text == null ? '' : text) }, opts || {}), slug: rec.slug }); },
         update: function (text, opts) { return ctxPost('/api/helper/rpc', { method: 'overlay.update', params: Object.assign({ text: String(text == null ? '' : text) }, opts || {}), slug: rec.slug }); },
         hide: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.hide', params: {}, slug: rec.slug }); },
-        close: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.close', params: {}, slug: rec.slug }); }
+        close: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.close', params: {}, slug: rec.slug }); },
+        showPage: function (options) { return v2OverlayCall('overlay.showPage', options || {}).then(makeOverlayPageHandle); }
       }
     };
     try {

@@ -4,6 +4,7 @@ import { join, dirname, basename, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash } from 'node:crypto';
 import { safeUnzip, safeEntryRel } from './shared/zip.mjs';
+import { resolveOverlayPage } from './shared/overlay-page.mjs';
 import { spawn, execFile, exec } from 'node:child_process';
 import { startHost } from './host/server.mjs';
 import { acquireHostLock, releaseHostLock } from './host/singleton.mjs';
@@ -1718,7 +1719,14 @@ host = await startHost({
     const ctx = context || {};
     const slug = ctx.slug ? String(ctx.slug) : '';
     if (method.indexOf('app.window') === 0 || method === 'app.setRoundedCorner' || method === 'app.openFileDialog') p.clientPids = listClientPids();
-    const timeoutMs = method === 'app.openFileDialog' ? 120000 : (method === 'app.captureScreen' ? 20000 : 4000);
+    let timeoutMs = method === 'app.openFileDialog' ? 120000 : (method === 'app.captureScreen' ? 20000 : 4000);
+    if (method === 'overlay.showPage') {
+      if (!slug) throw new Error('overlay.showPage 需要插件上下文');
+      const pageInfo = resolveOverlayPage(slug, p.page, { dataDir: DATA_DIR, hostPort: host.port, ensurePluginFiles: ensurePluginFiles });
+      p.page = pageInfo.page;
+      p.url = pageInfo.url;
+      timeoutMs = 60000;
+    }
     const callHelper = function () { return helper.request(method, p, timeoutMs); };
     // overlay owner 只在 helper.request 成功后占用；失败/超时回滚，不能污染 owner。
     if (method.indexOf('overlay.') === 0) return helperOwnership.runOverlay(slug, method, callHelper);
