@@ -16,7 +16,7 @@
 
 ### Tests
 
-- `npm test` 285 pass；adapter 72 pass。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线、theme conflict 与 secret action 断言；另完成 manager-host HTTP E2E（安装→v2 row→config save→toggle→uninstall）、权限 host services + secret field live E2E。
+- `npm test` 285 pass；adapter 72 pass。完成管理器 UI 点击 E2E（安装 modal→v2 row→secret schema 保存→toggle→详情→卸载），见 [open-orpheus-v2-ui-e2e-2026-12-27.md](docs/quality/open-orpheus-v2-ui-e2e-2026-12-27.md)。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线、theme conflict 与 secret action 断言；另完成 manager-host HTTP E2E（安装→v2 row→config save→toggle→uninstall）、权限 host services + secret field live E2E。
 
 ## [1.1.21] - 2026-12-27
 

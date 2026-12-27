@@ -19,7 +19,7 @@
 ## 仍未做
 
 - v1/v2 主题冲突已按 v2 优先落地：v2 theme 加载前自动停用已加载的 v1 theme（成 `themesDisabled`），overview 过滤 loaded/loadOrder 并标记 v1 disabled；v1 主题之后需手动重新启用。详见 adapter 仓 `docs/v2-theme-conflict-evidence.md`。
-- 已完成 **manager-host HTTP E2E**（隔离 `LOCALAPPDATA`，真实调用 snapshot / inspect-local-binary / install-local-binary / reload / set-plugin-enabled / plugin-config / uninstall）：v2 安装→发现→save→toggle→uninstall 全链路通过；浏览器 UI 点击 E2E 仍未跑。E2E 发现 adapter 卸载后 app config `plugin.theme-accent` 残留，已在 adapter 修复并复测（详见 adapter `v2-manager-e2e-evidence.md`）。
+- 已完成 **manager-host HTTP E2E**（隔离 `LOCALAPPDATA`，真实调用 snapshot / inspect-local-binary / install-local-binary / reload / set-plugin-enabled / plugin-config / uninstall）：v2 安装→发现→save→toggle→uninstall 全链路通过；**管理器 UI 点击 E2E** 也已完成（见 [open-orpheus-v2-ui-e2e-2026-12-27.md](open-orpheus-v2-ui-e2e-2026-12-27.md)）。E2E 发现 adapter 卸载后 app config `plugin.theme-accent` 残留，已在 adapter 修复并复测（详见 adapter `v2-manager-e2e-evidence.md`）。
 
 ## 配置热更新（本轮新增）
 
@@ -46,8 +46,8 @@
 - adapter 支持 `files`/`net.fetch`/`local.net`/`secrets`：per-load random capability ticket → slug → manifest 权限 host 侧判断；`ctx.fs` 使用 plugin-data/<slug>（越界拒绝），`ctx.http.fetch`/`ctx.local.fetch` 复用主仓 net proxy，`ctx.secrets` 单独 secrets.json。
 - manager：新增 OO action `list-plugin-secrets`/`set-plugin-secret`/`remove-plugin-secret`；OO v2 config.schema secret 字段改走 adapter，不再走 main `/api/secrets`；main capability `pluginSecrets`。
 - 卸载 keepData:false 时同时清 plugin-data 与 secrets 命名空间（app config/localStorage 也已清）。
-- Live：perm-probe（4 权限）loaded；ctx.fs read/write OK，ctx.local.fetch 127.0.0.1 → 200，ctx.http.fetch 同地址被 blocked；manager set apiToken → reload 插件读到 manager-token；uninstall 后 plugin-data/secrets 清空。adapter 70 pass，main 285 pass。
-- 未做：helper.overlay/audio.fft/process.spawn 等剩余权限、ctx.pages/ctx.layers、pickFile 实机对话框、浏览器 UI 点击 E2E。
+- Live：perm-probe（4 权限）loaded；ctx.fs read/write OK，ctx.local.fetch 127.0.0.1 → 200，ctx.http.fetch 同地址被 blocked；manager set apiToken → reload 插件读到 manager-token；uninstall 后 plugin-data/secrets 清空。adapter 72 pass，main 285 pass。
+- 仍未做：`helper.overlay` / `audio.fft` / `process.spawn` 等剩余权限、`pickFile` 实机对话框；`ctx.pages` / `ctx.layers` 与浏览器 UI 点击 E2E 均已完成（后者见 [open-orpheus-v2-ui-e2e-2026-12-27.md](open-orpheus-v2-ui-e2e-2026-12-27.md)）。
 
 ## ctx.pages / ctx.layers（2026-12-27）
 
