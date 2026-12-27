@@ -115,7 +115,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
   const calls = [];
   const control = await listenControl((req, res) => {
     if (req.headers['x-open-orpheus-control'] !== 'tok') { res.writeHead(401, {'content-type':'application/json'}); res.end(JSON.stringify({ok:false,error:'unauthorized'})); return; }
-    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, pluginConfigSave:true, pluginSecrets:true, pluginUninstall:true, pluginStorageCleanup:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
+    if (req.url === '/v1/health') { res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({ ok:true, startedAt:'2026-12-19T00:00:00.000Z', capabilities:{ reload:true, pluginToggle:true, pluginConfig:true, pluginConfigSave:true, pluginSecrets:true, pluginAssets:true, pluginUninstall:true, pluginStorageCleanup:true, restart:true }, state:{ active:true, injected:true, tickCount:7, mainPageUrl:'orpheus://orpheus/pub/app.html' } })); return; }
     let body = ''; req.on('data', (c) => body += c); req.on('end', () => {
       calls.push([req.url, JSON.parse(body || '{}')]);
       res.writeHead(200, {'content-type':'application/json'});
@@ -135,6 +135,7 @@ test('open orpheus provider: live control desk enriches overview and gates capab
     assert.equal(view.host.capabilities.pluginConfig, true);
     assert.equal(view.host.capabilities.pluginConfigSave, true);
     assert.equal(view.host.capabilities.pluginSecrets, true);
+    assert.equal(view.host.capabilities.pluginAssets, true);
     assert.equal(view.host.capabilities.restart, true);
     assert.equal(view.host.capabilities.pluginUninstall, true);
     assert.equal(view.host.capabilities.pluginStorageCleanup, true);
