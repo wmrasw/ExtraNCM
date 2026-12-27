@@ -13,7 +13,7 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.21 为当前发布版本（2026-12-27 候选；dry-run / Release 信息待回填）。
+1.1.21 为当前发布版本（2026-12-27 发布：tag `v1.1.21` c6ee8669 → `88229fa`，Release workflow run `52101596980`（dry-run `52101317974`），`update.json` 由 `4657b75` 推回）。
 
 历史发布：1.1.19（2026-12-25 发布，tag `v1.1.19` → `ab9b735`，Release workflow run 51745290537（dry-run 51744734965）；`update.json` 由发布提交 `628c3d0` 推回）。
 
@@ -132,6 +132,8 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 
 - 1.1.14：Release run 51254705292 / dry-run 51253302185，tag `v1.1.14` → c42a1d7，`update.json` 由 031c149 推回，发布于 2026-12-23T05:22:45Z；最终资产 Setup aafa4270…（50,645,938 B）/ ZIP c49a7a9b…（60,717,070 B）/ SHA256SUMS.txt 9c3cca59…（186 B）与 update.json digest 一致；buildCommit c42a1d7、Setup VersionInfo=1.1.14、ZIP current.txt=1.1.14、412 entries；npm test 255 pass / check / check:links / build:examples / source check / check:release full 通过；1.1.14 候选升级 EXIT=0，最终 Setup 覆盖重装后 app/info buildCommit=c42a1d7、installMode=installer、appDirs 仅 1.1.14、原 3 插件 loaded、update/check current=latest=1.1.14 / updateAvailable=false；播客播放/封面/退出恢复通过；漫游正常；一起听未覆盖；升级后 smoke 16/17（runtime-report 首报时序）。
+- 1.1.21：Release run 52101596980 / dry-run 52101317974，annotated tag `v1.1.21` c6ee8669 → `88229fa`，`update.json` 由 `4657b75` 推回，发布于 2026-12-27T11:33:35Z；最终资产 Setup ad2fd3de…（51,069,025 B）/ ZIP 23091dcc…（61,160,115 B）/ SHA256SUMS.txt 62728f18…（186 B）与 update.json digest 一致；buildCommit 88229fa；npm test 281 pass / check / check:links / build:examples / source check / check:release full 通过；VM 候选测试发现并修复安装器快捷方式文案、OO 诊断重复警告、OO 空 v1 插件目录注入、OO 配置页「打开管理器」路径回退；adapter alpha.18 同日发布；最终资产未在本机再次覆盖重装。
+- 1.1.21（dry-run）：Release dry-run run `52101317974` success（head `88229fa`）；候选 Setup `f4807e41…`（51,066,955 B）/ ZIP `664221a7…`（61,160,116 B）。
 - 1.1.20：Release run 51903240267 / dry-run 51902524810，annotated tag `v1.1.20` daf64c4 → `20e23c4`，`update.json` 由 `250879e` 推回，发布于 2026-12-26T05:33:43Z；最终资产 Setup 4144f136…（51,061,754 B）/ ZIP 4d54a24b…（61,153,429 B）/ SHA256SUMS.txt c29970af…（186 B）与 update.json digest 一致；buildCommit 20e23c4、Setup VersionInfo=1.1.20、ZIP current.txt=1.1.20、426 entries；npm test 276 pass / check / check:links / build:examples / source check / check:release full 通过；dry-run 候选升级 1.1.19→1.1.20 EXIT=0，官方 loaded3 + ctx.env 1.1.20，OO 0.22.4 + alpha.17 loaded5 + betterncm.env 通过。
 - 1.1.19：Release run 51745290537 / dry-run 51744734965，tag `v1.1.19` → ab9b735，`update.json` 由 628c3d0 推回，发布于 2026-12-25T07:14:51Z；最终资产 Setup 63976a92…（51,063,200 B）/ ZIP b6599d76…（61,150,085 B）/ SHA256SUMS.txt 2ec06651…（186 B）与 update.json digest 一致；buildCommit ab9b735、Setup VersionInfo=1.1.19、ZIP current.txt=1.1.19、425 entries；npm test 273 pass / check / check:links / build:examples / source check / check:release full 通过；1.1.19 候选升级 EXIT=0，最终 Setup 覆盖重装后 app/info buildCommit=ab9b735、installMode=installer、appDirs 仅 1.1.19、原 3 插件 loaded、update/check current=latest=1.1.19 / updateAvailable=false。
 - 1.1.20（dry-run）：Release dry-run run `51902524810` success（head `20e23c4`）；候选 ZIP `310e6b52…`（61,153,434 B）/ Setup `9339ea06…`（51,061,901 B）/ SHA256SUMS.txt `9009b63a…`（186 B）；buildCommit 20e23c4；本机 1.1.19→1.1.20 EXIT=0。
