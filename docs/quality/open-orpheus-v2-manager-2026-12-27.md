@@ -19,7 +19,7 @@
 ## 仍未做
 
 - v2/v1 主题冲突仍是后续（v2 preview 里 v1 MaterialYouTheme 可以 coexist）。
-- 还没有 main manager UI 完整 E2E（本轮 host 单测 + adapter 直播控制通道验证了 config 保存/热更新；见 adapter `v2-config-hotupdate-evidence.md`）。
+- 已完成 **manager-host HTTP E2E**（隔离 `LOCALAPPDATA`，真实调用 snapshot / inspect-local-binary / install-local-binary / reload / set-plugin-enabled / plugin-config / uninstall）：v2 安装→发现→save→toggle→uninstall 全链路通过；浏览器 UI 点击 E2E 仍未跑。E2E 发现 adapter 卸载后 app config `plugin.theme-accent` 残留，已在 adapter 修复并复测（详见 adapter `v2-manager-e2e-evidence.md`）。
 
 ## 配置热更新（本轮新增）
 
@@ -27,3 +27,10 @@
 - `src/main.mjs`：OO 模式下 v2 slug 的 `setPluginConfig` 走 `runOpenOrpheusAction set-plugin-config`；`/api/plugin-config` 改为 await；server capability 增补 `pluginConfigSave`。
 - `ui/src/App.jsx`：OO 模式只对 v2 `config.schema` 放开「保存配置」，v1 占位保持。
 - Live：theme-accent 通过 `/v1/actions/plugin-config` 改 accent #4263eb→#0f766e/buttonRadius12；response loaded:true，`alpha-results-v2.json` config 更新；重启 OO 后仍 teal，截图验证。
+
+## manager-host HTTP E2E（2026-12-27）
+
+- 独立 `LOCALAPPDATA` profile + `app.managerHostMode: open-orpheus` 启动 source host，连接本地 OO 0.22.4（5 v1 loaded）。
+- 真实 HTTP 路由：snapshot → inspect/install theme-accent → reload → snapshot 出现 v2 row（loaded/apiVersion2/configSchema）→ /api/plugin-config 改 accent 成功且 snapshot config 更新 → disable → loaded false/disabled true → enable → loaded true → uninstall → reload 后 v1-only。
+- E2E 抓到：v2 uninstall 后 adapter app config `plugin.theme-accent` 残留；adapter 的 `controlUninstallPlugin` 现在在 keepData=false 时写 undefined 清除（appConfigCleared:true），复测通过。
+- 注意：这是 manager host HTTP API E2E，不是浏览器点击 UI E2E。

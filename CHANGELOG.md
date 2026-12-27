@@ -13,7 +13,7 @@
 
 ### Tests
 
-- `npm test` 284 pass。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线断言。
+- `npm test` 284 pass。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线断言；另完成 manager-host HTTP E2E（安装→v2 row→config save→toggle→uninstall），并修复未卸载 app config 残留。
 
 ## [1.1.21] - 2026-12-27
 
