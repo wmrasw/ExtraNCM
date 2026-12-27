@@ -70,10 +70,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
-english.DesktopTask=Create desktop shortcuts (ExtraNCM Manager + NetEase entry in official mode)
-chinesesimplified.DesktopTask=创建桌面快捷方式（ExtraNCM 管理器；官方客户端模式另建网易云入口）
-english.IconTask=Use the NetEase Cloud Music icon for the launch entry (official mode only)
-chinesesimplified.IconTask=网易云启动入口使用网易云音乐图标（仅官方客户端模式）
+english.DesktopTask=Create desktop shortcuts (ExtraNCM Manager; official client mode will also create the client entry)
+chinesesimplified.DesktopTask=创建桌面快捷方式（ExtraNCM管理器；官方客户端模式还将创建客户端入口）
+english.IconTask=Use the NetEase Cloud Music icon for the launch entry
+chinesesimplified.IconTask=网易云启动入口使用网易云音乐图标
 english.UninstallDeleteData=Delete ExtraNCM settings and plugin data?%n%nChoose No to keep them for a future reinstall.
 chinesesimplified.UninstallDeleteData=是否删除 ExtraNCM 的配置和插件数据？%n%n选择“否”将保留，以便以后重新安装。
 
