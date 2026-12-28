@@ -1,16 +1,16 @@
 {
-  "version": "1.1.32",
+  "version": "1.1.33",
   "channel": "stable",
   "releasedAt": "2026-12-28",
-  "notes": "v2 ctx.menu：payload-only 原生右键菜单改写（onOpen hide/update/add、iconColor/icon path、onClick；不自绘、不改原生菜单 CSS）；main 307 pass / adapter 99 pass；adapter 0.2.0-alpha.8 同轮发布。",
+  "notes": "v2 ctx.menu 收口：onClick.info.appMode（原 hotkey 更正）；early channel.call wrapper 修复与 v1 菜单主题（material-u-theme）顺序；md3e-glass 自绘接管；托盘/任务栏 appMode2 与 OO 0.22.4 真机验证；main 308 pass / adapter 99 pass；adapter 0.2.0-alpha.9 同轮发布。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.32/ExtraNCM-Setup-1.1.32.exe",
-    "sha256": "5e7241a88a5bbba7a618533cd25d826d110e7134327471a066eaa40818923a8c",
-    "size": 51132629
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.33/ExtraNCM-Setup-1.1.33.exe",
+    "sha256": "9a6a880363724759fd189d1f07406003b9b5731bf374e726c1c75fb195c07095",
+    "size": 51134940
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.32/ExtraNCM-1.1.32-win-x64.zip",
-    "sha256": "04d276c4243e8165d31585505fc3197146c7eeef0c1748de30cff5d27cf80024",
-    "size": 61537472
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.33/ExtraNCM-1.1.33-win-x64.zip",
+    "sha256": "751f65a485da052020a7f2791c655e090ed60422c8ca40b1acebfbc96aa19345",
+    "size": 61541520
   }
 }
