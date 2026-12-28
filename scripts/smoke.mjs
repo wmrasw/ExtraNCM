@@ -11,9 +11,13 @@ const MANAGER_EXE = join(ROOT, 'build', 'manager-host', 'ExtraNCMManager.exe');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 let failed = 0;
+let skipped = 0;
+let warned = 0;
 
-function pass(name, detail) { results.push({ ok: true, name, detail }); }
-function fail(name, detail) { results.push({ ok: false, name, detail }); failed++; }
+function pass(name, detail) { results.push({ kind: 'pass', name, detail }); }
+function fail(name, detail) { results.push({ kind: 'fail', name, detail }); failed++; }
+function skip(name, detail) { results.push({ kind: 'skip', name, detail }); skipped++; }
+function warn(name, detail) { results.push({ kind: 'warn', name, detail }); warned++; }
 
 async function httpJson(path, opts) {
   const rt = JSON.parse(readFileSync(RUNTIME_FILE, 'utf8'));
@@ -102,7 +106,8 @@ async function main() {
     if (!ui.ok || text.indexOf('ExtraNCM') < 0) throw new Error('UI 响应异常');
     pass('manager-ui', 'HTTP ' + ui.status);
   } catch (e) { fail('manager-ui', String(e.message || e)); }
-  pass('manager-host', existsSync(MANAGER_EXE) ? MANAGER_EXE : '未构建（仅警告）');
+  if (existsSync(MANAGER_EXE)) pass('manager-host', MANAGER_EXE);
+  else warn('manager-host', '未构建（不计通过）');
 
   try {
     const list = await (await fetch('http://127.0.0.1:' + ctx.cdpPort + '/json/list', { signal: AbortSignal.timeout(3000) })).json();
@@ -136,18 +141,18 @@ async function main() {
       if (state.plugins.includes('LyricBar')) {
         if (state.lyricBars > 0) pass('lyric-bar', '.lyric-bar 已挂载');
         else fail('lyric-bar', 'LyricBar 已加载但没有 .lyric-bar');
-      } else pass('lyric-bar', '未加载，跳过');
+      } else skip('lyric-bar', '未加载，跳过');
       const themeSlug = state.plugins.includes('MaterialYouTheme') ? 'MaterialYouTheme' : (state.plugins.includes('material-u-theme-ncmv3') ? 'material-u-theme-ncmv3' : null);
       if (themeSlug) {
         if (/material-you-theme/.test(state.bodyClass) && state.themeStyle) pass('theme', 'MaterialYou body class + token style 生效');
         else fail('theme', 'MaterialYou 样式未生效');
-      } else pass('theme', '未加载，跳过');
+      } else skip('theme', '未加载，跳过');
       const rnpSlug = state.plugins.find((s) => /^refinednowplaying(next)?$/i.test(s)) || null;
       if (rnpSlug) {
         const rnpHijack = hj && hj.applied && hj.applied.some((x) => String(x).toLowerCase().indexOf(rnpSlug.toLowerCase() + '::') === 0);
         if (rnpHijack && /refined-now-playing|rnp-/.test(state.bodyClass)) pass('rnp', 'hijack + body class 生效');
         else fail('rnp', 'RNP 未完全生效（hijack=' + rnpHijack + ', body=' + String(state.bodyClass).slice(0, 40) + '）');
-      } else pass('rnp', '未加载，跳过');
+      } else skip('rnp', '未加载，跳过');
     }
   } catch (e) { fail('page', String(e.message || e)); }
 
@@ -220,9 +225,13 @@ async function main() {
 }
 
 function finish() {
-  for (const r of results) console.log((r.ok ? 'PASS ' : 'FAIL ') + r.name.padEnd(12) + (r.detail || ''));
+  for (const r of results) console.log((r.kind === 'pass' ? 'PASS ' : r.kind === 'fail' ? 'FAIL ' : r.kind === 'skip' ? 'SKIP ' : 'WARN ') + r.name.padEnd(12) + (r.detail || ''));
   console.log('');
-  console.log(failed ? '冒烟失败: ' + failed + ' 项' : '冒烟通过: ' + results.length + ' 项');
+  const passed = results.filter((r) => r.kind === 'pass').length;
+  const notes = [];
+  if (skipped) notes.push('跳过 ' + skipped + ' 项');
+  if (warned) notes.push('警告 ' + warned + ' 项');
+  console.log(failed ? '冒烟失败: ' + failed + ' 项' + (notes.length ? ' / ' + notes.join(' / ') : '') : '冒烟通过: ' + passed + ' 项' + (notes.length ? ' / ' + notes.join(' / ') : ''));
   process.exitCode = failed ? 1 : 0;
 }
 

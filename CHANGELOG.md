@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.35] - 2026-12-29
+
+> 文档大检查/归纳 + `ctx.menu` 空颜色修复 + smoke 统计口径修正；README 382→147 行，内部资料移出公开 Git；main 311 pass / adapter 104 pass；adapter 0.2.1 同轮发布。
 
 ### Fixed
 

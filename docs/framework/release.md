@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.34 为当前发布版本（2026-12-28；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.1.35 为当前发布版本（2026-12-29；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 
