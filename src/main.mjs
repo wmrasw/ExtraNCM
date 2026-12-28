@@ -553,6 +553,16 @@ function releaseHelperResources(loaded) {
   }
 }
 
+// 页面 reload 后旧页面的 loaded 上报有 200ms 防抖（plugins.js scheduleRuntimeStatus），
+// 新插件 onLoad 可能先到；所以 reload 前先清掉旧页面的 helper owner，避免新插件短暂 busy，
+// 同时把旧窗口/FFT 关掉（helper.request 在同一 stdin 上先于新页的 showPage 入队）。
+function releaseHelperResourcesBeforeReload(reason) {
+  const owners = helperOwnership.owners();
+  if (!owners.overlay && !owners.audioFft) return;
+  log('helper owners released before page reload:', String(reason || 'reload'));
+  releaseHelperResources([]);
+}
+
 // runtime/plugin-status 是唯一被 token 直接写入并进入 snapshot 的页面数据：做形状与总量上限，
 // 防止任意 payload 撑大 pluginRuntimeStatus / 快照，也避免未知字段被持久化。
 function sanitizeRuntimeStatus(payload) {
@@ -1313,6 +1323,7 @@ function schedulePluginReload(reason) {
       }
       if (loader && loader.status && loader.status.attached) {
         log('插件状态变化，自动重载客户端页面:', reason);
+        releaseHelperResourcesBeforeReload(reason);
         const reloadInfo = markPageReload(reason);
         loader.reloadPage(reloadInfo.text);
       }
@@ -1615,6 +1626,7 @@ host = await startHost({
     if (launchInProgress) throw new Error('客户端正在重启，请稍候');
     if (!loader) return { reloaded: false, reason: 'loader not ready' };
     const reloadInfo = markPageReload('manual');
+    releaseHelperResourcesBeforeReload('manual');
     return await loader.reloadPage(reloadInfo.text);
   },
   recoverRuntime: (reason) => { markPageReload('recovery'); return recoverRuntime(reason || 'runtime request'); },

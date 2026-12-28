@@ -967,7 +967,14 @@ namespace ExtraNCMHelper
             ov.PageMessage += delegate(string dataJson) { OnPageMessage(windowId, ownerSlug, dataJson); };
             ov.PageReadyEvent += delegate { OnPageReady(windowId, ownerSlug); };
             ov.PageCloseRequest += delegate { OnPageCloseRequest(windowId); };
-            ov.PageErrorEvent += delegate(string message) { OnPageError(windowId, ownerSlug, message); };
+            ov.PageErrorEvent += delegate(string message) {
+                OnPageError(windowId, ownerSlug, message);
+                // 页面 ready 后 renderer 崩溃：与 OO 一样补发 onClosed(crashed) 并释放 owner，
+                // 否则窗口/owner 会卡在已死 WebView2 上，onError 之后 onClosed 永远不到。
+                if (ov.PageReady && !String.IsNullOrEmpty(message) && message.StartsWith("process-failed:", StringComparison.Ordinal)) {
+                    try { ClosePageWindow(windowId, "crashed"); } catch { }
+                }
+            };
         }
 
         private void WriteOverlayEvent(string name, Dictionary<string, object> data)

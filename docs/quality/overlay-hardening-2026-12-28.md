@@ -19,12 +19,35 @@
 
 - 官方客户端 stress 插件：连续开 4 个 page 窗口（ready 全到；id w3-w6）；第 5 个被拒：`每个插件最多同时打开 4 个 page overlay 窗口`；关闭后 `/api/helper/status owners.overlay=null`。
 - dev 目录改动触发页面 reload（overlay-board 窗口仍开）：日志 `helper.overlay owner released: overlay-board`；owner 释放后再次 reload，stress 可开 4 窗。
-  - 注：首次 reload 时旧 owner 释放比新插件 onLoad 晚约 200ms，新插件暂获 busy；这是插件切换时的已有 reload 时序，记录为观察项。
+  - 首次 reload 时旧 owner 释放比新插件 onLoad 晚约 200ms 的 race 已在 post-1.1.27 修复，见下。
 - host shutdown：overlay 窗口开着时 `npm run stop` → extrancm-helper 进程 0、客户端 CDP 仅剩 main target；之后停止 cloudmusic。无 helper 残留。
 - OO 崩溃：对 lyric target 发 CDP `Page.crash` → `state.errors=[['lyric','render-process-gone']]`；`closed=[['lyric','crashed'],['controls','plugin']]`；两个 overlay target 消失。证明 onError + onClosed('crashed') + 联动清理在 OO 真机可用。
 - 窗口开着时 **disable**：`POST /api/plugins/toggle {disabled:true}` → 自动 reload，`plugins loaded:0`，`helper.overlay owner released: overlay-board`；重新 enable → 两窗 reopen（w4/w5），owner=overlay-board。
 - helper 强杀发现：原实现 owner 仍为 overlay-board 且 `running=false`，其他插件会被旧 owner 挡住。已修：`createHelperManager onExit` → main `handleHelperExit` 释放 overlay/audioFft owner 并停 FFT loop；复测 kill 后 owners 全 null，日志 `helper.overlay owner released on helper exit: overlay-board 1`。这是 helper 进程死亡，不是 WebView2 renderer-only 崩溃注入。
-- 未覆盖：WebView2 renderer-only 崩溃注入、uninstall（live disable 已测）、dev reload 的 200ms owner 释放 race 未改。
+- 原三项未覆盖（renderer crash、live uninstall、reload race）已在 post-1.1.27 补测/修复，见下。
+
+## post-1.1.27：reload owner race 修复
+
+- 现象：dev change reload 后 `plugins loaded:1` 时新插件 onLoad 偶发 `helper.overlay 正被插件 overlay-board 占用`，数百 ms 后才 `helper.overlay owner released`。
+- 根因：页面 `scheduleRuntimeStatus` 对 loaded 上报有 200ms 防抖；新页 onLoad 早于旧页 loaded 列表上报，旧 owner 还未释放。
+- 修复：main 新增 `releaseHelperResourcesBeforeReload(reason)`；`schedulePluginReload` / `reloadPage` 在 `loader.reloadPage` 前调用 `releaseHelperResources([])`，同步清 owner 并把 `overlay.close` 先写入 helper stdin（同一管道顺序），避免新页 showPage 撞旧 owner/旧窗口。
+- 验证：dev 目录把 overlay-board 换成 overlay-race（不同 slug）→ 日志 `helper owners released before page reload: dev-change:overlay-board` → 首次 reload 即 `window.__race={ok:true,ids:["w5"]}`，无 busy；改 overlay-race/main.js 触发 reload 仍成功（w9）。
+
+## post-1.1.27：live uninstall + helper WebView2 renderer-only crash
+
+- **live uninstall**：本地安装 overlay-board（w6/w7 窗口开着，owner=overlay-board）→ `POST /api/market/uninstall {slug:overlay-board}` → `deleted:true, runtimeCleanup:true, cleanup.ok:true`，owner null，插件列表只剩 disabled 的 overlay-race；日志 `helper owners released before page reload: uninstall:overlay-board`。
+- **helper renderer crash**（只杀 WebView2 `--type=renderer` 子进程，不是 helper 整进程）：
+  - 修前：onError `process-failed:RenderProcessExited` 到，但 `closed=[]`、owner 仍为 overlay-race；窗口卡在死 WebView2。
+  - 修复：helper `WireOverlayEvents` 在 `PageReady` 后把 `process-failed:` 的 PageErrorEvent 接 `ClosePageWindow(windowId, "crashed")`；先发 overlay.error，再由 closed 释放 owner。
+  - 修后：`errors=["process-failed:RenderProcessExited"]`、`closed=[["w1","crashed"]]`、`owners.overlay=null`（与 OO Page.crash 的 onError+onClosed(crashed) 对齐）。
+- 原「未覆盖」三项（renderer crash、live uninstall、reload race）均已补测；renderer crash 只注入 renderer 子进程，helper 整进程强杀沿用上一轮。
+
+## 1.1.27 发布后验收（Windows 本机 CLI）
+
+- 下载 v1.1.27 Setup / ZIP / SHA256SUMS 到 runtime 临时目录；三份 sha256/size 与 release digest、`update.json`、`SHA256SUMS.txt` 一致：Setup `14bad6ed…` 51,110,754 B / ZIP `a8fc0185…` 61,505,064 B / SHA256SUMS `ac134558…` 186 B。
+- 远端 `https://raw.githubusercontent.com/wmrasw/ExtraNCM/master/update.json` 与本地 root `update.json` 字节相同：796 B / sha256 `a623214f…` / version 1.1.27。
+- Setup `FileVersion` / `ProductVersion` = 1.1.27；ZIP `current.txt`=1.1.27、`build-info.json.commit=8ee4f41…`；ZIP 452 entries。
+- 未重跑完整 `1.1.26 → 1.1.27` 安装器升级/覆盖重装（本轮做的是资产/元数据发布后验收）。
 
 ## 测试
 

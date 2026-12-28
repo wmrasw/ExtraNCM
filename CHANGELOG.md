@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- dev-change/manual page reload 前先释放旧 helper owner 并关闭 overlay/audioFft（`releaseHelperResourcesBeforeReload`），消除页面 loaded 上报 200ms 防抖导致的「新插件 onLoad 被旧 owner 拒绝」race。
+- helper WebView2 renderer-only 崩溃（ProcessFailed after ready）：先发 overlay.error，再 `ClosePageWindow(windowId, "crashed")`，onClosed(crashed) 并按 remaining 释放 owner；与 OO Page.crash 行为对齐。
+- 补测窗口开着时 live uninstall（deleted/runtimeCleanup/owner null）；post-1.1.27 发布后验收：下载资产 sha/size、远端 update.json、Setup VersionInfo、ZIP current.txt/buildCommit 全一致。
+
 ## [1.1.27] - 2026-12-28
 
 > overlay-board 窗口拖动 + 圆角方残留修复；OO partial setBounds 150% 漂移修复；helper 退出释放 owner；4 窗上限/启用禁用/host stop/OO crash hardening；main 299 pass / adapter 96 pass；adapter 0.2.0-alpha.6 同轮发布。

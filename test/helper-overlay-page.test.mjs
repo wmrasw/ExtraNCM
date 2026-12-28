@@ -65,6 +65,8 @@ test('helper overlay page: lifecycle callbacks and helper events are wired in bo
   assert.ok(helper.includes('overlay.ready'));
   assert.ok(helper.includes('overlay.closed'));
   assert.ok(helper.includes('overlay.error'));
+  assert.match(helper, /ov\.PageReady &&[^\n]+process-failed:/, 'post-ready ProcessFailed must be classified as a crash');
+  assert.ok(helper.includes('ClosePageWindow(windowId, "crashed")'), 'crash must close window with reason crashed');
 });
 
 test('helper overlay page: multi-window ids, max 4 and owner retention are wired in both hosts', () => {
