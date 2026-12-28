@@ -13,7 +13,7 @@
 - 构建 job 注入 `EXTRANCM_BUILD_COMMIT: ${{ github.sha }}`（`release.yml` / `release-dry-run.yml` / `windows.yml`）；`scripts/build.mjs` 写入 `build/build-info.json` 并随便携版/安装包打包，`/api/app/info` 返回 `buildCommit`，关于页显示短 hash 并可跳转 GitHub commit；本地未设置时回退 `git rev-parse HEAD`；
 - `update.json` 的 `notes` 取 CHANGELOG 当前版本段开头的摘要（`buildUpdateNotes`，优先 blockquote，其次首段/首条，最长 360 字），供管理器“软件更新”卡片展示；完整说明仍写入 GitHub Release。1.0.2 的更新简介已按此回填。
 
-1.1.30 为当前发布版本（2026-12-28 发布中；release 完成后回填 run/tag/update 提交）。
+1.1.30 为当前发布版本（2026-12-28 发布：annotated tag `v1.1.30` → `771a49b`，Release workflow run `52291996029`（dry-run `52291626799`），`update.json` 由 `9ba2a66` 推回，发布于 `2026-12-28T12:13:13Z`）。
 
 历史版本：1.1.22（2026-12-27 发布：tag `v1.1.22` 60264d9 → `f8ce08e`，Release workflow run `52122567445`（dry-run `52122256749`），`update.json` 由 `dc540df` 推回，发布于 2026-12-27T14:32:25Z）。
 
@@ -136,6 +136,7 @@ node scripts/check-release.mjs --manifest dist/update.json --expect-version 1.1.
 
 
 - 1.1.14：Release run 51254705292 / dry-run 51253302185，tag `v1.1.14` → c42a1d7，`update.json` 由 031c149 推回，发布于 2026-12-23T05:22:45Z；最终资产 Setup aafa4270…（50,645,938 B）/ ZIP c49a7a9b…（60,717,070 B）/ SHA256SUMS.txt 9c3cca59…（186 B）与 update.json digest 一致；buildCommit c42a1d7、Setup VersionInfo=1.1.14、ZIP current.txt=1.1.14、412 entries；npm test 255 pass / check / check:links / build:examples / source check / check:release full 通过；1.1.14 候选升级 EXIT=0，最终 Setup 覆盖重装后 app/info buildCommit=c42a1d7、installMode=installer、appDirs 仅 1.1.14、原 3 插件 loaded、update/check current=latest=1.1.14 / updateAvailable=false；播客播放/封面/退出恢复通过；漫游正常；一起听未覆盖；升级后 smoke 16/17（runtime-report 首报时序）。
+- 1.1.30：Release run 52291996029 / dry-run 52291626799，annotated tag `v1.1.30` → `771a49b`，`update.json` 由 `9ba2a66` 推回（sha256 `59c318af…`，792 B），发布于 2026-12-28T12:13:13Z；最终资产 Setup `f3b29a76…`（51,121,045 B）/ ZIP `6bab483c…`（61,513,799 B）/ `SHA256SUMS.txt`（`d9e44f7c…`，186 B）与 `update.json` digest 一致；main 301 pass / adapter 96 pass；legacy per-root host.lock 检测 + npm stop 优雅 shutdown；adapter 0.2.0-alpha.6 不变。
 - 1.1.29：Release run 52287967043 / dry-run 52287654995，annotated tag `v1.1.29` → `a038a90`，`update.json` 由 `45dbaa5` 推回（sha256 `daabbb15…`，804 B），发布于 2026-12-28T11:47:23Z；最终资产 Setup `46730ca5…`（51,117,746 B）/ ZIP `d446c8f1…`（61,510,964 B）/ `SHA256SUMS.txt`（`99af0e60…`，186 B）与 `update.json` digest 一致；main 300 pass / adapter 96 pass；host 单例锁共享用户数据目录、跨版本健康 host 复用；adapter 0.2.0-alpha.6 不变。
 - 1.1.28：Release run 52258626647 / dry-run 52258329913，annotated tag `v1.1.28` → `97ff6e9`，`update.json` 由 `fe9976c` 推回（sha256 `87a5c068…`，867 B），发布于 2026-12-28T08:43:12Z；最终资产 Setup `d0ad0762…`（51,117,739 B）/ ZIP `d0614709…`（61,508,023 B）/ `SHA256SUMS.txt`（`56db9f83…`，186 B）与 `update.json` digest 一致；main 299 pass / adapter 96 pass；reload owner race 修复 + helper renderer crash onClosed(crashed) + live uninstall；adapter 0.2.0-alpha.6 不变。
 - 1.1.27：Release run 52251349348 / dry-run 52251034501，annotated tag `v1.1.27` → `8ee4f41`，`update.json` 由 `378b51b` 推回（sha256 `a623214f…`，796 B），发布于 2026-12-28T07:54:20Z；最终资产 Setup `14bad6ed…`（51,110,754 B）/ ZIP `a8fc0185…`（61,505,064 B）/ `SHA256SUMS.txt`（`ac134558…`，186 B）与 `update.json` digest 一致；main 299 pass / adapter 96 pass；overlay-board 拖动 + 圆角残留修复 + OO partial setBounds 漂移修复 + hardening；adapter 0.2.0-alpha.6（130,901 B / 40 files / sha256 `3d0648ed…`）。
