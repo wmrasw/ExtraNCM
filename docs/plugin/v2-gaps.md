@@ -13,7 +13,8 @@
 - 1.1.32 起：v2 `ctx.menu.onOpen(menu)` / `ctx.menu.setIconColor(color)` 可改 payload——新增/隐藏/改文案/改图标/改图标色/禁用/hotkey 标签，并可给新增项绑 `onClick`（追加 `pc-new` 的 `winhelper.onmenuclick` 监听，不覆盖页面原动作）；官服 3.1.44 歌单/歌曲菜单真机验证通过，OO bootstrap VM 通过。**不渲染 HTML**，因此仍未解决菜单背景、圆角、字体等 CSS 主题化。
 - 残余现状：默认浅色主题与原生菜单协调；深色背景时原生菜单仍为浅色。社区主题（如 md3e-glass）通过自绘菜单实现完整样式，属于 v1 DOM/内部通道做法；v2 本轮明确不提供自绘菜单（仅 payload 改写）。
 - 建议：若未来要完整主题化，需要另立自绘菜单契约并负责 menu_id → 动作分发；未在 1.1.32 提供。
-- 涉及：theme-accent README 已知限制、docs/plugin/api-reference-v2.md `ctx.menu` / `ctx.theme`、docs/plugin/spec-v2.md §5.7.4。
+- 1.1.33 收口：runtime 加载时提前占位 `channel.call`，v1 theme wrapper 在外，`ctx.menu` 修改最后生效（`material-u-theme-ncmv3` 1.0.8 实测）；`md3e-glass-theme` 1.0.12 自绘菜单拦截后不调用原 `popupMenu`，`ctx.menu.onOpen` 不参与（不双开，theme 接管）。OO 0.22.4 MenuPanel 不消费 image_color，`iconColor` 只在官方客户端有效。`onClick.info` 的第二个值改名为 `appMode`（实测 0=歌曲、2=托盘）。托盘菜单（appMode2/kind tray）已在 OO 真机 menu-surface 验证 hide/add/onClick。
+- 涉及：theme-accent README 已知限制、docs/plugin/api-reference-v2.md `ctx.menu` / `ctx.theme`、docs/plugin/spec-v2.md §5.7.4、docs/quality/native-menu-2026-12-28.md。
 - 相关已修复：`ctx.theme.isActive/owner/onOwnerChange` 已在 0.13.1 提供（旧版 theme README 曾记录为缺口）；schema `format:color`/`pattern` 与 UI 校验已支持（见第 10 项）。
 
 ### 15. back() 成功时页面可能已先隐藏

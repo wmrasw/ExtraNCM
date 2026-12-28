@@ -47,6 +47,9 @@ test('native-menu: 没改过的菜单可以无损回写', () => {
   assert.equal(menu.kind, 'playlist');
   assert.deepEqual(serializeMenuTree(menu.items), raw);
   assert.equal(menu.appModeName, 'main');
+  const trayView = createMenuView(normalizeMenuTree([{ text: '退出', menu: true, enable: true, separator: false, children: null, image_color: '#ff7e6f68', menu_id: 'exitApp' }]), { appMode: 2, slug: 'demo' });
+  assert.equal(trayView.kind, 'tray');
+  assert.equal(trayView.appModeName, 'taskBar');
 });
 
 test('native-menu runtime: onOpen 改写 channel.call payload；清理后原样透传', async () => {
@@ -113,7 +116,7 @@ test('native-menu runtime: 添加项 onClick 通过 pc-new 的 winhelper.onmenuc
   win.channel.call('winhelper.popupMenu', function () {}, [payload, 0]);
   win.__registered['winhelper.onmenuclick']('extrancm.action-demo.ping', 0);
   assert.equal(clicks, 1);
-  assert.deepEqual(seen, { menuId: 'extrancm.action-demo.ping', actionId: 'extrancm.action-demo.ping', hotkey: 0 });
+  assert.deepEqual(seen, { menuId: 'extrancm.action-demo.ping', actionId: 'extrancm.action-demo.ping', appMode: 0 });
   win.__registered['winhelper.onmenuclick']('favorite', 0);
   assert.equal(clicks, 1);
   for (const fn of cleanups) fn();

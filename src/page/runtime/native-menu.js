@@ -76,11 +76,11 @@ var menuClickBridgeInstalled = false;
 function ensureMenuClickBridge() {
   if (menuClickBridgeInstalled) return true;
   if (typeof window === 'undefined' || !window.channel || typeof window.channel.registerCall !== 'function') return false;
-  var listener = function (menuId, hotkey) {
+  var listener = function (menuId, appMode) {
     if (menuId == null) return;
     var rec = actionCallbacks.get(String(menuId));
     if (!rec) return;
-    try { rec.fn({ menuId: String(menuId), actionId: String(menuId), hotkey: hotkey }); }
+    try { rec.fn({ menuId: String(menuId), actionId: String(menuId), appMode: appMode }); }
     catch (err) { log('menu: onClick 回调执行失败', err); }
   };
   try { Object.defineProperty(listener, '_from', { value: 'pc-new', configurable: true }); }
@@ -125,3 +125,8 @@ export function installNativeMenuApi(ctx, addCleanup) {
   });
   return api;
 }
+
+// 早期安装：在 v1 菜单主题（material-you-theme / md3e-glass）包装 channel.call 之前先占位，
+// 这样 v1 wrapper 在外、我们改写在内 -> theme 的颜色调整后，我们仍能应用 ctx.menu 的修改。
+// 若此时 channel 尚未准备好，onOpen 会再 try 一次（旧行为）。
+try { ensureHooked(); } catch (e) {}

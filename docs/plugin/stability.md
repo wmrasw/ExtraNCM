@@ -88,6 +88,9 @@
 - 只在显式 `ctx.menu.onOpen(fn)` / `ctx.menu.setIconColor(color)` 后包装 `winhelper.popupMenu`；默认原样透传；不渲染 HTML。
 - `onOpen(menu)` 可通过 `hide(id)` / `update(id, patch)` / `addAfter/addBefore/append/prepend` 等改菜单（`id/text/enabled/separator/icon/iconColor/hotkey/children/hidden`）；`iconColor` 用 CSS 颜色（与客户端 `#AABBGGRR` 互转）；`onClick` 项经追加的 `pc-new` namespace `winhelper.onmenuclick` 监听触发，不覆盖页面 `websdk` 的原菜单订阅。
 - 限界：原生菜单背景/圆角/字体/复选框等 CSS 不受控；`push_*` 菜单跳过；不处理 `winhelper.updateMenu`；`kind` 为 best-effort；依赖客户端内部 menuclick namespace，属 Experimental（无 Stable 承诺）。
+- 共存：1.1.33 起 runtime 加载时先占 channel.call，v1 theme wrapper 在外；已验证 material-u-theme-ncmv3 1.0.8 下 ctx.menu 修改最后生效。自绘菜单的 md3e-glass 会拦截 popupMenu 且不调用原调用，ctx.menu 不参与（菜单由 theme 接管）。
+- OO 0.22.4 的 MenuPanel 用 `--menu-fg` 着色、不消费 image_color：`iconColor`/`setIconColor` 在 OO 无可视效果；其它 text/icon path/hide/add/onClick 生效。官方 3.1.44 的 image_color 生效。
+- `onClick(info)` 为 `{menuId, actionId, appMode}`（1.1.33 更正：窗口第二参数实际是 appMode，不是 hotkey）。
 - 卸载/禁用清理 onOpen 处理器与 onClick 回调；无 handler 时 wrapper 透传原参数。
 
 ## 8. ctx.pages（黑胶页 + 主页面 Stable；回退页/回退 back Experimental）

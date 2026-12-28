@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `ctx.menu` 收口：runtime 模块加载时提前安装 `channel.call` 透传 wrapper，让 v1 菜单主题 wrapper 在外、ctx.menu 修改后应用；实测 `material-u-theme-ncmv3` 1.0.8 下 iconColor 不再被主题覆盖（md3e-glass 自绘菜单仍由 theme 接管，ctx.menu 不参与，不双开）。
+- `ctx.menu.onClick(info)` 的窗口参数名从 `hotkey` 更正为 `appMode`（实测歌曲=0、托盘=2）；托盘/任务栏菜单 (appMode2, kind tray) 的 hide/add/onClick 已实测。
+- 文档记录 OO 0.22.4 的 MenuPanel 不消费 `image_color`：`iconColor`/`setIconColor` 只在官方客户端生效；OO 的 text/icon path/hide/add/onClick 生效。
+
 ## [1.1.32] - 2026-12-28
 
 > v2 `ctx.menu`：payload-only 原生右键菜单改写（onOpen hide/update/add、iconColor/icon path、onClick；不自绘、不改原生菜单 CSS）；main 307 pass / adapter 99 pass；adapter 0.2.0-alpha.8 同轮发布。

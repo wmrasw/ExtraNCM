@@ -520,9 +520,12 @@ ctx.menu.setIconColor('#e11d48'); // 所有非分隔项图标着色（等价于�
 - `menu.appMode`：客户端 appMode 数值（0 main / 1 mini / 2 taskBar / 3 desktopLyrics）；`menu.appModeName` 为其人话形式；`menu.kind` 为按 menu_id 推断的 best-effort 类型（`song` / `playlist` / `tray` / `other`）。
 - `menu.items` 是规范化的可修改菜单树；字段：`id`（来自 menu_id，可能为 null）、`text`、`enabled`、`separator`、`icon`（image_path）、`iconColor`（**CSS 颜色**；与客户端 `#AABBGGRR` 自动互转，支持 #rgb/#rrggbb/#rrggbbaa/rgb()/rgba()）、`hotkey`、`children`、`hidden`。可直接改这些字段（例如给所有 `icon` 项遍历写 `iconColor`）。
 - 方法：`find(id)` / `has(id)`；`hide(id)`；`update(id, { text, enabled, icon, iconColor, hotkey, hidden })`；`addAfter(anchorId, item)` / `addBefore` / `append` / `prepend`（返回新 item 或 null）；`setIconColor(color)` 设置本菜单所有非分隔项的颜色。hide 后序列化会移除并折叠相邻/首尾分隔线。
-- 新增项：`id`（可选）、`text`、`icon`、`iconColor`、`enabled`、`hotkey`、`children`，以及 `onClick(info)`；`info` 为 `{ menuId, actionId, hotkey }`。未设 `menuId` 的 onClick 项序列化 id 为 `extrancm.<slug>.<id>`。`menuId` 可直接指定已有 menu_id（例如复用原生动作）。
+- 新增项：`id`（可选）、`text`、`icon`、`iconColor`、`enabled`、`hotkey`、`children`，以及 `onClick(info)`；`info` 为 `{ menuId, actionId, appMode }`（appMode 与 menu.appMode 相同；实测歌曲=0、托盘=2）。未设 `menuId` 的 onClick 项序列化 id 为 `extrancm.<slug>.<id>`。`menuId` 可直接指定已有 menu_id（例如复用原生动作）。
 - **onClick 实现**：用 `winhelper.onmenuclick` 的 `pc-new` 监听 namespace 追加监听（客户端自己的菜单订阅在 `websdk`；互不覆盖，内置菜单项行为不变）。仅在存在 onClick 项时注册。菜单项点击仍由客户端原生菜单负责；点击原菜单项仍执行原动作。
-- **边界**：只处理 `winhelper.popupMenu`；`push_*` 开头菜单跳过；`winhelper.updateMenu` 不处理。不支持修改原生菜单背景/圆角/字体/复选框（那需要自绘替换，不在本 API 范围）。`iconColor` 实际呈色由客户端/原生菜单配色决定（截图/主题不同可能不同）；`kind` 只是推断，不要作为稳定分类。
+- **边界**：只处理 `winhelper.popupMenu`；`push_*` 开头菜单跳过；`winhelper.updateMenu` 不处理。不支持修改原生菜单背景/圆角/字体/复选框（那需要自绘替换，不在本 API 范围）；`kind` 只是推断，不要作为稳定分类。
+- **与 v1 菜单主题的先后**：runtime 模块加载时就安装 channel.call 的透传 wrapper（早于 v1 插件包装），所以 v1 主题的 wrapper 在外、`ctx.menu` 的改写在内。实测 `material-u-theme-ncmv3` 1.0.8 下两者同时生效：theme 先改 `image_color`，`ctx.menu` 的 `iconColor`/加项/隐藏/文案随后应用；1.1.33 起此顺序有回归测试。自绘菜单的 `md3e-glass-theme` 1.0.12 会在外层拦截 `winhelper.popupMenu` 且不调用原调用，因此 `ctx.menu.onOpen` 不被调用、菜单由 md3e 接管（不双开；不会与 ctx.menu 叠加）。
+- **OO 0.22.4 的 `iconColor`**：OO `MenuPanel` 用 `--menu-fg` 给图标着色、不消费 `image_color`，所以 OO 菜单里 `iconColor`/`setIconColor` 无可视效果；`icon`（image_path）、`text`、`enabled`、隐藏、新增与 `onClick` 有效。官方客户端 3.1.44 的 `image_color`（`#AABBGGRR`）生效。
+- 实测 `appMode`：歌曲菜单 0、托盘/任务栏菜单 2（`kind: "tray"`，来自 `exitApp` 等 menu_id 的推断）；`onClick(info).appMode` 等于被点菜单的 appMode（不是 hotkey）。
 - 卸载/禁用自动移除该插件 onOpen 处理器与 onClick 回调；无处理器后 wrapper 原样透传原参数。改写在副本上序列化，不原地改原 payload。
 - 依赖客户端内部 menuclick 监听 namespace；属 Experimental，客户端升级后可能需要适配。
 

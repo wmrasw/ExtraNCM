@@ -464,7 +464,7 @@ export interface ExtraNCMMenuItemInit {
   hidden?: boolean;
   children?: ExtraNCMMenuItemInit[];
   /** 新增项点击回调；运行时追加 pc-new namespace 的 winhelper.onmenuclick 监听，不覆盖页面 websdk 原菜单动作。 */
-  onClick?: (info: { menuId: string; actionId: string; hotkey?: unknown }) => void;
+  onClick?: (info: { menuId: string; actionId: string; appMode?: number }) => void;
   /** 指定原生 menu_id；不填时 onClick 项自动命中 extrancm.<slug>.<id>。 */
   menuId?: string;
 }
