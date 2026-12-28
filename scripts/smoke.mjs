@@ -142,9 +142,9 @@ async function main() {
         if (/material-you-theme/.test(state.bodyClass) && state.themeStyle) pass('theme', 'MaterialYou body class + token style 生效');
         else fail('theme', 'MaterialYou 样式未生效');
       } else pass('theme', '未加载，跳过');
-      const rnpSlug = state.plugins.includes('RefinedNowPlayingNext') ? 'RefinedNowPlayingNext' : (state.plugins.includes('RefinedNowPlaying') ? 'RefinedNowPlaying' : null);
+      const rnpSlug = state.plugins.find((s) => /^refinednowplaying(next)?$/i.test(s)) || null;
       if (rnpSlug) {
-        const rnpHijack = hj && hj.applied && hj.applied.some((x) => String(x).indexOf(rnpSlug + '::') === 0);
+        const rnpHijack = hj && hj.applied && hj.applied.some((x) => String(x).toLowerCase().indexOf(rnpSlug.toLowerCase() + '::') === 0);
         if (rnpHijack && /refined-now-playing|rnp-/.test(state.bodyClass)) pass('rnp', 'hijack + body class 生效');
         else fail('rnp', 'RNP 未完全生效（hijack=' + rnpHijack + ', body=' + String(state.bodyClass).slice(0, 40) + '）');
       } else pass('rnp', '未加载，跳过');

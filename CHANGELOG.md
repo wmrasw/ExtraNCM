@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `ctx.menu` 包装 `channel.call` 时，原调用同步抛错会进入 catch 再回退调用一次，导致特殊情况下原调用执行两次；把原调用移到 try/catch 外，保证只调用一次并原样抛错。
+- `ctx.menu` 的早期 `channel.call` hook 仅以布尔判断已安装；`window.channel` 对象被整体替换后不会重新挂钩。现按 channel 对象 identity 重装并重置 menuclick bridge（v1 theme 同一对象包一层仍视为正常链，不重包）。
+- `scripts/smoke.mjs` 的 RNP 检查大小写敏感（实际 slug `refinednowplayingnext`），导致 rnp 检查被跳过；改为大小写无关，使 hijack/body class 检查真正执行。
+
+### Verification
+
+- 1.1.34 回归：main **309 pass** / adapter **99 pass**；官方 3.1.44 smoke **17/17**；`compat:isolated` P0 10 插件实质 **10/10**（首轮 9/10 的 Furigana 为源索引临时缺失，单独复跑 PASS）。详见 [ctx-menu-regression-2026-12-28.md](docs/quality/ctx-menu-regression-2026-12-28.md)。
+
 ## [1.1.33] - 2026-12-28
 
 > v2 `ctx.menu` 收口：`onClick.info.appMode`（原 hotkey 更正）；early `channel.call` wrapper 修复与 v1 菜单主题（material-u-theme）顺序；md3e-glass 自绘接管；托盘/任务栏 appMode2 与 OO 0.22.4 真机验证；main 308 pass / adapter 99 pass；adapter 0.2.0-alpha.9 同轮发布。

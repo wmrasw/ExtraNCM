@@ -102,6 +102,7 @@ docs/
 | [compatibility/player-takeover-0.13.2.md](compatibility/player-takeover-0.13.2.md) | 播放页接管 0.13.2 历史验证与布局记录 |
 | [quality/open-orpheus-v2-manager-2026-12-27.md](quality/open-orpheus-v2-manager-2026-12-27.md) | Open Orpheus v2 管理接入（2026-12-27 WIP） |
 | [quality/overlay-official-client-e2e-2026-12-28.md](quality/overlay-official-client-e2e-2026-12-28.md) | 官方客户端真机：helper HTML overlay + page→host loader.evalPage（2026-12-28） |
+| [quality/ctx-menu-regression-2026-12-28.md](quality/ctx-menu-regression-2026-12-28.md) | 1.1.34 ctx.menu 回归收口：throw 单调用、channel rehook、smoke/compat 结果（2026-12-28） |
 | [quality/native-menu-2026-12-28.md](quality/native-menu-2026-12-28.md) | v2 `ctx.menu` 原生右键菜单 payload-only 改写（2026-12-28，1.1.32） |
 | [quality/overlay-position-memory-2026-12-28.md](quality/overlay-position-memory-2026-12-28.md) | overlay 位置记忆 opt-in + 外部 reload 清理（2026-12-28，1.1.31） |
 | [quality/host-singleton-lock-2026-12-28.md](quality/host-singleton-lock-2026-12-28.md) | host 单例锁提升到共享用户数据目录 + legacy lock 检测/优雅 stop（2026-12-28，1.1.29 / 1.1.30） |
