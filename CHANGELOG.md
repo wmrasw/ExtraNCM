@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.34] - 2026-12-28
+
+> ctx.menu 回归收口：原 `channel.call` 同步抛错不再二次调用；`window.channel` 对象替换后自动 rehook；smoke 的 RNP slug 大小写检查修复。官方 smoke 17/17、P0 10/10（Furigana 首轮源索引缺失后复跑 PASS）、main 309 pass / adapter 99 pass；adapter 0.2.0-alpha.10 同轮发布。
 
 ### Fixed
 
