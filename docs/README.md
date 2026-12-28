@@ -102,12 +102,12 @@ docs/
 | [compatibility/player-takeover-0.13.2.md](compatibility/player-takeover-0.13.2.md) | 播放页接管 0.13.2 历史验证与布局记录 |
 | [quality/open-orpheus-v2-manager-2026-12-27.md](quality/open-orpheus-v2-manager-2026-12-27.md) | Open Orpheus v2 管理接入（2026-12-27 WIP） |
 | [quality/overlay-official-client-e2e-2026-12-28.md](quality/overlay-official-client-e2e-2026-12-28.md) | 官方客户端真机：helper HTML overlay + page→host loader.evalPage（2026-12-28） |
-| [quality/overlay-hardening-2026-12-28.md](quality/overlay-hardening-2026-12-28.md) | overlay 稳定性 hardening、窗口拖动 + 圆角残留修复（2026-12-28，Unreleased） |
-| [quality/overlay-board-dogfood-2026-12-28.md](quality/overlay-board-dogfood-2026-12-28.md) | overlay-board 示例插件 dogfood（2026-12-28，Unreleased） |
-| [quality/overlay-mixed-dpi-2026-12-28.md](quality/overlay-mixed-dpi-2026-12-28.md) | overlay 多屏混合 DPI（2026-12-28，Unreleased，post-1.1.25） |
+| [quality/overlay-hardening-2026-12-28.md](quality/overlay-hardening-2026-12-28.md) | overlay 稳定性 hardening、窗口拖动 + 圆角残留修复（2026-12-28，1.1.27） |
+| [quality/overlay-board-dogfood-2026-12-28.md](quality/overlay-board-dogfood-2026-12-28.md) | overlay-board 示例插件 dogfood（2026-12-28，1.1.26） |
+| [quality/overlay-mixed-dpi-2026-12-28.md](quality/overlay-mixed-dpi-2026-12-28.md) | overlay 多屏混合 DPI（2026-12-28，1.1.26） |
 | [quality/overlay-official-client-multiwindow-2026-12-28.md](quality/overlay-official-client-multiwindow-2026-12-28.md) | 官方客户端 3.1.44 多窗口主链路 E2E（2026-12-28，1.1.25） |
-| [quality/overlay-multiwindow-2026-12-28.md](quality/overlay-multiwindow-2026-12-28.md) | overlay 多窗口（2026-12-28，Unreleased） |
-| [quality/overlay-lifecycle-2026-12-28.md](quality/overlay-lifecycle-2026-12-28.md) | overlay 生命周期事件 + page 主动关闭（2026-12-28，Unreleased） |
+| [quality/overlay-multiwindow-2026-12-28.md](quality/overlay-multiwindow-2026-12-28.md) | overlay 多窗口（2026-12-28，1.1.25） |
+| [quality/overlay-lifecycle-2026-12-28.md](quality/overlay-lifecycle-2026-12-28.md) | overlay 生命周期事件 + page 主动关闭（2026-12-28，1.1.25） |
 | [quality/overlay-parity-2026-12-28.md](quality/overlay-parity-2026-12-28.md) | overlay 页面跨宿主几何/字体/消息一致性（2026-12-28） |
 | [quality/helper-overlay-page-e2e-2026-12-28.md](quality/helper-overlay-page-e2e-2026-12-28.md) | main helper 自定义 HTML overlay 页面端到端（2026-12-28） |
 | [quality/helper-webview2-overlay-spike-2026-12-28.md](quality/helper-webview2-overlay-spike-2026-12-28.md) | helper WebView2 自定义 overlay 可行性 spike（2026-12-28） |
