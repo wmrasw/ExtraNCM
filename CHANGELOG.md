@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- v2 `ctx.menu`：payload-only 改写 `winhelper.popupMenu`。`ctx.menu.onOpen(menu)` 可 hide / update / addAfter / addBefore / append / prepend，改 text、enabled、icon、iconColor（CSS 颜色 ↔ 客户端 `#AABBGGRR`）、hotkey；`add` 项支持 `onClick(info)`（追加 `pc-new` 的 `winhelper.onmenuclick` 监听，不覆盖页面 websdk 原菜单动作）；`ctx.menu.setIconColor(color)` 可统一所有图标着色。不渲染 HTML、不改变原生菜单 CSS；跳过 `push_*`；默认透传，无权限，v2 专属；main 307 pass / adapter 99 pass。
+
 ## [1.1.31] - 2026-12-28
 
 > overlay 位置记忆显式 opt-in（`rememberPosition: true|key`，仅 x/y，`ctx.storage` 保存，越界经 host workArea 钳制）+ 外部 reload 冷启动清旧 helper owner/窗口；main 302 pass / adapter 97 pass；adapter 0.2.0-alpha.7 同轮发布。

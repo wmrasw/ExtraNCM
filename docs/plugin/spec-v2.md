@@ -134,6 +134,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.pages` | ✅ | Stable + Experimental | 黑胶页/主页面/region/mount/black back 为 Stable；回退页与回退 back 为 Experimental |
 | `ctx.pages.mount(..., { slot:'player-content' })` | ✅ 1.0 最小版 | Stable 1.0 契约 | 黑胶页插入/隔离/清理；覆盖矩阵见 [stability.md](./stability.md) §9；0.14 旧插槽不兼容 |
 | `ctx.theme` | ✅ | Stable | theme 槽位样式托管、owner 信号（0.13.1 起）；仅 theme 槽位提供 |
+| `ctx.menu` | ✅ | Experimental | 1.1.32 payload-only 原生右键菜单改写：onOpen/hide/update/add/iconColor/onClick；不渲染 HTML、不改原生菜单 CSS；详见 api-reference-v2.md |
 | `ctx.library` / `ctx.libraries` | ✅ | Stable | 库导出、依赖方 require/get、API 版本校验 |
 | `ctx.ncm` 播放读取/控制/seek | ✅ | Stable 契约 | 同步读、同步控制、seek 校准；依赖客户端内部结构 |
 | `ctx.ncm` 旧 v1 方法 | ✅ 兼容 | 高风险/不承诺 | dispatch/call/探测/lyrics 等，见 [stability.md](./stability.md) §11 |
@@ -564,7 +565,7 @@ ctx.theme.onOwnerChange(fn);
 - 框架托管 `<style data-extrancm-theme-style="<slug>" data-extrancm-theme-style-id="<id>">`，无需自己操作 `head`；`id` 默认 `main`，仅小写字母/数字/./_/-，长度 1–32；
 - 同 id 重复注册替换旧节点；`remove()` 后再次 `update()` 会按原 id 重建；卸载/禁用自动清理全部样式并清理遗留节点；
 - 主题槽位互斥由 host/管理器维护，并有运行时槽位守卫（先卸载旧 theme 再加载新 theme）；`isActive`/`owner`/`onOwnerChange`（0.13.1 起）提供 owner 信号；插件加载即生效；监听卸载自动清理；
-- `ctx.theme` 仅作用于页面 DOM/CSS；原生右键菜单等原生窗口不受控制（v2 暂无原生菜单主题钩子，见 [v2-gaps.md](./v2-gaps.md) 第 17 项）；不是 CSS 沙箱；
+- `ctx.theme` 仅作用于页面 DOM/CSS；原生右键菜单等原生窗口不可主题化。1.1.32 起 v2 有 payload-only `ctx.menu`（5.7.4）可改项目/图标/图标色，但不能改原生菜单背景/圆角等 CSS（见 [v2-gaps.md](./v2-gaps.md) 第 17 项）；不是 CSS 沙箱；
 - 真实背景可用 `ctx.layers.mount('underlay', node)`。
 
 ### 5.7.2 ctx.pages（页面与内容区）
@@ -601,6 +602,15 @@ v2 插件通过词法作用域拿到的 `betterncm` / `betterncm_native` / `bett
 完整表、替代写法与绕过边界见 [v2-compat-guard.md](./v2-compat-guard.md)。**守卫不是沙箱**：直接访问 `window.betterncm`、`window.__EXTRANCM_CONFIG__`、DOM、`legacyNativeCmder` 等仍可绕过，由安装信任、来源审查与静态检查兜底；`ctx.ncm` / `ctx.services` 是原始对象的直接别名，不经过这层守卫。守卫策略在 1.x 内为 Stable 契约（见 [stability.md](./stability.md) §12）。
 
 原则：**安全的 v1 能力用得上就直接用**，不要为了统一再包一层；`ctx.*` 只封装高频、需要生命周期/权限/宿主协作或客户端兼容集中修复的能力。新增框架 API 需满足“多个插件共性需求 + 无法合理用现有 DOM/betterncm.* 解决 + 值得长期兼容维护”，不为单个示例加界面开关（`player-content` 的 chrome 选项即因此移除）。
+
+
+### 5.7.4 ctx.menu（原生右键菜单 payload 改写；Experimental）
+
+- 1.1.32 新增的 v2 专属能力，无需权限；v1 无 `ctx.menu`。
+- 只在显式注册 `ctx.menu.onOpen(fn)` / `ctx.menu.setIconColor(color)` 后包装 `winhelper.popupMenu`；默认原样透传。
+- 只改规范化 menu payload：可 hide/update/addAfter/addBefore/append/prepend，修改项包括 text、enabled、icon、iconColor（CSS 颜色，序列化转回客户端 `#AABBGGRR`）、hotkey 和 hidden；`onClick` 项经追加的 `pc-new` namespace `winhelper.onmenuclick` 监听触发，不覆盖页面 websdk 原订阅。
+- **不提供自绘 HTML 菜单**；原生菜单背景、圆角、字体、复选框等页面 CSS 不可控。`kind` 是 best-effort；跳过 `push_*` 推送菜单；不处理 `winhelper.updateMenu`。
+- 规范详见 [api-reference-v2.md](./api-reference-v2.md) `ctx.menu` 节。
 
 ## 5.8 不兼容声明
 

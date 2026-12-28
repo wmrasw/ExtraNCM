@@ -437,6 +437,64 @@ export interface ExtraNCMPluginEnv {
   readonly adapterVersion?: string;
 }
 
+export interface ExtraNCMMenuItem {
+  /** 稳定标识（通常来自原生 menu_id）；分隔线/部分匿名项为 null。 */
+  id: string | null;
+  text: string;
+  enabled: boolean;
+  separator: boolean;
+  /** 图标路径/URL（客户端 image_path）；null 表示无图标。 */
+  icon: string | null;
+  /** CSS 颜色（#rrggbb / #rrggbbaa / rgb()）；与客户端 #AABBGGRR 双向转换。 */
+  iconColor: string | null;
+  hotkey: string | null;
+  children: ExtraNCMMenuItem[];
+  /** 设为 true 或在 onOpen 中调用 menu.hide(id) 隐藏。 */
+  hidden: boolean;
+}
+
+export interface ExtraNCMMenuItemInit {
+  id?: string;
+  text?: string;
+  enabled?: boolean;
+  separator?: boolean;
+  icon?: string | null;
+  iconColor?: string | null;
+  hotkey?: string | null;
+  hidden?: boolean;
+  children?: ExtraNCMMenuItemInit[];
+  /** 新增项点击回调；运行时追加 pc-new namespace 的 winhelper.onmenuclick 监听，不覆盖页面 websdk 原菜单动作。 */
+  onClick?: (info: { menuId: string; actionId: string; hotkey?: unknown }) => void;
+  /** 指定原生 menu_id；不填时 onClick 项自动命中 extrancm.<slug>.<id>。 */
+  menuId?: string;
+}
+
+export interface ExtraNCMMenu {
+  /** 客户端 appMode：0 main / 1 mini / 2 taskBar / 3 desktopLyrics。 */
+  appMode: number | null;
+  appModeName: 'main' | 'mini' | 'taskBar' | 'desktopLyrics' | 'unknown';
+  /** best-effort 菜单类型（按 menu_id 判断；无法识别为 other）。 */
+  kind: 'song' | 'playlist' | 'tray' | 'other';
+  items: ExtraNCMMenuItem[];
+  find(id: string): ExtraNCMMenuItem | null;
+  has(id: string): boolean;
+  /** 把项标为 hidden，序列化时移除并折叠空分隔线。 */
+  hide(id: string): boolean;
+  update(id: string, patch: Partial<Pick<ExtraNCMMenuItem, 'text' | 'enabled' | 'icon' | 'iconColor' | 'hotkey' | 'hidden'>>): boolean;
+  addAfter(anchorId: string, item: ExtraNCMMenuItemInit): ExtraNCMMenuItem | null;
+  addBefore(anchorId: string, item: ExtraNCMMenuItemInit): ExtraNCMMenuItem | null;
+  append(item: ExtraNCMMenuItemInit): ExtraNCMMenuItem;
+  prepend(item: ExtraNCMMenuItemInit): ExtraNCMMenuItem;
+  setIconColor(color: string | null): number;
+}
+
+export interface ExtraNCMMenuApi {
+  /** 注册原生右键菜单 payload 改写项；显式调用后才包装 winhelper.popupMenu。 */
+  onOpen(fn: (menu: ExtraNCMMenu) => void): () => void;
+  /** 所有非分隔线菜单项图标统一着色（等价于 onOpen 中 menu.setIconColor）。 */
+  setIconColor(color: string | null): () => void;
+}
+
 export interface ExtraNCMPluginContext {
   slug: string;
   apiVersion: 1 | 2;
@@ -455,6 +513,8 @@ export interface ExtraNCMPluginContext {
   layers: ExtraNCMLayers;
   pages?: ExtraNCMPages;
   theme?: ExtraNCMTheme;
+  /** v2：原生右键菜单（winhelper.popupMenu payload）改写；不渲染 HTML。 */
+  menu?: ExtraNCMMenuApi;
   library?: ExtraNCMLibrary;
   libraries: ExtraNCMLibraries;
   config: Record<string, unknown>;

@@ -7,7 +7,7 @@
 ## 约定
 
 - **异步（返回 Promise）**：`ctx.fs.*`、`ctx.fs.pickFile`、`ctx.http.fetch`、`ctx.local.fetch`、`ctx.secrets.*`、`ctx.process.spawn` / `kill`、`ctx.host.overlay.*`、`ctx.audio.openFFT`、`ctx.market.*`、`ctx.hasPermission`、`ctx.pages.back`、`ctx.libraries.require`；`ctx.pages.watchRegion` / `onChange` 的订阅回调是同步调用。
-- **同步**：`ctx` 身份/属性与 `ctx.logger`、`ctx.storage.*`、`ctx.config` / `getConfig` / `setConfig` / `saveConfig`、`ctx.assets.url`、`ctx.dispose` / 生命周期注册函数、`ctx.events.on` / `once`（返回取消函数）、`ctx.layers.mount` / `z`、`ctx.pages.current` / `onChange` / `region` / `watchRegion` / `mount`、`ctx.theme.*`、`ctx.library.export`、`ctx.libraries.get`（未加载/未声明依赖会**抛错**）。
+- **同步**：`ctx` 身份/属性与 `ctx.logger`、`ctx.storage.*`、`ctx.config` / `getConfig` / `setConfig` / `saveConfig`、`ctx.assets.url`、`ctx.dispose` / 生命周期注册函数、`ctx.events.on` / `once`（返回取消函数）、`ctx.layers.mount` / `z`、`ctx.menu.onOpen` / `setIconColor`、`ctx.pages.current` / `onChange` / `region` / `watchRegion` / `mount`、`ctx.theme.*`、`ctx.library.export`、`ctx.libraries.get`（未加载/未声明依赖会**抛错**）。
 - **`ctx.ncm`**：读取与控制方法同步返回（控制方法返回 boolean；`seek` 非法参数返回 `Promise(false)`），调用方仍建议兼容 thenable；详见后文。
 - v2 未在 manifest 声明的托管能力会在 host 侧被拒绝；权限检查只覆盖框架托管路径，不是安全沙箱。
 - 插件数据根目录是 `plugin-data/<slug>/`；客户端安装目录始终只读。
@@ -494,8 +494,38 @@ const off = ctx.theme.onOwnerChange(({ owner, active }) => { ... });
 - 插件卸载/禁用时框架自动移除全部样式，开发热重载会清理同 slug 的遗留节点；
 - 主题槽位互斥与启用状态由 host/管理器维护；运行时槽位守卫会先卸载旧 theme 再加载新 theme；加载即成为 owner；`isActive()` 在插件仍加载且为当前 owner 时为 true；`owner()` 返回当前 owner slug 或 null；`onOwnerChange` 回调 `{ owner, active }` 并返回取消函数，卸载时自动清理；
 - 主题背景可配合 `ctx.layers.mount('underlay', node)` 使用（见下）；
-- `ctx.theme` 只覆盖页面 DOM/CSS：原生窗口/原生右键菜单（`winhelper.popupMenu`）不在页面 CSS 作用域，无法通过主题样式修改（默认浅色主题与原生菜单协调；深色背景限制见 [v2-gaps.md](./v2-gaps.md) 第 17 项）；不是 CSS 沙箱；
+- `ctx.theme` 只覆盖页面 DOM/CSS：原生窗口/原生右键菜单（`winhelper.popupMenu`）不在页面 CSS 作用域，无法通过主题样式修改；v2 另有 payload 级 `ctx.menu`（见下）可加减项/改图标/图标色，但不能改原生菜单背景等 CSS（见 [v2-gaps.md](./v2-gaps.md) 第 17 项）；不是 CSS 沙箱；
 - 推荐用法：默认提供与原生控件协调的浅色/中性主题，`isActive`/`onOwnerChange` 管理根类与样式生命周期。
+
+## `ctx.menu`（原生右键菜单 payload 改写，v2 专属 Experimental）
+
+`winhelper.popupMenu` 的受控 payload 钩子：**不渲染 HTML**，只改菜单数据后仍交给客户端原生菜单（OO 则交给 OO 菜单 surface）显示，因此 **不会改变菜单背景、圆角、字体**；可新增/隐藏/改文案/改图标/改图标颜色/禁用/改 hotkey 标签。v2 任意插件可用，无需权限；v1 无 `ctx.menu`。
+
+```js
+const off = ctx.menu.onOpen((menu) => {
+  if (menu.kind !== 'song') return;
+  menu.hide('download');
+  menu.update('favorite', { text: '喜欢', iconColor: '#e11d48' });
+  menu.addAfter('favorite', {
+    id: 'copy-name', text: '复制歌名', icon: '...', iconColor: '#e11d48',
+    onClick(info) { console.log(info.menuId); }
+  });
+});
+
+ctx.menu.setIconColor('#e11d48'); // 所有非分隔项图标着色（等价于遍历 onOpen）
+```
+
+- `onOpen(fn)`：注册菜单改写函数，返回取消函数；每次 `winhelper.popupMenu` 触发时按注册顺序调用。没有处理器时原样调用原 `channel.call`；处理器抛错会被记录并继续使用原菜单。
+- `setIconColor(color)`：注册对所有非分隔线项的 `iconColor` 着色；`null` 清除颜色。返回取消函数。
+- `menu.appMode`：客户端 appMode 数值（0 main / 1 mini / 2 taskBar / 3 desktopLyrics）；`menu.appModeName` 为其人话形式；`menu.kind` 为按 menu_id 推断的 best-effort 类型（`song` / `playlist` / `tray` / `other`）。
+- `menu.items` 是规范化的可修改菜单树；字段：`id`（来自 menu_id，可能为 null）、`text`、`enabled`、`separator`、`icon`（image_path）、`iconColor`（**CSS 颜色**；与客户端 `#AABBGGRR` 自动互转，支持 #rgb/#rrggbb/#rrggbbaa/rgb()/rgba()）、`hotkey`、`children`、`hidden`。可直接改这些字段（例如给所有 `icon` 项遍历写 `iconColor`）。
+- 方法：`find(id)` / `has(id)`；`hide(id)`；`update(id, { text, enabled, icon, iconColor, hotkey, hidden })`；`addAfter(anchorId, item)` / `addBefore` / `append` / `prepend`（返回新 item 或 null）；`setIconColor(color)` 设置本菜单所有非分隔项的颜色。hide 后序列化会移除并折叠相邻/首尾分隔线。
+- 新增项：`id`（可选）、`text`、`icon`、`iconColor`、`enabled`、`hotkey`、`children`，以及 `onClick(info)`；`info` 为 `{ menuId, actionId, hotkey }`。未设 `menuId` 的 onClick 项序列化 id 为 `extrancm.<slug>.<id>`。`menuId` 可直接指定已有 menu_id（例如复用原生动作）。
+- **onClick 实现**：用 `winhelper.onmenuclick` 的 `pc-new` 监听 namespace 追加监听（客户端自己的菜单订阅在 `websdk`；互不覆盖，内置菜单项行为不变）。仅在存在 onClick 项时注册。菜单项点击仍由客户端原生菜单负责；点击原菜单项仍执行原动作。
+- **边界**：只处理 `winhelper.popupMenu`；`push_*` 开头菜单跳过；`winhelper.updateMenu` 不处理。不支持修改原生菜单背景/圆角/字体/复选框（那需要自绘替换，不在本 API 范围）。`iconColor` 实际呈色由客户端/原生菜单配色决定（截图/主题不同可能不同）；`kind` 只是推断，不要作为稳定分类。
+- 卸载/禁用自动移除该插件 onOpen 处理器与 onClick 回调；无处理器后 wrapper 原样透传原参数。改写在副本上序列化，不原地改原 payload。
+- 依赖客户端内部 menuclick 监听 namespace；属 Experimental，客户端升级后可能需要适配。
+
 
 ## `ctx.layers`
 

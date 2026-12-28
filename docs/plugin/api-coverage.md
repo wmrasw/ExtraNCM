@@ -58,7 +58,7 @@
 | `ncm.call(name, ...args)` | ✅ | 高风险 | 透传 `window.channel.call`；同步返回底层结果，异常/不存在返回 undefined；v2 首次调用提醒。**不是 Leafmy BetterNCM-v3 分支的 Promise 包装**；需要回调结果时用 `channel.call(cmd, cb, args)`，见 [notes](../compatibility/notes.md) |
 | `ncm.lyrics.*` | ⚠️ | 高风险 / 不承诺 | 走 `legacyNativeCmder` 原生命令；大部分命令真机返回 true；`color/font/topMost` 等需要桌面歌词窗口激活（否则返回 false），详见 [lyrics-api.md](../framework/lyrics-api.md) |
 
-> `ctx.pages` / `ctx.theme` / `ctx.layers` 不是 `ncm` 成员，v2 用法见下方 [v2 ctx 扩展](#v2-ctx-扩展v2-专属)。
+> `ctx.pages` / `ctx.theme` / `ctx.menu` / `ctx.layers` 不是 `ncm` 成员，v2 用法见下方 [v2 ctx 扩展](#v2-ctx-扩展v2-专属)。
 
 ### fs（v1 兼容）
 
@@ -146,7 +146,8 @@
 | `ctx.pages.mount(node, { area, layer, isolate })` | ✅ | Stable | `layer: 'content'` 或 `'takeover'`；`isolate` 仅 takeover：默认 true 整层隔离、`'player'` 只隐藏原生播放页内容；自动跟随 region；返回卸载函数 |
 | `ctx.pages.mount(node, { slot: 'player-content' })` | ✅ | Stable 1.0 契约 | 0.14 增补、1.0 精简为最小插槽：插入 `#vinyl-page-container` + 隔离 `#page_pc_songplay` + 卸载清理；布局/chrome 由插件自管；**0.14 `fullBleed/hideFooter` 旧选项不兼容**；仅黑胶页容器；回退页抛错；覆盖矩阵见 stability.md §9（FM 经黑胶已验证；语音/一起听/3.1.41 未覆盖） |
 | `ctx.pages.back()` | ✅ | Stable（黑胶）/ Experimental（回退页） | 黑胶页原生关闭适配（`native-button` / `native-button-after-wake` / `escape`；失败 `failed/error`）；回退页仅尝试 Esc，失败 `unsupported`；未打开 `method:'none'`；成功返回时页面可能已先关闭 |
-| `ctx.theme.registerStyle / isActive / owner / onOwnerChange` | ✅ | Stable | 0.13 新增 `registerStyle`；**owner 信号（`isActive`/`owner`/`onOwnerChange`）0.13.1 起**；仅 `slots` 含 theme 的 v2 插件提供（`type:"theme"` 未写 `slots` 时按兼容映射归一化为 `["theme"]`）；托管 style、同 id 替换、卸载清理、运行时槽位守卫；原生右键菜单不受控 |
+| `ctx.theme.registerStyle / isActive / owner / onOwnerChange` | ✅ | Stable | 0.13 新增 `registerStyle`；**owner 信号（`isActive`/`owner`/`onOwnerChange`）0.13.1 起**；仅 `slots` 含 theme 的 v2 插件提供（`type:"theme"` 未写 `slots` 时按兼容映射归一化为 `["theme"]`）；托管 style、同 id 替换、卸载清理、运行时槽位守卫；原生菜单背景/圆角等 CSS 不受控（v2 用 `ctx.menu` 做 payload 改写） |
+| `ctx.menu.onOpen / setIconColor` | ✅ | Experimental | 1.1.32：payload-only 改写 `winhelper.popupMenu`：`onOpen(menu)` 中可 hide/update/addAfter 等；字段 `id/text/enabled/separator/icon/iconColor/hotkey/children/hidden`；`iconColor` CSS↔`#AABBGGRR`；onClick 由追加 `pc-new` 的 `winhelper.onmenuclick` 监听触发，不覆盖页面 websdk 原动作；不渲染 HTML，不能改菜单背景/圆角/字体；跳过 `push_*`；无需权限、v2 专属、卸载清理 |
 | `ctx.layers.underlay / takeover` 及全部层级 | ✅ | Stable（约定） | 0.13：underlay 真背景（z-index -1）、takeover 1500 整页接管与底层隔离；`mount` 返回卸载函数；**约定/推荐，非强制、非沙箱**；未知层级抛错 |
 | `ctx.events.on / once` | ✅ | Stable | song-changed / playback-state / progress；未知事件/非函数抛错；once 已实现；progress 播放中约 250ms 节流（原生 playprogress）、回退约 1Hz；卸载自动退订 |
 | `ctx.library.export / ctx.libraries.require / get` | ✅ | Stable | library.apiVersion、导出/依赖方 require（10s 超时、版本校验）/get；**未声明依赖或库未加载时 get() 抛错**；已加载未导出返回 `undefined`；v1 library 仍只能用全局变量 |
@@ -203,7 +204,7 @@
 - 旧版 CEF 原生窗口 hook（优先用 CDP / 伴生 helper 替代）；
 - v2 插件的旧版 `onConfig` 配置页（v1 插件保留）；
 - v2 通用 `mountFile/mountDir`、任意 `process.exec`、下载后执行（`process.download-exec`）；
-- v2 运行时沙箱/强隔离、`ctx.layers` 强制 z-index 限制、`ctx.theme` 覆盖原生右键菜单/原生窗口；
+- v2 运行时沙箱/强隔离、`ctx.layers` 强制 z-index 限制、`ctx.theme` 覆盖原生右键菜单/原生窗口（`ctx.menu` 只做 payload 级改写，不提供自绘菜单渲染）；
 - 跨客户端版本保证 hijack 规则、内部探测、`ncm.lyrics.*` 原生命令或未覆盖页面布局；
 - 通用“静默写任意管理器配置”API；helper 作为通用系统代理（任意命令/注册表/输入 hook/进程级音频采集/设备选择）。
 

@@ -2,17 +2,18 @@
 
 > 来源：实现真实示例 [theme-accent](./examples/theme-accent) 与 [player-takeover](./examples/player-takeover) 时的实测/静态核对。
 > **历史问题清单说明**：本页保留 2026-12-14 首次整理的缺口编号（#1–#17）与验证记录，便于引用；**不再作为当前能力事实源**。当前能力与实现状态以 [STATUS.md](../STATUS.md)、[api-reference-v2.md](./api-reference-v2.md)、[spec-v2.md](./spec-v2.md) 为准。
-> 2026-12-15 重排：原“未修复”区中已修复/已文档化的条目移入第二节，章节按 **仍然开放 / 限制 → 已修复 / 已文档化历史** 排列。当前仍开放的编号项只有 **#17（原生右键菜单）** 与 **#15（`back()` 时序，已知行为）**；其余原编号项 #1–#14、#16 均已修复或已文档化。另见“其他已知限制”。
+> 2026-12-15 重排：原“未修复”区中已修复/已文档化的条目移入第二节，章节按 **仍然开放 / 限制 → 已修复 / 已文档化历史** 排列。当前仍开放的编号项只有 **#15（`back()` 时序，已知行为）** 与 **#17 的残余 CSS 边界**（1.1.32 起 `ctx.menu` 已提供 payload 级 add/hide/icon/icon color 改写）；其余原编号项 #1–#14、#16 均已修复或已文档化。另见“其他已知限制”。
 > 修复插件契约/权限/层级的改动仍需单独评审；本页只记录事实与边界。
 
 ## 仍然开放 / 限制
 
-### 17. 原生右键菜单/原生 chrome 不受 ctx.theme 控制（未修复，v2 边界）
+### 17. 原生右键菜单 CSS 不可主题化（1.1.32 部分解决：`ctx.menu` payload 改写）
 
-- 现象：客户端歌曲/列表右键菜单由原生层 `winhelper.popupMenu` 绘制（页面 DOM 只有隐藏模板与 `#dawn-mock-meau`），不在页面 CSS 作用域；`ctx.theme.registerStyle` 无法改变其白色背景/圆角/图标颜色。
-- 现状：默认浅色主题与原生菜单协调；深色背景时原生菜单仍为浅色。社区主题（如 md3e-glass）通过拦截 `winhelper.popupMenu` 自绘菜单并分发菜单动作，属于 v1 DOM/内部通道做法。
-- 建议：如要让 v2 主题完整覆盖，需要框架提供受控的原生菜单主题钩子（如受控 tint/替换 renderer，并负责 menu_id → 动作分发），或把原生菜单改为页面内可主题化实现；这超出 `theme-accent` 示例的最小范围，截至 1.0 未在框架中实现。
-- 涉及：theme-accent README 已知限制、docs/plugin/api-reference-v2.md、docs/plugin/spec-v2.md。
+- 现象：客户端歌曲/列表右键菜单由原生层 `winhelper.popupMenu` 绘制（页面 DOM 只有隐藏模板与 `#dawn-mock-meau`），不在页面 CSS 作用域；`ctx.theme.registerStyle` 无法改变其白色背景/圆角/字体。
+- 1.1.32 起：v2 `ctx.menu.onOpen(menu)` / `ctx.menu.setIconColor(color)` 可改 payload——新增/隐藏/改文案/改图标/改图标色/禁用/hotkey 标签，并可给新增项绑 `onClick`（追加 `pc-new` 的 `winhelper.onmenuclick` 监听，不覆盖页面原动作）；官服 3.1.44 歌单/歌曲菜单真机验证通过，OO bootstrap VM 通过。**不渲染 HTML**，因此仍未解决菜单背景、圆角、字体等 CSS 主题化。
+- 残余现状：默认浅色主题与原生菜单协调；深色背景时原生菜单仍为浅色。社区主题（如 md3e-glass）通过自绘菜单实现完整样式，属于 v1 DOM/内部通道做法；v2 本轮明确不提供自绘菜单（仅 payload 改写）。
+- 建议：若未来要完整主题化，需要另立自绘菜单契约并负责 menu_id → 动作分发；未在 1.1.32 提供。
+- 涉及：theme-accent README 已知限制、docs/plugin/api-reference-v2.md `ctx.menu` / `ctx.theme`、docs/plugin/spec-v2.md §5.7.4。
 - 相关已修复：`ctx.theme.isActive/owner/onOwnerChange` 已在 0.13.1 提供（旧版 theme README 曾记录为缺口）；schema `format:color`/`pattern` 与 UI 校验已支持（见第 10 项）。
 
 ### 15. back() 成功时页面可能已先隐藏
@@ -29,7 +30,7 @@
 - **进度/状态边界**：原生拖动、暂停中 seek、恢复播放与 `ctx.ncm.seek` 已通过 `AudioPlayer.subscribePlayStatus` 同步；一起听/语音页未覆盖；`ctx.ncm` 读取方法以同步为主但调用方仍建议兼容 thenable，`getPlayingProgress()` 的 `current`/`position` 双字段与 `progress` 事件字段仍需归一化。
 - **helper 可选且单实例**：helper 缺失时 overlay/FFT 不可用，插件应降级；`helper.overlay`（仅 `overlay.*`）与 `audio.fft` 均为全局单实例独占 owner，第二个插件会收到占用错误；helper 当前不提供 Discord IPC，纯 HTTP/Node 集成不需要 helper。详见 [helper.md](../framework/helper.md) 与 [permissions.md](./permissions.md)。
 - **v2 不是沙箱**：v1 是信任模式；v2 是“声明即申请 + 安装/更新确认 + 托管路径检查 + 词法兼容桥守卫”，直接访问 `window.betterncm` / `window.__EXTRANCM_CONFIG__` / DOM 仍可绕过；不提供 v2 沙箱、通用 `mountFile`/`mountDir` 或任意 `exec`。详见 [permissions.md](./permissions.md) §8、[boundary.md](../framework/boundary.md) §8 与 [v2-compat-guard.md](./v2-compat-guard.md)。
-- **主题边界**：`ctx.theme` 只覆盖页面 DOM/CSS；原生窗口/原生右键菜单（`winhelper.popupMenu`）不可主题化（即 #17）。
+- **主题边界**：`ctx.theme` 只覆盖页面 DOM/CSS；原生窗口/原生右键菜单（`winhelper.popupMenu`）不可主题化。1.1.32 的 `ctx.menu` 仅做 payload 级 add/hide/icon/icon color，不能改背景/圆角（即 #17 残余）。
 - **残余边界**：直接改配置文件仍可绕过管理器前端校验（#10 残余）；复杂 JSON Schema 不支持；`ctx.pages.back()` 在回退页可能失败（#13 残余）；关闭控件选择器随客户端更新需维护（#8 残余）。
 
 ## 已修复 / 已文档化历史（0.x → 1.0）

@@ -8,6 +8,7 @@ import { onPlaybackEvent } from './store.js';
 import { mountLayer, layerZ } from './layers.js';
 import { current as pagesCurrent, onChange as pagesOnChange, region as pagesRegion, watchRegion as pagesWatchRegion, back as pagesBack, mountContent as pagesMount } from './pages.js';
 import { installThemeApi } from './theme.js';
+import { installNativeMenuApi } from './native-menu.js';
 import { releaseBootMask, setBootMaskLabel } from './boot-mask.js';
 import { createV2CompatGuard } from './v2-compat-guard.js';
 import { overlayPositionKey, rememberedOverlayOptions, rememberOverlayPosition } from '../../shared/overlay-position.mjs';
@@ -373,6 +374,7 @@ function libraryTarget(libSlug) {
         list.forEach(function (off) { try { off(); } catch (e) {} });
       });
       installThemeApi(ctx, function (fn) { hooks.unload.push(fn); });
+      installNativeMenuApi(ctx, function (fn) { hooks.unload.push(fn); });
     }
     if (ctx.apiVersion === 2) {
       if (rec.type === 'library') {

@@ -80,7 +80,15 @@
 - registerStyle(css, { id })：id 默认 main，仅小写字母/数字/./_/-，长度 1–32；托管 style 节点（data-extrancm-theme-style="<slug>"、data-extrancm-theme-style-id="<id>"）；同 id 重复注册替换旧节点；返回 { id, update(css), remove() }；remove() 后再 update() 会按原 id 重建挂载。
 - isActive() / owner() / onOwnerChange(({ owner, active }) => ...)：owner 信号自 0.13.1 起提供；插件加载即成为当前 owner，卸载/禁用释放并通知；运行时槽位守卫加载新 theme 前会先卸载旧 theme。
 - 卸载/禁用自动移除该插件全部托管样式并清理同 slug 遗留节点；onOwnerChange 监听自动清理。
-- ctx.theme 只作用于页面 DOM/CSS：原生窗口、原生右键菜单（winhelper.popupMenu）不在作用域内；CSS 内容与作用范围由插件负责，ctx.theme 不是 CSS 沙箱。
+- ctx.theme 只作用于页面 DOM/CSS：原生窗口、原生右键菜单（winhelper.popupMenu）不在作用域内；CSS 内容与作用范围由插件负责，ctx.theme 不是 CSS 沙箱。v2 的 `ctx.menu` 仅做 payload 级菜单改写（见 §7.1）。
+
+## 7.1 ctx.menu — Experimental（payload-only，v2 专属）
+
+- 1.1.32 新增；任意 v2 插件可用、无需权限，v1 无 `ctx.menu`。
+- 只在显式 `ctx.menu.onOpen(fn)` / `ctx.menu.setIconColor(color)` 后包装 `winhelper.popupMenu`；默认原样透传；不渲染 HTML。
+- `onOpen(menu)` 可通过 `hide(id)` / `update(id, patch)` / `addAfter/addBefore/append/prepend` 等改菜单（`id/text/enabled/separator/icon/iconColor/hotkey/children/hidden`）；`iconColor` 用 CSS 颜色（与客户端 `#AABBGGRR` 互转）；`onClick` 项经追加的 `pc-new` namespace `winhelper.onmenuclick` 监听触发，不覆盖页面 `websdk` 的原菜单订阅。
+- 限界：原生菜单背景/圆角/字体/复选框等 CSS 不受控；`push_*` 菜单跳过；不处理 `winhelper.updateMenu`；`kind` 为 best-effort；依赖客户端内部 menuclick namespace，属 Experimental（无 Stable 承诺）。
+- 卸载/禁用清理 onOpen 处理器与 onClick 回调；无 handler 时 wrapper 透传原参数。
 
 ## 8. ctx.pages（黑胶页 + 主页面 Stable；回退页/回退 back Experimental）
 
@@ -192,7 +200,7 @@
 - 通用文件挂载：v2 不提供 mountFile/mountDir；仅 ctx.fs（plugin-data 隔离）与 ctx.fs.pickFile（用户主动选择单文件副本）；不支持目录选择。
 - 安全沙箱/强隔离：不提供 v2 运行时沙箱、插件间隔离或 DOM 隔离保证；config.page 只是配置 UI 隔离；ctx.layers 只是层级约定；权限与守卫不是安全边界。
 - helper 通用系统代理：任意命令、注册表/开机启动/计划任务、输入 hook、窗口注入、网络监听、进程级/设备级音频捕获、原始 PCM、第二套托盘/热键实现。
-- 主题覆盖原生窗口/原生右键菜单（winhelper.popupMenu）——页面 CSS 作用域外；深色背景与原生浅色菜单的协调需插件自担或等未来受控钩子。
+- 原生菜单 CSS 主题化（背景/圆角/字体）与自绘菜单渲染；1.1.32 的 `ctx.menu` 只做 payload 级改写（可 add/hide/icon/icon color），不能改这些 CSS；深色背景与原生浅色菜单的协调仍需插件自担。
 - v2 旧版 onConfig 配置页（忽略并提醒，渲染器拒绝）；v1 保留。
 - 市场强制安装/更新/卸载（force-install / force-update / force-uninstall）；app.crash 真正崩溃（保留 no-op）；ncm.searchForData 深层搜索（占位返回 null）。
 - 客户端更新策略/插件自动更新客户端；通用“静默写任意管理器配置”API。
