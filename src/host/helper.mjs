@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { log } from '../shared/util.mjs';
 
-export function createHelperManager({ rootDir, onEvent }) {
+export function createHelperManager({ rootDir, onEvent, onExit }) {
   const exe = join(rootDir, 'helper', 'bin', 'extrancm-helper.exe');
   const state = { available: existsSync(exe), running: false, child: null, pending: new Map(), seq: 0, buffer: '', lastError: null, capabilities: null };
   const MAX_BUFFER = 1024 * 1024;
@@ -47,12 +47,13 @@ export function createHelperManager({ rootDir, onEvent }) {
         }
       });
       state.child.stderr.on('data', (d) => { state.lastError = d.toString('utf8').slice(0, 300); });
-      state.child.on('exit', () => {
+      state.child.on('exit', (code, signal) => {
         state.running = false;
         state.child = null;
         state.capabilities = null;
         for (const [, p] of state.pending) { clearTimeout(p.timer); p.reject(new Error('helper exited')); }
         state.pending.clear();
+        try { if (typeof onExit === 'function') onExit({ code: code, signal: signal }); } catch (e) { log('helper exit handler error:', String((e && e.message) || e)); }
       });
       // 启动后主动探测一次能力/版本，供 /api/helper/status、管理器与诊断展示；失败不阻塞调用。
       request('capabilities', {}, 1500).then((caps) => { state.capabilities = caps || null; }).catch(() => {});

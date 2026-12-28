@@ -22,7 +22,9 @@
   - 注：首次 reload 时旧 owner 释放比新插件 onLoad 晚约 200ms，新插件暂获 busy；这是插件切换时的已有 reload 时序，记录为观察项。
 - host shutdown：overlay 窗口开着时 `npm run stop` → extrancm-helper 进程 0、客户端 CDP 仅剩 main target；之后停止 cloudmusic。无 helper 残留。
 - OO 崩溃：对 lyric target 发 CDP `Page.crash` → `state.errors=[['lyric','render-process-gone']]`；`closed=[['lyric','crashed'],['controls','plugin']]`；两个 overlay target 消失。证明 onError + onClosed('crashed') + 联动清理在 OO 真机可用。
-- 未覆盖：helper WebView2 renderer 崩溃注入、disable/uninstall 窗口开着时的实测（正常关闭/ page close 已有覆盖）。
+- 窗口开着时 **disable**：`POST /api/plugins/toggle {disabled:true}` → 自动 reload，`plugins loaded:0`，`helper.overlay owner released: overlay-board`；重新 enable → 两窗 reopen（w4/w5），owner=overlay-board。
+- helper 强杀发现：原实现 owner 仍为 overlay-board 且 `running=false`，其他插件会被旧 owner 挡住。已修：`createHelperManager onExit` → main `handleHelperExit` 释放 overlay/audioFft owner 并停 FFT loop；复测 kill 后 owners 全 null，日志 `helper.overlay owner released on helper exit: overlay-board 1`。这是 helper 进程死亡，不是 WebView2 renderer-only 崩溃注入。
+- 未覆盖：WebView2 renderer-only 崩溃注入、uninstall（live disable 已测）、dev reload 的 200ms owner 释放 race 未改。
 
 ## 测试
 

@@ -196,7 +196,7 @@ function recreateShortcutsNow() {
 const eventLoopMonitor = createEventLoopMonitor();
 const pluginState = createPluginState(DATA_DIR);
 const safety = createSafetyState(DATA_DIR);
-const helper = createHelperManager({ rootDir: ROOT, onEvent: handleHelperEvent });
+const helper = createHelperManager({ rootDir: ROOT, onEvent: handleHelperEvent, onExit: handleHelperExit });
 const secrets = createSecretStore(DATA_DIR);
 const netFetch = createNetProxy({});
 const localNetFetch = createLocalNetProxy({});
@@ -479,6 +479,13 @@ function stopAudioFftLoop(reason) {
   audioFftLatest = null;
   audioFftBusy = false;
   if (reason) log('audio.fft stop:', reason, 'id=' + audioFftId);
+}
+
+// helper 进程崩溃/被杀后窗口已消失，不能让 owner 永远占住 overlay/FFT。
+function handleHelperExit(info) {
+  const o = helperOwnership.owners();
+  if (o.overlay) { helperOwnership.releaseOverlay(o.overlay); log('helper.overlay owner released on helper exit:', o.overlay, (info && info.code) || ''); }
+  if (o.audioFft) { helperOwnership.releaseFft(o.audioFft); stopAudioFftLoop('helper exited'); log('audio.fft owner released on helper exit:', o.audioFft); }
 }
 
 async function audioFft(action, params, context) {
