@@ -17,7 +17,8 @@ export async function acquireHostLock(opts) {
   for (;;) {
     try {
       const fd = openSync(file, 'wx');
-      writeSync(fd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }));
+      const payload = Object.assign({ pid: process.pid, startedAt: new Date().toISOString() }, (opts && opts.info && typeof opts.info === 'object') ? opts.info : {});
+      writeSync(fd, JSON.stringify(payload));
       closeSync(fd);
       return { acquired: true, file: file };
     } catch (e) {

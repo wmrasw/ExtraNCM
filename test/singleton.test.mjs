@@ -63,3 +63,19 @@ test('singleton: 明显过期的存活 PID 锁会被接管', async () => {
     releaseHostLock(t.file);
   } finally { rmSync(t.dir, { recursive: true, force: true }); }
 });
+
+test('singleton: 共享 user-data host.lock 携带锁主 runtimeFile 供跨版本健康检查', async () => {
+  const t = tempFile();
+  try {
+    const runtimeFile = join(t.dir, 'runtime.json');
+    const r = await acquireHostLock({ file: t.file, info: { runtimeFile: runtimeFile, coreVersion: '1.1.29' } });
+    assert.equal(r.acquired, true);
+    const lock = JSON.parse(readFileSync(t.file, 'utf8'));
+    assert.equal(lock.runtimeFile, runtimeFile);
+    assert.equal(lock.coreVersion, '1.1.29');
+    releaseHostLock(t.file);
+  } finally { rmSync(t.dir, { recursive: true, force: true }); }
+  const source = readFileSync('src/main.mjs', 'utf8');
+  assert.match(source, /const LOCK_FILE = join\(DATA_DIR, 'host\.lock'\)/);
+  assert.ok(!source.includes("const LOCK_FILE = join(RUNTIME_DIR, 'host.lock')"));
+});

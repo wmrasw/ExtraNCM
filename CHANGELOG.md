@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- host 单例锁从各版本 `runtime/host.lock` 提升到共享用户数据目录 `%LOCALAPPDATA%/ExtraNCM/host.lock`：锁记录带 `runtimeFile`/`coreVersion`，跨版本启动时用锁主 runtime.json 的健康检查与 URL 复用健康 host（不再按 app root 分家产生双 host）。
+- 1.1.28 发布后验收：下载资产 sha256/size 与 SHA256SUMS/update.json 一致；远端 update.json==master（867 B / `87a5c068…`）；Setup VersionInfo=1.1.28；ZIP current.txt=1.1.28 / buildCommit=97ff6e9 / 452 entries。
+
 ## [1.1.28] - 2026-12-28
 
 > overlay hardening follow-up：dev/manual reload 前释放旧 helper owner，消除 200ms loaded 上报 race；helper WebView2 renderer-only 崩溃 → onError + onClosed(crashed) + owner release；live uninstall 实测；1.1.27 发布后资产验收。main 299 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）。

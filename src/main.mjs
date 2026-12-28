@@ -725,7 +725,7 @@ function writeManagerMarker(url) {
   try { writeFileSync(MANAGER_MARKER, JSON.stringify({ url: url, at: new Date().toISOString() }, null, 2)); } catch (e) {}
 }
 const RUNTIME_FILE = join(RUNTIME_DIR, 'runtime.json');
-const LOCK_FILE = join(RUNTIME_DIR, 'host.lock');
+const LOCK_FILE = join(DATA_DIR, 'host.lock'); // 跨 app 版本共享：同一用户最多一个 host，不随版本目录分家。
 
 function managerLinkContext() {
   return {
@@ -1188,9 +1188,12 @@ function clientStatus() {
 const lock = await acquireHostLock({
   file: LOCK_FILE,
   waitMs: 15000,
-  isHealthy: async function () {
+  info: { runtimeFile: RUNTIME_FILE, coreVersion: CORE_VERSION },
+  isHealthy: async function (existing) {
     try {
-      const rt = JSON.parse(readFileSync(RUNTIME_FILE, 'utf8'));
+      // 共享锁记录锁主的 runtime.json（可能在另一个 app 版本目录），用它的 hostPort 做健康检查。
+      const runtimeFile = (existing && existing.runtimeFile) || RUNTIME_FILE;
+      const rt = JSON.parse(readFileSync(runtimeFile, 'utf8'));
       return !!(rt && rt.hostPort && await hostHealthy(rt.hostPort));
     } catch (e) { return false; }
   }
@@ -1201,7 +1204,11 @@ if (!lock.acquired) {
     process.exit(0);
   }
   let url = '';
-  try { const rt = JSON.parse(readFileSync(RUNTIME_FILE, 'utf8')); url = 'http://127.0.0.1:' + rt.hostPort + '/ui/?token=' + rt.token; } catch (e) {}
+  try {
+    const runtimeFile = (lock.existing && lock.existing.runtimeFile) || RUNTIME_FILE;
+    const rt = JSON.parse(readFileSync(runtimeFile, 'utf8'));
+    url = 'http://127.0.0.1:' + rt.hostPort + '/ui/?token=' + rt.token;
+  } catch (e) {}
   log('已有框架在运行，复用现有实例' + (url ? '：' + url : ''));
   process.exit(0);
 }
