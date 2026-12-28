@@ -1,16 +1,16 @@
 {
-  "version": "1.1.25",
+  "version": "1.1.26",
   "channel": "stable",
   "releasedAt": "2026-12-28",
-  "notes": "overlay 生命周期事件（onReady / onClosed / onError、页面 close）+ 同 owner 最多 4 个 page overlay 窗口（id 隔离、最后一个窗口关闭才释放 owner）；OO 与 main helper 双端实机验证；main 297 pass / adapter 95 pass；adapter 0.2.0-alpha.4 同轮发布。",
+  "notes": "overlay 多屏混合 DPI（helper per-monitor-v2 + DIP 布局；合成多屏测试 + 单屏 150% 实机）+ overlay-board 双窗口示例（官方客户端 UIA 真按钮 / OO DOM click）；adapter v2 兼容基线 1.1.21→1.1.25；main 299 pass / adapter 95 pass；adapter 0.2.0-alpha.5 同轮发布。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.25/ExtraNCM-Setup-1.1.25.exe",
-    "sha256": "2b0e843a49ab25a01c53abe793df3fb831027676086dd279b3b50ea6200a6569",
-    "size": 51101922
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.26/ExtraNCM-Setup-1.1.26.exe",
+    "sha256": "fd887bb6b9b7cc15e5e564be598d08f0468dcb8bf850cf6fe6b20c97cb8e1d38",
+    "size": 51105483
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.25/ExtraNCM-1.1.25-win-x64.zip",
-    "sha256": "808c3ed2610f99418758131c60b04b2cd3c7dce497de380e4f851dc40065936b",
-    "size": 61477562
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.26/ExtraNCM-1.1.26-win-x64.zip",
+    "sha256": "0c44d993e69ca6e7dd21f9f995b7a3c2d0b7c2f024f5ab490686a0d4a104f5cc",
+    "size": 61498526
   }
 }
