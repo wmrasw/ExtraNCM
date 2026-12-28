@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.29] - 2026-12-28
+
+> host 单例锁提升到共享用户数据目录：锁记录 runtimeFile/coreVersion，跨版本健康 host 复用，消除 app root 分家导致的双 host；main 300 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）；1.1.28 发布后验收通过。
 
 ### Fixed
 
