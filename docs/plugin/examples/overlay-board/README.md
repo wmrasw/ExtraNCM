@@ -56,8 +56,8 @@ npm run build:examples
 
 插件主页面的 `window.__overlayBoard` 暴露只读/调试入口（不是公开 API）：`state`、`ids()`、`acks`、`closed`、`step(n)`、`togglePlayback()`、`toggleClickThrough()`、`closeAll()`。用于自动化验证页面→main 消息与状态流。
 
-## 验证（2026-12-28）
+## 验证（2026-12-28，1.1.26 发布轮）
 
-- ExtraNCM **1.1.25** + 官方客户端 3.1.44.205670（helper WebView2）与 Open Orpheus 0.22.4（Electron）分别在真机加载。
+- ExtraNCM **1.1.26**（示例 engines 最低 1.1.25） + 官方客户端 3.1.44.205670（helper WebView2）与 Open Orpheus 0.22.4（Electron）分别在真机加载。
 - 两窗口 `id` 为 `w1` / `w2`，`ready` 各自到达；页面 ack 与 `lastMessage` 验证 page→main；`step` / `toggleClickThrough` 验证 main→两页更新；关闭控制条走 page close 并联动关闭歌词条。
 - 主仓 `npm test` 299 pass；`npm run build:examples` 通过；证据见 [overlay-board-dogfood-2026-12-28.md](../../../quality/overlay-board-dogfood-2026-12-28.md)。

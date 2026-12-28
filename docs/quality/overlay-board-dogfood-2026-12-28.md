@@ -1,4 +1,4 @@
-# overlay-board 示例插件 dogfood（2026-12-28，Unreleased，post-1.1.25）
+# overlay-board 示例插件 dogfood（2026-12-28，1.1.26 / adapter 0.2.0-alpha.5）
 
 目标：用真实 v2 示例插件把多窗口 + 生命周期 + page↔host 消息从“协议探针”提升为可用范例。新示例：[docs/plugin/examples/overlay-board](../plugin/examples/overlay-board/README.md)。
 
@@ -32,4 +32,4 @@
 
 - main **299 pass**（新增 examples-guard overlay-board 断言）；adapter **95 pass**（baseline 测试 1.1.25）。
 - 示例可被 `npm run build:examples` 打包、可被 OO 与官方客户端加载并用真实按钮驱动。
-- adapter WIP：`V2_EXTRA_BASELINE: 1.1.21 → 1.1.25`；`docs/v2-compat-scope.md` 同步；需等下一次 adapter alpha 携带。
+- 已随 adapter **0.2.0-alpha.5** 发布：`V2_EXTRA_BASELINE: 1.1.21 → 1.1.25`；`docs/v2-compat-scope.md` 同步。

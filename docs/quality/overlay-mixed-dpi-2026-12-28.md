@@ -1,4 +1,4 @@
-# overlay 多屏混合 DPI（2026-12-28，Unreleased，post-1.1.25）
+# overlay 多屏混合 DPI（2026-12-28，1.1.26）
 
 目标：修掉 helper 的 `GetSystemDpi()` 全局换算法——以前主屏 150%、副屏 100% 时，副屏上的 overlay 宽高与 x/y 会按系统 DPI 错位。
 
