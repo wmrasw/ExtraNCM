@@ -16,7 +16,8 @@ plugin.onLoad(async function (ctx) {
     playing: false,
     progress: 0,
     clickThrough: true,
-    ready: []
+    ready: [],
+    errors: []
   };
   var lyric = null;
   var controls = null;
@@ -25,6 +26,7 @@ plugin.onLoad(async function (ctx) {
   var disposed = false;
   var pushTimer = null;
   var syncTimer = null;
+  var drag = null;
 
   function log(msg) { try { if (ctx.logger && ctx.logger.info) ctx.logger.info('overlay-board: ' + msg); } catch (e) {} }
   function normalizeSong(raw) {
@@ -119,9 +121,43 @@ plugin.onLoad(async function (ctx) {
       }).catch(function (e) { log('setClickThrough: ' + (e && e.message || e)); });
     } else schedulePush();
   }
-  function onMessage(msg) {
+  function flushDrag() {
+    if (!drag || drag.busy || !drag.pending) return;
+    var d = drag;
+    var p = d.pending;
+    d.pending = null;
+    d.busy = true;
+    var h = d.which === 'lyric' ? lyric : controls;
+    var target = { x: Math.round(d.x + p.dx), y: Math.round(d.y + p.dy) };
+    if (typeof d.width === 'number') target.width = d.width;
+    if (typeof d.height === 'number') target.height = d.height;
+    Promise.resolve(h.setBounds(target)).then(function (s) {
+      d.busy = false;
+      if (s && typeof s.x === 'number') state.bounds[d.which] = { x: s.x, y: s.y, width: s.width != null ? s.width : d.width, height: s.height != null ? s.height : d.height };
+      if (d.pending) flushDrag();
+      else if (d.done && drag === d) drag = null;
+    }).catch(function (e) { d.busy = false; if (drag === d) drag = null; log('drag: ' + (e && e.message || e)); });
+  }
+  function onDrag(which, msg) {
+    if (msg.type === 'dragStart') {
+      var b = state.bounds && state.bounds[which];
+      if (b) drag = { which: which, x: b.x, y: b.y, width: b.width, height: b.height, busy: false, pending: null, done: false };
+      return true;
+    }
+    if (msg.type === 'drag') {
+      if (drag && drag.which === which) { drag.pending = { dx: Number(msg.dx) || 0, dy: Number(msg.dy) || 0 }; flushDrag(); }
+      return true;
+    }
+    if (msg.type === 'dragEnd') {
+      if (drag && drag.which === which) { drag.done = true; if (!drag.busy) drag = null; }
+      return true;
+    }
+    return false;
+  }
+  function onMessage(which, msg) {
     if (!msg || typeof msg !== 'object') return;
     if (window.__overlayBoard) { window.__overlayBoard.lastMessage = msg; if (msg.type === 'ack' && window.__overlayBoard.acks.length < 80) window.__overlayBoard.acks.push(msg); }
+    if (onDrag(which, msg)) return;
     if (msg.type === 'next') step(1);
     else if (msg.type === 'prev') step(-1);
     else if (msg.type === 'toggle') togglePlayback();
@@ -156,14 +192,18 @@ plugin.onLoad(async function (ctx) {
     throw e;
   }
 
-  lyric.onMessage(onMessage);
-  controls.onMessage(onMessage);
+  state.bounds = {
+    lyric: { x: lyric.state.x, y: lyric.state.y, width: lyric.state.width, height: lyric.state.height },
+    controls: { x: controls.state.x, y: controls.state.y, width: controls.state.width, height: controls.state.height }
+  };
+  lyric.onMessage(function (msg) { onMessage('lyric', msg); });
+  controls.onMessage(function (msg) { onMessage('controls', msg); });
   lyric.onReady(function () { state.ready.push('lyric'); });
   controls.onReady(function () { state.ready.push('controls'); });
   lyric.onClosed(function (r) { onClosed('lyric', r); });
   controls.onClosed(function (r) { onClosed('controls', r); });
-  lyric.onError(function (e) { log('lyric error: ' + (e && e.message || e)); });
-  controls.onError(function (e) { log('controls error: ' + (e && e.message || e)); });
+  lyric.onError(function (e) { state.errors.push(['lyric', e && e.message || String(e)]); log('lyric error: ' + (e && e.message || e)); });
+  controls.onError(function (e) { state.errors.push(['controls', e && e.message || String(e)]); log('controls error: ' + (e && e.message || e)); });
 
   try { offs.push(ctx.events.on('song-changed', function (song) { applySong(song); schedulePush(); })); } catch (e) {}
   try { offs.push(ctx.events.on('playback-state', function (st) { applyPlayback(st); schedulePush(); })); } catch (e) {}

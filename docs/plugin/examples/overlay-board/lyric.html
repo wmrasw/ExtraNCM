@@ -9,7 +9,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
   body { font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; color: #fff; }
-  #board { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 26px 12px; border-radius: 22px; border: 1px solid rgba(255,255,255,.14); background: linear-gradient(135deg, rgba(23,26,42,.94), rgba(47,31,70,.9)); box-shadow: 0 10px 36px rgba(0,0,0,.36); }
+  #board { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 26px 12px; border-radius: 22px; border: 1px solid rgba(255,255,255,.14); background: linear-gradient(135deg, rgba(23,26,42,.94), rgba(47,31,70,.9)); box-shadow: 0 10px 36px rgba(0,0,0,.36); touch-action: none; }
   .top { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; letter-spacing: .3px; opacity: .82; }
   .dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #ff6e9f; box-shadow: 0 0 12px #ff6e9f; }
   #song { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffe8f1; font-weight: 600; }
@@ -31,6 +31,29 @@
   <script>
   (function () {
     var $ = function (id) { return document.getElementById(id); };
+    var dragOrigin = null;
+    function dragDown (e) {
+      if (e.button !== 0) return;
+      dragOrigin = { x: e.screenX, y: e.screenY };
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+      window.extrancmOverlay.postMessage({ type: 'dragStart' });
+      e.preventDefault();
+    }
+    function dragMove (e) {
+      if (!dragOrigin) return;
+      window.extrancmOverlay.postMessage({ type: 'drag', dx: Math.round(e.screenX - dragOrigin.x), dy: Math.round(e.screenY - dragOrigin.y) });
+    }
+    function dragUp (e) {
+      if (!dragOrigin) return;
+      dragOrigin = null;
+      window.extrancmOverlay.postMessage({ type: 'dragEnd' });
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+    var boardEl = $('board');
+    boardEl.addEventListener('pointerdown', dragDown);
+    boardEl.addEventListener('pointermove', dragMove);
+    boardEl.addEventListener('pointerup', dragUp);
+    boardEl.addEventListener('pointercancel', dragUp);
     function apply (d) {
       if (!d || typeof d !== 'object') return;
       var i = Number(d.index) || 0;

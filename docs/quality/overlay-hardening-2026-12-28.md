@@ -1,0 +1,30 @@
+# overlay 稳定性 hardening + 窗口拖动（2026-12-28，Unreleased，post-1.1.26）
+
+背景：1.1.26 后按用户要求做 overlay hardening 与**真实窗口拖动**测试；用户只有一块屏，所以**不做多屏混合 DPI 实机**（仍只有合成测试）。
+
+## 窗口拖动（overlay-board 示例）
+
+- 示例新增拖动：控制条顶部 summary 区按住可拖；关闭歌词条鼠标穿透后可拖歌词条。页面用 pointer capture 发 `dragStart → drag(dx,dy) → dragEnd`，main 排队调用 `handle.setBounds`，`state.bounds` 记录 x/y/width/height；拖动过程同时带显式 width/height（DIP）。
+- **官方客户端 3.1.44.205670（helper WebView2）**：用 Win32 鼠标事件（SetCursorPos + mouse_event）真实拖动控制条：
+  - `bounds controls 40,40,420,92 → 120,70,420,92`；宽度/高度保持 420×92。
+  - UIA 真点击「穿透：开」→ clickThrough=false；真实拖动歌词条 `473,809,760,150 → 533,839,760,150`，尺寸保持。
+- **Open Orpheus 0.22.4**：真实 OS 鼠标拖动控制条 `40,40,420,92 → 160,70,420,92`；`innerWidth/innerHeight=420×92`，`screenX/screenY=160/70`。OO 拖动测试中发现并修复下面的核心 bug。
+- **发现并修复**：OO 只传 `setBounds({x,y})` 时，`normalizeOverlayBounds(input, cur.win.getBounds())` 在 150% 缩放下 `getBounds()` 会漂移（420×92 → 494×156 一次拖动后增长）。修复：
+  1. OO `plugin/v2-overlay.mjs::setBounds` 改用 `cur.bounds`（上次请求的 DIP）作为 partial 基准，不再用会漂移的 `win.getBounds()`；
+  2. 示例拖动始终发送完整 x/y/width/height；
+  3. 新增回归测试 `v2 overlay: repeated partial setBounds keeps DIP size stable even if win.getBounds drifts`（adapter 96 pass）。
+  - 修复后 OO 真实拖动后 `innerWidth/innerHeight=420×92`、bounds `160,70,420,92`。
+
+## 4 窗口上限 / reload / shutdown / crash
+
+- 官方客户端 stress 插件：连续开 4 个 page 窗口（ready 全到；id w3-w6）；第 5 个被拒：`每个插件最多同时打开 4 个 page overlay 窗口`；关闭后 `/api/helper/status owners.overlay=null`。
+- dev 目录改动触发页面 reload（overlay-board 窗口仍开）：日志 `helper.overlay owner released: overlay-board`；owner 释放后再次 reload，stress 可开 4 窗。
+  - 注：首次 reload 时旧 owner 释放比新插件 onLoad 晚约 200ms，新插件暂获 busy；这是插件切换时的已有 reload 时序，记录为观察项。
+- host shutdown：overlay 窗口开着时 `npm run stop` → extrancm-helper 进程 0、客户端 CDP 仅剩 main target；之后停止 cloudmusic。无 helper 残留。
+- OO 崩溃：对 lyric target 发 CDP `Page.crash` → `state.errors=[['lyric','render-process-gone']]`；`closed=[['lyric','crashed'],['controls','plugin']]`；两个 overlay target 消失。证明 onError + onClosed('crashed') + 联动清理在 OO 真机可用。
+- 未覆盖：helper WebView2 renderer 崩溃注入、disable/uninstall 窗口开着时的实测（正常关闭/ page close 已有覆盖）。
+
+## 测试
+
+- main **299 pass**（examples-guard 增 drag 断言；无新增顶层测试）；adapter **96 pass**（+partial setBounds 回归）。
+- ExtraNCM-plugins 同步：overlay-board 已进 examples（第一次 sync 7402 B、第二版 7522 B）；Pages run `52245208266` success（head `b228950`）；在线 examples.json 9 项包含 overlay-board，下载文件 7522 B / sha256 `e1a61458…`（本地与线上 zip 内容相同，仅压缩字节不同）。

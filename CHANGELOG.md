@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- overlay-board 示例窗口拖动：控制条 summary / 关穿透后的歌词条按 pointer capture 发送 dragStart/drag/dragEnd，main 排队 setBounds（显式 DIP x/y/width/height）；官方客户端真实 OS 鼠标拖动双窗通过；OO 0.22.4 真实拖动通过。
+
+### Fixed
+
+- OO overlay partial `setBounds({x,y})` 在 150% 缩放下因 `win.getBounds()` 漂移而逐次放大窗口（420×92 → 494×156）；改用 `cur.bounds` 后稳定；regression test，adapter **96 pass**。
+- hardening：官方客户端 4 窗上限 / 5th reject、host stop 清 helper、dev reload 释放 owner、OO `Page.crash` → onError + onClosed crashed 联动清理；见 [overlay-hardening-2026-12-28.md](docs/quality/overlay-hardening-2026-12-28.md)。
+- overlay-board 已同步 ExtraNCM-plugins examples（Pages `52245208266` success；在线 examples.json 9 项）。
+
 ## [1.1.26] - 2026-12-28
 
 > overlay 多屏混合 DPI（helper per-monitor-v2 + DIP 布局；合成多屏测试 + 单屏 150% 实机）+ overlay-board 双窗口示例（官方客户端 UIA 真按钮 / OO DOM click）；adapter v2 兼容基线 1.1.21→1.1.25；main 299 pass / adapter 95 pass；adapter 0.2.0-alpha.5 同轮发布。
