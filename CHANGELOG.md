@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.30] - 2026-12-28
+
+> host lock 过渡收尾：旧版 per-root host.lock 检测（健康旧 host 复用 URL、不抢启动中 host）+ `npm run stop` 走 token 保护 `/api/host/shutdown` 优雅清理；main 301 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）。
 
 ### Fixed
 
