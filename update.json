@@ -1,16 +1,16 @@
 {
-  "version": "1.1.24",
+  "version": "1.1.25",
   "channel": "stable",
-  "releasedAt": "2026-12-27",
-  "notes": "自定义 HTML overlay 页面：OO Electron + main helper WebView2 对齐（showPage/handle，透明/置顶/点透/DPI，onData 与 postMessage↔onMessage）；官方客户端 3.1.44 真机验证，跨宿主 720×230@1.5 几何一致。",
+  "releasedAt": "2026-12-28",
+  "notes": "overlay 生命周期事件（onReady / onClosed / onError、页面 close）+ 同 owner 最多 4 个 page overlay 窗口（id 隔离、最后一个窗口关闭才释放 owner）；OO 与 main helper 双端实机验证；main 297 pass / adapter 95 pass；adapter 0.2.0-alpha.4 同轮发布。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.24/ExtraNCM-Setup-1.1.24.exe",
-    "sha256": "620437e0d42d96f0edeafc9e0420f1bfc50b41adb6e3241a1b3faf8602803b44",
-    "size": 51096379
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.25/ExtraNCM-Setup-1.1.25.exe",
+    "sha256": "2b0e843a49ab25a01c53abe793df3fb831027676086dd279b3b50ea6200a6569",
+    "size": 51101922
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.24/ExtraNCM-1.1.24-win-x64.zip",
-    "sha256": "e705d2ae47f31593f85ba98a5514a76fa8580899588806aa355e6fe9bf6d50e1",
-    "size": 61468120
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.25/ExtraNCM-1.1.25-win-x64.zip",
+    "sha256": "808c3ed2610f99418758131c60b04b2cd3c7dce497de380e4f851dc40065936b",
+    "size": 61477562
   }
 }
