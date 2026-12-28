@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.27] - 2026-12-28
+
+> overlay-board 窗口拖动 + 圆角方残留修复；OO partial setBounds 150% 漂移修复；helper 退出释放 owner；4 窗上限/启用禁用/host stop/OO crash hardening；main 299 pass / adapter 96 pass；adapter 0.2.0-alpha.6 同轮发布。
 
 ### Added
 
@@ -8,7 +10,7 @@
 
 ### Fixed
 
-- 官方客户端 helper overlay 圆角外半透明方残留：根因 overlay-board 圆角卡片外扩 `box-shadow` 被矩形窗口裁切；改 `inset` 高光（圆角 corner pixel 243→255）。helper 另对齐 DWM backdrop none/dark + after-init transparent background。
+- 官方客户端 helper overlay 圆角外半透明方残留：根因 overlay-board 圆角卡片外扩 `box-shadow` 被矩形窗口裁切；改 `inset` 高光（圆角 corner pixel 243→255）。
 - helper 进程崩溃/被杀后 owner 不释放（overlay/FFT 会永久挡住其他插件）：helper manager 增加 `onExit`，main 清 owner 并停 FFT；实测强杀 → owners null。窗口开着时 `plugins/toggle` disable → reload 释放 owner，reenable 两窗重开。
 - OO overlay partial `setBounds({x,y})` 在 150% 缩放下因 `win.getBounds()` 漂移而逐次放大窗口（420×92 → 494×156）；改用 `cur.bounds` 后稳定；regression test，adapter **96 pass**。
 - hardening：官方客户端 4 窗上限 / 5th reject、host stop 清 helper、dev reload 释放 owner、OO `Page.crash` → onError + onClosed crashed 联动清理；见 [overlay-hardening-2026-12-28.md](docs/quality/overlay-hardening-2026-12-28.md)。
