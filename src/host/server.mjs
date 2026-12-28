@@ -214,6 +214,12 @@ export function startHost(opts) {
       sendJSON(res, 401, { ok: false, error: 'bad token' }); return;
     }
     if (typeof opts.noteActivity === 'function') { try { opts.noteActivity(); } catch (e) {} }
+    if (route === '/api/host/shutdown' && req.method === 'POST') {
+      if (typeof opts.shutdownHost !== 'function') { sendJSON(res, 501, { ok: false, error: 'shutdown unavailable' }); return; }
+      sendJSON(res, 200, { ok: true, stopping: true });
+      setTimeout(function () { try { opts.shutdownHost(); } catch (e) {} }, 30);
+      return;
+    }
     if (route === '/api/fs/read_file_text' && req.method === 'GET') {
       try {
         const filePath = url.searchParams.get('path') || '';

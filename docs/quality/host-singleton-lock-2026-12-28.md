@@ -16,3 +16,12 @@
   1. host1 从仓库 root 启动，监听 60789，共享锁 `runtime/lock-share-test/appdata/ExtraNCM/host.lock` 记录 pid 51956 / runtimeFile=runtime/runtime.json / coreVersion 1.1.28；
   2. host2 从复制 src 的第二个 app root（其余大目录 junction）以同一 LOCALAPPDATA 启动 → 输出 `已有框架在运行，复用现有实例：http://127.0.0.1:60789/ui/?token=…`，exit 0，且未生成第二份 runtime.json（未启动第二个 host）。
 - 限制：旧于该修复的版本仍使用各自 app root 的旧锁，滚动升级期间旧+新仍可能并存；修复后版本之间共享锁。
+
+## 1.1.30 follow-up：legacy lock 检测 + 优雅 stop
+
+- 旧版（<=1.1.28）的 per-root lock 仍可能存在：启动前 `legacyHostLockCandidates` 扫描 `RUNTIME_DIR/host.lock`、`PACKAGE_BASE_DIR/app/*/runtime/host.lock`、`%LOCALAPPDATA%/Programs/ExtraNCM/app/*/runtime/host.lock`。
+- 找到存活旧 host 时用其 `runtime.json` 的 hostPort 调 `/api/health`：健康 → 复用其 URL 并 exit；启动中/不健康 → 等 15s 后退出让用户重试，避免双 host。新→旧方向（先开新 host 再开旧版）无法约束旧代码。
+- 实测假旧 host（http health）：新 host exit 0，日志 `检测到旧版本框架在运行，复用现有实例：http://127.0.0.1:65370/ui/?token=…`，healthHits=1。
+- `npm run stop`：先读共享 host.lock 的 runtimeFile → `POST /api/host/shutdown` → 等 pid 退出；超时/失败回落 `frameworks.ps1 -Kill` / taskkill。新增 token 保护 `/api/host/shutdown` route。
+- 实测：临时 appdata 启动 host pid 40024 / port 60767 → `node scripts/stop.mjs` exit 0 输出 `已优雅停止框架 (pid 40024)` → 共享 host.lock 与 runtime.json 均已删除、进程消失。
+- tests：main **301 pass**（+legacy candidate 单测；server 测试补 `/api/host/shutdown`）；cross-root 旧 1.1.29 锁共享验证仍通过。

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { acquireHostLock, releaseHostLock, pidAlive } from '../src/host/singleton.mjs';
+import { acquireHostLock, releaseHostLock, pidAlive, legacyHostLockCandidates } from '../src/host/singleton.mjs';
 
 function tempFile() {
   const dir = mkdtempSync(join(tmpdir(), 'ncm-lock-'));
@@ -78,4 +78,21 @@ test('singleton: 共享 user-data host.lock 携带锁主 runtimeFile 供跨版�
   const source = readFileSync('src/main.mjs', 'utf8');
   assert.match(source, /const LOCK_FILE = join\(DATA_DIR, 'host\.lock'\)/);
   assert.ok(!source.includes("const LOCK_FILE = join(RUNTIME_DIR, 'host.lock')"));
+});
+
+test('singleton: 旧版 per-root host.lock candidates 覆盖本 root、同安装 app 目录与 LOCALAPPDATA 安装目录', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ncm-legacy-lock-'));
+  try {
+    const runtimeDir = join(dir, 'src-root', 'runtime');
+    mkdirSync(runtimeDir, { recursive: true });
+    const sameRoot = join(runtimeDir, 'host.lock'); writeFileSync(sameRoot, '{}');
+    const packageBase = join(dir, 'pkg');
+    const pkgApp = join(packageBase, 'app', '1.1.28', 'runtime'); mkdirSync(pkgApp, { recursive: true });
+    const pkgLock = join(pkgApp, 'host.lock'); writeFileSync(pkgLock, '{}');
+    const localBase = join(dir, 'local');
+    const localApp = join(localBase, 'Programs', 'ExtraNCM', 'app', '1.1.27', 'runtime'); mkdirSync(localApp, { recursive: true });
+    const localLock = join(localApp, 'host.lock'); writeFileSync(localLock, '{}');
+    const got = legacyHostLockCandidates({ runtimeDir: runtimeDir, packageBaseDir: packageBase, localAppData: localBase }).slice().sort();
+    assert.deepEqual(got, [sameRoot, pkgLock, localLock].sort());
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

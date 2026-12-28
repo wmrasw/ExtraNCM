@@ -44,7 +44,8 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     getPageReloadReason: () => ({ ok: true }),
     reloadPage: () => ({ reloaded: true }),
     openManager: () => ({ ok: true }),
-    close: () => host.close()
+    close: () => host.close(),
+    shutdownHost: () => { calls.push(['shutdown']); }
   });
   const baseUrl = 'http://127.0.0.1:' + host.port;
   const headers = { 'content-type': 'application/json', 'x-extrancm-token': token, 'x-extrancm-capability': 'ticket-ok' };
@@ -126,6 +127,12 @@ test('host server: v2 capability 票据和 v1 兼容通道', async () => {
     r = await fetch(baseUrl + '/api/logs/tail?lines=2', { headers: { 'x-extrancm-token': token } }).then((x) => x.json());
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.deepEqual(r.result.lines, ['one', 'two']);
+
+    r = await post('/api/host/shutdown', {});
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.stopping, true);
+    await new Promise(function (resolve) { setTimeout(resolve, 80); });
+    assert.deepEqual(calls[calls.length - 1], ['shutdown']);
   } finally {
     host.close();
     rmSync(root, { recursive: true, force: true });

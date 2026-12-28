@@ -7,7 +7,7 @@ import { safeUnzip, safeEntryRel } from './shared/zip.mjs';
 import { resolveOverlayPage, overlayMessageDispatchExpression } from './shared/overlay-page.mjs';
 import { spawn, execFile, exec } from 'node:child_process';
 import { startHost } from './host/server.mjs';
-import { acquireHostLock, releaseHostLock } from './host/singleton.mjs';
+import { acquireHostLock, releaseHostLock, pidAlive, legacyHostLockCandidates } from './host/singleton.mjs';
 import { createEventLoopMonitor } from './host/event-loop.mjs';
 import { startLoader } from './loader/index.mjs';
 import { scanPlugins, readPluginCode, readPluginAsset, readPluginChangelog } from './host/plugins.mjs';
@@ -1185,6 +1185,37 @@ function clientStatus() {
   };
 }
 
+// 滚动升级过渡：旧版（<=1.1.28）没有共享锁，只在各 app root/runtime/host.lock 记录自己。
+// 新版本启动前探测这些遗留锁；健康的旧 host 直接复用 URL，正在启动/不健康的旧 host 不抢占。
+async function checkLegacyHostBeforeLock() {
+  const files = legacyHostLockCandidates({ runtimeDir: RUNTIME_DIR, packageBaseDir: PACKAGE_BASE_DIR, localAppData: LOCALAPPDATA });
+  if (!files.length) return;
+  const deadline = Date.now() + 15000;
+  let found = null;
+  for (;;) {
+    found = null;
+    for (const file of files) {
+      let lk = null;
+      try { lk = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { continue; }
+      if (!lk || !lk.pid || !pidAlive(lk.pid)) continue;
+      const runtimeFile = join(dirname(file), 'runtime.json');
+      let rt = null;
+      try { rt = JSON.parse(readFileSync(runtimeFile, 'utf8')); } catch (e) {}
+      if (rt && rt.hostPort && await hostHealthy(rt.hostPort)) { found = { healthy: true, file: file, lock: lk, runtimeFile: runtimeFile, rt: rt }; break; }
+      if (!found) found = { healthy: false, file: file, lock: lk, runtimeFile: runtimeFile, rt: rt };
+    }
+    if (!found) return;
+    if (found.healthy || Date.now() >= deadline) break;
+    await sleep(200);
+  }
+  if (!found.healthy) { log('另一个旧版本 host 正在启动，稍后重试'); process.exit(0); }
+  let url = '';
+  try { if (found.rt && found.rt.token) url = 'http://127.0.0.1:' + found.rt.hostPort + '/ui/?token=' + found.rt.token; } catch (e) {}
+  log('检测到旧版本框架在运行，复用现有实例' + (url ? '：' + url : ''));
+  process.exit(0);
+}
+
+await checkLegacyHostBeforeLock();
 const lock = await acquireHostLock({
   file: LOCK_FILE,
   waitMs: 15000,
@@ -1555,6 +1586,7 @@ host = await startHost({
   localDir: join(DATA_DIR, 'local'),
   ensurePluginFiles: ensurePluginFiles,
   noteActivity: () => { lastManagerActivity = Date.now(); },
+  shutdownHost: () => shutdown('api host/shutdown'),
   noteManagerPresence: () => { lastManagerSeen = Date.now(); noClientSince = 0; },
   onConfigWrite: (key) => {
     if (String(key) === 'app.managerHotkey') applyGlobalHotkey();

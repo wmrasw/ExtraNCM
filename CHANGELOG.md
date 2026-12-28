@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 滚动升级：启动前扫描旧版 per-root `runtime/host.lock`（当前 root、同安装 app 目录、`%LOCALAPPDATA%\Programs\ExtraNCM\app\*`）；健康旧 host 直接复用 URL，正在启动的旧 host 不抢占（新→旧方向仍受旧代码限制）。
+- `npm run stop` 改为优先 `POST /api/host/shutdown`（token）优雅退出并释放共享 host.lock/runtime.json；失败才回落 frameworks.ps1/taskkill，不再留 stale lock。
+
 ## [1.1.29] - 2026-12-28
 
 > host 单例锁提升到共享用户数据目录：锁记录 runtimeFile/coreVersion，跨版本健康 host 复用，消除 app root 分家导致的双 host；main 300 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）；1.1.28 发布后验收通过。

@@ -1,5 +1,29 @@
 // Host 单例锁：保证同一用户最多只有一个框架进程（也就最多一个注入器）。
-import { readFileSync, writeFileSync, unlinkSync, openSync, closeSync, writeSync } from 'node:fs';
+import { readFileSync, writeFileSync, unlinkSync, openSync, closeSync, writeSync, existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+// 旧版（<=1.1.28）把 host.lock 放在各自 app root 的 runtime/ 下。新版本启动前检查这些遗留锁，
+// 避免滚动升级期间新 host 看不到旧 host 而发生双 host。
+export function legacyHostLockCandidates(opts) {
+  const out = [];
+  const seen = new Set();
+  function add(file) {
+    if (!file || seen.has(file)) return;
+    try { if (existsSync(file)) { seen.add(file); out.push(file); } } catch (e) {}
+  }
+  add(join(opts.runtimeDir, 'host.lock'));
+  const appDirs = [];
+  if (opts.packageBaseDir) appDirs.push(join(opts.packageBaseDir, 'app'));
+  if (opts.localAppData) appDirs.push(join(opts.localAppData, 'Programs', 'ExtraNCM', 'app'));
+  for (const dir of appDirs) {
+    try {
+      for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        if (ent && ent.isDirectory && ent.isDirectory()) add(join(dir, ent.name, 'runtime', 'host.lock'));
+      }
+    } catch (e) {}
+  }
+  return out;
+}
 
 export function pidAlive(pid) {
   if (!pid || pid <= 0) return false;
