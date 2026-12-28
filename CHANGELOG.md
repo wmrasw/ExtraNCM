@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.33] - 2026-12-28
+
+> v2 `ctx.menu` 收口：`onClick.info.appMode`（原 hotkey 更正）；early `channel.call` wrapper 修复与 v1 菜单主题（material-u-theme）顺序；md3e-glass 自绘接管；托盘/任务栏 appMode2 与 OO 0.22.4 真机验证；main 308 pass / adapter 99 pass；adapter 0.2.0-alpha.9 同轮发布。
 
 ### Fixed
 
