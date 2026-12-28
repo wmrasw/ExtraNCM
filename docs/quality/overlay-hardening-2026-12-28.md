@@ -28,3 +28,10 @@
 
 - main **299 pass**（examples-guard 增 drag 断言；无新增顶层测试）；adapter **96 pass**（+partial setBounds 回归）。
 - ExtraNCM-plugins 同步：overlay-board 已进 examples（第一次 sync 7402 B、第二版 7522 B）；Pages run `52245208266` success（head `b228950`）；在线 examples.json 9 项包含 overlay-board，下载文件 7522 B / sha256 `e1a61458…`（本地与线上 zip 内容相同，仅压缩字节不同）。
+
+## 圆角外「半透明方残留」修复（官方客户端 helper）
+
+- 用户报告官方客户端截图圆角边有半透明方残留；确认截图是 **official client 3.1.44 + main helper WebView2**（不是 OO）。
+- 根因实测：空白透明页截图 corner=(152,152) 为 255（与背景同）；只加圆角 `#board` 的 **外扩 box-shadow** 后为 243/241——矩形窗口把扩散阴影裁成方角。与 WebView2 默认背景 / DWM 并非主因。
+- 修复：overlay-board 的 lyric/controls 去掉外扩 box-shadow，改 `box-shadow: inset 0 1px 0 rgba(255,255,255,.08)`；README 增加圆角 overlay 不要用外扩阴影的注意。修复后同点 pixel=(152,152) 243→255（与背景一致）。
+- 同步：主仓 `npm run build:examples` 重新构建；ExtraNCM-plugins 同步（commit 99604d1；Pages run 52246745151）；在线 examples.json `overlay-board` 7516 B / sha256 8ea88f08…（本地与线上 zip 内容相同，压缩字节不同）。

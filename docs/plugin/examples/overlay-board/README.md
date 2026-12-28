@@ -54,6 +54,8 @@ npm run build:examples
 
 页面侧只使用 `window.extrancmOverlay.onData / postMessage / ready / close`，没有 Node、没有宿主 token、没有外链资源。
 
+> 圆角 overlay 的窗口仍是矩形：不要给圆角卡片加向外扩散的 `box-shadow`，否则阴影会被窗口矩形边界裁成「半透明方残留」。只用 `inset` 高光 / 边框做层次（本示例已改）。
+
 ## 调试
 
 插件主页面的 `window.__overlayBoard` 暴露只读/调试入口（不是公开 API）：`state`（含 `bounds:{lyric:{x,y}, controls:{x,y}}` 与 `errors`）、`ids()`、`acks`、`closed`、`step(n)`、`togglePlayback()`、`toggleClickThrough()`、`closeAll()`。用于自动化验证页面→main 消息与状态流。
