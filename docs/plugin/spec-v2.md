@@ -124,7 +124,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.secrets` | ✅ | Stable | 插件命名空间密钥；需 `secrets` |
 | `ctx.process.spawn` / `kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启、生命周期；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ 未实现 | 不支持 | `exec` 权限仅 manifest/安装确认 |
-| `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗 `showText/update/hide/close` + `showPage` 自定义 HTML handle；需 `helper.overlay`，单实例独占 |
+| `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗 `showText/update/hide/close` + `showPage` 自定义 HTML handle（同 owner 最多 4 窗口，id 隔离）；需 `helper.overlay`，owner 单实例独占 |
 | `ctx.audio.openFFT` | ✅ | Stable 契约 | helper WASAPI 系统输出 FFT；SSE 推送；需 `audio.fft`，单实例独占 |
 | `ctx.market.addSource` / `removeSource` / `listOwnSources` | ✅ | Stable | 插件源管理；需 `market.sources` |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |

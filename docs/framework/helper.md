@@ -8,7 +8,7 @@
 
 | 能力 | helper RPC | v2 暴露 / 入口 | v1 / 内部入口 | 限制 |
 |---|---|---|---|---|
-| 置顶悬浮窗（文本 / HTML） | `overlay.create/update/show/hide/close/setClickThrough` + `overlay.showPage/updatePage/setBounds/setOpacity` | `ctx.host.overlay`：旧 `showText/update/hide/close`；新 `showPage(options)` → handle | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；其余为底层 RPC | 全局单实例；旧模式单 Label 文本；新模式 WebView2 自定义 HTML（透明 DWM、置顶、整窗点击穿透、bounds/opacity、`window.extrancmOverlay.onData` / `postMessage` / `ready` / `close`（page→host 经 helper stdout 事件 → host → 插件页 `handle.onMessage` / `onReady` / `onClosed` / `onError`））；无多窗口；page→host 走 postMessage；系统 DPI 换算；WebView2 runtime 缺失时 showPage reject |
+| 置顶悬浮窗（文本 / HTML） | `overlay.create/update/show/hide/close/setClickThrough` + `overlay.showPage/updatePage/setBounds/setOpacity` | `ctx.host.overlay`：旧 `showText/update/hide/close`；新 `showPage(options)` → handle | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；其余为底层 RPC | owner 全局单实例；同 owner 最多 4 个 page 窗口（id 独立路由）；旧模式单 Label 文本；新模式 WebView2 自定义 HTML（透明 DWM、置顶、整窗点击穿透、bounds/opacity、`window.extrancmOverlay.onData` / `postMessage` / `ready` / `close`（page→host 经 helper stdout 事件 → host → 插件页 `handle.onMessage` / `onReady` / `onClosed` / `onError`））；仅最后一个窗口关闭时释放 owner；系统 DPI 换算；WebView2 runtime 缺失时 showPage reject |
 | 系统音频 FFT | `audio.fft.start/read/stop` | `ctx.audio.openFFT`（`/api/audio/fft` + SSE `/api/audio/fft/stream`） | host 内部 / 诊断 | WASAPI loopback（仅系统输出默认设备）；8–256 bins、1–30fps（host 上限；helper 支持到 60）；固定 1024 点 FFT、对数幅度 0–1；要求输出格式为 32-bit float；单路全局；无输入源/设备/进程选择、无原始 PCM |
 | 主屏截图 | `app.captureScreen` | - | v1 `app.takeBackgroundScreenshot()`；host 内部 | 仅主屏；PNG base64；可按 maxWidth 缩放；无单窗口/光标/区域；v2 被识别插件调用会被拒 |
 | 网易云窗口外框 | `app.windowRect` | - | v1 `app.getNCMWinPos()`；host 内部 | 按客户端 PID / 进程名 / 标题查找；只返回外框 rect；无客户区/显示器/DPI/最小化状态 |
@@ -29,7 +29,7 @@
 ## 权限与可调用范围
 
 - v2 插件调用 `/api/helper/rpc` 需要 `helper.overlay`；**被识别的插件（能力票据或带 slug）只允许 `overlay.*` 方法**，调用 `app.captureScreen`、`app.openFileDialog`、`app.openFolder`、`hotkey.register`、`audio.fft.*` 等会直接报错；
-- `ctx.host.overlay` 是唯一暴露给 v2 的 overlay 入口：旧 `showText` / `update` / `hide` / `close`，以及 `showPage(options)` → `OverlayPageHandle`（`update` / `setBounds` / `setOpacity` / `setClickThrough` / `hide` / `show` / `close`）；`overlay.show` / `overlay.setClickThrough` 顶层 RPC 仅 v1/底层可用（页面 handle 提供控制方法）；`ctx.audio.openFFT` 走独立的 `/api/audio/fft` + `audio.fft` 权限；
+- `ctx.host.overlay` 是唯一暴露给 v2 的 overlay 入口：旧 `showText` / `update` / `hide` / `close`，以及 `showPage(options)` → `OverlayPageHandle`（`id`；`update` / `setBounds` / `setOpacity` / `setClickThrough` / `hide` / `show` / `close`）；同 owner 最多 4 个 page 窗口，`handle.id` 独立路由消息/生命周期，所有窗口关闭才释放 owner；page 与 legacy 文本不混用；`overlay.show` / `overlay.setClickThrough` 顶层 RPC 仅 v1/底层可用（页面 handle 提供控制方法）；`ctx.audio.openFFT` 走独立的 `/api/audio/fft` + `audio.fft` 权限；
 - v1 兼容通道只带 host token、不带插件身份，保持原始行为（v1 为信任模式；语义与限制见 [api-coverage.md](../plugin/api-coverage.md)）；
 - 文件选择、截图、窗口、打开目录、管理器热键等由 host 内部直接调用，不经插件 helper 路由；
 - `ctx.fs.pickFile` 只把用户主动选择的单文件复制到 `plugin-data/<slug>/imports/`，不向插件暴露源路径。

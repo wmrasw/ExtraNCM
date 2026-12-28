@@ -92,7 +92,7 @@ v2 不提供正式 API：
 | `betterncm.host.net.fetch` | `ctx.http.fetch`（需 `net.fetch`） |
 | 本机/局域网服务（v1 无托管通道） | `ctx.local.fetch`（需 `local.net`；仅 v2；可用 HTTP） |
 | `betterncm.host.secrets.*` | `ctx.secrets`（需 `secrets`） |
-| `betterncm.host.overlay.*` | `ctx.host.overlay`（showText/update/hide/close + showPage/handle；需 `helper.overlay`；单实例独占） |
+| `betterncm.host.overlay.*` | `ctx.host.overlay`（showText/update/hide/close + showPage/handle；需 `helper.overlay`；owner 单实例独占，同 owner 最多 4 个 page 窗口） |
 | `betterncm.plugin.get/getAll` | `ctx.library` / `ctx.libraries` 与 `ctx.events` |
 | 旧版 `onConfig` | `config.schema` 或 `config.page` |
 

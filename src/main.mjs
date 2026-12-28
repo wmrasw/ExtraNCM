@@ -450,6 +450,7 @@ function handleHelperEvent(msg) {
   if (ev !== 'overlay.message' && ev !== 'overlay.ready' && ev !== 'overlay.closed' && ev !== 'overlay.error') return;
   const d = msg.data || {};
   const slug = String(d.ownerSlug || helperOwnership.owners().overlay || '');
+  const windowId = String(d.windowId || '');
   if (!slug) return;
   let data = null;
   let kind = '';
@@ -460,14 +461,14 @@ function handleHelperEvent(msg) {
   } else if (ev === 'overlay.closed') {
     kind = 'closed';
     data = { reason: String(d.reason || 'host') };
-    helperOwnership.releaseOverlay(slug);
+    if (d.remaining == null || Number(d.remaining) <= 0) helperOwnership.releaseOverlay(slug);
   } else if (ev === 'overlay.error') {
     kind = 'error';
     data = { message: String(d.message || 'error') };
   }
   try {
     if (!loader || typeof loader.evalPage !== 'function') { log('overlay ' + (kind || 'message') + ' skipped: loader not ready'); return; }
-    loader.evalPage(overlayMessageDispatchExpression(slug, data, kind)).then(function (r) {
+    loader.evalPage(overlayMessageDispatchExpression(slug, windowId, data, kind)).then(function (r) {
       if (!r || !r.ok) log('overlay ' + (kind || 'message') + ' skipped:', String((r && r.error) || 'unknown'));
     }).catch(function (e) { log('overlay dispatch error:', String((e && e.message) || e)); });
   } catch (e) { log('overlay dispatch error:', String((e && e.message) || e)); }
@@ -1759,7 +1760,12 @@ host = await startHost({
     }
     const callHelper = function () { return helper.request(method, p, timeoutMs); };
     // overlay owner 只在 helper.request 成功后占用；失败/超时回滚，不能污染 owner。
-    if (method.indexOf('overlay.') === 0) return helperOwnership.runOverlay(slug, method, callHelper);
+    if (method.indexOf('overlay.') === 0) {
+      return helperOwnership.runOverlay(slug, method, callHelper, method === 'overlay.close' ? { keepOwnerOnClose: true } : undefined).then(function (result) {
+        if (method === 'overlay.close' && (!result || result.remaining === undefined || Number(result.remaining) <= 0)) helperOwnership.releaseOverlay(slug);
+        return result;
+      });
+    }
     return callHelper();
   },
   fs: fsApi,

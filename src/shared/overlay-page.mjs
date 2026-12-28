@@ -23,6 +23,6 @@ export function resolveOverlayPage(slug, page, opts) {
   return { page: rel, url };
 }
 
-export function overlayMessageDispatchExpression(slug, data, kind) {
-  return '(function(){try{var f=window.__extrancmV2OverlayDispatch&&window.__extrancmV2OverlayDispatch[' + JSON.stringify(String(slug || '')) + '];if(typeof f==="function")f(' + JSON.stringify(data === undefined ? null : data) + (kind ? ', ' + JSON.stringify(String(kind)) : '') + ');}catch(e){}})()';
+export function overlayMessageDispatchExpression(slug, windowId, data, kind) {
+  return '(function(){try{var f=window.__extrancmV2OverlayDispatch&&window.__extrancmV2OverlayDispatch[' + JSON.stringify(String(slug || '')) + '];if(typeof f==="function")f(' + JSON.stringify(String(windowId || '')) + ', ' + JSON.stringify(data === undefined ? null : data) + (kind ? ', ' + JSON.stringify(String(kind)) : '') + ');}catch(e){}})()';
 }

@@ -24,11 +24,11 @@ export function createHelperOwnership() {
     return { kind: kind, slug: who };
   }
 
-  function commitOverlay(ticket) {
+  function commitOverlay(ticket, keepOwnerOnClose) {
     if (!ticket) return;
     if (overlayPending === ticket.slug) overlayPending = null;
     if (ticket.kind === 'close') {
-      if (overlayOwner === ticket.slug) overlayOwner = null;
+      if (!keepOwnerOnClose && overlayOwner === ticket.slug) overlayOwner = null;
     } else if (ticket.slug && !overlayOwner) {
       overlayOwner = ticket.slug;
     }
@@ -47,13 +47,13 @@ export function createHelperOwnership() {
   }
 
   // 事务式调用：request 成功才占用 owner；reject（含超时）或同步抛错都回滚预留。
-  function runOverlay(slug, method, request) {
+  function runOverlay(slug, method, request, extra) {
     const ticket = beginOverlay(slug, method);
     let pending;
     try { pending = Promise.resolve(request()); }
     catch (e) { abortOverlay(ticket); throw e; }
     return pending.then(function (result) {
-      commitOverlay(ticket);
+      commitOverlay(ticket, !!(extra && extra.keepOwnerOnClose));
       return result;
     }, function (err) {
       abortOverlay(ticket);

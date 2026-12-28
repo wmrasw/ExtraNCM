@@ -315,9 +315,9 @@ await ctx.process.kill(proc.pid); // { killed: boolean }
 |---|---|
 | `showText(text, options)` | 创建/显示桌面悬浮窗（旧文本模式） |
 | `update(text, options)` | 更新文本/位置（旧文本模式） |
-| `hide()` | 隐藏（不释放 owner） |
-| `close()` | 关闭并释放 owner |
-| `showPage(options)` | 打开自定义 HTML overlay 窗口，返回 `OverlayPageHandle` |
+| `hide()` | 隐藏该 owner 的全部 page overlay（不释放 owner） |
+| `close()` | 关闭该 owner 的全部 overlay 窗口并释放 owner |
+| `showPage(options)` | 打开自定义 HTML overlay 窗口；同一 owner 最多 4 个并发，返回带 `id` 的 `OverlayPageHandle` |
 
 旧文本模式的 `options` 通常包括 `x`、`y`、`width`、`height`、`fontSize`、`opacity`；helper 返回 `{ hwnd, visible, left, top, width, height }`（hide 为 `{ hidden:true }`、close 为 `{ closed:true }`）。旧文本模式返回坐标为 helper 原有像素值。
 
@@ -340,8 +340,18 @@ await ov.hide(); await ov.show();
 await ov.close();
 ```
 
+```js
+// 同一插件可同时开最多 4 个 page 窗口；每个 handle 的 id 独立绑定消息/生命周期/窗口方法。
+const a = await ctx.host.overlay.showPage({ page: 'lyric-a.html' });
+const b = await ctx.host.overlay.showPage({ page: 'lyric-b.html' });
+console.log(a.id, b.id);            // 如 w1 / w2；state.id 也带同一值
+await a.update({ line: 1 });         // 只影响 a 窗口
+await b.setOpacity(0.7);            // 只影响 b 窗口
+await a.close();                     // 只关闭 a；b 仍保持 owner，其余窗口还能继续操作
+```
+
 - `page` 只接受插件包内 `.html/.htm` 相对路径：路径越界、外部 URL、非 HTML 一律拒绝；host 生成同源 loopback URL（OO 走 capability asset URL；main 走 `/local/plugins/<slug>/...`）。
-- `OverlayPageHandle` 方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照；`onMessage(handler)` 接收页面发来的数据并返回取消订阅函数；另有 `onReady(handler)`、`onClosed(reason)`、`onError(error)`（均返回 unsubscribe；状态已发生会立即回调）。`x/y/width/height` 按 **DIP** 语义并钳制到屏幕 workArea（main helper 以系统 DPI 换算为物理像素；混合 DPI 多屏仍为已知限制）。
+- `OverlayPageHandle` 带 `id`（同时出现在 `state.id` / `state.windowId`）；`onMessage` / `onReady` / `onClosed` / `onError` 都按窗口隔离。方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照；`onMessage(handler)` 接收页面发来的数据并返回取消订阅函数；另有 `onReady(handler)`、`onClosed(reason)`、`onError(error)`（均返回 unsubscribe；状态已发生会立即回调）。`x/y/width/height` 按 **DIP** 语义并钳制到屏幕 workArea（main helper 以系统 DPI 换算为物理像素；混合 DPI 多屏仍为已知限制）。
 - overlay 页面与插件主页面共享同一套页面内助手：
   ```js
   window.extrancmOverlay.onData((data) => { /* 初始 data + 此后 update(data) */ });
@@ -351,8 +361,9 @@ await ov.close();
   ```
   页面在 sandbox / contextIsolation / 无 Node 环境运行；不要依赖宿主 token。host→page 用 `onData`；page→host 用 `postMessage(payload)`，插件侧 `handle.onMessage(fn)` 接收，`fn` 返回取消订阅函数。早期消息在 `onMessage` 注册前会缓存（最多 100 条）；跨宿主只支持 JSON 可序列化数据。
 - 生命周期：`handle.onReady(fn)` ← 页面 `ready()`；`handle.onClosed(reason)` ← `plugin`（handle.close）/`page`（页面 close）/`host`（disable、reload、quit 等宿主清理）/`crashed`；`handle.onError({message})` ← WebView2/Electron renderer process failed。状态是粘性的：`ready`/`closed`/`error` 在监听注册前到达时会立即补发。`onError` 不等同于 load 失败（`showPage` 会直接 reject）。
-- 窗口：无边框透明、置顶、不抢焦点；WebView2 需要 DWM extend；main helper 在 WebView2 runtime 缺失时 showPage reject（旧 showText 仍可用）。首次 showPage 可能稍慢（初始化 WebView2），host 给 60s 超时。
-- **helper.overlay 是全局单实例独占**：第一个使用 `overlay.*` 的 v2 插件成为 owner；其它插件调用会报 `helper.overlay 正被插件 <slug> 占用`；owner 调用 `close()` 或插件卸载/禁用/页面重载后释放并关闭窗口；`hide()` 不释放占用；`showPage` 与 `showText` 共用同一个 owner 槽位（不要同时打开）。
+- 窗口：同一 owner 最多 4 个 page overlay；第 5 个 reject。`handle.close()` / 页面 `window.extrancmOverlay.close()` 只关该窗口；`ctx.host.overlay.close()`（无 id）关全部。仍有任意 page 窗口存活时 owner 不释放；最后一个关闭才释放。
+- 无边框透明、置顶、不抢焦点；WebView2 需要 DWM extend；main helper 在 WebView2 runtime 缺失时 showPage reject（旧 showText 仍可用）。首次 showPage 可能稍慢（初始化 WebView2），host 给 60s 超时。
+- **helper.overlay 的 owner 是全局单实例独占**：第一个使用 `overlay.*` 的 v2 插件成为 owner；其它插件调用会报 `helper.overlay 正被插件 <slug> 占用`；同一个 owner 可同时持有最多 4 个 page 窗口；只有其**全部**窗口都关闭，或插件卸载/禁用/页面重载后，owner 才释放（并关闭剩余窗口）；`hide()` 不释放占用；page 窗口与 legacy `showText` 不能混用（已有 page 窗口时 showText reject，已有文本窗口时 showPage reject）。
 - 被识别的插件（能力票据/带 slug）只能调用 `overlay.*`；`app.captureScreen`、`app.openFileDialog`、`app.openFolder`、`hotkey.register`、`audio.fft.*` 等方法只由 host 内部或 v1 原始通道使用；
 - owner 信息与 helper capabilities 可在 `/api/helper/status` 查看；完整能力/限制见 [helper.md](../framework/helper.md)。
 

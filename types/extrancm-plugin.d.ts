@@ -96,6 +96,11 @@ export interface ExtraNCMOverlayPageOptions {
 }
 
 export interface ExtraNCMOverlayPageState extends ExtraNCMOverlayState {
+  /** 本窗口的 handle id（如 w1）；用于逐窗口路由。 */
+  id?: string;
+  windowId?: string;
+  /** 当前 owner 的 page 窗口数（最多 4）。 */
+  windowCount?: number;
   open?: boolean;
   page?: string;
   kind?: 'page';
@@ -106,6 +111,8 @@ export interface ExtraNCMOverlayPageState extends ExtraNCMOverlayState {
 }
 
 export interface ExtraNCMOverlayPageHandle {
+  /** 本窗口的 handle id（如 w1）；同一 owner 最多 4 个 page 窗口。 */
+  readonly id: string;
   state: ExtraNCMOverlayPageState;
   update(data: unknown): Promise<ExtraNCMOverlayPageState>;
   setBounds(bounds: { x?: number; y?: number; width?: number; height?: number }): Promise<ExtraNCMOverlayPageState>;
@@ -136,9 +143,11 @@ export interface ExtraNCMOverlayPageBridge {
 export interface ExtraNCMOverlay {
   showText(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
   update(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
+  /** 隐藏该 owner 的全部 page overlay。 */
   hide(): Promise<ExtraNCMOverlayState>;
+  /** 关闭该 owner 的全部 overlay 窗口并释放 owner。 */
   close(): Promise<ExtraNCMOverlayState>;
-  /** 打开插件包内自定义 HTML overlay 窗口；同一 owner 单实例。 */
+  /** 打开插件包内自定义 HTML overlay 窗口；同一 owner 最多 4 个并发，每个 handle 带独立 id。 */
   showPage(options: ExtraNCMOverlayPageOptions): Promise<ExtraNCMOverlayPageHandle>;
 }
 

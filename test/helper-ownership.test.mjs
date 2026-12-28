@@ -132,3 +132,16 @@ test('helper ownership: releaseOverlay clears owner after page-side close', () =
   own.guardOverlay('next-owner', 'overlay.showPage');
   assert.equal(own.owners().overlay, 'next-owner');
 });
+
+test('helper ownership: non-final window close keeps owner; release only at remaining 0', async () => {
+  const own = createHelperOwnership();
+  await own.runOverlay('a', 'overlay.showPage', () => Promise.resolve({ ok: true }));
+  assert.equal(own.owners().overlay, 'a');
+  await own.runOverlay('a', 'overlay.close', () => Promise.resolve({ closed: true, remaining: 1 }), { keepOwnerOnClose: true });
+  assert.equal(own.owners().overlay, 'a');
+  await own.runOverlay('a', 'overlay.close', () => Promise.resolve({ closed: true, remaining: 0 }), { keepOwnerOnClose: true });
+  own.releaseOverlay('a');
+  assert.equal(own.owners().overlay, null);
+  own.guardOverlay('b', 'overlay.showPage');
+  assert.equal(own.owners().overlay, 'b');
+});

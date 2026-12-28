@@ -58,6 +58,7 @@ namespace ExtraNCMHelper
         private CoreWebView2 core;
         private readonly string pageUrl;
         public readonly string PageName;
+        public string WindowId;
         public readonly int Dpi;
         public readonly double DpiScale;
         public bool ClickThrough { get; private set; }
@@ -236,7 +237,7 @@ namespace ExtraNCMHelper
         {
             Rectangle r = Bounds;
             return new System.Collections.Generic.Dictionary<string, object> {
-                { "ok", true }, { "open", true }, { "page", PageName }, { "kind", "page" }, { "visible", Visible },
+                { "ok", true }, { "open", true }, { "id", WindowId == null ? "" : WindowId }, { "windowId", WindowId == null ? "" : WindowId }, { "page", PageName }, { "kind", "page" }, { "visible", Visible },
                 { "x", (int)Math.Round(r.X / DpiScale) }, { "y", (int)Math.Round(r.Y / DpiScale) },
                 { "width", (int)Math.Round(r.Width / DpiScale) }, { "height", (int)Math.Round(r.Height / DpiScale) },
                 { "opacity", OpacityValue }, { "clickThrough", ClickThrough }, { "hwnd", Handle.ToInt64() }

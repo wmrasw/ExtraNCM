@@ -66,7 +66,7 @@ window.extrancmOverlay.postMessage(payload);       // page -> host；handle.onMe
 
 - 插件禁用/卸载、主页面 reload、adapter deactivate、应用退出时销毁 overlay；解除 owner。
 - 点击穿透时窗口无法接收鼠标，**必须保留退出路径**：管理器 disable/uninstall、或预留取消穿透入口。不能让插件把用户锁死。
-- 同一时刻只允许一个 overlay 窗口（沿用现有 owner 语义；多窗口以后再说）。
+- 2026-12-28 已扩展为同 owner 最多 4 个 page 窗口（每个 handle 带 id；owner 语义不变）；原提案的“单窗口”限制已解除。
 
 ## 两宿主实现映射
 

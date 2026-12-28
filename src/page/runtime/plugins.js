@@ -169,69 +169,76 @@ function libraryTarget(libSlug) {
       return Promise.resolve(true);
     };
     function v2OverlayCall(method, params) { return ctxPost('/api/helper/rpc', { method: method, params: params || {}, slug: rec.slug }); }
-    var overlayMessageListeners = [];
-    var overlayMessagePending = [];
-    var overlayReadyListeners = [], overlayReadyState = false;
-    var overlayClosedListeners = [], overlayClosedState = null;
-    var overlayErrorListeners = [], overlayErrorState = null;
+    var overlayWindowStates = {};
+    function overlayWindowState(id) {
+      var key = String(id == null ? '' : id);
+      var st = overlayWindowStates[key];
+      if (!st) st = overlayWindowStates[key] = { messageListeners: [], messagePending: [], readyListeners: [], ready: false, closedListeners: [], closed: null, errorListeners: [], error: null };
+      return st;
+    }
     window.__extrancmV2OverlayDispatch = window.__extrancmV2OverlayDispatch || {};
-    window.__extrancmV2OverlayDispatch[rec.slug] = function (data, kind) {
+    window.__extrancmV2OverlayDispatch[rec.slug] = function (windowId, data, kind) {
+      var st = overlayWindowState(windowId);
       if (kind === 'ready') {
-        if (overlayReadyState) return;
-        overlayReadyState = true;
-        for (var ri = 0; ri < overlayReadyListeners.length; ri++) { try { overlayReadyListeners[ri](); } catch (e) {} }
+        if (st.ready) return;
+        st.ready = true;
+        for (var ri = 0; ri < st.readyListeners.length; ri++) { try { st.readyListeners[ri](); } catch (e) {} }
         return;
       }
       if (kind === 'closed') {
-        if (overlayClosedState !== null) return;
-        overlayClosedState = data && data.reason ? String(data.reason) : String(data || 'host');
-        for (var ci = 0; ci < overlayClosedListeners.length; ci++) { try { overlayClosedListeners[ci](overlayClosedState); } catch (e) {} }
+        if (st.closed !== null) return;
+        st.closed = data && data.reason ? String(data.reason) : String(data || 'host');
+        for (var ci = 0; ci < st.closedListeners.length; ci++) { try { st.closedListeners[ci](st.closed); } catch (e) {} }
         return;
       }
       if (kind === 'error') {
-        overlayErrorState = data || { message: 'error' };
-        for (var ei = 0; ei < overlayErrorListeners.length; ei++) { try { overlayErrorListeners[ei](overlayErrorState); } catch (e) {} }
+        st.error = data || { message: 'error' };
+        for (var ei = 0; ei < st.errorListeners.length; ei++) { try { st.errorListeners[ei](st.error); } catch (e) {} }
         return;
       }
-      if (overlayMessageListeners.length) {
-        for (var mi = 0; mi < overlayMessageListeners.length; mi++) { try { overlayMessageListeners[mi](data); } catch (e) {} }
-      } else if (overlayMessagePending.length < 100) {
-        overlayMessagePending.push(data);
+      if (st.messageListeners.length) {
+        for (var mi = 0; mi < st.messageListeners.length; mi++) { try { st.messageListeners[mi](data); } catch (e) {} }
+      } else if (st.messagePending.length < 100) {
+        st.messagePending.push(data);
       }
     };
     function makeOverlayPageHandle(initial) {
+      var winId = initial && initial.id != null ? String(initial.id) : '';
+      var st = overlayWindowState(winId);
+      function withId(obj) { var out = Object.assign({}, obj || {}); if (winId) out.id = winId; return out; }
       return {
         state: initial,
-        update: function (data) { return v2OverlayCall('overlay.updatePage', { data: data }); },
-        setBounds: function (bounds) { return v2OverlayCall('overlay.setBounds', bounds || {}); },
-        setOpacity: function (opacity) { return v2OverlayCall('overlay.setOpacity', { opacity: opacity }); },
-        setClickThrough: function (enabled) { return v2OverlayCall('overlay.setClickThrough', { enabled: enabled === true }); },
-        hide: function () { return v2OverlayCall('overlay.hide', {}); },
-        show: function () { return v2OverlayCall('overlay.show', {}); },
-        close: function () { return v2OverlayCall('overlay.close', { reason: 'plugin' }); },
+        id: winId,
+        update: function (data) { return v2OverlayCall('overlay.updatePage', withId({ data: data })); },
+        setBounds: function (bounds) { return v2OverlayCall('overlay.setBounds', withId(bounds || {})); },
+        setOpacity: function (opacity) { return v2OverlayCall('overlay.setOpacity', withId({ opacity: opacity })); },
+        setClickThrough: function (enabled) { return v2OverlayCall('overlay.setClickThrough', withId({ enabled: enabled === true })); },
+        hide: function () { return v2OverlayCall('overlay.hide', withId({})); },
+        show: function () { return v2OverlayCall('overlay.show', withId({})); },
+        close: function () { return v2OverlayCall('overlay.close', withId({ reason: 'plugin' })); },
         onMessage: function (fn) {
           if (typeof fn !== 'function') return function () {};
-          overlayMessageListeners.push(fn);
-          if (overlayMessagePending.length) { var q = overlayMessagePending.splice(0); for (var i = 0; i < q.length; i++) { try { fn(q[i]); } catch (e) {} } }
-          return function () { var i = overlayMessageListeners.indexOf(fn); if (i >= 0) overlayMessageListeners.splice(i, 1); };
+          st.messageListeners.push(fn);
+          if (st.messagePending.length) { var q = st.messagePending.splice(0); for (var i = 0; i < q.length; i++) { try { fn(q[i]); } catch (e) {} } }
+          return function () { var i = st.messageListeners.indexOf(fn); if (i >= 0) st.messageListeners.splice(i, 1); };
         },
         onReady: function (fn) {
           if (typeof fn !== 'function') return function () {};
-          overlayReadyListeners.push(fn);
-          if (overlayReadyState) { try { fn(); } catch (e) {} }
-          return function () { var i = overlayReadyListeners.indexOf(fn); if (i >= 0) overlayReadyListeners.splice(i, 1); };
+          st.readyListeners.push(fn);
+          if (st.ready) { try { fn(); } catch (e) {} }
+          return function () { var i = st.readyListeners.indexOf(fn); if (i >= 0) st.readyListeners.splice(i, 1); };
         },
         onClosed: function (fn) {
           if (typeof fn !== 'function') return function () {};
-          overlayClosedListeners.push(fn);
-          if (overlayClosedState !== null) { try { fn(overlayClosedState); } catch (e) {} }
-          return function () { var i = overlayClosedListeners.indexOf(fn); if (i >= 0) overlayClosedListeners.splice(i, 1); };
+          st.closedListeners.push(fn);
+          if (st.closed !== null) { try { fn(st.closed); } catch (e) {} }
+          return function () { var i = st.closedListeners.indexOf(fn); if (i >= 0) st.closedListeners.splice(i, 1); };
         },
         onError: function (fn) {
           if (typeof fn !== 'function') return function () {};
-          overlayErrorListeners.push(fn);
-          if (overlayErrorState !== null) { try { fn(overlayErrorState); } catch (e) {} }
-          return function () { var i = overlayErrorListeners.indexOf(fn); if (i >= 0) overlayErrorListeners.splice(i, 1); };
+          st.errorListeners.push(fn);
+          if (st.error !== null) { try { fn(st.error); } catch (e) {} }
+          return function () { var i = st.errorListeners.indexOf(fn); if (i >= 0) st.errorListeners.splice(i, 1); };
         }
       };
     }
@@ -240,7 +247,7 @@ function libraryTarget(libSlug) {
         showText: function (text, opts) { return ctxPost('/api/helper/rpc', { method: 'overlay.create', params: Object.assign({ text: String(text == null ? '' : text) }, opts || {}), slug: rec.slug }); },
         update: function (text, opts) { return ctxPost('/api/helper/rpc', { method: 'overlay.update', params: Object.assign({ text: String(text == null ? '' : text) }, opts || {}), slug: rec.slug }); },
         hide: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.hide', params: {}, slug: rec.slug }); },
-        close: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.close', params: {}, slug: rec.slug }); },
+        close: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.close', params: { reason: 'plugin' }, slug: rec.slug }); },
         showPage: function (options) { return v2OverlayCall('overlay.showPage', options || {}).then(makeOverlayPageHandle); }
       }
     };

@@ -562,8 +562,9 @@ namespace ExtraNCMHelper
         private readonly object writeLock = new object();
         private readonly StreamWriter stdout;
         private CoreWebView2Environment webEnv;
-        private WebOverlayForm webOverlay;
-        private string pageOwnerSlug = "";
+        private readonly Dictionary<string, WebOverlayForm> webOverlays = new Dictionary<string, WebOverlayForm>();
+        private readonly Dictionary<string, string> webOverlayOwners = new Dictionary<string, string>();
+        private int webOverlaySeq = 0;
 
         public RpcHost(HiddenForm form)
         {
@@ -615,25 +616,49 @@ namespace ExtraNCMHelper
                 {
                     try
                     {
-                        bool pageActive = webOverlay != null && !webOverlay.IsDisposed;
-                        if (pageActive)
+                        if (ActivePageCount() > 0)
                         {
-                            if (method == "overlay.close") {
+                            if (method == "overlay.close")
+                            {
                                 string closeReason = p.ContainsKey("reason") ? Convert.ToString(p["reason"]) : "host";
-                                webOverlay.Close(); webOverlay = null;
-                                WriteOverlayEvent("overlay.closed", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug }, { "reason", closeReason } });
-                                result = new Dictionary<string, object> { { "closed", true } }; return;
+                                string closeId = p.ContainsKey("id") ? Convert.ToString(p["id"]) : "";
+                                int closedCount = 0;
+                                if (!String.IsNullOrEmpty(closeId))
+                                {
+                                    if (ClosePageWindow(closeId, closeReason)) closedCount = 1;
+                                    else throw new Exception("overlay 窗口不存在或已关闭: " + closeId);
+                                }
+                                else
+                                {
+                                    var ids = ActivePageIds();
+                                    foreach (string pid in ids) { if (ClosePageWindow(pid, closeReason)) closedCount++; }
+                                }
+                                result = new Dictionary<string, object> { { "closed", true }, { "closedCount", closedCount }, { "remaining", ActivePageCount() } };
+                                return;
                             }
-                            if (method == "overlay.hide") { webOverlay.Hide(); var hideSnap = webOverlay.Snapshot() as Dictionary<string, object>; if (hideSnap != null) hideSnap["hidden"] = true; result = hideSnap; return; }
-                            if (method == "overlay.show") { webOverlay.Show(); result = webOverlay.Snapshot(); return; }
+                            if (method == "overlay.hide")
+                            {
+                                var list = ResolvePageWindows(p);
+                                foreach (WebOverlayForm pw in list) pw.Hide();
+                                result = PageWindowsSnapshot(list, "hidden", true);
+                                return;
+                            }
+                            if (method == "overlay.show")
+                            {
+                                var list = ResolvePageWindows(p);
+                                foreach (WebOverlayForm pw in list) pw.Show();
+                                result = PageWindowsSnapshot(list, null, null);
+                                return;
+                            }
                             if (method == "overlay.setClickThrough")
                             {
                                 bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
-                                webOverlay.SetClickThrough(enabled);
-                                result = webOverlay.Snapshot();
+                                var list = ResolvePageWindows(p);
+                                foreach (WebOverlayForm pw in list) pw.SetClickThrough(enabled);
+                                result = PageWindowsSnapshot(list, null, null);
                                 return;
                             }
-                            throw new Exception("页面 overlay 已打开；请先 overlay.close");
+                            throw new Exception("页面 overlay 已打开；请先 close()");
                         }
                         var ov = form.EnsureOverlay();
                         if (method == "overlay.close")
@@ -764,15 +789,96 @@ namespace ExtraNCMHelper
             return unique;
         }
 
-        private async Task<WebOverlayForm> CreateOverlayWindowAsync(Rectangle px, double opacity, bool clickThrough, string page, string url, string initialJson)
+        private List<WebOverlayForm> ActivePageForms()
+        {
+            var list = new List<WebOverlayForm>();
+            foreach (var kv in webOverlays) { if (kv.Value != null && !kv.Value.IsDisposed) list.Add(kv.Value); }
+            return list;
+        }
+
+        private int ActivePageCount() { return ActivePageForms().Count; }
+
+        private List<string> ActivePageIds()
+        {
+            var ids = new List<string>();
+            foreach (var kv in webOverlays) { if (kv.Value != null && !kv.Value.IsDisposed) ids.Add(kv.Key); }
+            return ids;
+        }
+
+        private List<WebOverlayForm> ResolvePageWindows(Dictionary<string, object> p)
+        {
+            string id = p != null && p.ContainsKey("id") ? Convert.ToString(p["id"]) : "";
+            if (!String.IsNullOrEmpty(id))
+            {
+                WebOverlayForm one;
+                if (webOverlays.TryGetValue(id, out one) && one != null && !one.IsDisposed) return new List<WebOverlayForm> { one };
+                throw new Exception("overlay 窗口不存在或已关闭: " + id);
+            }
+            var list = ActivePageForms();
+            if (list.Count == 0) throw new Exception("没有已打开的页面 overlay");
+            return list;
+        }
+
+        private WebOverlayForm ResolveSinglePageWindow(Dictionary<string, object> p)
+        {
+            var list = ResolvePageWindows(p);
+            if (list.Count > 1) throw new Exception("有多个 overlay 窗口，请使用 handle（id）指定窗口");
+            return list[0];
+        }
+
+        private object PageSnapshot(WebOverlayForm ov)
+        {
+            var snap = ov.Snapshot() as Dictionary<string, object>;
+            if (snap != null) snap["windowCount"] = ActivePageCount();
+            return snap;
+        }
+
+        private object PageWindowsSnapshot(List<WebOverlayForm> list, string extraKey, object extraValue)
+        {
+            if (list.Count == 1)
+            {
+                var snap = list[0].Snapshot() as Dictionary<string, object>;
+                if (snap != null)
+                {
+                    snap["windowCount"] = ActivePageCount();
+                    if (extraKey != null) snap[extraKey] = extraValue;
+                }
+                return snap;
+            }
+            var r = new Dictionary<string, object> { { "ok", true }, { "open", true }, { "windowCount", ActivePageCount() } };
+            if (extraKey != null) r[extraKey] = extraValue;
+            return r;
+        }
+
+        private bool ClosePageWindow(string windowId, string reason)
+        {
+            string key = String.IsNullOrEmpty(windowId) ? "" : windowId;
+            if (key.Length == 0) return false;
+            WebOverlayForm ov;
+            if (!webOverlays.TryGetValue(key, out ov)) return false;
+            string owner = webOverlayOwners.ContainsKey(key) ? webOverlayOwners[key] : "";
+            webOverlays.Remove(key);
+            webOverlayOwners.Remove(key);
+            try { if (ov != null && !ov.IsDisposed) ov.Close(); } catch { }
+            int remaining = ActivePageCount();
+            WriteOverlayEvent("overlay.closed", new Dictionary<string, object> {
+                { "ownerSlug", owner }, { "windowId", key }, { "reason", reason == null ? "host" : reason }, { "remaining", remaining }
+            });
+            return true;
+        }
+
+        private async Task<WebOverlayForm> CreateOverlayWindowAsync(string windowId, string ownerSlug, Rectangle px, double opacity, bool clickThrough, string page, string url, string initialJson)
         {
             Exception last = null;
             if (webEnv != null)
             {
                 var reuse = new WebOverlayForm(px, opacity, clickThrough, page, url);
-                WireOverlayEvents(reuse);
+                reuse.WindowId = windowId;
+                webOverlays[windowId] = reuse;
+                webOverlayOwners[windowId] = ownerSlug;
+                WireOverlayEvents(reuse, windowId, ownerSlug);
                 try { await reuse.InitializeAsync(webEnv, initialJson); return reuse; }
-                catch (Exception ex) { try { reuse.Close(); } catch { } last = ex; }
+                catch (Exception ex) { webOverlays.Remove(windowId); webOverlayOwners.Remove(windowId); try { reuse.Close(); } catch { } last = ex; }
             }
             foreach (string dir in WebView2DataDirs())
             {
@@ -783,9 +889,12 @@ namespace ExtraNCMHelper
                     eo.AdditionalBrowserArguments = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
                     var env = await CoreWebView2Environment.CreateAsync(null, dir, eo);
                     var ov = new WebOverlayForm(px, opacity, clickThrough, page, url);
-                    WireOverlayEvents(ov);
+                    ov.WindowId = windowId;
+                    webOverlays[windowId] = ov;
+                    webOverlayOwners[windowId] = ownerSlug;
+                    WireOverlayEvents(ov, windowId, ownerSlug);
                     try { await ov.InitializeAsync(env, initialJson); }
-                    catch { try { ov.Close(); } catch { } throw; }
+                    catch { webOverlays.Remove(windowId); webOverlayOwners.Remove(windowId); try { ov.Close(); } catch { } throw; }
                     webEnv = env;
                     return ov;
                 }
@@ -819,13 +928,13 @@ namespace ExtraNCMHelper
             Uri u;
             if (!Uri.TryCreate(url, UriKind.Absolute, out u) || !u.IsLoopback) throw new Exception("overlay 页面 URL 必须为本地回环地址");
             string page = p.ContainsKey("page") ? Convert.ToString(p["page"]) : "";
-            pageOwnerSlug = p.ContainsKey("ownerSlug") ? Convert.ToString(p["ownerSlug"]) : "";
+            string ownerSlug = p.ContainsKey("ownerSlug") ? Convert.ToString(p["ownerSlug"]) : "";
             double opacity = ToDoubleOr(p, "opacity", 1.0);
             opacity = Math.Max(0.05, Math.Min(1.0, opacity));
             bool ct = p.ContainsKey("clickThrough") && Convert.ToBoolean(p["clickThrough"]);
 
-            if (form.Overlay != null && !form.Overlay.IsDisposed) { form.Overlay.Close(); form.Overlay = null; }
-            if (webOverlay != null && !webOverlay.IsDisposed) { webOverlay.Close(); webOverlay = null; }
+            if (form.Overlay != null && !form.Overlay.IsDisposed) throw new Exception("文本 overlay 已打开；请先 close()");
+            if (ActivePageCount() >= 4) throw new Exception("每个插件最多同时打开 4 个 page overlay 窗口");
 
             int dpi = WebOverlayForm.GetSystemDpi();
             double[] dip = NormalizeOverlayBoundsDip(p, null, dpi);
@@ -834,16 +943,17 @@ namespace ExtraNCMHelper
 
             string initialJson = null;
             if (p.ContainsKey("data") && p["data"] != null) initialJson = json.Serialize(p["data"]);
-            webOverlay = await CreateOverlayWindowAsync(px, opacity, ct, page, url, initialJson);
-            return webOverlay.Snapshot();
+            string windowId = "w" + (++webOverlaySeq);
+            var ov = await CreateOverlayWindowAsync(windowId, ownerSlug, px, opacity, ct, page, url, initialJson);
+            return PageSnapshot(ov);
         }
 
-        private void WireOverlayEvents(WebOverlayForm ov)
+        private void WireOverlayEvents(WebOverlayForm ov, string windowId, string ownerSlug)
         {
-            ov.PageMessage += OnPageMessage;
-            ov.PageReadyEvent += OnPageReady;
-            ov.PageCloseRequest += OnPageCloseRequest;
-            ov.PageErrorEvent += OnPageError;
+            ov.PageMessage += delegate(string dataJson) { OnPageMessage(windowId, ownerSlug, dataJson); };
+            ov.PageReadyEvent += delegate { OnPageReady(windowId, ownerSlug); };
+            ov.PageCloseRequest += delegate { OnPageCloseRequest(windowId); };
+            ov.PageErrorEvent += delegate(string message) { OnPageError(windowId, ownerSlug, message); };
         }
 
         private void WriteOverlayEvent(string name, Dictionary<string, object> data)
@@ -856,36 +966,28 @@ namespace ExtraNCMHelper
             catch { }
         }
 
-        private void OnPageReady()
+        private void OnPageReady(string windowId, string ownerSlug)
         {
-            WriteOverlayEvent("overlay.ready", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug } });
+            WriteOverlayEvent("overlay.ready", new Dictionary<string, object> { { "ownerSlug", ownerSlug }, { "windowId", windowId } });
         }
 
-        private void OnPageError(string message)
+        private void OnPageError(string windowId, string ownerSlug, string message)
         {
-            WriteOverlayEvent("overlay.error", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug }, { "message", message == null ? "error" : message } });
+            WriteOverlayEvent("overlay.error", new Dictionary<string, object> { { "ownerSlug", ownerSlug }, { "windowId", windowId }, { "message", message == null ? "error" : message } });
         }
 
-        private void OnPageCloseRequest()
+        private void OnPageCloseRequest(string windowId)
         {
-            try
-            {
-                if (webOverlay == null || webOverlay.IsDisposed) return;
-                var old = webOverlay;
-                webOverlay = null;
-                try { old.Close(); } catch { }
-                WriteOverlayEvent("overlay.closed", new Dictionary<string, object> { { "ownerSlug", pageOwnerSlug }, { "reason", "page" } });
-            }
-            catch { }
+            try { ClosePageWindow(windowId, "page"); } catch { }
         }
 
-        private void OnPageMessage(string dataJson)
+        private void OnPageMessage(string windowId, string ownerSlug, string dataJson)
         {
             try
             {
                 var evt = new Dictionary<string, object> {
                     { "event", "overlay.message" },
-                    { "data", new Dictionary<string, object> { { "dataJson", dataJson == null ? "null" : dataJson }, { "ownerSlug", pageOwnerSlug } } }
+                    { "data", new Dictionary<string, object> { { "dataJson", dataJson == null ? "null" : dataJson }, { "ownerSlug", ownerSlug }, { "windowId", windowId } } }
                 };
                 lock (writeLock) { stdout.WriteLine(json.Serialize(evt)); }
             }
@@ -907,24 +1009,25 @@ namespace ExtraNCMHelper
 
         private object ControlPageOverlayOnUi(string method, Dictionary<string, object> p)
         {
-            if (webOverlay == null || webOverlay.IsDisposed) throw new Exception("没有已打开的页面 overlay");
+            if (ActivePageCount() == 0) throw new Exception("没有已打开的页面 overlay");
+            var ov = ResolveSinglePageWindow(p);
             if (method == "overlay.updatePage")
             {
-                if (p.ContainsKey("data")) webOverlay.PostDataJson(json.Serialize(p["data"]));
-                return webOverlay.Snapshot();
+                if (p.ContainsKey("data")) ov.PostDataJson(json.Serialize(p["data"]));
+                return PageSnapshot(ov);
             }
             if (method == "overlay.setBounds")
             {
                 int dpi = WebOverlayForm.GetSystemDpi();
-                double[] dip = NormalizeOverlayBoundsDip(p, webOverlay.GetBoundsDip(), dpi);
-                webOverlay.SetBoundsDip(dip[0], dip[1], dip[2], dip[3]);
-                return webOverlay.Snapshot();
+                double[] dip = NormalizeOverlayBoundsDip(p, ov.GetBoundsDip(), dpi);
+                ov.SetBoundsDip(dip[0], dip[1], dip[2], dip[3]);
+                return PageSnapshot(ov);
             }
             if (method == "overlay.setOpacity")
             {
                 double v = p.ContainsKey("opacity") && p["opacity"] != null ? Convert.ToDouble(p["opacity"]) : 1.0;
-                webOverlay.SetOpacityValue(v);
-                return webOverlay.Snapshot();
+                ov.SetOpacityValue(v);
+                return PageSnapshot(ov);
             }
             throw new Exception("unknown overlay control: " + method);
         }
