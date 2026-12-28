@@ -1,6 +1,6 @@
 # overlay 多窗口（2026-12-28，Unreleased）
 
-状态：已实现并实机验证；**不在 1.1.24 / adapter 0.2.0-alpha.3 内**，与 lifecycle 一起等待下一版。
+状态：已实现并实机验证；已随 **1.1.25 / adapter 0.2.0-alpha.4** 发布。
 
 ## 契约
 
