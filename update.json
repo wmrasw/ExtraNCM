@@ -1,16 +1,16 @@
 {
-  "version": "1.1.31",
+  "version": "1.1.32",
   "channel": "stable",
   "releasedAt": "2026-12-28",
-  "notes": "overlay 位置记忆显式 opt-in（rememberPosition: true|key，仅 x/y，ctx.storage 保存，越界经 host workArea 钳制）+ 外部 reload 冷启动清旧 helper owner/窗口；main 302 pass / adapter 97 pass；adapter 0.2.0-alpha.7 同轮发布。",
+  "notes": "v2 ctx.menu：payload-only 原生右键菜单改写（onOpen hide/update/add、iconColor/icon path、onClick；不自绘、不改原生菜单 CSS）；main 307 pass / adapter 99 pass；adapter 0.2.0-alpha.8 同轮发布。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.31/ExtraNCM-Setup-1.1.31.exe",
-    "sha256": "bd3de972abef37d557dc5e79ded7c914a5310806d97774af7c861570dc8eb0fb",
-    "size": 51121721
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.32/ExtraNCM-Setup-1.1.32.exe",
+    "sha256": "5e7241a88a5bbba7a618533cd25d826d110e7134327471a066eaa40818923a8c",
+    "size": 51132629
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.31/ExtraNCM-1.1.31-win-x64.zip",
-    "sha256": "004ea96aadc7a8f045db3a738f903fcfa7c66974b8654b8b774e848d7d446a39",
-    "size": 61519236
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.32/ExtraNCM-1.1.32-win-x64.zip",
+    "sha256": "04d276c4243e8165d31585505fc3197146c7eeef0c1748de30cff5d27cf80024",
+    "size": 61537472
   }
 }
