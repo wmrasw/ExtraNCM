@@ -1,16 +1,16 @@
 {
-  "version": "1.1.33",
+  "version": "1.1.34",
   "channel": "stable",
   "releasedAt": "2026-12-28",
-  "notes": "v2 ctx.menu 收口：onClick.info.appMode（原 hotkey 更正）；early channel.call wrapper 修复与 v1 菜单主题（material-u-theme）顺序；md3e-glass 自绘接管；托盘/任务栏 appMode2 与 OO 0.22.4 真机验证；main 308 pass / adapter 99 pass；adapter 0.2.0-alpha.9 同轮发布。",
+  "notes": "ctx.menu 回归收口：原 channel.call 同步抛错不再二次调用；window.channel 对象替换后自动 rehook；smoke 的 RNP slug 大小写检查修复。官方 smoke 17/17、P0 10/10（Furigana 首轮源索引缺失后复跑 PASS）、main 309 pass / adapter 99 pass；adapter 0.2.0-alpha.10 同轮发布。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.33/ExtraNCM-Setup-1.1.33.exe",
-    "sha256": "9a6a880363724759fd189d1f07406003b9b5731bf374e726c1c75fb195c07095",
-    "size": 51134940
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.34/ExtraNCM-Setup-1.1.34.exe",
+    "sha256": "f29fff406d4522da7e843b80264adda0b7cd4b0bf7284e0d84cb00c47904d332",
+    "size": 51139813
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.33/ExtraNCM-1.1.33-win-x64.zip",
-    "sha256": "751f65a485da052020a7f2791c655e090ed60422c8ca40b1acebfbc96aa19345",
-    "size": 61541520
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.34/ExtraNCM-1.1.34-win-x64.zip",
+    "sha256": "fe72a3ee4428d568431f84e9a4e638dbbab60a3cb13cd33d0e3bdedce33be9ae",
+    "size": 61545185
   }
 }
