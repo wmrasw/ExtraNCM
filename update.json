@@ -1,16 +1,16 @@
 {
-  "version": "1.1.30",
+  "version": "1.1.31",
   "channel": "stable",
   "releasedAt": "2026-12-28",
-  "notes": "host lock 过渡收尾：旧版 per-root host.lock 检测（健康旧 host 复用 URL、不抢启动中 host）+ npm run stop 走 token 保护 /api/host/shutdown 优雅清理；main 301 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）。",
+  "notes": "overlay 位置记忆显式 opt-in（rememberPosition: true|key，仅 x/y，ctx.storage 保存，越界经 host workArea 钳制）+ 外部 reload 冷启动清旧 helper owner/窗口；main 302 pass / adapter 97 pass；adapter 0.2.0-alpha.7 同轮发布。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.30/ExtraNCM-Setup-1.1.30.exe",
-    "sha256": "f3b29a7651b0f9a3de5e9271abf3d200d00c667a5b8096a47f1d8de07f80e0c6",
-    "size": 51121045
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.31/ExtraNCM-Setup-1.1.31.exe",
+    "sha256": "bd3de972abef37d557dc5e79ded7c914a5310806d97774af7c861570dc8eb0fb",
+    "size": 51121721
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.30/ExtraNCM-1.1.30-win-x64.zip",
-    "sha256": "6bab483c581b7cf018fcaaeff6035dcf287e1e4366f3a8fdf8449c2a351d4881",
-    "size": 61513799
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.31/ExtraNCM-1.1.31-win-x64.zip",
+    "sha256": "004ea96aadc7a8f045db3a738f903fcfa7c66974b8654b8b774e848d7d446a39",
+    "size": 61519236
   }
 }
