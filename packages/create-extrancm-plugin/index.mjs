@@ -517,7 +517,7 @@ export function createPlugin(options) {
     '',
     '## 打包',
     '',
-    'npx extrancm-pack "' + dir + '"',
+    'npx --yes --package=create-extrancm-plugin@1.0.1 extrancm-pack "' + dir + '"',
     '',
     '输出 .plugin 后可安装。',
     ''

@@ -124,7 +124,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 2. 删除程序目录；
 3. 如需清理配置，再删除 `%LOCALAPPDATA%\ExtraNCM`。
 
-管理器内更新与安装版升级策略见 [release.md](release.md)；不提供自动回滚。
+管理器内更新与安装版升级策略见 release.md；不提供自动回滚。
 
 ## 退出与常驻
 

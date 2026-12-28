@@ -3,7 +3,7 @@
 > 适用范围：存量 BetterNCM / BetterNCM v3 插件（**`manifest_version: 1`**）。
 > 新插件请使用 [spec-v2.md](./spec-v2.md)；v1 插件是**信任模式**，没有 v2 的严格校验、权限票据和槽位声明。
 > 扫描器**只接受 `manifest_version` 1 或 2**：缺失 `manifest_version` 或使用其它值会报“不支持的 manifest_version”，**不会按 v1 处理**；`manifest_version: 2` 走 v2 规范与严格校验。
-> 本文只描述 v1 兼容层；早期 v2 草案和历史规格已移至 [archive](../archive/)。稳定性与 1.x 承诺见 [stability.md](./stability.md)。
+> 本文只描述 v1 兼容层；早期 v2 草案和历史规格已移至 archive。稳定性与 1.x 承诺见 [stability.md](./stability.md)。
 
 ## 1. 包结构
 
@@ -75,7 +75,7 @@ plugin.onUnload(function () {
 ~~~
 
 - v1 入口实际会收到内部上下文参数，但 **v1 契约不保证 v2 的 `ctx.*` 能力**（`ctx.pages` / `ctx.theme` / `ctx.events` / `ctx.layers` / 兼容桥守卫等均为 v2 语义）；请按 v1 API 编写，不要依赖 v2 专属接口；
-- ExtraNCM 的 v1 入口只保证入口参数 `plugin` 可用，不提供 `window.plugin`；`ncm.call` 是同步透传 `channel.call`，不是 Promise 包装。Leafmy BetterNCM-v3 分支的 fork-only 约定见 [notes](../compatibility/notes.md)。
+- ExtraNCM 的 v1 入口只保证入口参数 `plugin` 可用，不提供 `window.plugin`；`ncm.call` 是同步透传 `channel.call`，不是 Promise 包装。Leafmy BetterNCM-v3 分支的 fork-only 约定见 notes。
 - `plugin.onDisable` 是 `plugin.onUnload` 的别名；框架会对加载期间创建的定时器、DOM 监听器、`legacyNativeCmder` 订阅与 `document.head` 新节点做基础清理，但不保证覆盖异步创建的资源——v1 插件要**自行清理**定时器、监听器和 DOM；
 - 热启用/禁用会卸载/重新加载页面入口；批量安装/禁用可能导致页面重载，属于兼容层已知行为；
 - `require_restart` 插件安装后不会自动页面重载，由用户重启客户端。

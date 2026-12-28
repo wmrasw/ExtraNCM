@@ -158,7 +158,7 @@ RefinedNowPlayingNext 3.0.2 的 manifest 使用 v3 语法：
 
 ## 10. 多 target 与当前状态（2026-12-15 补记）
 
-- **多 target 已实现**：loader 每约 3 秒发现其它 `orpheus://.../pub/*.html` page target（排除 `crashrestore`、devtools），对每个额外 target 注入运行时并安装 hijack（`src/loader/index.mjs` 的 `attachExtraTarget`、`installHijack`、`startExtraDiscovery`）；额外 target 带 `extraTarget` 标记，boot mask 对其跳过，避免误触发全局 recover（见 [incidents.md](../quality/incidents.md)）。因此 §3/§6 中“只覆盖主页面 target”的限制已不适用；`/api/hijacks` 汇总主页面与额外 target 的应用状态。
+- **多 target 已实现**：loader 每约 3 秒发现其它 `orpheus://.../pub/*.html` page target（排除 `crashrestore`、devtools），对每个额外 target 注入运行时并安装 hijack（`src/loader/index.mjs` 的 `attachExtraTarget`、`installHijack`、`startExtraDiscovery`）；额外 target 带 `extraTarget` 标记，boot mask 对其跳过，避免误触发全局 recover（见 incidents.md）。因此 §3/§6 中“只覆盖主页面 target”的限制已不适用；`/api/hijacks` 汇总主页面与额外 target 的应用状态。
 - **验证范围**：§6–§9 的真机验证（41 个 chunk 可暂停改写、RNP 3.0.2 两条 builtin 规则、一次 bootstrap reload、遮罩）记录于 2026-12-08 / 3.1.41.205564；多 target 注入在后续版本实现；`/api/hijacks` 与诊断页 Hijack 卡片展示应用状态。不同客户端版本/额外 target 的 chunk 结构与规则命中未逐一验证。
 - **风险仍然存在且不因多 target 消失**：
   - **高风险**：hijack 直接改写客户端内部脚本，可能导致白屏/半挂起；必须保留暂停看门狗、超时与一键关闭/恢复（`Debugger.disable` + reload / 恢复流程）。
@@ -166,4 +166,4 @@ RefinedNowPlayingNext 3.0.2 的 manifest 使用 v3 语法：
   - **不保证跨客户端**：不承诺跨客户端版本/跨页面 target 可用；只有真实客户端 + 对应版本验证过的规则才可宣称可用，其余按实验性/需验证处理。
   - **v2 约束**：v2 插件必须同时声明 `permissions: ["client.hijack"]` 与 `hijacks`；安装/更新与插件详情展示高风险警告；优先使用 `ctx.*` 正式 API。
 - **当前实现参数（`src/loader/index.mjs`）**：暂停看门狗 20s；`getScriptSource` / `setScriptSource` / `resume` 超时分别约 4s / 8s / 2s；§7 记录的 15s / 5s / 15s / 2s 为当时值。
-- 当前状态以 [STATUS.md](../STATUS.md) 为准；权限与校验见 [permissions.md](../plugin/permissions.md)、[spec-v2.md](../plugin/spec-v2.md)；多 target 注入边界见 [incidents.md](../quality/incidents.md)。
+- 当前状态以 [STATUS.md](../STATUS.md) 为准；权限与校验见 [permissions.md](../plugin/permissions.md)、[spec-v2.md](../plugin/spec-v2.md)；多 target 注入边界见 incidents.md。

@@ -74,7 +74,7 @@
   2. **可还原**：修改前用 `trayicon.getIcon/getToolTip` 保存原状态，退出/卸载时恢复；热键在卸载时全部 `unregisterHotkey`；
   3. **冲突处理**：客户端自身已注册托盘 click/rightclick 和部分全局热键（如 `Ctrl+Alt+P` 播放/暂停）；注册前要检测结果码，冲突时降级或让用户改键；
   4. **能力探测 + 适配**：这些是内部命令，按客户端版本做能力探测与 adapter，命令缺失时禁用对应服务而不是报错。
-- **2026-12-08 真机验证结果（3.1.41.205564，详见 [services-probe.md](services-probe.md)）**：
+- **2026-12-08 真机验证结果（3.1.41.205564，详见 services-probe.md）**：
   - 实际可用的高层 API 是 `legacyNativeCmder`：`appendRegisterCall` / `removeRegisterCall` / `clearRegisterCall` / `triggerRegisterCall` / `call` / `createPromiseFromNativeRegisterCall` 等；
   - `os.queryUserNotificationState` 返回 **5**（Windows `SHQueryUserNotificationState` 的 `QUNS_ACCEPTS_NOTIFICATIONS`）→ 当前系统接受通知；
   - 托盘已安装（`wasInstall=true`），可读取 icon 与 tooltip；但 tooltip 由客户端随播放歌曲动态更新 → 框架**不要长期占用 tooltip**，只在必要时临时修改并恢复；

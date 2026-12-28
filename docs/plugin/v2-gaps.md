@@ -14,7 +14,7 @@
 - 残余现状：默认浅色主题与原生菜单协调；深色背景时原生菜单仍为浅色。社区主题（如 md3e-glass）通过自绘菜单实现完整样式，属于 v1 DOM/内部通道做法；v2 本轮明确不提供自绘菜单（仅 payload 改写）。
 - 建议：若未来要完整主题化，需要另立自绘菜单契约并负责 menu_id → 动作分发；未在 1.1.32 提供。
 - 1.1.33 收口：runtime 加载时提前占位 `channel.call`，v1 theme wrapper 在外，`ctx.menu` 修改最后生效（`material-u-theme-ncmv3` 1.0.8 实测）；`md3e-glass-theme` 1.0.12 自绘菜单拦截后不调用原 `popupMenu`，`ctx.menu.onOpen` 不参与（不双开，theme 接管）。OO 0.22.4 MenuPanel 不消费 image_color，`iconColor` 只在官方客户端有效。`onClick.info` 的第二个值改名为 `appMode`（实测 0=歌曲、2=托盘）。托盘菜单（appMode2/kind tray）已在 OO 真机 menu-surface 验证 hide/add/onClick。
-- 涉及：theme-accent README 已知限制、docs/plugin/api-reference-v2.md `ctx.menu` / `ctx.theme`、docs/plugin/spec-v2.md §5.7.4、docs/quality/native-menu-2026-12-28.md。
+- 涉及：theme-accent README 已知限制、docs/plugin/api-reference-v2.md `ctx.menu` / `ctx.theme`、docs/plugin/spec-v2.md §5.7.4、内部归档 native-menu-2026-12-28.md。
 - 相关已修复：`ctx.theme.isActive/owner/onOwnerChange` 已在 0.13.1 提供（旧版 theme README 曾记录为缺口）；schema `format:color`/`pattern` 与 UI 校验已支持（见第 10 项）。
 
 ### 15. back() 成功时页面可能已先隐藏
@@ -25,7 +25,7 @@
 
 ### 其他已知限制（1.0，非原编号缺口）
 
-- **布局矩阵缺口**：3.1.41 基线、真实旧式/FM/语音回退页、一起听/房间播放、播客/语音播放页、评论 tab 等尚未逐项真机覆盖；3.1.44 的窗口全屏已在 0.14 验证，FM 在 3.1.44 走黑胶路径，`#page_pc_userfm_songplay` 回退页仅合成验证。详见 [player-takeover-0.13.2.md](../compatibility/player-takeover-0.13.2.md) 与 [STATUS.md](../STATUS.md)“已知限制”。
+- **布局矩阵缺口**：3.1.41 基线、真实旧式/FM/语音回退页、一起听/房间播放、评论 tab 等尚未逐项真机覆盖；3.1.44 的窗口全屏已在 0.14 验证，FM 在 3.1.44 走黑胶路径，`#page_pc_userfm_songplay` 回退页仅合成验证。详见 player-takeover-0.13.2.md 与 [STATUS.md](../STATUS.md)“已知限制”。
 - **回退页能力**：`ctx.pages` 的旧式/FM/语音回退页没有统一关闭命令，`back()` 只尝试 Esc、可能返回 `unsupported`；这些页面没有 `.page-header`/`.page-footer`，`region` 使用主页面模式。详见 [api-reference-v2.md](./api-reference-v2.md) 的 `ctx.pages`。
 - **播放页 chrome 由示例自管**：`player-content` 插槽只负责插入/隔离/清理；`player-takeover` 直接依赖 `.page-header` / `.page-footer` / `#page_pc_mini_bar` / `VinylPageBarWrapper` 的 DOM/层叠与 `z-index:1` 假设；客户端调整 chrome 结构/层级/内联样式时需随示例更新（1.0 起去框架耦合后的预期维护点）。详见 [player-takeover README](./examples/player-takeover/README.md)。
 - **进度/状态边界**：原生拖动、暂停中 seek、恢复播放与 `ctx.ncm.seek` 已通过 `AudioPlayer.subscribePlayStatus` 同步；一起听/语音页未覆盖；`ctx.ncm` 读取方法以同步为主但调用方仍建议兼容 thenable，`getPlayingProgress()` 的 `current`/`position` 双字段与 `progress` 事件字段仍需归一化。
@@ -142,7 +142,7 @@
 
 ## 验证记录
 
-> 以下为 2026-12-14/15 的历史验证记录；1.0 清理后的最小 `player-content` 插槽与示例自管 chrome/底栏验证见 [player-takeover README](./examples/player-takeover/README.md)（2026-12-15，3.1.44）；原生拖动/暂停中 seek/恢复播放的 0.14 真机记录见 [player-takeover-0.13.2.md](../compatibility/player-takeover-0.13.2.md)。当前状态仍以 [STATUS.md](../STATUS.md) 为准。
+> 以下为 2026-12-14/15 的历史验证记录；1.0 清理后的最小 `player-content` 插槽与示例自管 chrome/底栏验证见 [player-takeover README](./examples/player-takeover/README.md)（2026-12-15，3.1.44）；原生拖动/暂停中 seek/恢复播放的 0.14 真机记录见 player-takeover-0.13.2.md。当前状态仍以 [STATUS.md](../STATUS.md) 为准。
 
 ```text
 2026-12-15 0.14 真机（3.1.44）：theme-accent 2.0.0 浅色/深色/青绿热更新、搜索浮层、创建歌单下拉与弹窗、原生与 player-takeover 播放页、禁用/重启用均验证；player-takeover 原生内容插槽与真实鼠标进度同步验证（见 player-takeover-0.13.2.md）。

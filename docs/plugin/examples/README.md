@@ -97,4 +97,4 @@ build/examples/menu-custom-1.0.0.plugin
 - `player-takeover`：框架只保留最小 `player-content` 插槽（插入容器 + 隔离原生内容 + 清理）；整页背景、原生 chrome 透明化、关闭底栏 wrapper `backdrop-filter`、隐藏底栏（`hideFooter`，默认开）与安全区 padding 由示例自己用 DOM/CSS 处理；进度/状态由 `AudioPlayer.subscribePlayStatus` 同步，真实鼠标验证原生拖动、暂停中拖动、恢复播放与自绘 seek 均同步。
 - 回归：`test/theme-accent.test.mjs`（manifest、变量桥接、热更新、禁用/启用、owner/清理、对比度）与 `test/examples-guard.test.mjs` 更新；`npm test` 115 项通过（当时；当前 201 项）。
 
-2026-12-28：`menu-custom` 1.0.0 已同步 ExtraNCM-plugins（commit `8135c45`；Pages run `52327147406` success；在线 `examples.json` 共 10 个示例，该条 1,835 B / sha256 `4f4781ea…`，下载 `.plugin` 与 digest 一致）；官方 3.1.44 真机验证歌曲菜单与歌单菜单（见 [quality/menu-custom-example-2026-12-28.md](../../quality/menu-custom-example-2026-12-28.md)）。
+2026-12-28：`menu-custom` 1.0.0 已同步 ExtraNCM-plugins（commit `8135c45`；Pages run `52327147406` success；在线 `examples.json` 共 10 个示例，该条 1,835 B / sha256 `4f4781ea…`，下载 `.plugin` 与 digest 一致）；官方 3.1.44 真机验证歌曲菜单与歌单菜单（验证证据已归档）。

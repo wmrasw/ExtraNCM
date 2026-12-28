@@ -78,7 +78,7 @@ npm run pack:plugin -- plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
 独立脚手架包（create-extrancm-plugin 1.0.1+）：
 
 ~~~bash
-npx extrancm-pack plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
+npx --yes --package=create-extrancm-plugin@1.0.1 extrancm-pack plugins_src/my-plugin --out dist/my-plugin-0.1.0.plugin
 ~~~
 
 仓库内打包命令会运行完整 manifest 校验，并检查入口、配置页等文件存在；独立 npm 包的 `extrancm-pack` 只做基础校验（manifest_version/slug/严格 semver/api_version/入口存在，见 `create-extrancm-plugin` README），其余完整校验由安装/加载时的 host 执行。模板默认 `engines.extrancm` 为 `>=1.0.0`。

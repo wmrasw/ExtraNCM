@@ -66,4 +66,4 @@ npm run build:examples
 - ExtraNCM **1.1.26**（示例 engines 最低 1.1.25） + 官方客户端 3.1.44.205670（helper WebView2）与 Open Orpheus 0.22.4（Electron）分别在真机加载。
 - 两窗口 `id` 为 `w1` / `w2`，`ready` 各自到达；页面 ack 与 `lastMessage` 验证 page→main；`step` / `toggleClickThrough` 验证 main→两页更新；关闭控制条走 page close 并联动关闭歌词条。
 - 窗口拖动：官方客户端真实鼠标拖动控制条 summary、OO CDP 指针拖动均验证 `bounds` 从 40,40 更新（详见 quality evidence）。
-- 主仓 `npm test` 299 pass；`npm run build:examples` 通过；证据见 [overlay-board-dogfood-2026-12-28.md](../../../quality/overlay-board-dogfood-2026-12-28.md)。
+- 主仓 `npm test` 299 pass；`npm run build:examples` 通过；证据见 overlay-board-dogfood-2026-12-28.md。

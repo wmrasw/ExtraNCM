@@ -1,6 +1,6 @@
 # BetterNCM API 覆盖情况
 
-> 最后核对：2026-12-17（1.1.3 复核；对照 `src/`、`ui/src/` 当前实现逐项核对；API 基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
+> 最后核对：2026-12-29（1.1.34 审计复核；对照 `src/`、`ui/src/` 当前实现逐项核对；API 基线 1.0.0）。上游文档仅作对照基准，实现差异见“说明”列。
 > 稳定性分级与 1.x 兼容承诺见 [stability.md](./stability.md)；v2 规范见 [spec-v2.md](./spec-v2.md)，v2 API 见 [api-reference-v2.md](./api-reference-v2.md)；v1 存量插件见 [spec-v1.md](./spec-v1.md)；迁移见 [migration-v1-v2.md](./migration-v1-v2.md)。
 
 对照上游：
@@ -55,7 +55,7 @@
 | `ncm.getPlaybackState` / `ncm.seek` | ✅ | Stable 契约 | 状态快照与按秒 seek；`seek` 优先通过 `AudioPlayer.subscribePlayStatus`（`seek`/`playprogress`/`playstate`，旧 `legacyNativeCmder` 事件桥回退）同步原生拖动、恢复播放与状态，并用 offset 校正 `getPlayedTime` 旧时间轴；3.1.44 验证，一起听/语音/3.1.41 未覆盖 |
 | `ncm.play` / `pause` / `togglePlay` / `next` / `prev` / `dispatch` | ✅ | Stable（play..prev）/ 高风险（dispatch） | play/pause/toggle/next/prev 通过 dva dispatch 控制播放（`play` 带 `triggerScene:'unknown'` 以支持重载后首次播放）；`dispatch` 为低层逃生口，store 未找到返回 false，v2 首次调用提醒 |
 | `ncm.openUrl(url)` | ✅ | v1 | `channel.call('os.navigateExternal', url)` |
-| `ncm.call(name, ...args)` | ✅ | 高风险 | 透传 `window.channel.call`；同步返回底层结果，异常/不存在返回 undefined；v2 首次调用提醒。**不是 Leafmy BetterNCM-v3 分支的 Promise 包装**；需要回调结果时用 `channel.call(cmd, cb, args)`，见 [notes](../compatibility/notes.md) |
+| `ncm.call(name, ...args)` | ✅ | 高风险 | 透传 `window.channel.call`；同步返回底层结果，异常/不存在返回 undefined；v2 首次调用提醒。**不是 Leafmy BetterNCM-v3 分支的 Promise 包装**；需要回调结果时用 `channel.call(cmd, cb, args)`，见 notes |
 | `ncm.lyrics.*` | ⚠️ | 高风险 / 不承诺 | 走 `legacyNativeCmder` 原生命令；大部分命令真机返回 true；`color/font/topMost` 等需要桌面歌词窗口激活（否则返回 false），详见 [lyrics-api.md](../framework/lyrics-api.md) |
 
 > `ctx.pages` / `ctx.theme` / `ctx.menu` / `ctx.layers` 不是 `ncm` 成员，v2 用法见下方 [v2 ctx 扩展](#v2-ctx-扩展v2-专属)。
@@ -144,7 +144,7 @@
 |---|---|---|---|
 | `ctx.pages.current / onChange / region / watchRegion` | ✅ | Stable（黑胶+主页面） | 黑胶页状态来自 `page:vinylPage`，主页面取可见 `#page_pc_*`；`region('content')` 自动几何；`watchRegion` 首次立即回调；`opening/closing` 约 16ms 刷新；回退页 `source:'page'` 为 Experimental |
 | `ctx.pages.mount(node, { area, layer, isolate })` | ✅ | Stable | `layer: 'content'` 或 `'takeover'`；`isolate` 仅 takeover：默认 true 整层隔离、`'player'` 只隐藏原生播放页内容；自动跟随 region；返回卸载函数 |
-| `ctx.pages.mount(node, { slot: 'player-content' })` | ✅ | Stable 1.0 契约 | 0.14 增补、1.0 精简为最小插槽：插入 `#vinyl-page-container` + 隔离 `#page_pc_songplay` + 卸载清理；布局/chrome 由插件自管；**0.14 `fullBleed/hideFooter` 旧选项不兼容**；仅黑胶页容器；回退页抛错；覆盖矩阵见 stability.md §9（FM 经黑胶已验证；语音/一起听/3.1.41 未覆盖） |
+| `ctx.pages.mount(node, { slot: 'player-content' })` | ✅ | Stable 1.0 契约 | 0.14 增补、1.0 精简为最小插槽：插入 `#vinyl-page-container` + 隔离 `#page_pc_songplay / #page_pc_voiceplay / #page_pc_userfm_songplay` + 卸载清理；布局/chrome 由插件自管；**0.14 `fullBleed/hideFooter` 旧选项不兼容**；仅黑胶页容器；回退页抛错；覆盖矩阵见 stability.md §9（FM 经黑胶已验证；语音/一起听/3.1.41 未覆盖） |
 | `ctx.pages.back()` | ✅ | Stable（黑胶）/ Experimental（回退页） | 黑胶页原生关闭适配（`native-button` / `native-button-after-wake` / `escape`；失败 `failed/error`）；回退页仅尝试 Esc，失败 `unsupported`；未打开 `method:'none'`；成功返回时页面可能已先关闭 |
 | `ctx.theme.registerStyle / isActive / owner / onOwnerChange` | ✅ | Stable | 0.13 新增 `registerStyle`；**owner 信号（`isActive`/`owner`/`onOwnerChange`）0.13.1 起**；仅 `slots` 含 theme 的 v2 插件提供（`type:"theme"` 未写 `slots` 时按兼容映射归一化为 `["theme"]`）；托管 style、同 id 替换、卸载清理、运行时槽位守卫；原生菜单背景/圆角等 CSS 不受控（v2 用 `ctx.menu` 做 payload 改写） |
 | `ctx.menu.onOpen / setIconColor` | ✅ | Experimental | 1.1.32 新增、1.1.33 收口：payload-only 改写 `winhelper.popupMenu`：`onOpen(menu)` 中可 hide/update/addAfter 等；字段 `id/text/enabled/separator/icon/iconColor/hotkey/children/hidden`；`iconColor` CSS↔`#AABBGGRR`；onClick 由追加 `pc-new` 的 `winhelper.onmenuclick` 监听触发，不覆盖页面 websdk 原动作，info 为 { menuId, actionId, appMode }；不渲染 HTML，不能改菜单背景/圆角/字体；跳过 `push_*`；无需权限、v2 专属、卸载清理；1.1.33 提前占位 channel.call 保证 v1 theme wrapper 在外；实测 material-u-theme 共存，md3e-glass 自绘时 ctx.menu 不参与；OO 0.22.4 不消费 image_color，iconColor 无可视效果 |
@@ -214,10 +214,10 @@
 - 配置与 config.page 协议/CSP：[config.md](./config.md)
 - v2 兼容桥守卫：[v2-compat-guard.md](./v2-compat-guard.md)
 - 伴生 helper 能力/单实例/限制：[helper.md](../framework/helper.md)
-- 真实插件： [real-plugin-compat.md](../archive/real-plugin-compat-2026-12-07.md)、[plugin-matrix.md](../compatibility/README.md)
+- 真实插件： real-plugin-compat.md、plugin-matrix.md
 - 歌词 API： [lyrics-api.md](../framework/lyrics-api.md)
-- 播放状态： [playback-state.md](../framework/playback-state.md)
+- 播放状态： playback-state.md
 - hijacks / startup_script： [hijacks.md](../framework/hijacks.md)
-- 项目进度快照： [PROGRESS.md](../PROGRESS.md)
+- 项目进度快照： PROGRESS.md
 
 > 历史 0.x 记录（如 0.14 player-takeover、0.13.2 布局验证）是快照，不代表 1.0 现状；以 [stability.md](./stability.md) 与当前源码为准。

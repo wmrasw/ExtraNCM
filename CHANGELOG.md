@@ -2,14 +2,25 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `ctx.menu.setIconColor(null)` / `menu.update(id, { iconColor: null })` 现在真正清除图标颜色（删除 `image_color`），此前会回退到原菜单原始颜色而不是清除；补回归测试。
+- 文档与脚手架：全部 `npx extrancm-pack` 示例改为可运行的 `npx --yes --package=create-extrancm-plugin@1.0.1 extrancm-pack`（旧命令 E404）；`player-content` 隔离目标补全 voiceplay/userfm 三容器；`v2-gaps` 移除已修复的播客/语音覆盖矛盾；`stability`/`api-coverage` 日期与 `manager-ui` 兼容层导航更新。
+
+### Docs
+
+- 仓库大检查：主 README 从 382 行精简为约 147 行（移除逐版验证大表与重复清单，保留安装、状态、命令、文档入口）；`docs/README` 重写为公开用户/插件开发文档索引。
+- 内部开发资料（archive / quality / 兼容历史 / 路线 / 发版流水账 / 设计研究）已移出公开 Git，存档到工作区 `ExtraNCM-internal-docs/NextNCM/`；公共 `docs/STATUS.md` 收敛为当前状态摘要；`AGENTS.md` 补内部归档路径。
+- 公开文档链接清理至 `npm run check:links` 通过；补 CTX.menu 示例、版本源标记与短 `release.md`。
+
 ### Added
 
 - docs/plugin/examples/menu-custom 1.0.0：`ctx.menu` payload 级右键菜单可安装示例（`menu.kind` 区分歌曲/歌单，hide/update/addAfter/iconColor/onClick，不渲染 HTML）；已同步 ExtraNCM-plugins 与 Pages，官方 3.1.44 真机验证通过。
-- 文档：`docs/quality/menu-custom-example-2026-12-28.md`、v2-capabilities ctx.menu 片段与 examples 索引；无核心代码/契约变更、未发版。
+- 文档：v2-capabilities ctx.menu 片段与 examples 索引；真机验证证据已随内部资料归档。无核心代码/契约变更、未发版。
 
 ## [1.1.34] - 2026-12-28
 
-> ctx.menu 回归收口：原 `channel.call` 同步抛错不再二次调用；`window.channel` 对象替换后自动 rehook；smoke 的 RNP slug 大小写检查修复。官方 smoke 17/17、P0 10/10（Furigana 首轮源索引缺失后复跑 PASS）、main 309 pass / adapter 99 pass；adapter 0.2.0-alpha.10 同轮发布。
+> ctx.menu 回归收口：原 `channel.call` 同步抛错不再二次调用；`window.channel` 对象替换后按 identity 重装 hook；smoke 的 RNP slug 大小写检查修复。官方 smoke 17/17、P0 10/10（Furigana 首轮源索引缺失后复跑 PASS）、main 309 pass / adapter 99 pass；adapter 0.2.0-alpha.10 同轮发布。
 
 ### Fixed
 
@@ -19,7 +30,7 @@
 
 ### Verification
 
-- 1.1.34 回归：main **309 pass** / adapter **99 pass**；官方 3.1.44 smoke **17/17**；`compat:isolated` P0 10 插件实质 **10/10**（首轮 9/10 的 Furigana 为源索引临时缺失，单独复跑 PASS）。详见 [ctx-menu-regression-2026-12-28.md](docs/quality/ctx-menu-regression-2026-12-28.md)。
+- 1.1.34 回归：main **309 pass** / adapter **99 pass**；官方 3.1.44 smoke **17/17**；`compat:isolated` P0 10 插件实质 **10/10**（首轮 9/10 的 Furigana 为源索引临时缺失，单独复跑 PASS）。详见 ctx-menu-regression-2026-12-28.md。
 
 ## [1.1.33] - 2026-12-28
 
@@ -92,7 +103,7 @@
 - 官方客户端 helper overlay 圆角外半透明方残留：根因 overlay-board 圆角卡片外扩 `box-shadow` 被矩形窗口裁切；改 `inset` 高光（圆角 corner pixel 243→255）。
 - helper 进程崩溃/被杀后 owner 不释放（overlay/FFT 会永久挡住其他插件）：helper manager 增加 `onExit`，main 清 owner 并停 FFT；实测强杀 → owners null。窗口开着时 `plugins/toggle` disable → reload 释放 owner，reenable 两窗重开。
 - OO overlay partial `setBounds({x,y})` 在 150% 缩放下因 `win.getBounds()` 漂移而逐次放大窗口（420×92 → 494×156）；改用 `cur.bounds` 后稳定；regression test，adapter **96 pass**。
-- hardening：官方客户端 4 窗上限 / 5th reject、host stop 清 helper、dev reload 释放 owner、OO `Page.crash` → onError + onClosed crashed 联动清理；见 [overlay-hardening-2026-12-28.md](docs/quality/overlay-hardening-2026-12-28.md)。
+- hardening：官方客户端 4 窗上限 / 5th reject、host stop 清 helper、dev reload 释放 owner、OO `Page.crash` → onError + onClosed crashed 联动清理；见 overlay-hardening-2026-12-28.md。
 - overlay-board 已同步 ExtraNCM-plugins examples（commit `99604d1`；Pages `52246745151` success；在线 examples.json 9 项，overlay-board 7516 B / sha256 `8ea88f08…`）。
 
 ## [1.1.26] - 2026-12-28
@@ -101,8 +112,8 @@
 
 ### Added
 
-- overlay 多屏混合 DPI：helper 切 per-monitor-v2 DPI awareness，新增 `OverlayGeometry` 按目标显示器有效 DPI 做 DIP↔物理像素换算（主屏为根的常见相邻显示器布局，含 workArea 钳制与跨屏 setBounds）；`--dpi-selftest` 合成多屏用例 + 单屏 150% 实机（720×230 DIP→1080×345 物理）；见 [overlay-mixed-dpi-2026-12-28.md](docs/quality/overlay-mixed-dpi-2026-12-28.md)。
-- overlay-board 示例插件：`docs/plugin/examples/overlay-board`（歌词条 + 控制条双窗口；handle id、page↔host、onReady/onClosed、ctx.dispose；官方客户端 3.1.44 UIA 真按钮 + OO Electron DOM click 实测）；adapter `V2_EXTRA_BASELINE` 1.1.21→1.1.25（否则 engines >=1.1.25 的示例在 OO 被拒）；main **299 pass** / adapter **95 pass**。见 [overlay-board-dogfood-2026-12-28.md](docs/quality/overlay-board-dogfood-2026-12-28.md)。
+- overlay 多屏混合 DPI：helper 切 per-monitor-v2 DPI awareness，新增 `OverlayGeometry` 按目标显示器有效 DPI 做 DIP↔物理像素换算（主屏为根的常见相邻显示器布局，含 workArea 钳制与跨屏 setBounds）；`--dpi-selftest` 合成多屏用例 + 单屏 150% 实机（720×230 DIP→1080×345 物理）；见 overlay-mixed-dpi-2026-12-28.md。
+- overlay-board 示例插件：`docs/plugin/examples/overlay-board`（歌词条 + 控制条双窗口；handle id、page↔host、onReady/onClosed、ctx.dispose；官方客户端 3.1.44 UIA 真按钮 + OO Electron DOM click 实测）；adapter `V2_EXTRA_BASELINE` 1.1.21→1.1.25（否则 engines >=1.1.25 的示例在 OO 被拒）；main **299 pass** / adapter **95 pass**。见 overlay-board-dogfood-2026-12-28.md。
 
 ## [1.1.25] - 2026-12-28
 
@@ -110,8 +121,8 @@
 
 ### Added
 
-- overlay 生命周期：`handle.onReady()` / `onClosed(reason)` / `onError()`，页面 `window.extrancmOverlay.close()`（onClosed reason=page），helper `overlay.ready/closed/error` 事件、owner 释放与 lifecycle 状态粘性缓存。见 [overlay-lifecycle-2026-12-28.md](docs/quality/overlay-lifecycle-2026-12-28.md)。
-- overlay 多窗口：同一 owner 最多 4 个 page 窗口，每次 `showPage` 返回带 `id` 的 handle；每窗口独立 message/lifecycle 路由与窗口方法；只关单个窗口时保留 owner，最后一个关闭才释放；`helperOwnership` 按 helper `remaining` 判断。见 [overlay-multiwindow-2026-12-28.md](docs/quality/overlay-multiwindow-2026-12-28.md)。
+- overlay 生命周期：`handle.onReady()` / `onClosed(reason)` / `onError()`，页面 `window.extrancmOverlay.close()`（onClosed reason=page），helper `overlay.ready/closed/error` 事件、owner 释放与 lifecycle 状态粘性缓存。见 overlay-lifecycle-2026-12-28.md。
+- overlay 多窗口：同一 owner 最多 4 个 page 窗口，每次 `showPage` 返回带 `id` 的 handle；每窗口独立 message/lifecycle 路由与窗口方法；只关单个窗口时保留 owner，最后一个关闭才释放；`helperOwnership` 按 helper `remaining` 判断。见 overlay-multiwindow-2026-12-28.md。
 
 ## [1.1.24] - 2026-12-28
 
@@ -120,7 +131,7 @@
 ### Added
 
 - Open Orpheus adapter `0.2.0-alpha.3` WIP：`ctx.process.spawn` / `ctx.process.kill`（manifest 声明二进制、sha256/platform/path 校验、per-slug 生命周期）；OO Electron 自定义 overlay 页面窗口原型（showPage + handle）已跑通；adapter 90 pass。
-- main helper 自定义 HTML overlay 页面：`ctx.host.overlay.showPage(options)` → handle（update/setBounds/setOpacity/setClickThrough/show/hide/close），`window.extrancmOverlay.onData` / `postMessage` ↔ `handle.onMessage` 共享页面契约，helper WebView2 透明/置顶/点透/DPI，page 路径校验与单 owner 清理；`overlayPage` capability；跨宿主视口/DPR 对齐（720×230@1.5 下 innerWidth/titleRect 一致）；main 292 pass；官方客户端 3.1.44.205670 真机通过 loader.evalPage → onMessage。见 [helper-overlay-page-e2e-2026-12-28.md](docs/quality/helper-overlay-page-e2e-2026-12-28.md) / [overlay-official-client-e2e-2026-12-28.md](docs/quality/overlay-official-client-e2e-2026-12-28.md)。
+- main helper 自定义 HTML overlay 页面：`ctx.host.overlay.showPage(options)` → handle（update/setBounds/setOpacity/setClickThrough/show/hide/close），`window.extrancmOverlay.onData` / `postMessage` ↔ `handle.onMessage` 共享页面契约，helper WebView2 透明/置顶/点透/DPI，page 路径校验与单 owner 清理；`overlayPage` capability；跨宿主视口/DPR 对齐（720×230@1.5 下 innerWidth/titleRect 一致）；main 292 pass；官方客户端 3.1.44.205670 真机通过 loader.evalPage → onMessage。见 helper-overlay-page-e2e-2026-12-28.md / overlay-official-client-e2e-2026-12-28.md。
 
 ## [1.1.23] - 2026-12-27
 
@@ -159,7 +170,7 @@
 
 ### Tests
 
-- `npm test` 285 pass；adapter 72 pass。完成管理器 UI 点击 E2E（安装 modal→v2 row→secret schema 保存→toggle→详情→卸载），见 [open-orpheus-v2-ui-e2e-2026-12-27.md](docs/quality/open-orpheus-v2-ui-e2e-2026-12-27.md)。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线、theme conflict 与 secret action 断言；另完成 manager-host HTTP E2E（安装→v2 row→config save→toggle→uninstall）、权限 host services + secret field live E2E。
+- `npm test` 285 pass；adapter 72 pass。完成管理器 UI 点击 E2E（安装 modal→v2 row→secret schema 保存→toggle→详情→卸载），见 open-orpheus-v2-ui-e2e-2026-12-27.md。新增 v2 本地 inspect/install、`alpha-results-v2` 合并/快照、OO v2 config 保存接线、theme conflict 与 secret action 断言；另完成 manager-host HTTP E2E（安装→v2 row→config save→toggle→uninstall）、权限 host services + secret field live E2E。
 
 ## [1.1.21] - 2026-12-27
 
@@ -205,7 +216,7 @@
 
 ### Fixed
 
-- 修复 Windows 休眠/唤醒后页面 watchdog 把睡眠墙钟误判为 15 秒未渲染、触发 `recoverRuntime` 自动重启网易云的问题：boot-mask 检测 >30s 墙钟跳变后重置 15s 宽限并清除 recover 标记；host 在 >90s 休眠 gap 后 30s 内拒绝自动重启，并在 45s 后仍未 attached 时自动以注入模式重启一次（恢复 12:22 后 CDP 目标卡死的失联）。详见 [sleep-resume-incident-2026-12-25.md](docs/quality/sleep-resume-incident-2026-12-25.md)。
+- 修复 Windows 休眠/唤醒后页面 watchdog 把睡眠墙钟误判为 15 秒未渲染、触发 `recoverRuntime` 自动重启网易云的问题：boot-mask 检测 >30s 墙钟跳变后重置 15s 宽限并清除 recover 标记；host 在 >90s 休眠 gap 后 30s 内拒绝自动重启，并在 45s 后仍未 attached 时自动以注入模式重启一次（恢复 12:22 后 CDP 目标卡死的失联）。详见 sleep-resume-incident-2026-12-25.md。
 
 ### Tests
 
@@ -223,7 +234,7 @@
 
 ### Tests
 
-- `npm test` 270 pass（新增 `test/config-schema-conditional.test.mjs` 2 条）；`check` / `check:links` / `build:ui` / `build:examples` 通过；source host + schema-showcase 1.2.0 browser smoke：默认不渲染 `extraDetail`、打开「显示补充说明」后出现并可切回隐藏；「高级设置」默认 `open=false`，点击后展开 notes/apiToken/advanced；切回后 dirty 回到 false；详见 [config-schema-conditional-evidence-2026-12-25.md](docs/config-schema-conditional-evidence-2026-12-25.md)。
+- `npm test` 270 pass（新增 `test/config-schema-conditional.test.mjs` 2 条）；`check` / `check:links` / `build:ui` / `build:examples` 通过；source host + schema-showcase 1.2.0 browser smoke：默认不渲染 `extraDetail`、打开「显示补充说明」后出现并可切回隐藏；「高级设置」默认 `open=false`，点击后展开 notes/apiToken/advanced；切回后 dirty 回到 false；详见 config-schema-conditional-evidence-2026-12-25.md。
 - schema-showcase 1.2.0 已同步 ExtraNCM-plugins（commit `da12226`；Pages run `51702902360` success；在线 2,947 B / sha256 `317b6be5…`）。
 
 ## [1.1.17] - 2026-12-25
@@ -248,7 +259,7 @@
 
 ### Tests
 
-- `npm test` 268 pass（新增 orpheus-status 状态映射 2 条、adapter 预发布排序与 latest 缓存/403 回归 2 条、about-update 自动检查 UI 守卫 1 条）；`check` / `check:links` / `build:ui` 通过；source host + 真实 OO overview browser smoke：latest 现为 `0.1.0-alpha.15`，页面显示「已安装，未连接」「已是最新」，无错误更新按钮，进入页自动 latest 请求 1 次、详细状态可展开；截图见 `docs/assets/screenshots/orpheus-ux-before-2026-12-24.png` / `orpheus-ux-after-2026-12-24.png`，详见 [orpheus-manager-ux-evidence-2026-12-24.md](docs/orpheus-manager-ux-evidence-2026-12-24.md)。
+- `npm test` 268 pass（新增 orpheus-status 状态映射 2 条、adapter 预发布排序与 latest 缓存/403 回归 2 条、about-update 自动检查 UI 守卫 1 条）；`check` / `check:links` / `build:ui` 通过；source host + 真实 OO overview browser smoke：latest 现为 `0.1.0-alpha.15`，页面显示「已安装，未连接」「已是最新」，无错误更新按钮，进入页自动 latest 请求 1 次、详细状态可展开；截图见 `docs/assets/screenshots/orpheus-ux-before-2026-12-24.png` / `orpheus-ux-after-2026-12-24.png`，详见 orpheus-manager-ux-evidence-2026-12-24.md。
 
 ## [1.1.16] - 2026-12-23
 
@@ -318,8 +329,8 @@
 ### Tests
 
 - `npm test` 252 pass（新增 `test/config-schema-ux.test.mjs`）；`npm run build:ui` / `check` / `check:links` 通过。
-- OO 不支持 v2：使用本地 mock host + 真实构建 UI 的浏览器 smoke 覆盖 12 字段表单、字段错误阻断、三种离页选择、保存/放弃、文件选择、allowClear 与 secret 保存；见 [config-schema-ux-evidence.md](docs/config-schema-ux-evidence.md)。
-- 官方客户端 3.1.44.205670 隔离真机验收通过：临时 LOCALAPPDATA + v2 `schema-lab` 测试插件；required 阻断、三选一保存并离开、DatePicker 选日、secret、onConfigChange DOM 均验证，恢复正常 host 后原 2 插件重新 loaded。见 [config-schema-ux-evidence.md](docs/config-schema-ux-evidence.md)。
+- OO 不支持 v2：使用本地 mock host + 真实构建 UI 的浏览器 smoke 覆盖 12 字段表单、字段错误阻断、三种离页选择、保存/放弃、文件选择、allowClear 与 secret 保存；见 config-schema-ux-evidence.md。
+- 官方客户端 3.1.44.205670 隔离真机验收通过：临时 LOCALAPPDATA + v2 `schema-lab` 测试插件；required 阻断、三选一保存并离开、DatePicker 选日、secret、onConfigChange DOM 均验证，恢复正常 host 后原 2 插件重新 loaded。见 config-schema-ux-evidence.md。
 
 ## [1.1.12] - 2026-12-22
 
@@ -349,7 +360,7 @@
 
 ### Tests
 
-- `npm test` 247 pass（新增 `test/boot-mask-settings.test.mjs`）；adapter 39 pass；`npm run build:ui` 通过；官方客户端与 OO 实机验证自定义配色 / data 图 / 字体、enabled=false 与恢复默认（见 [boot-mask-settings-evidence.md](docs/boot-mask-settings-evidence.md)）。
+- `npm test` 247 pass（新增 `test/boot-mask-settings.test.mjs`）；adapter 39 pass；`npm run build:ui` 通过；官方客户端与 OO 实机验证自定义配色 / data 图 / 字体、enabled=false 与恢复默认（见 boot-mask-settings-evidence.md）。
 
 ## [1.1.10] - 2026-12-22
 
@@ -423,7 +434,7 @@
 ### Tests / Docs
 
 - 扩 `test/open-orpheus-host.test.mjs` fixture：manifest hijacks、`hijackRuleStats`、snapshot applied/hijackCount/hijackRanges 断言；主仓 `npm test` 238 pass / 0 fail。
-- 详见 Open Orpheus 兼容记录第 7 轮（[docs/compatibility/open-orpheus-alpha-9.md](docs/compatibility/open-orpheus-alpha-9.md)）；adapter 已发 `v0.1.0-alpha.9`。
+- 详见 Open Orpheus 兼容记录第 7 轮（docs/compatibility/open-orpheus-alpha-9.md）；adapter 已发 `v0.1.0-alpha.9`。
 
 ## [1.1.5] - 2026-12-20
 
@@ -447,7 +458,7 @@
 ### Tests / Docs
 
 - 主仓 `npm test` 238 pass / 0 fail；`npm run check`、`npm run check:links`、`npm run build:examples` 通过；adapter `npm test` 13 pass。
-- 适配器 `v0.1.0-alpha.7` 已发布；详见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)。
+- 适配器 `v0.1.0-alpha.7` 已发布；详见 docs/framework/open-orpheus-host.md。
 
 ## [1.1.4] - 2026-12-19
 
@@ -471,7 +482,7 @@
 ### Tests / Docs
 
 - 新增 Open Orpheus provider / 安装 / 市场 / adapter lifecycle / snapshot gate 回归等测试；`npm test` 228 pass / 0 fail；`npm run check` 158 文件 0 失败；`npm run check:links` 75 文件 OK；`npm run build:ui` 759 modules transformed。
-- 详见 [docs/framework/open-orpheus-host.md](docs/framework/open-orpheus-host.md)；适配器仓已发布 [v0.1.0-alpha.6](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.1.0-alpha.6)。
+- 详见 docs/framework/open-orpheus-host.md；适配器仓已发布 [v0.1.0-alpha.6](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.1.0-alpha.6)。
 
 ## [1.1.3] - 2026-12-17
 
@@ -479,12 +490,12 @@
 
 ### Fixed
 
-- loader 页面健康 watchdog 在 plugin-state / dev-change 触发的页面 reload 后未重置 `loadAt`（18s 宽限），重字体插件同装时会把仍在加载的页面误判为 `page root empty after load` 并自动重启客户端。主框架 `Page.frameNavigated` 与 `loader.reloadPage` 现均重置健康计时；新增 `test/loader-reload-health.test.mjs`。修复后 3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17，清理 `v2-smoke` 后的 dev reload 不再触发自动重启；`npm test` 210 通过、`npm run check` 154 文件。详见 [smoke-1.1.2.md](docs/compatibility/smoke-1.1.2.md)。
+- loader 页面健康 watchdog 在 plugin-state / dev-change 触发的页面 reload 后未重置 `loadAt`（18s 宽限），重字体插件同装时会把仍在加载的页面误判为 `page root empty after load` 并自动重启客户端。主框架 `Page.frameNavigated` 与 `loader.reloadPage` 现均重置健康计时；新增 `test/loader-reload-health.test.mjs`。修复后 3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17，清理 `v2-smoke` 后的 dev reload 不再触发自动重启；`npm test` 210 通过、`npm run check` 154 文件。详见 smoke-1.1.2.md。
 
 ### Docs
 
 - 兼容文档补充 Leafmy BetterNCM-v3 分支专属 API 边界：`window.plugin` 与 Promise 形 `betterncm.ncm.call` 不属于 ExtraNCM v1 契约，`NCM Font Manager` 等 fork-only 插件不纳入兼容承诺，也不加兼容层；同步 `api-coverage` / `spec-v1`。
-- 兼容记录补 3.1.41 基线 smoke 与全量 P0 10 同实例 smoke 结果，并记录 loader reload 健康计时根因与修复；见 [smoke-1.1.2.md](docs/compatibility/smoke-1.1.2.md)。
+- 兼容记录补 3.1.41 基线 smoke 与全量 P0 10 同实例 smoke 结果，并记录 loader reload 健康计时根因与修复；见 smoke-1.1.2.md。
 
 ## [1.1.2] - 2026-12-17
 
@@ -581,7 +592,7 @@
 
 ### Fixed
 
-- 修复管理器打开片刻后触屏点击、滚轮滑动、鼠标悬浮全部失效、需鼠标点击才恢复的问题：管理器宿主与聚焦脚本在窗口已前台时仍注入孤立 Alt，触发 WinForms 隐藏菜单循环（`WM_SYSCOMMAND/SC_KEYMENU`，`GUI_INMENUMODE`）；移除 Alt 注入，聚焦前检查前台/仅恢复最小化，`ManagerForm.WndProc` 吞掉 `SC_KEYMENU`，并移除 repaint/focus 定时器中的重复聚焦；新增 `test/manager-focus-guard.test.mjs`。记录见 [incidents.md](docs/quality/incidents.md) 与 [manager-ui.md](docs/framework/manager-ui.md)。
+- 修复管理器打开片刻后触屏点击、滚轮滑动、鼠标悬浮全部失效、需鼠标点击才恢复的问题：管理器宿主与聚焦脚本在窗口已前台时仍注入孤立 Alt，触发 WinForms 隐藏菜单循环（`WM_SYSCOMMAND/SC_KEYMENU`，`GUI_INMENUMODE`）；移除 Alt 注入，聚焦前检查前台/仅恢复最小化，`ManagerForm.WndProc` 吞掉 `SC_KEYMENU`，并移除 repaint/focus 定时器中的重复聚焦；新增 `test/manager-focus-guard.test.mjs`。记录见 incidents.md 与 [manager-ui.md](docs/framework/manager-ui.md)。
 
 ## [1.0.1] - 2026-12-16
 
@@ -644,7 +655,7 @@
 - `ctx.pages.mount(node, { slot:'player-content', fullBleed:true })`：播放页内容插槽可选整页模式——节点铺满 `#vinyl-page-container`（位于原生页头/页脚下方），节点上提供 `--extrancm-player-inset-top` / `--extrancm-player-inset-bottom` 避让 chrome；框架挂载期间临时透明化原生页头/页脚/`#page_pc_mini_bar` 背景并关闭底栏 `VinylPageBarWrapper` 的 `backdrop-filter`，卸载或元素重建时恢复。`player-takeover` 示例改用该模式，播放页背景从页头到页脚连续，修复上下截断与鼠标划过底栏时左侧偶发变亮（透明底栏上 blur 对整页渐变/光晕的不确定采样）。
 - `theme-accent` 纯主题播放页背景协调：不再强制 `#121724` 不透明页脚或关闭原生底栏毛玻璃；页脚透明、保留封面派生背景与 `VinylPageBarWrapper` 的 `blur(120px)`/3% 白底，修复封面暖色背景上出现深蓝底栏色带的问题；容器深色渐变仅作兜底。`fullBleed` 接管时的透明化/关闭 blur 由框架负责。
 - `theme-accent` 重写为 2.0.0：默认浅色 + 可选深色；完整桥接客户端 `--color*` 强调色族（Primary/Secondary1-3/Sidebar9-12/Function11-12），修复旧版红/蓝混用、tab 整条色块、搜索框整块填充、主页搜索框与听歌识曲按钮粉紫渐变残留、搜索框原生 `::after` 圆角导致的“方套圆”、Sidebar 透明度阶梯错用导致的内部叠加层变深、歌单页封面暖色背景残留、泛匹配 `CardWrapper_` 误伤 `MetaCardWrapper_` 导致单曲/收藏列表每行变成白色卡片、右下角原生弹层热区白块、心形仍为原生红等显示问题；主题生效时隐藏原生换肤入口（禁用/卸载后恢复）；选中导航/搜索/列表/播放栏/输入/浮层统一收敛；使用 `ctx.theme.isActive/onOwnerChange` 管理归属；新增 `test/theme-accent.test.mjs`；原生右键菜单不可由页面 CSS 主题化，已记录为 v2 缺口。
-- 播放页原生内容插槽（`slot: 'player-content'`）：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生 `#vinyl-page-container`（页头/页脚之间）、隐藏原生播放页内容 `#page_pc_songplay`，由原生约 450ms `translateY` 展开/收起动画直接带动；`ctx.pages.region('content')` 在 opening/closing 以约 16ms 跟随原生栏位，`mount` 新增 `isolate:'player'`；player-takeover 改用内容插槽并保留旧式/FM/语音回退页的 takeover 分支，修复全屏切换后页头/页脚重建时的插槽几何；真机验证见 [player-takeover-0.14.md](docs/compatibility/player-takeover-0.14.md) 与 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
+- 播放页原生内容插槽（`slot: 'player-content'`）：`ctx.pages.mount(node, { slot:'player-content' })` 把节点挂进原生 `#vinyl-page-container`（页头/页脚之间）、隐藏原生播放页内容 `#page_pc_songplay`，由原生约 450ms `translateY` 展开/收起动画直接带动；`ctx.pages.region('content')` 在 opening/closing 以约 16ms 跟随原生栏位，`mount` 新增 `isolate:'player'`；player-takeover 改用内容插槽并保留旧式/FM/语音回退页的 takeover 分支，修复全屏切换后页头/页脚重建时的插槽几何；真机验证见 player-takeover-0.14.md 与 player-takeover-0.13.2.md。
 - 播放页进度/状态同步加固：优先通过客户端 `AudioPlayer.subscribePlayStatus` 订阅 `seek` / `playprogress` / `playstate`（webpack 模块缓存查找，旧版事件桥 `legacyNativeCmder` 仅作回退），按 Seek 目标校准 offset、播放中持续对齐、状态事件即时同步；真机用 Windows 真实鼠标验证原生拖动（播放中/暂停中）、自绘 seek 后原生拖动、暂停/恢复、自绘 seek 与自绘暂停/播放均同步。
 - 布局验证补充（3.1.44）：窗口全屏通过（region 随 header/footer 自动隐藏铺满，Esc 恢复）；播客页可达但未触发语音播放；一起听需登录房间未测；3.1.41 环境未安装。
 - ExtraNCM-plugins：新增「提交插件」指南、CONTRIBUTING 与 PR 模板，明确社区提交入口、自检清单与审查范围。
@@ -655,7 +666,7 @@
 
 ### Fixed
 
-- 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值；现在按前述 AudioPlayer 事件对齐真实位置，`playId` 先于 store 快照切换时用 pending target 等快照追上，`ctx.ncm.seek` 与原生 Seek 的重复回传做去重。详见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md) 与 [player-takeover-0.14.md](docs/compatibility/player-takeover-0.14.md)。
+- 修复原生进度条拖动后自绘进度不同步：`ctx.ncm.getPlayingProgress()`/`progress` 事件只校正 `ctx.ncm.seek` 的 offset，用户直接拖动原生 footer/进度条时 `getPlayedTime` 仍返回旧时间轴，恢复播放后也停在旧值；现在按前述 AudioPlayer 事件对齐真实位置，`playId` 先于 store 快照切换时用 pending target 等快照追上，`ctx.ncm.seek` 与原生 Seek 的重复回传做去重。详见 player-takeover-0.13.2.md 与 player-takeover-0.14.md。
 - 修复客户端页面重载后首次点击播放页插件播放按钮无反应：`ctx.ncm.play` / `togglePlay` 的 `playing/resume` 未带 `triggerScene` payload；当 `playId` 为空时原生 resume saga 走 `nativePlay` 回退并读取 `payload.triggerScene`，缺失会抛异常导致静默失败（需先点一次原生播放才有 playId）。现在统一通过 `resumePlaying()` 传 `{ triggerScene: 'unknown' }`；`next`/`prev` 的 `triggerScene` 也从非法 `'user'` 改为合法 `'unknown'`。
 
 ## [0.13.2] - 2026-12-14
@@ -666,7 +677,7 @@
 
 ### Fixed
 
-- 修复打开/关闭播放页后主界面空白：客户端关闭 vinyl 后可能残留 `body.vinyl-mode` / `vinyl-mainpage-hidden`（隐藏主内容）；`ctx.pages` 在播放页 closed 且 vinyl 容器不可见时自动清理；根因与验证见 [player-takeover-0.13.2.md](docs/compatibility/player-takeover-0.13.2.md)。
+- 修复打开/关闭播放页后主界面空白：客户端关闭 vinyl 后可能残留 `body.vinyl-mode` / `vinyl-mainpage-hidden`（隐藏主内容）；`ctx.pages` 在播放页 closed 且 vinyl 容器不可见时自动清理；根因与验证见 player-takeover-0.13.2.md。
 - player-takeover：`closing` 期间保留接管层，并在退出后短时拦截点击（overlay 点击盾），避免关闭瞬间点击穿透底层页面导致重复打开。
 
 - 修复 seek 后 `getPlayingProgress()`/`progress` 事件回读滞后：原生 seek 已生效，但 `audioplayer.getPlayedTime` 返回旧时间轴；现在 `ctx.ncm.seek` 累计记录 offset 并按目标位置校正回读。player-takeover 恢复点击进度条/←→跳转。

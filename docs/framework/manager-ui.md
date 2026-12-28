@@ -4,11 +4,11 @@
 >
 > 参考对象：BetterNCM 1.3.4 的内置管理界面（B 站视频截图）。只吸收信息架构与交互经验，不复制视觉与代码。
 
-## 当前实现速览（2026-12-17，1.1.3）
+## 当前实现速览（2026-12-29，1.1.34）
 
 > 按 `ui/src/App.jsx` 与 [STATUS.md](../STATUS.md) 简述现状，用于快速纠正下文 2026-12-08 设计稿中的过时描述。
 
-- **导航与页面**：左侧 `插件 / 配置 / 市场 / 诊断 / 设置`，底部独立 `关于`；**没有独立“更新”页**——软件更新在“关于 → 软件更新”，插件更新在市场页。顶部工具栏随页面变化：搜索（插件/配置）、刷新、安全模式开关、“以注入模式重启”、“重载客户端页面”；配置内容页与关于页为返回/刷新。
+- **导航与页面**：左侧 `插件 / 配置 / 市场 / 兼容层 / 诊断 / 设置`（兼容层页 1.1.17 起），底部独立 `关于`；**没有独立“更新”页**——软件更新在“关于 → 软件更新”，插件更新在市场页。顶部工具栏随页面变化：搜索（插件/配置）、刷新、安全模式开关、“以注入模式重启”、“重载客户端页面”；配置内容页与关于页为返回/刷新。
 - **插件页**：四张统计卡（客户端版本、注入状态、插件有效/总数、已禁用）；类型标签 `全部 / 主题 / 播放页 / 主题+播放页 / 扩展 / 依赖库 / 已禁用`；高密度表格（名称/slug/类型/来源、版本、作者、启用开关、详情）；“安装本地插件”先做身份/权限/可执行文件/Hijack/不兼容声明确认。
 - **插件详情（Drawer）**：当前不是“概览/设置/权限/文件/日志”多 tab，而是单页信息：运行状态与加载错误、Hijack 应用/声明、启动参数冲突、不兼容声明、只读权限清单（v1 标注“权限仅作提示”）、依赖/被依赖、API 版本/类型/slug/版本（包根 `CHANGELOG.md` 存在时显示“更新日志”Modal）、作者/Fork/来源/市场源/入口/文件/大小/状态、作者链接与主页/源码链接，以及启用/禁用、打开配置、重载页面、重启客户端、卸载插件。
 - **配置页**：v2 使用 `config.schema` 自动表单或 `config.page` 沙箱 iframe（postMessage + `extrancm:ready` 握手，加载失败/超时提示）；v1 旧版 `onConfig` 仍通过“打开应用旧配置窗口”在客户端内打开。schema 表单含行内 description、字段级校验/错误定位、dirty 状态与三选一离页确认，支持 date / file / slider / textarea / notice 控件（2026-12-22）。
@@ -180,7 +180,7 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 管理器宿主与 `scripts/manager-window.ps1` / `scripts/focus-client.ps1` 不再注入孤立 Alt（`keybd_event(0x12)`）来抢前台；聚焦前先判断 `GetForegroundWindow()`，目标已在前台直接返回，仅最小化/隐藏时恢复。
 - `ManagerForm.WndProc` 拦截 `WM_SYSCOMMAND/SC_KEYMENU`：无菜单栏的管理器即使收到 Alt/F10 也不会进入隐藏菜单循环。
 - 移除导航后 repaint/focus 定时器中的重复 `ForceForeground` 调用；`/api/manager/open` 的 900ms focus 仍保留，但已前台时为 no-op。
-- 回归测试见 `test/manager-focus-guard.test.mjs`；根因、A/B 证据与规则见 [incidents.md](../quality/incidents.md) 的 2026-12-16 条目。
+- 回归测试见 `test/manager-focus-guard.test.mjs`；根因、A/B 证据与规则见 incidents.md 的 2026-12-16 条目。
 
 ## 状态同步统一（1.0.2）
 
@@ -196,7 +196,7 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 根因：用户侧同时存在安装版 1.1.3 与源码 1.1.4 host；1.1.3 host 以随机端口 52518 启动了客户端并注入，1.1.4 host 在客户端启动前已进入 host-only，轮询只查 `currentCdpPort` / 9223，没有调用 `findClientDebugPort()`。两个 host 都看到同一个 `cloudmusic.exe`，一个 `attached:true`、一个 `false`。
 - 修复：客户端轮询在 `!attached && 距上次 attach 尝试 >15s` 时，每 10 秒限频调用 `findClientDebugPort()`，把实际随机端口并入候选后 `startLoaderOnPort(p)`。实测：客户端以 59641 端口外部启动 → ~4 秒后 context `attached:true`、`cdpPort:59641`、loaded 3/3；`已注入`。
 - 现场清理：结束残留 1.1.3 host 和其 cloudmusic 子进程，重启单一 1.1.4 host；`/api/client/start` 重新启动并注入 3/3。
-- 已修（1.1.29）：host 单例锁从 app root `runtime/host.lock` 提升到共享用户数据目录 `%LOCALAPPDATA%/ExtraNCM/host.lock`；锁记录 `runtimeFile`/`coreVersion`，跨版本 host 用锁主的 runtime.json 做健康检查并复用其 URL，避免按版本目录分家产生双 host（见 [host-singleton-lock-2026-12-28.md](../quality/host-singleton-lock-2026-12-28.md)）。旧于该修复的版本仍各自用旧锁。1.1.30 起新 host 启动前会扫描旧版 per-root lock：健康旧 host 复用 URL、不抢占；但旧版代码无法反向感知新共享锁。
+- 已修（1.1.29）：host 单例锁从 app root `runtime/host.lock` 提升到共享用户数据目录 `%LOCALAPPDATA%/ExtraNCM/host.lock`；锁记录 `runtimeFile`/`coreVersion`，跨版本 host 用锁主的 runtime.json 做健康检查并复用其 URL，避免按版本目录分家产生双 host（见 host-singleton-lock-2026-12-28.md）。旧于该修复的版本仍各自用旧锁。1.1.30 起新 host 启动前会扫描旧版 per-root lock：健康旧 host 复用 URL、不抢占；但旧版代码无法反向感知新共享锁。
 
 ## 旧版 onConfig 配置页：面板跟随 prefers-color-scheme（2026-12-19）
 

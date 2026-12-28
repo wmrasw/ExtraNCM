@@ -31,7 +31,7 @@ npm create extrancm-plugin@latest my-plugin -- --template theme
 ## 打包 .plugin
 
 ~~~bash
-npx extrancm-pack ./my-plugin
+npx --yes --package=create-extrancm-plugin@1.0.1 extrancm-pack ./my-plugin
 ~~~
 
 输出：

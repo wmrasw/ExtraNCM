@@ -8,7 +8,7 @@
 - 项目边界：[docs/framework/boundary.md](docs/framework/boundary.md)
 - v2 插件契约：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md)
 - 当前状态：[docs/STATUS.md](docs/STATUS.md)
-- 路线与验收：[docs/framework/roadmap.md](docs/framework/roadmap.md)
+- 路线与验收等内部资料：工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/roadmap.md`
 
 ## 欢迎的贡献
 

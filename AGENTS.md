@@ -48,10 +48,10 @@
 ## 4. 完成标准
 
 - 纯逻辑改动：`npm run check` + `npm test`。
-- 改 host / loader / runtime / manager / helper：按 [docs/quality/regression.md](docs/quality/regression.md) 阶梯验证；必要时真机 `npm run smoke`。
+- 改 host / loader / runtime / manager / helper：按内部归档 `../ExtraNCM-internal-docs/NextNCM/docs/quality/regression.md` 阶梯验证；必要时真机 `npm run smoke`。
 - 改注入 / hijack / 客户端交互：必须真机 smoke 或补兼容记录。
 - 改 UI：没有 UI 单测框架，至少 `npm run build:ui` + 管理器冒烟。
-- 改安装器/启动器/便携版：至少 `npm run build:portable`、`npm run build:installer`，并在干净环境验证安装/卸载、快捷方式、WebView2 和退出生命周期；发版流程见 [docs/framework/release.md](docs/framework/release.md)。
+- 改安装器/启动器/便携版：至少 `npm run build:portable`、`npm run build:installer`，并在干净环境验证安装/卸载、快捷方式、WebView2 和退出生命周期；发版流程见 [docs/framework/release.md](docs/framework/release.md)（详细内部流水账在 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 - 改插件契约 / 权限 / 槽位：同步 `docs/plugin/spec-v2.md`、`docs/plugin/api-coverage.md`、`CHANGELOG.md`，并补测试。
 - 文档改动：`npm run check:links`。
 
@@ -97,8 +97,8 @@
 - API 能力：[docs/plugin/api-coverage.md](docs/plugin/api-coverage.md)；稳定性约定：[docs/plugin/stability.md](docs/plugin/stability.md)。
 - v2 规范与实现状态：[docs/plugin/spec-v2.md](docs/plugin/spec-v2.md)。
 - 兼容矩阵：[COMPATIBILITY.md](COMPATIBILITY.md)。
-- 回归 / 性能 / 事故：[docs/quality/regression.md](docs/quality/regression.md)、[docs/quality/performance.md](docs/quality/performance.md)、[docs/quality/incidents.md](docs/quality/incidents.md)。
-- `docs/archive/`、`docs/PROGRESS.md`、带日期兼容记录是历史快照，不作为当前实现依据。
+- 回归 / 性能 / 事故、历史证据、逐项兼容记录、路线与发版流程等内部资料：工作区 `../ExtraNCM-internal-docs/NextNCM/docs/`（已移出 Git，保留原相对路径）。
+- 公开仓库只保留用户与插件开发文档；历史快照不再作为当前实现依据。
 
 ## 9. 停下来确认（NEEDS_DECISION）
 

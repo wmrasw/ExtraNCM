@@ -4,10 +4,11 @@
 > 框架版本：ExtraNCM **1.1.34**（自动/人工矩阵采集于 0.11.1；0.12–1.0 未改变 v1 兼容语义；v2 新增 v1 兼容桥守卫、最小 `player-content` 插槽与 helper 权限/单实例归属收口；1.0.1 仅脚手架模板/版本号更新；1.0.2 仅管理器输入/焦点与状态同步修复；1.0.3 仅关于页/品牌图标/构建元数据与安装器图标声明调整；1.0.4 仅修正图标透明留白；1.0.5 为安全/健壮性修复；1.0.6 修复 1.0.5 fake-IP 网络地址校验回归，未改变插件 API/权限语义，1.0.0–1.0.5 矩阵结论沿用）
 > 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.x 完成基线 smoke 和 22 个安全插件加载复测；3.1.44 完成 P0 10/10 加载/健康 + 0.13.2 十插件 smoke 17/17；0.8.0 起 P0 逐插件功能/配置手工复测完成（5 ✅ / 5 ⚠️），非 P0 继续；1.0.0 在 3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；1.0.1 在 3.1.44 完成全量 30 插件自动隔离 29/30（唯一失败为原生依赖预期项）
 > 矩阵采集日期：2026-12-13；1.0.0 复核日期：2026-12-15；1.0.1 复核日期：2026-12-16；1.0.2 复核日期：2026-12-16；1.0.3 复核日期：2026-12-16；1.0.4 复核日期：2026-12-16；1.0.5 复核日期：2026-12-16；1.0.6 复核日期：2026-12-16；1.1.0 复核日期：2026-12-16；1.1.1 复核日期：2026-12-17；1.1.2 复核日期：2026-12-17；1.1.3 复核日期：2026-12-17
+> 说明：逐插件功能矩阵主要采集于 1.1.13 前；1.1.14–1.1.34 的修复见 [CHANGELOG](CHANGELOG.md)，当前状态见 [docs/STATUS.md](docs/STATUS.md)。
 > 测试数据目录：独立目录，不影响日常数据
 > 2026-12-17 更正：material-u-theme-ncmv3 的「3.1.41 设置入口消失、3.1.44 恢复」「自动隔离假阴性」归因已推翻——根因是插件 v1.0.8 把 `custom-scheme` / `custom-dynamic-theme-color` 从磁盘读成对象/数组后再次 `JSON.parse`；该项由 ✅ 改为 ⚠️，仅记录插件侧修复方向，框架不加兼容补丁（详见 notes）。
-> Open Orpheus 兼容层是独立实验，不在这份官方矩阵的承诺范围内；其 9 插件实测见下文「Open Orpheus 兼容层（独立实验）」，完整过程见 [docs/compatibility/open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（2026-12-22，ExtraNCM 1.1.11 + adapter v0.1.0-alpha.15：5 基线 + 4 加测，含 hijack、配置、升级、subApp 多页面 + extra hijack、pet-desktop 修复、不兼容声明与已知限制）。
-> 自动隔离基线：0.11.1 × 3.1.44 全量 29/30 通过（1 个为原生依赖预期失败），见 [isolated-0.11.1.md](./docs/compatibility/isolated-0.11.1.md)；**1.0.1 × 3.1.44 全量 30 项复测 29/30（与基线一致，唯一失败仍为 `amll-ws-connector` 原生依赖）**，见 [isolated-1.0.1.md](./docs/compatibility/isolated-1.0.1.md)；人工抽样见 [manual-sampling-0.11.1.md](./docs/compatibility/manual-sampling-0.11.1.md)
+> Open Orpheus 兼容层是独立实验，不在这份官方矩阵的承诺范围内；其 9 插件实测见下文「Open Orpheus 兼容层（独立实验）」，完整过程见 docs/compatibility/open-orpheus-alpha-9.md（2026-12-22，ExtraNCM 1.1.11 + adapter v0.1.0-alpha.15：5 基线 + 4 加测，含 hijack、配置、升级、subApp 多页面 + extra hijack、pet-desktop 修复、不兼容声明与已知限制）。
+> 自动隔离基线：0.11.1 × 3.1.44 全量 29/30 通过（1 个为原生依赖预期失败），见 isolated-0.11.1.md；**1.0.1 × 3.1.44 全量 30 项复测 29/30（与基线一致，唯一失败仍为 `amll-ws-connector` 原生依赖）**，见 isolated-1.0.1.md；人工抽样见 manual-sampling-0.11.1.md
 
 ## 状态说明
 
@@ -44,7 +45,7 @@
   - 这不代表功能全部正常；❌/⚠️ 的功能结论仍以人工验证为准。
 - 2026-12-11 **3.1.44.205670 目标复测（0.7.4）**：P0 10/10 加载/健康通过；smoke 17/17；未进行完整功能矩阵逐项复测。
 - 2026-12-12 **0.8.0 + 3.1.44 P0 自动隔离复测：10/10 安装/加载/页面健康 PASS**（`npm run compat:isolated`，每插件独立数据目录；功能项待手工复测）。
-- 2026-12-12 **0.8.0 发布**：插件运行时兼容行为未改变；0.7.4 的加载/健康结果继续适用，完整功能复测从 0.8.0 + 3.1.44 重新记录，进度见 [0.8.0 复测清单](./docs/compatibility/matrix-0.8.0.md)。
+- 2026-12-12 **0.8.0 发布**：插件运行时兼容行为未改变；0.7.4 的加载/健康结果继续适用，完整功能复测从 0.8.0 + 3.1.44 重新记录，进度见 0.8.0 复测清单。
 - 2026-12-17 **1.1.2 发布**（tag `v1.1.2` → `6d772cc`，Release run `49980174820`，dry-run `49979905540`，`update.json` 由 `2298eff` 推回）：兼容上游旧冲突字段 `incompatible` → `incompatibleWith`；插件源管理：内置源不可移除、Leafmy 源更名、人工源自动命名、添加前校验 `plugins.json` 与去重；无插件 API/权限语义变更，兼容矩阵未重跑。
 - 2026-12-22 **1.1.13 发布**（tag `v1.1.13` → `177cdf3`，Release run `51094068371`，dry-run `51088869287`，`update.json` 由 `17b3491` 推回）：管理器 v2 `config.schema` 表单 UX（行内 description、字段级校验、dirty 与三选一离页确认、date/file/slider/textarea/notice 新控件、allowClear）。
 - 2026-12-22 **1.1.12 发布**（tag `v1.1.12` → `4a3083c`，Release run `51082185656`，dry-run `51076911879`，`update.json` 由 `3ae37ff` 推回）：管理器 WebView2 右键菜单定制（空白页不弹浏览器菜单；输入框只保留文本编辑项）。
@@ -56,7 +57,7 @@
 - 2026-12-20 **1.1.6 发布**（tag `v1.1.6` → `53c3382`，Release run `50641872021`，dry-run `50640469344`，`update.json` 由 `53d415b` 推回）：修复 Open Orpheus 模式插件详情 Hijack 状态映射（snapshot `hijacks.applied`、manifest `hijackCount`/`hijackRanges`）；不改变 v1/v2 插件 API/权限语义，兼容矩阵未重跑。
 - 2026-12-20 **1.1.5 发布**（tag `v1.1.5` → `47adf2d`，Release run `50577010892`，dry-run `50576742497`，`update.json` 由 `adc8487` 推回）：统一两模式卸载流程（await onUninstall、keepData、依赖保护、localStorage 残留审计）；OO 单插件 onConfig 配置页照官方 config-page.js、默认关闭「插件」排障面板、OO 窗口置顶；不改变 v1/v2 插件 API/权限语义，兼容矩阵未重跑。
 - 2026-12-19 **1.1.4 发布**（tag `v1.1.4` → `9d5b86d`，Release run `50492772794`，dry-run `50492368785`，`update.json` 由 `4918b68` 推回）：新增 Open Orpheus 管理模式、Orpheus 兼容层插件管理、OO 市场与本地插件安装卸载、旧版配置占位、adapter restart、停用状态刷新、术语与诊断排版统一；不改变 v1/v2 插件 API/权限语义，兼容矩阵未重跑。
-- 2026-12-17 **1.1.3 发布**（tag `v1.1.3` → `8c74f23`，Release run `50076620179`，dry-run `50076158881`，`update.json` 由 `8759f37` 推回）：loader reload 健康计时修复（`Page.frameNavigated` / `loader.reloadPage` 重置 `loadAt`）；3.1.41.205564 基线 smoke 补跑 P0 7 17/17；3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17，smoke 清理后的 dev reload 不再触发自动重启；兼容 notes 补 Leafmy BetterNCM-v3 分支专属 API 边界（不纳入 v1 承诺、不加兼容层）；详见 [smoke-1.1.2.md](./docs/compatibility/smoke-1.1.2.md)。
+- 2026-12-17 **1.1.3 发布**（tag `v1.1.3` → `8c74f23`，Release run `50076620179`，dry-run `50076158881`，`update.json` 由 `8759f37` 推回）：loader reload 健康计时修复（`Page.frameNavigated` / `loader.reloadPage` 重置 `loadAt`）；3.1.41.205564 基线 smoke 补跑 P0 7 17/17；3.1.41 / 3.1.44 全量 P0 10 同实例 smoke 均 17/17，smoke 清理后的 dev reload 不再触发自动重启；兼容 notes 补 Leafmy BetterNCM-v3 分支专属 API 边界（不纳入 v1 承诺、不加兼容层）；详见 smoke-1.1.2.md。
 - 2026-12-17 **1.1.1 发布**（tag `v1.1.1` → `d2a84c5`，Release run `49961227082`，dry-run `49960998624`，`update.json` 由 `ccb4add` 推回）：修复 helper 主消息窗在 Alt+Tab 出现空白预览、任务管理器归入前台 Apps；为 launcher / 管理器宿主 / helper 补上 FileVersion/ProductVersion；无插件 API/权限语义变更，兼容矩阵未重跑。
 - 2026-12-16 **1.1.0 发布**（tag `v1.1.0` → `ecb21c7`，Release run `49842756032`，dry-run `49841570168`，`update.json` 由 `40f4645` 推回）：新增 v2 声明式 `local.net` 权限与 `ctx.local.fetch`（本机/局域网 HTTP(S)；仅 v2；无逐主机白名单）；修复安装版遗漏 `scripts/*.ps1` 导致「打开目录」Explorer 窗口落在管理器后面；兼容矩阵未重跑。
 - 2026-12-16 **1.0.6 发布**（tag `v1.0.6` → `3aa6880`，Release run `49831559708`，dry-run `49830251313`，`update.json` 由 `0a3c070` 推回）：紧急修复 1.0.5 对 198.18.0.0/15 fake-IP/TUN 代理段的误拦（更新检查/市场访问恢复）；其余 1.0.5 安全修复保留，兼容矩阵未重跑。
@@ -94,31 +95,31 @@
 
 | # | 插件（带链接的跳到详细修法） | 版本 | 依赖 | 手动验证 | 结论 / 备注 |
 |---|---|---|---|---|---|
-| 1 | [amll-ws-connector](./docs/compatibility/notes.md#amll-ws-connector) | 0.1.4 | InfLinkrs | ❌ | 配置页正常，但依赖 InfLinkrs；InfLinkrs 是 native_plugin: backend.dll，ExtraNCM 不支持原生插件，连接会一直等待，功能不可用 |
-| 2 | [ActionEnhancement](./docs/compatibility/notes.md#actionenhancement) | 0.1.9 | - | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
-| 3 | [advanced-playbar](./docs/compatibility/notes.md#advanced-playbar) | 1.3.0 | - | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
+| 1 | amll-ws-connector | 0.1.4 | InfLinkrs | ❌ | 配置页正常，但依赖 InfLinkrs；InfLinkrs 是 native_plugin: backend.dll，ExtraNCM 不支持原生插件，连接会一直等待，功能不可用 |
+| 2 | ActionEnhancement | 0.1.9 | - | ❌ | 粘贴链接搜索、右键分享复制 ID 均未生效；插件仍用旧搜索框/分享按钮选择器和旧 React store 结构。滚轮音量是客户端自带，不算插件功能 |
+| 3 | advanced-playbar | 1.3.0 | - | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
 | 4 | AppleNowPlaying | 0.5.70 | - | ⚠️ | 动画、设置正常；拖动进度/点击歌词跳转后歌词行定位偏移（插件 transport/clock 同步，见 notes） |
-| 5 | [BGEnhanced](./docs/compatibility/notes.md#bgenhanced) | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
+| 5 | BGEnhanced | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
 | 6 | ncm-better-mv | 1.1.0 | - | ⚠️ | 3D MV、配置页、对齐包下载/安装/删除正常；OBS 输出启动参数引用不兼容（兼容限制，不修） |
-| 7 | [DSTrans](./docs/compatibility/notes.md#dstrans-配置页对比度) | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页对比度正常；翻译未验证，需要 RNP + LLM API |
-| 8 | [DowngradeOK](./docs/compatibility/notes.md#downgradeok) | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
-| 9 | [easy-audio-visualizer](./docs/compatibility/notes.md#easy-audio-visualizer) | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
-| 10 | [FluentProgressBar-Optimized](./docs/compatibility/notes.md#fluentprogressbar-optimized) | 1.0.5 | - | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
-| 11 | [JapaneseFonts](./docs/compatibility/notes.md#japanesefonts) | 1.0.3 | - | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
+| 7 | DSTrans | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页对比度正常；翻译未验证，需要 RNP + LLM API |
+| 8 | DowngradeOK | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
+| 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
+| 10 | FluentProgressBar-Optimized | 1.0.5 | - | ❌ | 进度条不更新、拖动不跳转；插件未适配 3.1.41 进度条 DOM |
+| 11 | JapaneseFonts | 1.0.3 | - | ⚠️ | 日文字体替换有效；振假名/逐字注音/汉字修正/缓存清除被插件标为失效，远程 furigana 云函数已不可用，属插件外部服务问题 |
 | 12 | FuriganaapifixedJanpaneseFonts | 1.2.0 | - | ✅ | 本地词典注音、字体、逐字歌词正常；设置页自绘提示框曾因配置浮层 z-index 过高被盖住，已修复 |
-| 13 | [HideLyric](./docs/compatibility/notes.md#hidelyric) | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
-| 14 | [LyricBarNext](./docs/compatibility/notes.md#lyricbarnext) | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
+| 13 | HideLyric | 1.1.3 | - | ⚠️ | 功能正常；配置预览图 preview.png 在包内缺失；客户端手动关闭桌面歌词后，daemon 仍会 show，出现卡一句的残留窗口 |
+| 14 | LyricBarNext | 1.3.0 | - | ❌ | 单独运行歌词不显示；与 RNPNext 同装会互相冲突 |
 | 15 | md3e-glass-theme | 1.0.12 | - | ⚠️ | 主题/设置正常；播放页收起后切页会闪出再收起，之后切页不再显示，直到重新打开/收起播放页（插件 keep-alive 状态机 bug，见 notes） |
-| 16 | [material-u-theme-ncmv3](./docs/compatibility/notes.md#material-u-theme-ncmv3) | v1.0.8 | - | ⚠️ | 主题生效；设置入口在对象/数组型旧配置下不渲染：v1.0.8 读回 `custom-scheme` / `custom-dynamic-theme-color` 后再次 `JSON.parse` 抛错（插件侧；非 3.1.41 页面结构/框架问题）。配置保持为 JSON 字符串时设置面板正常（12-19 v1.0.8 重装复验）；修法见 notes，框架不加兼容；Leafmy v1.0.4 对照正常 |
-| 17 | [MiniLyrics](./docs/compatibility/notes.md#minilyrics) | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
-| 18 | [PluginMarket](./docs/compatibility/notes.md#pluginmarket) | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
-| 19 | [rnp-video-background](./docs/compatibility/notes.md#rnp-video-background) | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
+| 16 | material-u-theme-ncmv3 | v1.0.8 | - | ⚠️ | 主题生效；设置入口在对象/数组型旧配置下不渲染：v1.0.8 读回 `custom-scheme` / `custom-dynamic-theme-color` 后再次 `JSON.parse` 抛错（插件侧；非 3.1.41 页面结构/框架问题）。配置保持为 JSON 字符串时设置面板正常（12-19 v1.0.8 重装复验）；修法见 notes，框架不加兼容；Leafmy v1.0.4 对照正常 |
+| 17 | MiniLyrics | 0.9.11 | - | ⚠️ | 小窗/歌词/控制正常；极少数非自动滚动歌词会把 JSON 原文显示出来，插件解析问题。悬浮窗使用自带 MiniLyricsHost.exe，不依赖 ExtraNCM helper |
+| 18 | PluginMarket | 0.8.4 | - | ⛔ 不支持 | 不是普通插件，而是另一套插件市场管理器：直接写/删 plugins 目录、重启客户端、绕过 ExtraNCM 的源/权限/主题/版本校验。配置页加载插件表失败，属于预期不兼容 |
+| 19 | rnp-video-background | 0.2.2 | RefinedNowPlayingNext | ⚠️ | 配置页、依赖状态正常；未选择视频/未装转换组件，播放背景未验证。加载时自动 doctor 会启动 launcher.vbs |
 | 20 | RefinedNowPlayingNext | 3.0.2 | - | ⚠️ | 播放页/歌词/主题正常；拖动进度歌词略偏、首次音量显示 50%；插件侧初始状态/seek 同步问题 |
-| 21 | [remove-tracking-attribute](./docs/compatibility/notes.md#remove-tracking-attribute) | 1.0.2 | - | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
-| 22 | [RevivedSource](./docs/compatibility/notes.md#revivedsource) | 0.1.1 | PluginMarket（未声明） | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
-| 23 | [StyleSnippet](./docs/compatibility/notes.md#stylesnippet) | 0.2.2 | - | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |
-| 24 | [TinyNCM](./docs/compatibility/notes.md#tinyncm) | 1.0.3 | - | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
-| 25 | [ZoomNCM](./docs/compatibility/notes.md#zoomncm) | 0.2.0 | - | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
+| 21 | remove-tracking-attribute | 1.0.2 | - | ❌ | 钩子已生效，但只移除 userid；当前分享链接使用 uct2 追踪参数，实际未净化，插件自身未适配新参数 |
+| 22 | RevivedSource | 0.1.1 | PluginMarket（未声明） | ❌ | 插件只调用 loadedPlugins.PluginMarket.addTemporaryCustomSource；依赖 PluginMarket 插件，没有独立能力，也不是 ExtraNCM 管理器插件源 API |
+| 23 | StyleSnippet | 0.2.2 | - | ⚠️ | 配置页可渲染；取消本地“+”的 prompt 会生成 null.less 并被当成 null 片段（插件缺少取消判断）；编辑器 URL 依赖旧 pluginPath/BETTERNCM_FILES_PATH 假设，未完整验证 |
+| 24 | TinyNCM | 1.0.3 | - | ✅ | 功能正常；默认关闭需配置。颜色修改只有重置，因插件请求的旧 skin.ls.css 返回 404，插件自身未适配 |
+| 25 | ZoomNCM | 0.2.0 | - | ⚠️（不推荐实现） | 配置页可打开，但“创建快捷方式并重启”未生效：插件生成的 .bat 使用 LF 换行，cmd 解析后变量为空。另：自建 bat/快捷方式并 taskkill 客户端的实现方式不推荐 |
 | 26 | daily-recommend-history-30 | 2.2.1 | - | ✅ | 配置、记录、当前账号/日期统计正常 |
 | 27 | jp-furigana | 1.2.1 | - | ✅ | 日语歌词振假名、配置页正常；插件包较大，首次加载会多等一会 |
 | 28 | jp-furigana-plus | 1.6.5 | RefinedNowPlayingNext | ✅ | 设置、振假名、RNP 歌词显示正常 |
@@ -127,10 +128,10 @@
 
 ## Open Orpheus 兼容层（独立实验）
 
-> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.9** + adapter **0.1.0-alpha.13**（2026-12-22）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)（含第 1–27 轮）。
+> 环境：Windows x64 · Open Orpheus 0.22.3 / Electron 45.7.0 · payload 3.1.44.205670 · ExtraNCM **1.1.9** + adapter **0.1.0-alpha.13**（2026-12-22）。这是独立实验矩阵，不改变上文官方客户端 30 项结论；逐轮过程见 open-orpheus-alpha-9.md（含第 1–27 轮）。
 
 - 覆盖：5 个基线插件同装 loaded5/error0，另加测 BetterMV、BGEnhanced、daily-recommend-history-30、AppleNowPlaying（逐个 isolation，loaded6/error0 后卸载恢复）共 **9 个**；结果 5 ✅ / 4 ⚠️。
-- **收口（2026-12-22）**：OO 9 插件验证完成（5 ✅ / 4 ⚠️），无未修 OO 专属问题；逐轮证据见 [open-orpheus-alpha-9.md](./docs/compatibility/open-orpheus-alpha-9.md)「收口结论」，最终基线见 `runtime/oo-compat/final-closure-baseline.json`。
+- **收口（2026-12-22）**：OO 9 插件验证完成（5 ✅ / 4 ⚠️），无未修 OO 专属问题；逐轮证据见 open-orpheus-alpha-9.md「收口结论」，最终基线见 `runtime/oo-compat/final-closure-baseline.json`。
 - 口径：加载成功不等于功能完整。只剩 OO 专属缺口已修（v1 `fs.*`/`app.exec`、`app.readConfig/writeConfig`、二进制 CORS fetch、disabled hijack、hijack reload 提示等，见记录）；插件自身 bug 不加兼容层。
 - 其余官方矩阵插件尚未在 OO 全量复测（且 MaterialYouTheme 不在官方 30 项内），不能外推；完整 30 项仍是官方客户端结论。
 
@@ -163,7 +164,7 @@
 
 ## Leafmy BetterNCM-v3 分支专属 API 边界
 
-不属于 ExtraNCM v1 契约，不为单个插件增加兼容层；详细说明见 [notes](./docs/compatibility/notes.md)。
+不属于 ExtraNCM v1 契约，不为单个插件增加兼容层；详细说明见 notes。
 
 - `window.plugin`：ExtraNCM 只把 `plugin` 作为入口参数传入，不挂 `window.plugin`；请使用 `plugin.onLoad` / `plugin.onConfig`。
 - Promise 形 `betterncm.ncm.call(...)`：ExtraNCM 只透传 `window.channel.call`（同步返回），不是 Leafmy 分支的 Promise 包装；原生调用走 `channel.call(cmd, callback, args)`。
@@ -204,7 +205,7 @@ v2 的正确做法：
 
 ## 插件侧可以自行修复的问题
 
-这些不需要框架改代码，插件改实现即可。具体原因和复现说明见 [docs/compatibility/notes.md](./docs/compatibility/notes.md)。
+这些不需要框架改代码，插件改实现即可。具体原因和复现说明见 docs/compatibility/notes.md。
 
 | 插件 | 插件侧问题 | 建议修法 |
 |---|---|---|

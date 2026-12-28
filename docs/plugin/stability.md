@@ -1,6 +1,6 @@
 # 1.0 稳定性分级与兼容承诺
 
-> 适用：ExtraNCM 1.x（v2 API 2.0）。最后更新：2026-12-17（1.1.3 复核）。
+> 适用：ExtraNCM 1.x（v2 API 2.0）。最后更新：2026-12-29（1.1.34 审计复核）。
 > 相关：[api-reference-v2.md](./api-reference-v2.md)、[spec-v2.md](./spec-v2.md)、[api-coverage.md](./api-coverage.md)、[permissions.md](./permissions.md)。
 > 本文定义「哪些能力在 1.x 内保持兼容、哪些只是可用但不承诺、哪些明确不支持」。当前实现状态以 [STATUS.md](../STATUS.md) 为准；客户端覆盖情况以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 与对应验证记录为准。
 
@@ -99,7 +99,7 @@
 |---|---|---|
 | current() / onChange(fn) / region('content') / watchRegion('content', fn)（黑胶页与主页面） | **Stable** | 黑胶页状态来自 store page:vinylPage（opening/opened/closing/closed；closing 仍为 open:true、source:'vinyl'）；主页面取可见 #page_pc_* 容器；常规约 100ms 刷新，opening/closing 期间约 16ms 刷新 region；watchRegion 首次立即回调；region 仅支持 content；只读快照/回调副本。 |
 | mount(node, { area, layer, isolate }) | **Stable** | area 仅 content；layer 为 content 或 takeover；自动跟随 region 几何；takeover 默认 isolate:true（整层隔离），isolate:'player' 只隐藏原生播放页内容，false 不隔离；返回卸载函数并恢复 inline style；卸载/禁用自动清理。 |
-| mount(node, { slot: 'player-content' }) | **Stable 1.0 契约**（覆盖矩阵见 §9） | 仅黑胶页容器可用；只做插入 #vinyl-page-container、隔离原生播放页内容 #page_pc_songplay、卸载时移除并恢复；不代管布局/chrome；回退页无该容器会抛错，可回退 takeover + region。 |
+| mount(node, { slot: 'player-content' }) | **Stable 1.0 契约**（覆盖矩阵见 §9） | 仅黑胶页容器可用；只做插入 #vinyl-page-container、隔离原生播放页内容 #page_pc_songplay / #page_pc_voiceplay / #page_pc_userfm_songplay、卸载时移除并恢复；不代管布局/chrome；回退页无该容器会抛错，可回退 takeover + region。 |
 | back()（黑胶页） | **Stable** | 仅在播放页打开时有效；返回 { ok, method?, error? }：成功 method 为 native-button / native-button-after-wake / escape；失败 method 为 none（未打开）/ failed（未能关闭）/ error。成功时原生页面可能已先开始关闭，成功提示不一定可见；需要反馈请结合 onChange 的 closing/closed。 |
 | 回退播放页（source:'page'：旧式/FM/语音可见容器）与回退页 back() | **Experimental** | 黑胶页 closed 时检测可见的 #page_pc_songplay / #page_pc_voiceplay / #page_pc_userfm_songplay，归一化为 state:'opened'、source:'page'、pageId；回退页没有统一关闭命令，back() 只尝试 Esc 并等待，失败返回 { ok:false, method:'unsupported' }。3.1.44 真机未实际进入旧式/FM/语音回退容器（仅合成注入验证），一起听/语音/3.1.41 布局未覆盖。 |
 
@@ -112,12 +112,12 @@
 **契约**：
 
 - 需要 #vinyl-page-container 存在；节点必须是 DOM 元素，否则抛错；回退页（无黑胶容器）会抛错，可回退到 takeover + region。
-- 框架把节点插入 #vinyl-page-container（位于原生 .page-header / .page-footer 之间）、隔离 #page_pc_songplay（visibility:hidden!important + aria-hidden + inert，MutationObserver 维持）；卸载时移除节点并恢复原生内容。
+- 框架把节点插入 #vinyl-page-container（位于原生 .page-header / .page-footer 之间）、隔离 #page_pc_songplay / #page_pc_voiceplay / #page_pc_userfm_songplay（visibility:hidden!important + aria-hidden + inert，MutationObserver 维持）；卸载时移除节点并恢复原生内容。
 - 节点随原生容器 translateY 展开/收起动画移动；**框架不写节点几何/尺寸/inset/z-index，不修改原生页头/页脚/底栏/wrapper 样式**；铺满容器、透明化原生 chrome、关闭 backdrop-filter、隐藏底栏、安全区 padding 全部由插件用 DOM/CSS 自行处理。
 - 返回卸载函数；插件卸载/禁用时框架也会自动清理。
 - **0.14 旧插槽不兼容**：0.14 的 fullBleed / hideFooter 选项已在 1.0 清理中移除，传入会被忽略，不会获得旧的整页/chrome 行为；0.14 时期的 player-takeover 1.0.0 需替换为按 1.0 最小插槽实现的版本（示例 player-takeover 2.0.0+）。
 
-**覆盖矩阵**（截至 2026-12-15；详见 [player-takeover-0.14.md](../compatibility/player-takeover-0.14.md)、[player-takeover-0.13.2.md](../compatibility/player-takeover-0.13.2.md) 与示例 README）：
+**覆盖矩阵**（截至 2026-12-15；详见 player-takeover-0.14.md、player-takeover-0.13.2.md 与示例 README）：
 
 | 场景 | 状态 | 说明 |
 |---|---|---|
@@ -128,7 +128,7 @@
 | 3.1.44 语音/播客播放页 | ✅ 已核对（1.1.13 后修复） | 播客/语音内容嵌在 #vinyl-page-container 内的 #page_pc_voiceplay；player-content 隔离已覆盖 songplay/voiceplay/userfm_songplay，播放/退出恢复通过（见 compatibility/podcast-voiceplay-isolation-2026-12-23.md）。 |
 | 一起听 / 房间播放 | ⚠️ 未覆盖 | 依赖登录态与双端环境，未测。 |
 | 3.1.41 | ⚠️ 未重新真机验证 | 早期基线记录不覆盖当前插槽实现；发版前如有条件应补测。 |
-| 其他/未来客户端版本 | ❌ 不承诺 | 依赖 #vinyl-page-container、.page-header/.page-footer、#page_pc_songplay 等客户端 DOM；结构变化时需适配。 |
+| 其他/未来客户端版本 | ❌ 不承诺 | 依赖 #vinyl-page-container、.page-header/.page-footer、#page_pc_songplay / #page_pc_voiceplay / #page_pc_userfm_songplay 等客户端 DOM；结构变化时需适配。 |
 
 ## 10. ctx.ncm 播放读取 / 控制 / seek — Stable 契约
 

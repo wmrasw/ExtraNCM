@@ -40,6 +40,19 @@ test('native-menu: normalize/hide/add/update/serialize 保留原字段并折叠�
   assert.equal(calls[0][0], 'extrancm.demo.copy-name');
 });
 
+test('native-menu: iconColor:null 清除显式颜色并去掉原 image_color', () => {
+  const raw = [{ text: '收藏', menu: true, enable: true, separator: false, children: null, image_color: '#ff7e6f68', image_path: 'favorite.svg', menu_id: 'favorite' }];
+  const menu = createMenuView(normalizeMenuTree(raw), { appMode: 0, slug: 'demo' });
+  menu.setIconColor('#ff0000');
+  assert.equal(serializeMenuTree(menu.items)[0].image_color, '#ff0000ff');
+  menu.setIconColor(null);
+  assert.equal('image_color' in serializeMenuTree(menu.items)[0], false);
+  menu.update('favorite', { iconColor: '#00ff00' });
+  assert.equal(serializeMenuTree(menu.items)[0].image_color, '#ff00ff00');
+  menu.update('favorite', { iconColor: null });
+  assert.equal('image_color' in serializeMenuTree(menu.items)[0], false);
+});
+
 test('native-menu: 没改过的菜单可以无损回写', () => {
   const raw = [{ text: '查看列表', menu: true, enable: true, separator: false, children: null, image_color: '#ff7e6f68', image_path: 'link.svg', menu_id: 'link' }];
   const items = normalizeMenuTree(raw);

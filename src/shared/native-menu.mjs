@@ -193,7 +193,7 @@ export function createMenuView(items, options) {
     if (patch.text !== undefined) it.text = String(patch.text);
     if (patch.enabled !== undefined) it.enabled = patch.enabled !== false;
     if (patch.icon !== undefined) it.icon = patch.icon == null ? null : String(patch.icon);
-    if (patch.iconColor !== undefined) it.iconColor = patch.iconColor == null ? null : String(patch.iconColor);
+    if (patch.iconColor !== undefined) { it.iconColor = patch.iconColor == null ? null : String(patch.iconColor); it.__iconColorTouched = true; }
     if (patch.hotkey !== undefined) it.hotkey = patch.hotkey == null ? null : String(patch.hotkey);
     if (patch.hidden !== undefined) it.hidden = patch.hidden === true;
     return true;
@@ -202,7 +202,7 @@ export function createMenuView(items, options) {
   menu.addBefore = function (anchorId, spec) { var f = _findEntry(menu.items, anchorId); if (!f) return null; var it = _makeAddedItem(spec, slug, 0, state); f.list.splice(f.index, 0, it); return it; };
   menu.append = function (spec) { var it = _makeAddedItem(spec, slug, 0, state); menu.items.push(it); return it; };
   menu.prepend = function (spec) { var it = _makeAddedItem(spec, slug, 0, state); menu.items.unshift(it); return it; };
-  menu.setIconColor = function (color) { var count = 0; (function walk(list) { for (var i = 0; i < list.length; i++) { var it = list[i]; if (!it.separator) { it.iconColor = color == null ? null : String(color); if (it.iconColor != null) count++; } if (it.children && it.children.length) walk(it.children); } })(menu.items); return count; };
+  menu.setIconColor = function (color) { var count = 0; (function walk(list) { for (var i = 0; i < list.length; i++) { var it = list[i]; if (!it.separator) { it.iconColor = color == null ? null : String(color); it.__iconColorTouched = true; if (it.iconColor != null) count++; } if (it.children && it.children.length) walk(it.children); } })(menu.items); return count; };
   return menu;
 }
 
@@ -223,7 +223,7 @@ function _serializeItem(item) {
   var serializedId = (item.__menuId !== undefined) ? item.__menuId : item.id;
   base.menu_id = serializedId != null ? String(serializedId) : null;
   if (item.icon != null) base.image_path = String(item.icon); else delete base.image_path;
-  if (item.iconColor != null) base.image_color = encodeMenuColor(item.iconColor, raw.image_color); else if (raw.image_color !== undefined) base.image_color = raw.image_color;
+  if (item.iconColor != null) base.image_color = encodeMenuColor(item.iconColor, raw.image_color); else if (item.__iconColorTouched) delete base.image_color; else if (raw.image_color !== undefined) base.image_color = raw.image_color;
   if (item.hotkey != null) base.hotkey = String(item.hotkey); else delete base.hotkey;
   return base;
 }
