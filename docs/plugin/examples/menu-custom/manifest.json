@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "menu-custom",
+  "name": "右键菜单示例（ctx.menu）",
+  "version": "1.0.0",
+  "author": "ExtraNCM Examples",
+  "description": "ctx.menu payload 级右键菜单示例：按 menu.kind 隐藏/改文案/改图标颜色，并新增带 onClick 的菜单项；不渲染 HTML。",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "permissions": [],
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=1.1.33",
+    "api": ">=2.0"
+  }
+}

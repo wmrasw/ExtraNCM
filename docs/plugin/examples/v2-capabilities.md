@@ -103,3 +103,21 @@ if (stream.available) await stream.close();
 ~~~
 
 helper 不可用时返回 available:false，插件应降级。
+
+## ctx.menu（payload 级原生右键菜单）
+
+无需权限；ExtraNCM ≥ 1.1.33。`ctx.menu` 只改 `winhelper.popupMenu` 的 payload，不渲染 HTML，也不改原生菜单 CSS。完整可安装示例见 [menu-custom](./menu-custom)。
+
+~~~js
+ctx.menu.onOpen(function (menu) {
+  if (menu.kind !== 'song') return;
+  menu.hide('download');
+  menu.update('favorite', { text: '收藏（示例）', iconColor: '#e11d48' });
+  menu.addAfter('favorite', {
+    id: 'tip', text: '菜单示例：点我提示', icon: menu.find('share').icon,
+    onClick: function (info) { ctx.logger.info(info.menuId + ' / appMode=' + info.appMode); }
+  });
+});
+~~~
+
+`menu.kind` 是 best-effort（`song` / `playlist` / `tray` / `other`）；`onClick(info)` 为 `{menuId, actionId, appMode}`。官方客户端 `iconColor` 生效，OO 0.22.4 不消费 `image_color`；自绘菜单主题（md3e-glass）会接管菜单，此时 ctx.menu 不参与。

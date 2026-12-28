@@ -527,7 +527,7 @@ ctx.menu.setIconColor('#e11d48'); // 所有非分隔项图标着色（等价于�
 - **OO 0.22.4 的 `iconColor`**：OO `MenuPanel` 用 `--menu-fg` 给图标着色、不消费 `image_color`，所以 OO 菜单里 `iconColor`/`setIconColor` 无可视效果；`icon`（image_path）、`text`、`enabled`、隐藏、新增与 `onClick` 有效。官方客户端 3.1.44 的 `image_color`（`#AABBGGRR`）生效。
 - 实测 `appMode`：歌曲菜单 0、托盘/任务栏菜单 2（`kind: "tray"`，来自 `exitApp` 等 menu_id 的推断）；`onClick(info).appMode` 等于被点菜单的 appMode（不是 hotkey）。
 - 卸载/禁用自动移除该插件 onOpen 处理器与 onClick 回调；无处理器后 wrapper 原样透传原参数。改写在副本上序列化，不原地改原 payload。
-- 依赖客户端内部 menuclick 监听 namespace；属 Experimental，客户端升级后可能需要适配。
+- 依赖客户端内部 menuclick 监听 namespace；属 Experimental，客户端升级后可能需要适配。完整可安装示例见 [examples/menu-custom](examples/menu-custom/README.md)。
 
 
 ## `ctx.layers`

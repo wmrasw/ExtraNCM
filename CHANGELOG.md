@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- docs/plugin/examples/menu-custom 1.0.0：`ctx.menu` payload 级右键菜单可安装示例（`menu.kind` 区分歌曲/歌单，hide/update/addAfter/iconColor/onClick，不渲染 HTML）；已同步 ExtraNCM-plugins 与 Pages，官方 3.1.44 真机验证通过。
+- 文档：`docs/quality/menu-custom-example-2026-12-28.md`、v2-capabilities ctx.menu 片段与 examples 索引；无核心代码/契约变更、未发版。
+
 ## [1.1.34] - 2026-12-28
 
 > ctx.menu 回归收口：原 `channel.call` 同步抛错不再二次调用；`window.channel` 对象替换后自动 rehook；smoke 的 RNP slug 大小写检查修复。官方 smoke 17/17、P0 10/10（Furigana 首轮源索引缺失后复跑 PASS）、main 309 pass / adapter 99 pass；adapter 0.2.0-alpha.10 同轮发布。

@@ -9,13 +9,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const examples = join(root, 'docs', 'plugin', 'examples');
 
 test('examples: 示例 manifest 均通过校验并声明互斥', () => {
-  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover', 'schema-showcase', 'overlay-board']) {
+  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover', 'schema-showcase', 'overlay-board', 'menu-custom']) {
     const dir = join(examples, name);
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     const errors = validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel)));
     assert.deepEqual(errors, [], name + ': ' + errors.join('; '));
     // 旧示例以 1.0 为基线；schema-showcase 1.2.0 使用 1.1.18 的 visibleWhen / 可折叠分组与 1.1.16 的 format:font。
-    const baseline = name === 'schema-showcase' ? '>=1.1.18' : (name === 'overlay-board' ? '>=1.1.25' : '>=1.0.0');
+    const baseline = name === 'schema-showcase' ? '>=1.1.18' : (name === 'overlay-board' ? '>=1.1.25' : (name === 'menu-custom' ? '>=1.1.33' : '>=1.0.0'));
     assert.equal(manifest.engines && manifest.engines.extrancm, baseline, name + ': engines.extrancm 基线');
     assert.equal(manifest.engines && manifest.engines.ncm, '>=3.1.41', name + ': engines.ncm 应为 >=3.1.41');
     assert.equal(manifest.engines && manifest.engines.api, '>=2.0', name + ': engines.api 应为 >=2.0');
@@ -187,4 +187,16 @@ test('examples: overlay-board 示例演示多窗口、消息、生命周期与�
   assert.ok(controls.includes('api.postMessage'));
   assert.ok(controls.includes('api.close()'));
   assert.ok(!main.includes('localStorage'));
+});
+
+
+test('examples: menu-custom 演示 ctx.menu payload-only 改写与清理', () => {
+  const dir = join(examples, 'menu-custom');
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.engines.extrancm, '>=1.1.33');
+  assert.deepEqual(manifest.permissions, []);
+  const main = readFileSync(join(dir, 'main.js'), 'utf8');
+  for (const token of ['ctx.menu.onOpen', "menu.kind === 'song'", "menu.kind === 'playlist'", 'menu.hide(', 'menu.update(', 'menu.addAfter(', 'menu.setIconColor(', 'onClick', 'ctx.dispose']) assert.ok(main.includes(token), 'menu-custom main missing ' + token);
+  const code = main.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(code, /innerHTML|localStorage|winhelper\.popupMenu|channel\.call/);
 });
