@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `ctx.host.overlay.showPage({ rememberPosition })` 显式 opt-in：true 按 page / 字符串自定义 key；仅记忆最后一次 setBounds/showPage 的 x/y（width/height 仍用请求值），恢复经 host workArea 钳制并回写纠正；不传则每次按请求位置显示且不读写 storage。overlay-board 示例两窗启用。
+
+### Fixed
+
+- 外部页面 reload（location.reload）绕过 host reload pre-release 清理导致旧 helper owner/窗口残留：页面冷启动在加载插件前立即发空 loaded 上报，host 立刻释放旧 owner/关闭旧窗口。
+
 ## [1.1.30] - 2026-12-28
 
 > host lock 过渡收尾：旧版 per-root host.lock 检测（健康旧 host 复用 URL、不抢启动中 host）+ `npm run stop` 走 token 保护 `/api/host/shutdown` 优雅清理；main 301 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）。

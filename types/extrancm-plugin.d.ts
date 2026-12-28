@@ -93,6 +93,8 @@ export interface ExtraNCMOverlayPageOptions {
   clickThrough?: boolean;
   /** 初始 data，页面经 window.extrancmOverlay.onData 收到。 */
   data?: unknown;
+  /** 可选：记忆最后一次 setBounds 的 x/y（不记宽高）。true 以 page 为 key；字符串为同页多窗口自定义 key；不传则每次按请求位置显示。 */
+  rememberPosition?: boolean | string;
 }
 
 export interface ExtraNCMOverlayPageState extends ExtraNCMOverlayState {

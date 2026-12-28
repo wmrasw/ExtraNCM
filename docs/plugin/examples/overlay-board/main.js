@@ -180,11 +180,11 @@ plugin.onLoad(async function (ctx) {
 
   try {
     lyric = await ctx.host.overlay.showPage({
-      page: 'lyric.html', width: 760, height: 150, opacity: 0.96, clickThrough: true,
+      page: 'lyric.html', width: 760, height: 150, opacity: 0.96, clickThrough: true, rememberPosition: 'lyric',
       data: lyricData()
     });
     controls = await ctx.host.overlay.showPage({
-      page: 'controls.html', x: 40, y: 40, width: 420, height: 92,
+      page: 'controls.html', x: 40, y: 40, width: 420, height: 92, rememberPosition: 'controls',
       data: controlData()
     });
   } catch (e) {

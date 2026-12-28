@@ -9,7 +9,10 @@ const helper = readFileSync('helper/ExtraNCMHelper.cs', 'utf8');
 const webOverlay = readFileSync('helper/WebOverlayForm.cs', 'utf8');
 
 test('helper overlay page: v2 runtime exposes showPage and handle methods via helper.overlay RPC', () => {
-  assert.match(runtime, /showPage: function \(options\) \{ return v2OverlayCall\('overlay\.showPage', options \|\| \{\}\)\.then\(makeOverlayPageHandle\); \}/);
+  assert.ok(runtime.includes('showPage: function (options) {'), 'main runtime must define showPage');
+  assert.ok(runtime.includes('rememberedOverlayOptions(ctx.storage, options)'), 'main runtime must wrap showPage with opt-in remembered position');
+  assert.ok(runtime.includes('rememberOverlayPosition(ctx.storage, opts, state)'), 'main runtime must persist x/y after setBounds');
+  assert.ok(runtime.includes("hostPost('/api/runtime/plugin-status', { loaded: [], statuses: {} })"), 'page boot must clear stale helper owners before new plugin load');
   for (const m of ['overlay.updatePage', 'overlay.setBounds', 'overlay.setOpacity', 'overlay.setClickThrough', 'overlay.hide', 'overlay.show', 'overlay.close']) {
     assert.ok(runtime.includes(m), 'runtime handle must call ' + m);
   }

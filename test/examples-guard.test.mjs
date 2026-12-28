@@ -176,7 +176,7 @@ test('examples: overlay-board 示例演示多窗口、消息、生命周期与�
   const lyric = readFileSync(join(dir, 'lyric.html'), 'utf8');
   const controls = readFileSync(join(dir, 'controls.html'), 'utf8');
   assert.ok((main.match(/\.showPage\(/g) || []).length >= 2);
-  for (const token of ['onMessage', 'onReady', 'onClosed', 'onError', 'ctx.dispose', 'setClickThrough', 'ctx.events.on', 'lyric.id', 'controls.id', 'dragStart', 'dragEnd', 'setBounds']) assert.ok(main.includes(token), 'overlay-board main missing ' + token);
+  for (const token of ['onMessage', 'onReady', 'onClosed', 'onError', 'ctx.dispose', 'setClickThrough', 'ctx.events.on', 'lyric.id', 'controls.id', 'dragStart', 'dragEnd', 'setBounds', 'rememberPosition']) assert.ok(main.includes(token), 'overlay-board main missing ' + token);
   assert.ok(lyric.includes('pointerdown')); assert.ok(controls.includes('pointerdown')); assert.ok(controls.includes('dragStart'));
   assert.ok(!lyric.includes('box-shadow: 0 10px 36px')); assert.ok(!controls.includes('box-shadow: 0 8px 30px')); // no clipped outer box-shadow square
   assert.ok(lyric.includes('box-shadow: inset')); assert.ok(controls.includes('box-shadow: inset'));

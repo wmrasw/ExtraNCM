@@ -11,6 +11,7 @@
 - 控制条：左上角 420×92；**上一句 / 播放暂停 / 下一句 / 穿透开关 / 关闭**。
 - 真事件：读取 `ctx.ncm` 初始状态并订阅 `ctx.events` 的 `song-changed` / `playback-state` / `progress`；无播放时也能用按钮翻示例歌词。
 - 拖动：按住控制条顶部 summary 区可拖动窗口；关闭歌词条鼠标穿透（`clickThrough=false`）后歌词条也可拖动。页面用 pointer capture → `dragStart/drag/dragEnd` → main 排队调用 `handle.setBounds`；拖动中窗口 bounds 保持在 main 的 `state.bounds`。
+- 位置记忆：示例对两窗显式传 `rememberPosition: 'lyric' / 'controls'`（插件选择）；之后再 `showPage` 会用上次 setBounds 的 x/y（仅 x/y，宽高仍用请求值；宿主自动按 workArea 钳制）。不传该字段的插件每次按请求位置显示，不读写记忆。
 - 关闭：控制条右上「关闭」调用页面 `window.extrancmOverlay.close()`（`onClosed('page')`）；任一窗口被关闭时另一个跟着关闭；`ctx.dispose` 清理两个窗口和事件订阅。
 - 演示 `handle.id`：`lyric.id` / `controls.id` 分别绑定 `onMessage / onReady / onClosed / onError` 与 `update / setClickThrough / close`。
 

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { resolveOverlayPage, overlayMessageDispatchExpression } from '../src/shared/overlay-page.mjs';
+import { OVERLAY_POSITION_STORAGE_KEY, rememberedOverlayOptions, rememberOverlayPosition, overlayPositionKey } from '../src/shared/overlay-position.mjs';
 
 function setup() {
   const root = mkdtempSync(join(tmpdir(), 'extrancm-overlay-page-'));
@@ -45,4 +46,25 @@ test('overlay message expression: optional lifecycle kind is passed as the secon
   const expr = overlayMessageDispatchExpression('demo', 'w1', { reason: 'page' }, 'closed');
   vm.runInNewContext(expr, { window: { __extrancmV2OverlayDispatch: { demo: (...args) => seen.push(args) } } });
   assert.deepEqual(JSON.parse(JSON.stringify(seen)), [['w1', { reason: 'page' }, 'closed']]);
+});
+
+test('overlay position memory: explicit opt-in restores x/y and default ignores storage', () => {
+  const data = {};
+  const storage = { get: (k, d) => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : d), set: (k, v) => { data[k] = v; return true; } };
+  assert.equal(overlayPositionKey({ page: 'lyric.html', x: 1, y: 2 }), '');
+  assert.deepEqual(rememberedOverlayOptions(storage, { page: 'lyric.html', x: 10, y: 20 }), { page: 'lyric.html', x: 10, y: 20 });
+  assert.equal(rememberOverlayPosition(storage, { page: 'lyric.html', x: 1, y: 2 }, { x: 99, y: 88 }), false);
+  assert.equal(Object.keys(data).length, 0, 'no opt-in must not write storage');
+
+  const o = { page: 'lyric.html', x: 10, y: 20, rememberPosition: 'lyric' };
+  assert.deepEqual(rememberedOverlayOptions(storage, o), o);
+  assert.equal(rememberOverlayPosition(storage, o, { x: 444.4, y: 333.6 }), true);
+  assert.deepEqual(data[OVERLAY_POSITION_STORAGE_KEY], { lyric: { x: 444, y: 334 } });
+  assert.deepEqual(rememberedOverlayOptions(storage, o), { page: 'lyric.html', x: 444, y: 334, rememberPosition: 'lyric' });
+
+  const byPage = { page: 'controls.html', x: 5, y: 6, rememberPosition: true };
+  assert.equal(overlayPositionKey(byPage), 'controls.html');
+  assert.deepEqual(rememberedOverlayOptions(storage, byPage), byPage, 'separate page key is not mixed with lyric');
+  rememberOverlayPosition(storage, byPage, { x: 100, y: 200 });
+  assert.deepEqual(data[OVERLAY_POSITION_STORAGE_KEY]['controls.html'], { x: 100, y: 200 });
 });

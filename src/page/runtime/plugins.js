@@ -10,6 +10,7 @@ import { current as pagesCurrent, onChange as pagesOnChange, region as pagesRegi
 import { installThemeApi } from './theme.js';
 import { releaseBootMask, setBootMaskLabel } from './boot-mask.js';
 import { createV2CompatGuard } from './v2-compat-guard.js';
+import { overlayPositionKey, rememberedOverlayOptions, rememberOverlayPosition } from '../../shared/overlay-position.mjs';
 
 var initialLoadPromises = [];
 var libraryExports = new Map();
@@ -248,7 +249,24 @@ function libraryTarget(libSlug) {
         update: function (text, opts) { return ctxPost('/api/helper/rpc', { method: 'overlay.update', params: Object.assign({ text: String(text == null ? '' : text) }, opts || {}), slug: rec.slug }); },
         hide: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.hide', params: {}, slug: rec.slug }); },
         close: function () { return ctxPost('/api/helper/rpc', { method: 'overlay.close', params: { reason: 'plugin' }, slug: rec.slug }); },
-        showPage: function (options) { return v2OverlayCall('overlay.showPage', options || {}).then(makeOverlayPageHandle); }
+        showPage: function (options) {
+          var opts = rememberedOverlayOptions(ctx.storage, options);
+          var posKey = overlayPositionKey(opts);
+          return v2OverlayCall('overlay.showPage', opts).then(function (initial) {
+            var handle = makeOverlayPageHandle(initial);
+            if (posKey) {
+              rememberOverlayPosition(ctx.storage, opts, initial);
+              var originalSetBounds = handle.setBounds;
+              handle.setBounds = function (bounds) {
+                return originalSetBounds(bounds).then(function (state) {
+                  if (state) rememberOverlayPosition(ctx.storage, opts, state);
+                  return state;
+                });
+              };
+            }
+            return handle;
+          });
+        }
       }
     };
     try {
@@ -719,6 +737,9 @@ export function loadPlugins() {
     if (runtimeFlags.pluginsLoading || state.pluginsLoaded) { releaseBootMask('plugins'); return; }
     runtimeFlags.pluginsLoading = true;
     apiGet('/api/plugins').then(function (res) {
+      // 页面冷启动/外部 reload：旧页面 loaded 上报有 200ms 防抖；先发空列表让 host 立即释放旧 helper owner/窗口，
+      // 否则同 slug 的新页 showPage 会和旧窗口叠加（甚至撞 4 窗上限）。
+      hostPost('/api/runtime/plugin-status', { loaded: [], statuses: {} }).catch(function () {});
       state.safeMode = !!res.safeMode;
       var list = state.safeMode ? [] : (res.plugins || []).filter(shouldLoad);
       var sorted = sortPluginRecords(list);

@@ -330,7 +330,8 @@ const ov = await ctx.host.overlay.showPage({
   width: 420, height: 120,     // 可选：DIP（逻辑像素），默认 480×140
   opacity: 0.9,                // 0.05..1；窗口整体透明度
   clickThrough: false,         // true 时整窗鼠标穿透
-  data: { lyric: '...' }       // 初始数据
+  data: { lyric: '...' },      // 初始数据
+  rememberPosition: true       // 可选：记住最后一次 setBounds 的 x/y
 });
 await ov.update({ lyric: '下一句' });      // 数据更新，不 reload 页面
 await ov.setBounds({ x: 50, y: 680, width: 500, height: 140 });
@@ -350,6 +351,7 @@ await b.setOpacity(0.7);            // 只影响 b 窗口
 await a.close();                     // 只关闭 a；b 仍保持 owner，其余窗口还能继续操作
 ```
 
+- **位置记忆必须显式 opt-in**：`showPage({ rememberPosition: true })` 时按 `page` 记忆；同一 page 要开多个窗口时用字符串 key（如 `rememberPosition: 'lyric'`）。之后 `showPage` 会用上次 `setBounds` 的 x/y 覆盖请求的 x/y（无保存值时用请求值）；`showPage`/`setBounds` 返回的 x/y 也会同步保存（宿主已按 workArea 钳制）。仅记忆 x/y，width/height 仍用请求值；不传 `rememberPosition` 则每次完全按请求位置显示，不读不写位置。存于 `ctx.storage` 保留 key `__extrancm.overlayPositions`；卸载时随 ctx.storage 清理。
 - `page` 只接受插件包内 `.html/.htm` 相对路径：路径越界、外部 URL、非 HTML 一律拒绝；host 生成同源 loopback URL（OO 走 capability asset URL；main 走 `/local/plugins/<slug>/...`）。
 - `OverlayPageHandle` 带 `id`（同时出现在 `state.id` / `state.windowId`）；`onMessage` / `onReady` / `onClosed` / `onError` 都按窗口隔离。方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照；`onMessage(handler)` 接收页面发来的数据并返回取消订阅函数；另有 `onReady(handler)`、`onClosed(reason)`、`onError(error)`（均返回 unsubscribe；状态已发生会立即回调）。`x/y/width/height` 按 **DIP** 语义并钳制到目标显示器的 workArea；main helper 使用 per-monitor-v2 DPI awareness，按目标显示器有效 DPI 换算物理像素；常见相邻混合 DPI 布局用主屏为根的显示器树建立 DIP 坐标（多屏为合成测试，尚未实机多屏复核）。
 - overlay 页面与插件主页面共享同一套页面内助手：
