@@ -1,10 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.25] - 2026-12-28
+
+> overlay 生命周期事件（onReady / onClosed / onError、页面 close）+ 同 owner 最多 4 个 page overlay 窗口（id 隔离、最后一个窗口关闭才释放 owner）；OO 与 main helper 双端实机验证；main 297 pass / adapter 95 pass；adapter 0.2.0-alpha.4 同轮发布。
 
 ### Added
 
-- overlay 生命周期：`handle.onReady()` / `onClosed(reason)` / `onError()`，页面 `window.extrancmOverlay.close()`（onClosed reason=page），helper `overlay.ready/closed/error` 事件、owner 释放与 lifecycle 状态粘性缓存；main 295 pass / adapter 92 pass。见 [overlay-lifecycle-2026-12-28.md](docs/quality/overlay-lifecycle-2026-12-28.md)。
+- overlay 生命周期：`handle.onReady()` / `onClosed(reason)` / `onError()`，页面 `window.extrancmOverlay.close()`（onClosed reason=page），helper `overlay.ready/closed/error` 事件、owner 释放与 lifecycle 状态粘性缓存。见 [overlay-lifecycle-2026-12-28.md](docs/quality/overlay-lifecycle-2026-12-28.md)。
 - overlay 多窗口：同一 owner 最多 4 个 page 窗口，每次 `showPage` 返回带 `id` 的 handle；每窗口独立 message/lifecycle 路由与窗口方法；只关单个窗口时保留 owner，最后一个关闭才释放；`helperOwnership` 按 helper `remaining` 判断。见 [overlay-multiwindow-2026-12-28.md](docs/quality/overlay-multiwindow-2026-12-28.md)。
 
 ## [1.1.24] - 2026-12-28
