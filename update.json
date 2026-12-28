@@ -1,16 +1,16 @@
 {
-  "version": "1.1.34",
+  "version": "1.1.35",
   "channel": "stable",
   "releasedAt": "2026-12-28",
-  "notes": "ctx.menu 回归收口：原 channel.call 同步抛错不再二次调用；window.channel 对象替换后自动 rehook；smoke 的 RNP slug 大小写检查修复。官方 smoke 17/17、P0 10/10（Furigana 首轮源索引缺失后复跑 PASS）、main 309 pass / adapter 99 pass；adapter 0.2.0-alpha.10 同轮发布。",
+  "notes": "文档大检查/归纳 + ctx.menu 空颜色修复 + smoke 统计口径修正；README 382→147 行，内部资料移出公开 Git；main 311 pass / adapter 104 pass；adapter 0.2.1 同轮发布。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.34/ExtraNCM-Setup-1.1.34.exe",
-    "sha256": "f29fff406d4522da7e843b80264adda0b7cd4b0bf7284e0d84cb00c47904d332",
-    "size": 51139813
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.35/ExtraNCM-Setup-1.1.35.exe",
+    "sha256": "74d5dfecc0444f1f5661cddf9dec88070c36f91c597e614e7527675a735bf9c2",
+    "size": 30855578
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.34/ExtraNCM-1.1.34-win-x64.zip",
-    "sha256": "fe72a3ee4428d568431f84e9a4e638dbbab60a3cb13cd33d0e3bdedce33be9ae",
-    "size": 61545185
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.35/ExtraNCM-1.1.35-win-x64.zip",
+    "sha256": "e5c1b48dc805e20093026e5571c37683fa2dc3fd654671d14ae8d20ce0d4a547",
+    "size": 40457427
   }
 }
