@@ -1,4 +1,4 @@
-# overlay 位置记忆 opt-in + 外部 reload 清理（2026-12-28，1.1.31 WIP）
+# overlay 位置记忆 opt-in + 外部 reload 清理（2026-12-28，已随 1.1.31 发布）
 
 ## API（由插件选择）
 
