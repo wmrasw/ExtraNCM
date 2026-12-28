@@ -21,6 +21,10 @@
 - docs/plugin/examples/menu-custom 1.0.0：`ctx.menu` payload 级右键菜单可安装示例（`menu.kind` 区分歌曲/歌单，hide/update/addAfter/iconColor/onClick，不渲染 HTML）；已同步 ExtraNCM-plugins 与 Pages，官方 3.1.44 真机验证通过。
 - 文档：v2-capabilities ctx.menu 片段与 examples 索引；真机验证证据已随内部资料归档。无核心代码/契约变更、未发版。
 
+### Verification
+
+- 1.1.35：main **311 pass** / adapter 0.2.1 **104 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；官方 3.1.44 smoke 新口径 **16 PASS / 1 SKIP**（LyricBar 未装，不再计通过）；隔离 P0 10/10。发布 tag `v1.1.35` → `e1a53d9`；Release run `52338592850`（dry-run `52338156571`）；ZIP `e5c1b48d…` 40,457,427 B / Setup `74d5dfec…` 30,855,578 B / SHA `646d2a07…`；update.json `bbb6a7c` 744 B sha `8840123f…`；ZIP 220 entries（文档移出后大幅缩小）。adapter 0.2.1 `v0.2.1` → `e226eee`，zip `a5a2394b…` 137,232 B。
+
 ## [1.1.34] - 2026-12-28
 
 > ctx.menu 回归收口：原 `channel.call` 同步抛错不再二次调用；`window.channel` 对象替换后按 identity 重装 hook；smoke 的 RNP slug 大小写检查修复。官方 smoke 17/17、P0 10/10（Furigana 首轮源索引缺失后复跑 PASS）、main 309 pass / adapter 99 pass；adapter 0.2.0-alpha.10 同轮发布。

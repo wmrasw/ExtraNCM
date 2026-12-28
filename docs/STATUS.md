@@ -6,19 +6,20 @@
 |---|---|
 | 框架版本 | **1.1.35** |
 | 最新发布 | **1.1.35**（2026-12-29） |
-| 发布 tag | `v1.1.34` → `6685c7c`；Release run `52323667729`（dry-run `52323173841`） |
+| 发布 tag | `v1.1.35` → `e1a53d9`；Release run `52338592850`（dry-run `52338156571`），发布 2026-12-28T16:40:02Z |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.44.205670 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **311 pass**（`npm run check` 189 文件 0 失败；`check:links` 46 文件）；adapter 0.2.1 **104 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **311 pass**（`npm run check` 189 文件 0 失败；`check:links` 46 文件）；1.1.35 smoke **16 pass / 1 skip**；adapter 0.2.1 **104 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 1.1.35：文档大检查（README 382→147 行、内部资料移出公开 Git）+ `ctx.menu` 空颜色修复 + smoke 统计分离（16 pass / 1 skip）；adapter 0.2.1 同轮。
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.34 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.34)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.35 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.35)。
 
 ## 已知限制
 
