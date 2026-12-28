@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.32] - 2026-12-28
+
+> v2 `ctx.menu`：payload-only 原生右键菜单改写（onOpen hide/update/add、iconColor/icon path、onClick；不自绘、不改原生菜单 CSS）；main 307 pass / adapter 99 pass；adapter 0.2.0-alpha.8 同轮发布。
 
 ### Added
 
