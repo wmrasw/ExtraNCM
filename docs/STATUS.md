@@ -10,7 +10,7 @@
 | Open Orpheus adapter | [**0.2.0**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.0)（2026-12-28，首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.44.205670 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
-| 官方市场 | 仅 `spectrum-overlay`；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
+| 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
 | 当前测试 | main `npm test` **311 pass**（`npm run check` 189 文件 0 失败；`check:links` 46 文件）；adapter 0.2.0 **104 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要

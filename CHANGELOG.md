@@ -12,6 +12,7 @@
 - 仓库大检查：主 README 从 382 行精简为约 147 行（移除逐版验证大表与重复清单，保留安装、状态、命令、文档入口）；`docs/README` 重写为公开用户/插件开发文档索引。
 - 内部开发资料（archive / quality / 兼容历史 / 路线 / 发版流水账 / 设计研究）已移出公开 Git，存档到工作区 `ExtraNCM-internal-docs/NextNCM/`；公共 `docs/STATUS.md` 收敛为当前状态摘要；`AGENTS.md` 补内部归档路径。
 - 公开文档链接清理至 `npm run check:links` 通过；补 CTX.menu 示例、版本源标记与短 `release.md`。
+- ExtraNCM-plugins 审核：6 个示例 manifest 对齐 main 1.0 基线，示例构建改 UTC 确定性、`file-url` 改 JSON-relative；spectrum-overlay 1.1.2（清理早期返回泄漏、补 api_version/engines、调试存储改 ctx.storage）；新增 PR CI 与 examples guard。
 
 ### Added
 

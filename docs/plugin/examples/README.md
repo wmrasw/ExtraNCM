@@ -98,3 +98,5 @@ build/examples/menu-custom-1.0.0.plugin
 - 回归：`test/theme-accent.test.mjs`（manifest、变量桥接、热更新、禁用/启用、owner/清理、对比度）与 `test/examples-guard.test.mjs` 更新；`npm test` 115 项通过（当时；当前 201 项）。
 
 2026-12-28：`menu-custom` 1.0.0 已同步 ExtraNCM-plugins（commit `8135c45`；Pages run `52327147406` success；在线 `examples.json` 共 10 个示例，该条 1,835 B / sha256 `4f4781ea…`，下载 `.plugin` 与 digest 一致）；官方 3.1.44 真机验证歌曲菜单与歌单菜单（验证证据已归档）。
+
+2026-12-29：示例再次同步与构建修复（ExtraNCM-plugins commit `3652f98`；Pages `52335785470` success）：6 个示例 manifest 与 main 1.0 基线对齐；`file-url` 改为 JSON-relative `./<file>`；构建改为 UTC 确定性；spectrum-overlay 1.1.2 同轮发布（4,937 B / sha256 `b578246e…`）。
