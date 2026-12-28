@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- overlay 多屏混合 DPI：helper 切 per-monitor-v2 DPI awareness，新增 `OverlayGeometry` 按目标显示器有效 DPI 做 DIP↔物理像素换算（主屏为根的常见相邻显示器布局，含 workArea 钳制与跨屏 setBounds）；`--dpi-selftest` 合成多屏用例 + 单屏 150% 实机（720×230 DIP→1080×345 物理）；main **298 pass**。见 [overlay-mixed-dpi-2026-12-28.md](docs/quality/overlay-mixed-dpi-2026-12-28.md)。
+
 ## [1.1.25] - 2026-12-28
 
 > overlay 生命周期事件（onReady / onClosed / onError、页面 close）+ 同 owner 最多 4 个 page overlay 窗口（id 隔离、最后一个窗口关闭才释放 owner）；OO 与 main helper 双端实机验证；main 297 pass / adapter 95 pass；adapter 0.2.0-alpha.4 同轮发布。

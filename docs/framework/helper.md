@@ -8,7 +8,7 @@
 
 | 能力 | helper RPC | v2 暴露 / 入口 | v1 / 内部入口 | 限制 |
 |---|---|---|---|---|
-| 置顶悬浮窗（文本 / HTML） | `overlay.create/update/show/hide/close/setClickThrough` + `overlay.showPage/updatePage/setBounds/setOpacity` | `ctx.host.overlay`：旧 `showText/update/hide/close`；新 `showPage(options)` → handle | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；其余为底层 RPC | owner 全局单实例；同 owner 最多 4 个 page 窗口（id 独立路由）；旧模式单 Label 文本；新模式 WebView2 自定义 HTML（透明 DWM、置顶、整窗点击穿透、bounds/opacity、`window.extrancmOverlay.onData` / `postMessage` / `ready` / `close`（page→host 经 helper stdout 事件 → host → 插件页 `handle.onMessage` / `onReady` / `onClosed` / `onError`））；仅最后一个窗口关闭时释放 owner；系统 DPI 换算；WebView2 runtime 缺失时 showPage reject |
+| 置顶悬浮窗（文本 / HTML） | `overlay.create/update/show/hide/close/setClickThrough` + `overlay.showPage/updatePage/setBounds/setOpacity` | `ctx.host.overlay`：旧 `showText/update/hide/close`；新 `showPage(options)` → handle | v1 `betterncm.host.overlay.*`（含 `setClickThrough`）；其余为底层 RPC | owner 全局单实例；同 owner 最多 4 个 page 窗口（id 独立路由）；旧模式单 Label 文本；新模式 WebView2 自定义 HTML（透明 DWM、置顶、整窗点击穿透、bounds/opacity、`window.extrancmOverlay.onData` / `postMessage` / `ready` / `close`（page→host 经 helper stdout 事件 → host → 插件页 `handle.onMessage` / `onReady` / `onClosed` / `onError`））；仅最后一个窗口关闭时释放 owner；per-monitor-v2 DPI 换算（按目标显示器 DIP；常见混合 DPI 布局，合成测试）；WebView2 runtime 缺失时 showPage reject |
 | 系统音频 FFT | `audio.fft.start/read/stop` | `ctx.audio.openFFT`（`/api/audio/fft` + SSE `/api/audio/fft/stream`） | host 内部 / 诊断 | WASAPI loopback（仅系统输出默认设备）；8–256 bins、1–30fps（host 上限；helper 支持到 60）；固定 1024 点 FFT、对数幅度 0–1；要求输出格式为 32-bit float；单路全局；无输入源/设备/进程选择、无原始 PCM |
 | 主屏截图 | `app.captureScreen` | - | v1 `app.takeBackgroundScreenshot()`；host 内部 | 仅主屏；PNG base64；可按 maxWidth 缩放；无单窗口/光标/区域；v2 被识别插件调用会被拒 |
 | 网易云窗口外框 | `app.windowRect` | - | v1 `app.getNCMWinPos()`；host 内部 | 按客户端 PID / 进程名 / 标题查找；只返回外框 rect；无客户区/显示器/DPI/最小化状态 |
@@ -46,10 +46,10 @@ helper 的悬浮窗和 FFT 都是全局单例；从 v2 的 owner 视角按**独�
 ## 已知限制 / 暂不补的功能
 
 - 只支持主屏截图与**系统输出** loopback；不提供麦克风、应用/进程级捕获、设备选择、原始波形；
-- 旧文本 overlay 只有单行/文本样式（Label）；`showPage` 自定义 HTML 是独立 WebView2 窗口（单实例），没有多窗口、page→host 自定义消息、锚定网易云窗口、混合 DPI 多屏精细适配；
+- 旧文本 overlay 只有单行/文本样式（Label）；`showPage` 自定义 HTML 是独立 WebView2 窗口（同 owner 最多 4 个，支持 page→host 消息与生命周期）；仍未做锚定网易云窗口、独占全屏 topmost、复杂非对齐跨屏布局；
 - `showPage` 需要 WebView2 Runtime（SDK 1.0.4370.26；`build:helper` 会把 3 个 DLL 放进 `helper/bin`）；缺失时 showPage reject、旧 Label 文本 overlay 不受影响；helper `capabilities` 新增 `overlayPage:true`；
 - WebView2 用户数据目录默认 `%LOCALAPPDATA%\ExtraNCM\helper-webview2`，失败时回退 app 的 `runtime/helper-webview2` 再回退 `%TEMP%\ExtraNCM-helper-webview2`；可用 `EXTRANCM_HELPER_WEBVIEW_DIR` 覆盖（测试/排障）；
-- `SetProcessDPIAware()` 仅系统级 DPI 感知；混合 DPI 多显示器下坐标可能偏差；
+- helper 使用 `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)`；按目标显示器有效 DPI 做 DIP↔物理像素换算，混合 DPI 常见相邻布局用主屏为根的显示器树建立 DIP 坐标（多屏为合成测试，未实机多屏复核；跨屏 WM_DPICHANGED 动态切换仍建议复核）；
 - 不提供任意命令执行、注册表/开机启动/计划任务、输入 hook、窗口注入、网络监听、托盘/热键第二套实现；
 - 新能力需有真实插件需求，且保持 helper 可选、可缺失降级；不为单个界面偏好堆参数。
 

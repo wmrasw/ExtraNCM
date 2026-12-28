@@ -23,11 +23,25 @@ namespace ExtraNCMHelper
     {
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetProcessDpiAwarenessContext(IntPtr value);
+
+        private static void EnableDpiAwareness()
+        {
+            try { if (SetProcessDpiAwarenessContext(new IntPtr(-4)) != IntPtr.Zero) return; } catch { }
+            try { SetProcessDPIAware(); } catch { }
+        }
 
         [STAThread]
         private static void Main(string[] args)
         {
-            try { SetProcessDPIAware(); } catch { }
+            if (args != null && Array.IndexOf(args, "--dpi-selftest") >= 0)
+            {
+                try { Console.WriteLine(OverlayGeometry.SelfTestJson()); }
+                catch (Exception ex) { Console.Error.WriteLine(ex.Message); Environment.ExitCode = 1; }
+                return;
+            }
+            EnableDpiAwareness();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var form = new HiddenForm();
@@ -867,12 +881,12 @@ namespace ExtraNCMHelper
             return true;
         }
 
-        private async Task<WebOverlayForm> CreateOverlayWindowAsync(string windowId, string ownerSlug, Rectangle px, double opacity, bool clickThrough, string page, string url, string initialJson)
+        private async Task<WebOverlayForm> CreateOverlayWindowAsync(string windowId, string ownerSlug, Rectangle px, double opacity, bool clickThrough, string page, string url, string initialJson, OverlayDisplayInfo display)
         {
             Exception last = null;
             if (webEnv != null)
             {
-                var reuse = new WebOverlayForm(px, opacity, clickThrough, page, url);
+                var reuse = new WebOverlayForm(px, opacity, clickThrough, page, url, display);
                 reuse.WindowId = windowId;
                 webOverlays[windowId] = reuse;
                 webOverlayOwners[windowId] = ownerSlug;
@@ -888,7 +902,7 @@ namespace ExtraNCMHelper
                     var eo = new CoreWebView2EnvironmentOptions();
                     eo.AdditionalBrowserArguments = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
                     var env = await CoreWebView2Environment.CreateAsync(null, dir, eo);
-                    var ov = new WebOverlayForm(px, opacity, clickThrough, page, url);
+                    var ov = new WebOverlayForm(px, opacity, clickThrough, page, url, display);
                     ov.WindowId = windowId;
                     webOverlays[windowId] = ov;
                     webOverlayOwners[windowId] = ownerSlug;
@@ -936,15 +950,15 @@ namespace ExtraNCMHelper
             if (form.Overlay != null && !form.Overlay.IsDisposed) throw new Exception("文本 overlay 已打开；请先 close()");
             if (ActivePageCount() >= 4) throw new Exception("每个插件最多同时打开 4 个 page overlay 窗口");
 
-            int dpi = WebOverlayForm.GetSystemDpi();
-            double[] dip = NormalizeOverlayBoundsDip(p, null, dpi);
-            double scale = dpi / 96.0;
-            Rectangle px = new Rectangle((int)Math.Round(dip[0] * scale), (int)Math.Round(dip[1] * scale), (int)Math.Round(dip[2] * scale), (int)Math.Round(dip[3] * scale));
+            var displays = OverlayGeometry.ReadDisplays();
+            OverlayDisplayInfo targetDisplay;
+            RectangleF dip = OverlayGeometry.NormalizeRect(OptDouble(p, "x"), OptDouble(p, "y"), OptDouble(p, "width"), OptDouble(p, "height"), null, displays, out targetDisplay);
+            Rectangle px = OverlayGeometry.ToPixels(dip, targetDisplay);
 
             string initialJson = null;
             if (p.ContainsKey("data") && p["data"] != null) initialJson = json.Serialize(p["data"]);
             string windowId = "w" + (++webOverlaySeq);
-            var ov = await CreateOverlayWindowAsync(windowId, ownerSlug, px, opacity, ct, page, url, initialJson);
+            var ov = await CreateOverlayWindowAsync(windowId, ownerSlug, px, opacity, ct, page, url, initialJson, targetDisplay);
             return PageSnapshot(ov);
         }
 
@@ -1018,9 +1032,10 @@ namespace ExtraNCMHelper
             }
             if (method == "overlay.setBounds")
             {
-                int dpi = WebOverlayForm.GetSystemDpi();
-                double[] dip = NormalizeOverlayBoundsDip(p, ov.GetBoundsDip(), dpi);
-                ov.SetBoundsDip(dip[0], dip[1], dip[2], dip[3]);
+                var displays = OverlayGeometry.ReadDisplays();
+                OverlayDisplayInfo targetDisplay;
+                RectangleF dip = OverlayGeometry.NormalizeRect(OptDouble(p, "x"), OptDouble(p, "y"), OptDouble(p, "width"), OptDouble(p, "height"), ov.GetBoundsDip(), displays, out targetDisplay);
+                ov.SetOverlayBounds(dip, targetDisplay);
                 return PageSnapshot(ov);
             }
             if (method == "overlay.setOpacity")
@@ -1038,26 +1053,10 @@ namespace ExtraNCMHelper
             try { double v = Convert.ToDouble(p[key]); return Double.IsNaN(v) || Double.IsInfinity(v) ? fallback : v; } catch { return fallback; }
         }
 
-        private static double[] NormalizeOverlayBoundsDip(Dictionary<string, object> p, RectangleF? current, int dpi)
+        private static double? OptDouble(Dictionary<string, object> p, string key)
         {
-            double scale = dpi / 96.0;
-            Rectangle areaPx = Screen.PrimaryScreen.WorkingArea;
-            bool hasPoint = p.ContainsKey("x") || p.ContainsKey("y");
-            if (hasPoint)
-            {
-                double gx = ToDoubleOr(p, "x", current.HasValue ? current.Value.X : 0);
-                double gy = ToDoubleOr(p, "y", current.HasValue ? current.Value.Y : 0);
-                try { Screen s = Screen.FromPoint(new Point((int)Math.Round(gx * scale), (int)Math.Round(gy * scale))); if (s != null) areaPx = s.WorkingArea; } catch { }
-            }
-            double ax = areaPx.X / scale, ay = areaPx.Y / scale, aw = areaPx.Width / scale, ah = areaPx.Height / scale;
-            double curW = current.HasValue ? current.Value.Width : 480, curH = current.HasValue ? current.Value.Height : 140;
-            double w = Math.Round(Clamp(ToDoubleOr(p, "width", curW), 120, Math.Min(4096, aw)));
-            double h = Math.Round(Clamp(ToDoubleOr(p, "height", curH), 60, Math.Min(4096, ah)));
-            double x = p.ContainsKey("x") ? ToDoubleOr(p, "x", ax) : (current.HasValue ? current.Value.X : ax + (aw - w) / 2.0);
-            double y = p.ContainsKey("y") ? ToDoubleOr(p, "y", ay) : (current.HasValue ? current.Value.Y : ay + ah - h - 60);
-            x = Math.Round(Clamp(x, ax, ax + Math.Max(0, aw - w)));
-            y = Math.Round(Clamp(y, ay, ay + Math.Max(0, ah - h)));
-            return new double[] { x, y, w, h };
+            if (!p.ContainsKey(key) || p[key] == null) return null;
+            try { double v = Convert.ToDouble(p[key]); return (Double.IsNaN(v) || Double.IsInfinity(v)) ? (double?)null : v; } catch { return null; }
         }
 
         private static double Clamp(double v, double lo, double hi) { return Math.Max(lo, Math.Min(hi, v)); }

@@ -59,8 +59,9 @@ namespace ExtraNCMHelper
         private readonly string pageUrl;
         public readonly string PageName;
         public string WindowId;
-        public readonly int Dpi;
-        public readonly double DpiScale;
+        public int Dpi { get; private set; }
+        public double DpiScale { get; private set; }
+        public OverlayDisplayInfo DisplayInfo { get; private set; }
         public bool ClickThrough { get; private set; }
         public double OpacityValue { get; private set; }
         public bool PageReady { get; private set; }
@@ -69,11 +70,12 @@ namespace ExtraNCMHelper
         private bool initialized;
         private string pendingDataJson;
 
-        public WebOverlayForm(Rectangle boundsPx, double opacity, bool clickThrough, string pageName, string url)
+        public WebOverlayForm(Rectangle boundsPx, double opacity, bool clickThrough, string pageName, string url, OverlayDisplayInfo display = null)
         {
             PageName = pageName ?? "";
             pageUrl = url ?? "";
-            Dpi = GetSystemDpi();
+            DisplayInfo = display;
+            Dpi = display != null ? display.Dpi : GetSystemDpi();
             DpiScale = Dpi / 96.0;
             OpacityValue = opacity;
             ClickThrough = clickThrough;
@@ -222,24 +224,32 @@ namespace ExtraNCMHelper
             if (ClickThrough) SetClickThrough(true);
         }
 
+        public void SetOverlayBounds(RectangleF dip, OverlayDisplayInfo display)
+        {
+            if (display != null) { DisplayInfo = display; Dpi = display.Dpi; DpiScale = Dpi / 96.0; }
+            if (DisplayInfo != null) Bounds = OverlayGeometry.ToPixels(dip, DisplayInfo);
+            else Bounds = new Rectangle((int)Math.Round(dip.X * DpiScale), (int)Math.Round(dip.Y * DpiScale), (int)Math.Round(dip.Width * DpiScale), (int)Math.Round(dip.Height * DpiScale));
+        }
+
         public void SetBoundsDip(double x, double y, double width, double height)
         {
-            Bounds = new Rectangle((int)Math.Round(x * DpiScale), (int)Math.Round(y * DpiScale), (int)Math.Round(width * DpiScale), (int)Math.Round(height * DpiScale));
+            SetOverlayBounds(new RectangleF((float)x, (float)y, (float)width, (float)height), DisplayInfo);
         }
 
         public RectangleF GetBoundsDip()
         {
             Rectangle r = Bounds;
+            if (DisplayInfo != null) return OverlayGeometry.ToDip(r, DisplayInfo);
             return new RectangleF((float)(r.X / DpiScale), (float)(r.Y / DpiScale), (float)(r.Width / DpiScale), (float)(r.Height / DpiScale));
         }
 
         public object Snapshot()
         {
-            Rectangle r = Bounds;
+            RectangleF dip = GetBoundsDip();
             return new System.Collections.Generic.Dictionary<string, object> {
                 { "ok", true }, { "open", true }, { "id", WindowId == null ? "" : WindowId }, { "windowId", WindowId == null ? "" : WindowId }, { "page", PageName }, { "kind", "page" }, { "visible", Visible },
-                { "x", (int)Math.Round(r.X / DpiScale) }, { "y", (int)Math.Round(r.Y / DpiScale) },
-                { "width", (int)Math.Round(r.Width / DpiScale) }, { "height", (int)Math.Round(r.Height / DpiScale) },
+                { "x", (int)Math.Round(dip.X) }, { "y", (int)Math.Round(dip.Y) },
+                { "width", (int)Math.Round(dip.Width) }, { "height", (int)Math.Round(dip.Height) },
                 { "opacity", OpacityValue }, { "clickThrough", ClickThrough }, { "hwnd", Handle.ToInt64() }
             };
         }

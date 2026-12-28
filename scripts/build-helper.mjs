@@ -57,6 +57,7 @@ const args = [
   '/r:' + join(ROOT, 'helper', 'lib', 'Microsoft.Web.WebView2.Core.dll'), '/r:' + join(ROOT, 'helper', 'lib', 'Microsoft.Web.WebView2.WinForms.dll'),
   join(ROOT, 'helper', 'ExtraNCMHelper.cs'),
   join(ROOT, 'helper', 'WebOverlayForm.cs'),
+  join(ROOT, 'helper', 'OverlayGeometry.cs'),
   versionInfo
 ];
 const r = spawnSync(csc, args, { stdio: 'inherit' });
