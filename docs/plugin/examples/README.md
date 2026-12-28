@@ -52,7 +52,7 @@ build/examples/overlay-board-1.0.0.plugin
 
 2026-12-23（1.1.16 未发布）：`schema-showcase` 1.1.0 已同步 ExtraNCM-plugins（commit `f2dba17`），Pages run `51325565772` success；在线 `examples.json` 该条为 1.1.0、2,658 B / sha256 `b401da60…`，旧 1.0.0 URL 404。
 
-2026-12-28：`overlay-board` 1.0.0 已同步 ExtraNCM-plugins（commit `99604d1`；Pages run `52246745151` success；在线 examples.json 9 项，overlay-board 7516 B / sha256 `8ea88f08…`；含窗口拖动与圆角阴影修复）。
+2026-12-28：`overlay-board` 1.0.0 已再同步 ExtraNCM-plugins（commit `3e0a98c`；Pages run `52295894185` success；在线 overlay-board 7534 B / sha256 `b45c472f…`；含窗口拖动、圆角修复与 `rememberPosition` opt-in）。
 
 这些示例同时镜像到 ExtraNCM-plugins 的 `examples/`；合并到该仓库后由 Pages workflow 重新生成 `examples/examples.json` 与 `.plugin` 下载（不进入市场索引）。1.0.0 已在安装版中实测：7 个 Pages 包的 size/sha256 与 `examples.json` 一致，逐个安装/加载；`player-takeover` 2.0.0 开合布局/hideFooter/退出恢复与 `theme-accent` 2.0.0 通过（6 插件环境 smoke 16/17）。
 

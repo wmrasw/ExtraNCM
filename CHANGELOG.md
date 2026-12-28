@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.31] - 2026-12-28
+
+> overlay 位置记忆显式 opt-in（`rememberPosition: true|key`，仅 x/y，`ctx.storage` 保存，越界经 host workArea 钳制）+ 外部 reload 冷启动清旧 helper owner/窗口；main 302 pass / adapter 97 pass；adapter 0.2.0-alpha.7 同轮发布。
 
 ### Added
 
