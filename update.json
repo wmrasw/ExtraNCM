@@ -1,16 +1,16 @@
 {
-  "version": "1.1.27",
+  "version": "1.1.28",
   "channel": "stable",
   "releasedAt": "2026-12-28",
-  "notes": "overlay-board 窗口拖动 + 圆角方残留修复；OO partial setBounds 150% 漂移修复；helper 退出释放 owner；4 窗上限/启用禁用/host stop/OO crash hardening；main 299 pass / adapter 96 pass；adapter 0.2.0-alpha.6 同轮发布。",
+  "notes": "overlay hardening follow-up：dev/manual reload 前释放旧 helper owner，消除 200ms loaded 上报 race；helper WebView2 renderer-only 崩溃 → onError + onClosed(crashed) + owner release；live uninstall 实测；1.1.27 发布后资产验收。main 299 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.27/ExtraNCM-Setup-1.1.27.exe",
-    "sha256": "14bad6edf4b615fce6a1b2f1e599ef9c0b2fcafc22563c05cd2487e8dd98d8a7",
-    "size": 51110754
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.28/ExtraNCM-Setup-1.1.28.exe",
+    "sha256": "d0ad076268c1c7ad9729432cda766df7109827ffdfa44661dc11c1d420f5177f",
+    "size": 51117739
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.27/ExtraNCM-1.1.27-win-x64.zip",
-    "sha256": "a8fc0185f8cff31daa0d77a695e53ff644bdc4582675c0ea11364496a95a3164",
-    "size": 61505064
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.28/ExtraNCM-1.1.28-win-x64.zip",
+    "sha256": "d0614709fe4ba40bd8bd194be4b13e9b6a53f9a922bb627dfc91f27e5f4e875e",
+    "size": 61508023
   }
 }
