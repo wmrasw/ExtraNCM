@@ -5,6 +5,7 @@
 ### Added
 
 - overlay 多屏混合 DPI：helper 切 per-monitor-v2 DPI awareness，新增 `OverlayGeometry` 按目标显示器有效 DPI 做 DIP↔物理像素换算（主屏为根的常见相邻显示器布局，含 workArea 钳制与跨屏 setBounds）；`--dpi-selftest` 合成多屏用例 + 单屏 150% 实机（720×230 DIP→1080×345 物理）；main **298 pass**。见 [overlay-mixed-dpi-2026-12-28.md](docs/quality/overlay-mixed-dpi-2026-12-28.md)。
+- overlay-board 示例插件：`docs/plugin/examples/overlay-board`（歌词条 + 控制条双窗口；handle id、page↔host、onReady/onClosed、ctx.dispose；官方客户端 3.1.44 UIA 真按钮 + OO Electron DOM click 实测）；adapter `V2_EXTRA_BASELINE` 1.1.21→1.1.25（否则 engines >=1.1.25 的示例在 OO 被拒）；main **299 pass** / adapter **95 pass**。见 [overlay-board-dogfood-2026-12-28.md](docs/quality/overlay-board-dogfood-2026-12-28.md)。
 
 ## [1.1.25] - 2026-12-28
 

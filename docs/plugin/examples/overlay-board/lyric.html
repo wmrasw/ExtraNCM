@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>overlay-board lyric</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body { font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; color: #fff; }
+  #board { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 26px 12px; border-radius: 22px; border: 1px solid rgba(255,255,255,.14); background: linear-gradient(135deg, rgba(23,26,42,.94), rgba(47,31,70,.9)); box-shadow: 0 10px 36px rgba(0,0,0,.36); }
+  .top { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; letter-spacing: .3px; opacity: .82; }
+  .dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #ff6e9f; box-shadow: 0 0 12px #ff6e9f; }
+  #song { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffe8f1; font-weight: 600; }
+  #artist { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .7; }
+  #meta { margin-left: auto; flex: 0 0 auto; font-variant-numeric: tabular-nums; opacity: .62; }
+  #line { display: block; min-height: 43px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 28px; line-height: 1.45; font-weight: 700; letter-spacing: .7px; text-shadow: 0 2px 16px rgba(255,110,159,.34); }
+  .track { height: 3px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .track i { display: block; width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff7aa8, #ffd28f); transition: width .3s linear; }
+  body.playing .dot { animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.78); } }
+</style>
+</head>
+<body>
+  <main id="board">
+    <div class="top"><span class="dot"></span><span id="song">未在播放</span><span id="artist"></span><span id="meta">1 / 4 · 暂停</span></div>
+    <div id="line" aria-live="polite">按下控制条的「下一句」开始体验</div>
+    <div class="track"><i id="fill"></i></div>
+  </main>
+  <script>
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    function apply (d) {
+      if (!d || typeof d !== 'object') return;
+      var i = Number(d.index) || 0;
+      var n = Number(d.count) || 0;
+      $('song').textContent = d.song || '未在播放';
+      $('artist').textContent = d.artist ? ' · ' + d.artist : '';
+      $('meta').textContent = (n ? (i + 1) + ' / ' + n : '') + (d.playing ? ' · 播放中' : ' · 暂停');
+      $('line').textContent = d.line || '';
+      var p = Number(d.progress);
+      $('fill').style.width = String(Math.max(0, Math.min(100, Math.round((isFinite(p) ? p : 0) * 1000) / 10))) + '%';
+      document.body.classList.toggle('playing', !!d.playing);
+      try { window.extrancmOverlay.postMessage({ type: 'ack', from: 'lyric', index: i, line: d.line || '' }); } catch (e) {}
+    }
+    window.extrancmOverlay.onData(apply);
+    window.extrancmOverlay.ready();
+  })();
+  </script>
+</body>
+</html>

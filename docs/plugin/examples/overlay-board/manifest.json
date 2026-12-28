@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "api_version": "2.0",
+  "slug": "overlay-board",
+  "name": "桌面歌词看板（overlay 多窗口示例）",
+  "version": "1.0.0",
+  "author": "ExtraNCM Examples",
+  "description": "ctx.host.overlay.showPage 多窗口示例：桌面歌词条 + 控制条；handle id 隔离、page↔host 消息、onReady/onClosed/ctx.dispose。",
+  "permissions": [
+    "helper.overlay"
+  ],
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  },
+  "engines": {
+    "ncm": ">=3.1.41",
+    "extrancm": ">=1.1.25",
+    "api": ">=2.0"
+  }
+}

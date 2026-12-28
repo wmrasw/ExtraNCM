@@ -9,13 +9,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const examples = join(root, 'docs', 'plugin', 'examples');
 
 test('examples: 示例 manifest 均通过校验并声明互斥', () => {
-  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover', 'schema-showcase']) {
+  for (const name of ['hello-v2', 'permission-demo', 'wooden-fish', 'wooden-fish-page', 'background-picker', 'theme-accent', 'player-takeover', 'schema-showcase', 'overlay-board']) {
     const dir = join(examples, name);
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
     const errors = validateV2Manifest(manifest, (rel) => existsSync(join(dir, rel)));
     assert.deepEqual(errors, [], name + ': ' + errors.join('; '));
     // 旧示例以 1.0 为基线；schema-showcase 1.2.0 使用 1.1.18 的 visibleWhen / 可折叠分组与 1.1.16 的 format:font。
-    assert.equal(manifest.engines && manifest.engines.extrancm, name === 'schema-showcase' ? '>=1.1.18' : '>=1.0.0', name + ': engines.extrancm 基线');
+    const baseline = name === 'schema-showcase' ? '>=1.1.18' : (name === 'overlay-board' ? '>=1.1.25' : '>=1.0.0');
+    assert.equal(manifest.engines && manifest.engines.extrancm, baseline, name + ': engines.extrancm 基线');
     assert.equal(manifest.engines && manifest.engines.ncm, '>=3.1.41', name + ': engines.ncm 应为 >=3.1.41');
     assert.equal(manifest.engines && manifest.engines.api, '>=2.0', name + ': engines.api 应为 >=2.0');
   }
@@ -164,4 +165,23 @@ test('examples: schema-showcase 覆盖新 schema 控件、权限与清理', () =
   assert.match(src, /cfg\.extraDetail/);
   assert.match(src, /ctx\.dispose/);
   assert.doesNotMatch(src, /localStorage|hijack|betterncm\./);
+});
+
+test('examples: overlay-board 示例演示多窗口、消息、生命周期与清理', () => {
+  const dir = join(examples, 'overlay-board');
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+  assert.deepEqual(manifest.permissions, ['helper.overlay']);
+  assert.equal(manifest.engines.extrancm, '>=1.1.25');
+  const main = readFileSync(join(dir, 'main.js'), 'utf8');
+  const lyric = readFileSync(join(dir, 'lyric.html'), 'utf8');
+  const controls = readFileSync(join(dir, 'controls.html'), 'utf8');
+  assert.ok((main.match(/\.showPage\(/g) || []).length >= 2);
+  for (const token of ['onMessage', 'onReady', 'onClosed', 'onError', 'ctx.dispose', 'setClickThrough', 'ctx.events.on', 'lyric.id', 'controls.id']) assert.ok(main.includes(token), 'overlay-board main missing ' + token);
+  assert.ok(lyric.includes('window.extrancmOverlay.onData'));
+  assert.ok(lyric.includes('window.extrancmOverlay.ready'));
+  assert.ok(lyric.includes('window.extrancmOverlay.postMessage'));
+  assert.ok(controls.includes('api.onData'));
+  assert.ok(controls.includes('api.postMessage'));
+  assert.ok(controls.includes('api.close()'));
+  assert.ok(!main.includes('localStorage'));
 });
