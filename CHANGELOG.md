@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.28] - 2026-12-28
+
+> overlay hardening follow-up：dev/manual reload 前释放旧 helper owner，消除 200ms loaded 上报 race；helper WebView2 renderer-only 崩溃 → onError + onClosed(crashed) + owner release；live uninstall 实测；1.1.27 发布后资产验收。main 299 pass / adapter 96 pass（adapter 0.2.0-alpha.6 不变）。
 
 ### Fixed
 
