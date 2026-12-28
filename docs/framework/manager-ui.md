@@ -196,7 +196,7 @@ Arco Design 是字节跳动的开源项目（MIT）。可选方案对比：
 - 根因：用户侧同时存在安装版 1.1.3 与源码 1.1.4 host；1.1.3 host 以随机端口 52518 启动了客户端并注入，1.1.4 host 在客户端启动前已进入 host-only，轮询只查 `currentCdpPort` / 9223，没有调用 `findClientDebugPort()`。两个 host 都看到同一个 `cloudmusic.exe`，一个 `attached:true`、一个 `false`。
 - 修复：客户端轮询在 `!attached && 距上次 attach 尝试 >15s` 时，每 10 秒限频调用 `findClientDebugPort()`，把实际随机端口并入候选后 `startLoaderOnPort(p)`。实测：客户端以 59641 端口外部启动 → ~4 秒后 context `attached:true`、`cdpPort:59641`、loaded 3/3；`已注入`。
 - 现场清理：结束残留 1.1.3 host 和其 cloudmusic 子进程，重启单一 1.1.4 host；`/api/client/start` 重新启动并注入 3/3。
-- 已修（post-1.1.28 WIP）：host 单例锁从 app root `runtime/host.lock` 提升到共享用户数据目录 `%LOCALAPPDATA%/ExtraNCM/host.lock`；锁记录 `runtimeFile`/`coreVersion`，跨版本 host 用锁主的 runtime.json 做健康检查并复用其 URL，避免按版本目录分家产生双 host（见 [host-singleton-lock-2026-12-28.md](../quality/host-singleton-lock-2026-12-28.md)）。旧于该修复的版本仍各自用旧锁，滚动升级期间旧+新仍可能并存。
+- 已修（1.1.29）：host 单例锁从 app root `runtime/host.lock` 提升到共享用户数据目录 `%LOCALAPPDATA%/ExtraNCM/host.lock`；锁记录 `runtimeFile`/`coreVersion`，跨版本 host 用锁主的 runtime.json 做健康检查并复用其 URL，避免按版本目录分家产生双 host（见 [host-singleton-lock-2026-12-28.md](../quality/host-singleton-lock-2026-12-28.md)）。旧于该修复的版本仍各自用旧锁，滚动升级期间旧+新仍可能并存。
 
 ## 旧版 onConfig 配置页：面板跟随 prefers-color-scheme（2026-12-19）
 

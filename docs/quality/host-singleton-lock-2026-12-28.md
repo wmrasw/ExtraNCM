@@ -1,4 +1,4 @@
-# host 单例锁提升到用户数据目录（2026-12-28，post-1.1.28 WIP）
+# host 单例锁提升到用户数据目录（2026-12-28，已随 1.1.29 发布）
 
 背景：`docs/framework/manager-ui.md` 记录 `runtime/host.lock` 按 app root 分目录，跨版本可能双 host。此轮把锁提升到共享用户数据目录并支持跨版本健康复用。
 
