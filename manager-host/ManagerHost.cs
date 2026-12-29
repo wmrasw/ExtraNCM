@@ -394,21 +394,8 @@ namespace ExtraNCMManagerHost {
       }
     }
 
-    private sealed class DarkMenuColorTable : ProfessionalColorTable {
-      public override Color ToolStripDropDownBackground { get { return Color.FromArgb(35, 36, 40); } }
-      public override Color ImageMarginGradientBegin { get { return Color.FromArgb(35, 36, 40); } }
-      public override Color ImageMarginGradientMiddle { get { return Color.FromArgb(35, 36, 40); } }
-      public override Color ImageMarginGradientEnd { get { return Color.FromArgb(35, 36, 40); } }
-      public override Color MenuBorder { get { return Color.FromArgb(45, 47, 53); } }
-      public override Color MenuItemSelected { get { return Color.FromArgb(54, 55, 60); } }
-      public override Color MenuItemSelectedGradientBegin { get { return Color.FromArgb(54, 55, 60); } }
-      public override Color MenuItemSelectedGradientEnd { get { return Color.FromArgb(54, 55, 60); } }
-      public override Color MenuItemBorder { get { return Color.FromArgb(54, 55, 60); } }
-    }
-
     private sealed class ManagerForm : AntdUI.Window {
       private ManagerPageHeader pageHeader;
-      private ContextMenuStrip titleMenu;
       private float uiScale = 1F;
       private readonly WebView2 webView;
       private readonly string url;
@@ -676,31 +663,31 @@ namespace ExtraNCMManagerHost {
       }
 
       private void ShowTitleMenu() {
-        if (titleMenu == null) {
-          titleMenu = new ContextMenuStrip();
-          titleMenu.Renderer = new ToolStripProfessionalRenderer(new DarkMenuColorTable());
-          titleMenu.ShowImageMargin = false;
-          titleMenu.ShowCheckMargin = false;
-          titleMenu.BackColor = Color.FromArgb(35, 36, 40);
-          titleMenu.ForeColor = Color.FromArgb(238, 239, 242);
-          titleMenu.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
-          titleMenu.Padding = new Padding(0, 4, 0, 4);
-          var reload = new ToolStripMenuItem("重新加载页面");
-          reload.ForeColor = Color.FromArgb(238, 239, 242);
-          reload.Padding = new Padding(8, 4, 16, 4);
-          reload.Click += delegate { try { if (webView != null && webView.CoreWebView2 != null) { navRetries = 0; webView.CoreWebView2.Reload(); } } catch (Exception) { } };
-          var about = new ToolStripMenuItem("关于 ExtraNCM 管理器");
-          about.ForeColor = Color.FromArgb(238, 239, 242);
-          about.Padding = new Padding(8, 4, 16, 4);
-          about.Click += delegate { try { BeginInvoke(new Action(ShowAboutDialog)); } catch (Exception) { } };
-          titleMenu.Items.Add(reload);
-          titleMenu.Items.Add(about);
-        }
         try {
           int btn = pageHeader == null ? 48 : pageHeader.Height;
-          // BelowLeft 让菜单右边缘对齐「…」按钮右边缘，避免依赖 PreferredSize 的 DPI 缩放时机。
-          Point pt = PointToScreen(new Point(ClientSize.Width - btn * 3, btn));
-          titleMenu.Show(pt, ToolStripDropDownDirection.BelowLeft);
+          // 使用 AntdUI 自带的深色圆角菜单（带图标、悬停和阴影）；BL 让右边缘对齐「…」按钮右边缘。
+          const string refreshSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z\"/></svg>";
+          const string aboutSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z\"/></svg>";
+          var items = new AntdUI.IContextMenuStripItem[] {
+            new AntdUI.ContextMenuStripItem("重新加载页面") { ID = "reload", IconSvg = refreshSvg },
+            new AntdUI.ContextMenuStripItem("关于 ExtraNCM 管理器") { ID = "about", IconSvg = aboutSvg }
+          };
+          var cfg = new AntdUI.ContextMenuStrip.Config(this, delegate(AntdUI.IContextMenuStrip item) {
+            try {
+              if (item.ID == "reload") {
+                if (webView != null && webView.CoreWebView2 != null) { navRetries = 0; webView.CoreWebView2.Reload(); }
+              } else if (item.ID == "about") {
+                ShowAboutDialog();
+              }
+            } catch (Exception) { }
+          }, items);
+          cfg.ColorScheme = AntdUI.TAMode.Dark;
+          cfg.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+          cfg.Radius = 8;
+          cfg.Align = AntdUI.TAlign.BL;
+          cfg.Location = PointToScreen(new Point(ClientSize.Width - btn * 3, btn));
+          cfg.UFocus = true;
+          AntdUI.ContextMenuStrip.open(cfg);
         } catch (Exception) { }
       }
 
@@ -975,7 +962,7 @@ namespace ExtraNCMManagerHost {
         presenceTimer.Tick += delegate { SendPresence(); };
         presenceTimer.Start();
         SendPresence();
-        FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } try { if (snapshotTimer != null) snapshotTimer.Stop(); } catch (Exception) { } try { if (titleMenu != null) titleMenu.Dispose(); } catch (Exception) { } };
+        FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } try { if (snapshotTimer != null) snapshotTimer.Stop(); } catch (Exception) { } };
         Text = Title;
         try { this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) {}
         float scale = 1f;
