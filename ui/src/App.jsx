@@ -3073,7 +3073,7 @@ export default function App() {
         title="开源许可声明"
         visible={licenseState.open}
         footer={null}
-        style={{ width: 'min(1000px, calc(100vw - 80px))' }}
+        style={{ width: 'min(860px, calc(100vw - 80px))' }}
         onCancel={() => setLicenseState((prev) => Object.assign({}, prev, { open: false }))}
       >
         <div className="ncm-license-layout">
