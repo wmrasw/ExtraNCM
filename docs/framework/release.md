@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.38 为当前发布版本（2026-12-29；标题栏更多菜单/关于弹窗、启动器首次启动窗现代化与全站滚动条/许可弹窗优化；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.1.39 为当前发布版本（2026-12-30；客户端兼容目标 3.1.46.205697 与 v1 `app.exec` 的 `BETTERNCM_PROFILE` 适配；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 

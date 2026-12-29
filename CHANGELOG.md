@@ -1,15 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.39] - 2026-12-30
+
+> 客户端兼容目标升级至网易云音乐 3.1.46.205697；v1 `app.exec` 子进程提供 BetterNCM 兼容数据目录（`BETTERNCM_PROFILE`），修复 skyline-lyric 等伴生程序启动；补充 BetterNCM 市场新增插件与 BetterMV 1.2.2 兼容记录；不改 v2 契约与插件 API。
 
 ### Changed
 
 - 客户端兼容目标更新为网易云音乐 **3.1.46.205697**（完整基线仍为 3.1.41.205564）：CDP/document-start 注入、页面状态与 DOM 探针通过，P0 10/10 隔离加载/健康通过，6 插件隔离环境 smoke 16 pass / 1 skip；未重做完整人工功能矩阵。
-- BetterNCM 市场新增插件抽测：`OriginalCoverDL` 0.1.1 加载与 3.1 hijack 生效；`FrontendPlay3` 1.01 / `NCMParametricEQ` 1.01 隔离加载通过（未做真实播放）；`skyline-lyric` 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败（已通过 v1 `app.exec` 环境适配修复，待发布）；`ncm-tweaks` / `SettingsSaveFix` 仍为原生阻断；`BetterMV` 1.2.2 配置页与 MV 开关抽测通过。
+- BetterNCM 市场新增插件抽测：`OriginalCoverDL` 0.1.1 加载与 3.1 hijack 生效；`FrontendPlay3` 1.01 / `NCMParametricEQ` 1.01 隔离加载通过（未做真实播放）；`skyline-lyric` 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败（已通过 v1 `app.exec` 环境适配修复）；`ncm-tweaks` / `SettingsSaveFix` 仍为原生阻断；`BetterMV` 1.2.2 配置页与 MV 开关抽测通过。
 
 ### Fixed
 
 - v1 `betterncm.app.exec` 子进程环境注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>`，修复依赖 BetterNCM 数据根目录的伴生程序（如 `skyline-lyric` 0.1.1 的 `overlay.exe`）把 `port.json`/WebView2 写到 `C:\betterncm` 导致启动超时；默认环境实测「已启动（端口 60247）」且 `/health` 200；新增 `test/plugin-exec-env.test.mjs`（main **314 pass** / `check` 191 文件）。
+
+### Verification
+
+- 1.1.39：main **314 pass**；`npm run check` 191 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable`（110.9 MB 目录；ZIP 46,628,297 B / 226 entries）与 `build:installer`（Setup 35,508,707 B；VersionInfo 1.1.39）构建通过；`0e38748` 的 CI 与 Windows build 通过；默认环境（不设 `BETTERNCM_PROFILE`）实测 skyline-lyric 0.1.1 启动成功（端口 60247 / health 200）；3.1.46.205697 基线 smoke 16 pass / 1 skip、P0 10/10。
 
 ## [1.1.38] - 2026-12-29
 

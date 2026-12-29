@@ -4,17 +4,18 @@
 
 | 项 | 当前值 |
 |---|---|
-| 框架版本 | **1.1.38** |
-| 最新发布 | **1.1.38**（2026-12-29） |
+| 框架版本 | **1.1.39** |
+| 最新发布 | **1.1.39**（2026-12-30） |
 | 发布 tag | `v1.1.38` → `f2d0a0a`；Release run `52523500129`（dry-run `52522618511`），发布 2026-12-29T12:55:30Z |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **314 pass**（`npm run check` 191 文件 0 失败；`check:links` 46 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；adapter 0.2.1 **104 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **314 pass**（`npm run check` 191 文件 0 失败；`check:links` 46 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.1 **104 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 1.1.39：客户端兼容目标更新至网易云音乐 3.1.46.205697（基线探针、P0 10/10、smoke 16 pass / 1 skip）；v1 `app.exec` 子进程注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>`，修复 skyline-lyric 等 BetterNCM 伴生程序数据目录不一致；新增 `test/plugin-exec-env.test.mjs`（main 314 pass / check 191 文件）；不改 v2 契约与插件 API。
 - 2026-12-30 v1 `app.exec` 适配：子进程环境注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>`，修复 skyline-lyric 0.1.1 overlay 数据目录不一致；默认环境复测启动成功（端口 60247 / health 200），main **314 pass** / `check` 191 文件；修复在 master，待下个版本发布。
 - 2026-12-30 新市场插件抽测：OriginalCoverDL 0.1.1 加载与 3.1 hijack 生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载通过；skyline-lyric 0.1.1 默认环境启动失败已定位并完成源码适配（见上一条）；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见 [COMPATIBILITY](../COMPATIBILITY.md)。
 - 客户端基线 3.1.46.205697（2026-12-29 升级）：CDP/document-start 注入、APP_CONF/channel/dbg/DOM 与 3.1.44 一致；P0 10/10 隔离加载/健康通过；6 插件隔离环境 smoke 16 pass / 1 skip（hijack 3 规则 0 错误、theme/RNP/v2 通过）；未做完整人工功能矩阵复测。

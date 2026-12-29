@@ -1,10 +1,10 @@
 # ExtraNCM 插件兼容性
 
 > 目标客户端：网易云音乐 **3.1.46.205697**；完整验证基线 **3.1.41.205564**
-> 框架版本：ExtraNCM **1.1.38**（自动/人工矩阵采集于 0.11.1；0.12–1.0 未改变 v1 兼容语义；v2 新增 v1 兼容桥守卫、最小 `player-content` 插槽与 helper 权限/单实例归属收口；1.0.1 仅脚手架模板/版本号更新；1.0.2 仅管理器输入/焦点与状态同步修复；1.0.3 仅关于页/品牌图标/构建元数据与安装器图标声明调整；1.0.4 仅修正图标透明留白；1.0.5 为安全/健壮性修复；1.0.6 修复 1.0.5 fake-IP 网络地址校验回归，未改变插件 API/权限语义，1.0.0–1.0.5 矩阵结论沿用）
+> 框架版本：ExtraNCM **1.1.39**（自动/人工矩阵采集于 0.11.1；0.12–1.0 未改变 v1 兼容语义；v2 新增 v1 兼容桥守卫、最小 `player-content` 插槽与 helper 权限/单实例归属收口；1.0.1 仅脚手架模板/版本号更新；1.0.2 仅管理器输入/焦点与状态同步修复；1.0.3 仅关于页/品牌图标/构建元数据与安装器图标声明调整；1.0.4 仅修正图标透明留白；1.0.5 为安全/健壮性修复；1.0.6 修复 1.0.5 fake-IP 网络地址校验回归，未改变插件 API/权限语义，1.0.0–1.0.5 矩阵结论沿用）
 > 说明：功能矩阵主要来自 0.2.x 人工验证；0.3.x 完成基线 smoke 和 22 个安全插件加载复测；3.1.44 完成 P0 10/10 加载/健康 + 0.13.2 十插件 smoke 17/17；0.8.0 起 P0 逐插件功能/配置手工复测完成（5 ✅ / 5 ⚠️），非 P0 继续；1.0.0 在 3.1.44 双示例环境 smoke 16/17（hijack 0 规则，非回归）；1.0.1 在 3.1.44 完成全量 30 插件自动隔离 29/30（唯一失败为原生依赖预期项）
 > 矩阵采集日期：2026-12-13；1.0.0 复核日期：2026-12-15；1.0.1 复核日期：2026-12-16；1.0.2 复核日期：2026-12-16；1.0.3 复核日期：2026-12-16；1.0.4 复核日期：2026-12-16；1.0.5 复核日期：2026-12-16；1.0.6 复核日期：2026-12-16；1.1.0 复核日期：2026-12-16；1.1.1 复核日期：2026-12-17；1.1.2 复核日期：2026-12-17；1.1.3 复核日期：2026-12-17
-> 说明：逐插件功能矩阵主要采集于 1.1.13 前；1.1.14–1.1.38 的修复见 [CHANGELOG](CHANGELOG.md)，当前状态见 [docs/STATUS.md](docs/STATUS.md)。
+> 说明：逐插件功能矩阵主要采集于 1.1.13 前；1.1.14–1.1.39 的修复见 [CHANGELOG](CHANGELOG.md)，当前状态见 [docs/STATUS.md](docs/STATUS.md)。
 > 测试数据目录：独立目录，不影响日常数据
 > 2026-12-17 更正：material-u-theme-ncmv3 的「3.1.41 设置入口消失、3.1.44 恢复」「自动隔离假阴性」归因已推翻——根因是插件 v1.0.8 把 `custom-scheme` / `custom-dynamic-theme-color` 从磁盘读成对象/数组后再次 `JSON.parse`；该项由 ✅ 改为 ⚠️，仅记录插件侧修复方向，框架不加兼容补丁（详见 notes）。
 > Open Orpheus 兼容层是独立实验，不在这份官方矩阵的承诺范围内；其 9 插件实测见下文「Open Orpheus 兼容层（独立实验）」，完整过程见 docs/compatibility/open-orpheus-alpha-9.md（2026-12-22，ExtraNCM 1.1.11 + adapter v0.1.0-alpha.15：5 基线 + 4 加测，含 hijack、配置、升级、subApp 多页面 + extra hijack、pet-desktop 修复、不兼容声明与已知限制）。
@@ -36,7 +36,7 @@
 ## 0.3.x 回归状态
 
 - 2026-12-29 **3.1.46.205697 目标基线（ExtraNCM 1.1.38）**：客户端由 3.1.44.205670 升级；CDP/document-start 注入、APP_CONF/channel/dbg/DOM 与 3.1.44 一致；P0 10/10 隔离加载/健康通过；6 插件隔离环境 smoke **16 pass / 1 skip**（hijack 3 规则 0 错误、theme / RNP / v2 通过）；未重做完整人工功能矩阵，旧功能结论沿用 3.1.44 及之前记录。
-- 2026-12-30 **BetterNCM 市场新增 JS 插件抽测**（1.1.38 + 3.1.46.205697）：OriginalCoverDL 0.1.1 隔离加载 PASS、3.1 hijack 已生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载 PASS（未做真实播放）；skyline-lyric 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败，源码已补 `app.exec` 环境适配并默认启动成功（端口 60247 / health 200，待下个版本发布）；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见下文。
+- 2026-12-30 **BetterNCM 市场新增 JS 插件抽测**（1.1.38 + 3.1.46.205697）：OriginalCoverDL 0.1.1 隔离加载 PASS、3.1 hijack 已生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载 PASS（未做真实播放）；skyline-lyric 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败，1.1.39 已补 `app.exec` 环境适配并默认启动成功（端口 60247 / health 200）；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见下文。
 - **0.3.0 已发布，0.3.1/0.3.2 为管理器/UI/文档补丁；0.4.0 新增 events/library/process.spawn；0.5.0 新增 ctx.layers、incompatibleWith、启动与扫描优化；0.6.0 新增便携版/安装器/WebView2/生命周期**；插件运行时兼容行为未变，旧矩阵结果继续适用。
 - `npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
 - 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵；0.3.0 已完成 22 个安全插件的隔离加载/页面健康复测；P0 10 个插件已完成功能/配置手工复测（5 ✅ / 5 ⚠️，⚠️ 为插件侧或已记录兼容限制），非 P0 项继续按版本抽样更新。
@@ -171,7 +171,7 @@
 | 插件 | 版本 | 结论 | 已验证 | 未覆盖 / 备注 |
 |---|---|---|---|---|
 | OriginalCoverDL | 0.1.1 | ⚠️ 可加载，下载未实测 | 隔离安装/加载/页面健康 PASS；3.1 hijack 规则 `original-cover-dl-ncm3-rewrite-cover-url` 已 applied（总规则 4 / 前缀 2，0 错误）；`window.__originalCoverDL`、`window.__ocdlProgramCover` 已挂载；新客户端 `app.chunk.213fea4.js` / `24.chunk` 正则各命中 1 次 | 未实际下载歌曲验证封面替换效果 |
-| skyline-lyric | 0.1.1 | ⚠️ 默认启动已修复（待发布） | 隔离安装/加载/页面健康 PASS；`overlay.exe` 可释放并显示窗口；源码 `app.exec` 子进程注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>` 后，不手动设 env 默认复测：按钮「已启动（端口 60247）」、`port.json` 写入 ExtraNCM 数据目录、`/health` 200、`C:\betterncm` 不再创建 | 1.1.38 发布版仍默认失败（修复在 master，待下个版本发布）；日志仍有 `onProcessLyrics` 缺失（走 fetch/XHR 兜底）与 Ctrl+Alt+L 热键占用提示；一次同时启用 hijack 的运行出现 `__skyWrapped` 启动异常（页面 XHR 原型时序，单独复跑未复现）；未测实际歌词/进度显示 |
+| skyline-lyric | 0.1.1 | ⚠️ 默认启动已修复（1.1.39+） | 隔离安装/加载/页面健康 PASS；`overlay.exe` 可释放并显示窗口；ExtraNCM 1.1.39 起 `app.exec` 子进程注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>`，不手动设 env 默认复测：按钮「已启动（端口 60247）」、`port.json` 写入 ExtraNCM 数据目录、`/health` 200、`C:\betterncm` 不再创建 | 1.1.38 及更早版本默认失败；日志仍有 `onProcessLyrics` 缺失（走 fetch/XHR 兜底）与 Ctrl+Alt+L 热键占用提示；一次同时启用 hijack 的运行出现 `__skyWrapped` 启动异常（页面 XHR 原型时序，单独复跑未复现）；未测实际歌词/进度显示 |
 | FrontendPlay3 | 1.01 | ⚠️ 仅加载验证 | 隔离安装/加载/页面健康 PASS | 未做真实播放、Worker 与音频接管验证；市场索引仍为 1.01（上游 1.1.0 更新 PR 未合入） |
 | NCMParametricEQ | 1.01 | ⚠️ 仅加载验证 | 自动安装 FrontendPlay3 依赖；两插件均 loaded、页面健康 PASS | 未做真实播放、AudioWorklet DSP 与预设验证；上游 1.1.0 未进入索引 |
 | ncm-tweaks | 0.4.3 | ⛔ 不支持（原生插件） | 安装计划阻断（`backend.dll`）；要求 `>=3.1.45 <3.1.47`（3.1.46 在范围内）仍因原生被阻断 | 不加载 native DLL 策略不变 |
