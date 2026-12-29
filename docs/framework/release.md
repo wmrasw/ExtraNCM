@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.37 为当前发布版本（2026-12-29；管理器 AntdUI 标题栏图标/聚焦色收口与启动标题栏透明修复；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.1.38 为当前发布版本（2026-12-29；标题栏更多菜单/关于弹窗、启动器首次启动窗现代化与全站滚动条/许可弹窗优化；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 
