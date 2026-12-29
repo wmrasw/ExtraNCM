@@ -36,7 +36,7 @@
 ## 0.3.x 回归状态
 
 - 2026-12-29 **3.1.46.205697 目标基线（ExtraNCM 1.1.38）**：客户端由 3.1.44.205670 升级；CDP/document-start 注入、APP_CONF/channel/dbg/DOM 与 3.1.44 一致；P0 10/10 隔离加载/健康通过；6 插件隔离环境 smoke **16 pass / 1 skip**（hijack 3 规则 0 错误、theme / RNP / v2 通过）；未重做完整人工功能矩阵，旧功能结论沿用 3.1.44 及之前记录。
-- 2026-12-30 **BetterNCM 市场新增 JS 插件抽测**（1.1.38 + 3.1.46.205697）：OriginalCoverDL 0.1.1 隔离加载 PASS、3.1 hijack 已生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载 PASS（未做真实播放）；skyline-lyric 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败，补该环境变量后启动成功（health 200）；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见下文。
+- 2026-12-30 **BetterNCM 市场新增 JS 插件抽测**（1.1.38 + 3.1.46.205697）：OriginalCoverDL 0.1.1 隔离加载 PASS、3.1 hijack 已生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载 PASS（未做真实播放）；skyline-lyric 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败，源码已补 `app.exec` 环境适配并默认启动成功（端口 60247 / health 200，待下个版本发布）；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见下文。
 - **0.3.0 已发布，0.3.1/0.3.2 为管理器/UI/文档补丁；0.4.0 新增 events/library/process.spawn；0.5.0 新增 ctx.layers、incompatibleWith、启动与扫描优化；0.6.0 新增便携版/安装器/WebView2/生命周期**；插件运行时兼容行为未变，旧矩阵结果继续适用。
 - `npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
 - 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵；0.3.0 已完成 22 个安全插件的隔离加载/页面健康复测；P0 10 个插件已完成功能/配置手工复测（5 ✅ / 5 ⚠️，⚠️ 为插件侧或已记录兼容限制），非 P0 项继续按版本抽样更新。
@@ -171,7 +171,7 @@
 | 插件 | 版本 | 结论 | 已验证 | 未覆盖 / 备注 |
 |---|---|---|---|---|
 | OriginalCoverDL | 0.1.1 | ⚠️ 可加载，下载未实测 | 隔离安装/加载/页面健康 PASS；3.1 hijack 规则 `original-cover-dl-ncm3-rewrite-cover-url` 已 applied（总规则 4 / 前缀 2，0 错误）；`window.__originalCoverDL`、`window.__ocdlProgramCover` 已挂载；新客户端 `app.chunk.213fea4.js` / `24.chunk` 正则各命中 1 次 | 未实际下载歌曲验证封面替换效果 |
-| skyline-lyric | 0.1.1 | ❌ 默认环境不可用（需适配） | 隔离安装/加载/页面健康 PASS；`overlay.exe` 可释放并显示窗口；给 `app.exec` 环境补 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>` 后：按钮「已启动（端口 64787）」、`port.json` 写入正确、`/health` 200 | 默认 ExtraNCM 下 overlay 实际写到 `C:\betterncm\skyline-overlay`，插件读 `%LOCALAPPDATA%\ExtraNCM\skyline-overlay\port.json` 超时失败；另在一次同时启用 hijack 的运行中出现 `__skyWrapped` 启动异常（页面 XHR 原型时序），单独复跑未复现；未测实际歌词/进度显示 |
+| skyline-lyric | 0.1.1 | ⚠️ 默认启动已修复（待发布） | 隔离安装/加载/页面健康 PASS；`overlay.exe` 可释放并显示窗口；源码 `app.exec` 子进程注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>` 后，不手动设 env 默认复测：按钮「已启动（端口 60247）」、`port.json` 写入 ExtraNCM 数据目录、`/health` 200、`C:\betterncm` 不再创建 | 1.1.38 发布版仍默认失败（修复在 master，待下个版本发布）；日志仍有 `onProcessLyrics` 缺失（走 fetch/XHR 兜底）与 Ctrl+Alt+L 热键占用提示；一次同时启用 hijack 的运行出现 `__skyWrapped` 启动异常（页面 XHR 原型时序，单独复跑未复现）；未测实际歌词/进度显示 |
 | FrontendPlay3 | 1.01 | ⚠️ 仅加载验证 | 隔离安装/加载/页面健康 PASS | 未做真实播放、Worker 与音频接管验证；市场索引仍为 1.01（上游 1.1.0 更新 PR 未合入） |
 | NCMParametricEQ | 1.01 | ⚠️ 仅加载验证 | 自动安装 FrontendPlay3 依赖；两插件均 loaded、页面健康 PASS | 未做真实播放、AudioWorklet DSP 与预设验证；上游 1.1.0 未进入索引 |
 | ncm-tweaks | 0.4.3 | ⛔ 不支持（原生插件） | 安装计划阻断（`backend.dll`）；要求 `>=3.1.45 <3.1.47`（3.1.46 在范围内）仍因原生被阻断 | 不加载 native DLL 策略不变 |

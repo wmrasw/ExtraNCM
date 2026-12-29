@@ -16,6 +16,7 @@ import { createPluginDataStore } from './host/plugin-data.mjs';
 import { satisfies } from './shared/semver.mjs';
 import { findSlotConflicts, resolveSlotConflicts } from './shared/plugin-slots.mjs';
 import { argKey } from './shared/plugin-launch.mjs';
+import { buildPluginExecEnv } from './shared/plugin-exec-env.mjs';
 import { incompatibleSlugs } from './shared/plugin-incompatible.mjs';
 import { normalizeBootMaskSettings } from './shared/boot-mask-settings.mjs';
 import { readBootMaskImageDataUrl, resolveBootMaskImages } from './shared/boot-mask-images.mjs';
@@ -1760,9 +1761,12 @@ host = await startHost({
         // 这里不能用带 timeout 的 exec，否则 30 秒后 daemon 会被杀掉。
         // 同时必须保持 windowsHide，避免弹出 cmd 控制台窗口；stdout/stderr
         // 统一 drain 掉，避免 daemon 日志把管道写满后阻塞。
+        // v1 子进程带 BETTERNCM_PROFILE=DATA_DIR：BetterNCM 生态伴生程序（如 skyline-lyric
+        // 的 overlay.exe）据此定位数据目录，需与插件的 betterncm.app.getDataPath() 保持一致。
         const child = exec(String(payload && payload.command || ''), {
           windowsHide: !(payload && payload.showWindow),
-          maxBuffer: 1024 * 1024
+          maxBuffer: 1024 * 1024,
+          env: buildPluginExecEnv(process.env, DATA_DIR)
         }, function () {});
         try { if (child.stdout) child.stdout.resume(); } catch (e) {}
         try { if (child.stderr) child.stderr.resume(); } catch (e) {}

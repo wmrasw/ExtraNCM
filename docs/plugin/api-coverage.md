@@ -21,7 +21,7 @@
 
 | API | 状态 | 稳定性 | 说明 |
 |---|---|---|---|
-| `app.exec(cmd, elevate, showWindow)` | ✅ | 高风险（v1） | host `child_process.exec` 执行；`showWindow` 控制窗口显示，`elevate` 未实现（不弹 UAC）；v2 守卫拦截，v2 请用 `ctx.process.spawn` + `binaries` 或保持 v1 |
+| `app.exec(cmd, elevate, showWindow)` | ✅ | 高风险（v1） | host `child_process.exec` 执行；`showWindow` 控制窗口显示，`elevate` 未实现（不弹 UAC）；子进程环境带 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>`（供 BetterNCM 生态伴生程序定位数据目录）；v2 守卫拦截，v2 请用 `ctx.process.spawn` + `binaries` 或保持 v1 |
 | `app.getBetterNCMVersion()` | ✅ | v1 | 返回**框架版本**；1.0 起与 `package.json` 版本一致（`betterncm.version` 与 `betterncm_native.app.version()` 同源） |
 | `app.takeBackgroundScreenshot()` | ✅ | v1（helper 可选） | helper 全屏截图（最大宽度 1920），返回 Blob；helper 不可用时返回 null；v2 守卫首次调用提醒 |
 | `app.getNCMWinPos()` | ✅ | v1（helper 可选） | helper EnumWindows + GetWindowRect；失败回退 `window.screenX/outerWidth` |
