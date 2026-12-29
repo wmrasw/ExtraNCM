@@ -224,9 +224,20 @@ namespace ExtraNCMManagerHost {
 
     // 标题栏子窗口只负责绘制与最小化/关闭按钮；在标题栏空白/标题/最大化/边缘区域返回
     // HTTRANSPARENT，让命中测试落到顶层 ManagerForm 的 WM_NCHITTEST，交还原生行为。
+    // AntdUI PageHeader 自带 SVG 的三大按钮比例与系统标题栏不一致（最大化偏宽、关闭偏小），
+    // 且没有单独替换图标的接口；这里保留它的命中/点击/Tooltip/悬停状态，仅重绘按钮区域，
+    // 使用 Windows 标准比例的图标，并让激活态图标与标题同为 ForeColor。
     private sealed class ManagerPageHeader : AntdUI.PageHeader {
       public Func<Point, int> HitTest;
       public bool SuppressMouseLeave;
+      private const int BtnNone = 0, BtnMin = 1, BtnMax = 2, BtnClose = 3;
+      private static readonly Color HoverBack = Color.FromArgb(54, 55, 60); // 12% 白叠加 #1B1C21
+      private static readonly Color CloseHoverBack = Color.FromArgb(220, 68, 70);
+      private static readonly Color ClosePressedBack = Color.FromArgb(173, 57, 58);
+      private static readonly Color InactiveGlyph = Color.FromArgb(175, 176, 178);
+      private int hoverButton;
+      private int pressButton;
+
       protected override void WndProc(ref Message m) {
         if (m.Msg == WM_MOUSELEAVE && SuppressMouseLeave) { m.Result = IntPtr.Zero; return; }
         if (m.Msg == WM_NCHITTEST && HitTest != null) {
@@ -237,6 +248,117 @@ namespace ExtraNCMManagerHost {
           } catch (Exception) { }
         }
         base.WndProc(ref m);
+      }
+
+      private int ButtonAt(Point p) {
+        if (!ShowButton || Height <= 0 || Width <= 0) return BtnNone;
+        if (p.Y < 0 || p.Y >= Height || p.X < 0 || p.X >= Width) return BtnNone;
+        int btn = Height, fromRight = Width - p.X;
+        if (fromRight <= btn) return BtnClose;
+        if (fromRight <= btn * 2) return BtnMax;
+        if (fromRight <= btn * 3) return BtnMin;
+        return BtnNone;
+      }
+
+      protected override void OnMouseMove(MouseEventArgs e) {
+        base.OnMouseMove(e);
+        int next = ButtonAt(e.Location);
+        if (next != hoverButton) {
+          hoverButton = next;
+          if (!IsDisposed) Invalidate();
+        }
+      }
+
+      protected override void OnMouseLeave(EventArgs e) {
+        base.OnMouseLeave(e);
+        if (hoverButton != BtnNone || pressButton != BtnNone) {
+          hoverButton = BtnNone;
+          pressButton = BtnNone;
+          if (!IsDisposed) Invalidate();
+        }
+      }
+
+      protected override void OnMouseDown(MouseEventArgs e) {
+        if (e.Button == MouseButtons.Left) {
+          int next = ButtonAt(e.Location);
+          if (next != pressButton) {
+            pressButton = next;
+            if (!IsDisposed) Invalidate();
+          }
+        }
+        base.OnMouseDown(e);
+      }
+
+      protected override void OnMouseUp(MouseEventArgs e) {
+        if (pressButton != BtnNone) {
+          pressButton = BtnNone;
+          if (!IsDisposed) Invalidate();
+        }
+        base.OnMouseUp(e);
+      }
+
+      protected override void OnDraw(AntdUI.DrawEventArgs e) {
+        base.OnDraw(e);
+        if (!ShowButton || Width <= 0 || Height <= 0) return;
+        try { PaintCaptionButtons(e.Canvas); } catch (Exception) { }
+      }
+
+      private static void DrawOutline(AntdUI.Canvas g, Color color, int x, int y, int size, int stroke) {
+        g.Fill(color, new Rectangle(x, y, size, stroke));
+        g.Fill(color, new Rectangle(x, y + size - stroke, size, stroke));
+        g.Fill(color, new Rectangle(x, y, stroke, size));
+        g.Fill(color, new Rectangle(x + size - stroke, y, stroke, size));
+      }
+
+      private void PaintCaptionButtons(AntdUI.Canvas g) {
+        int btn = Height;
+        float u = btn / 48F;
+        // 按钮图标按 Windows 标准比例绘制：最小化为等宽横线，最大化/关闭同宽同高；
+        // 150% 下为 16px（此前 AntdUI 自带图标为 20×16 / 14×15，显得偏宽且不一致）。
+        int icon = Math.Max(3, (int)Math.Round(10.5 * (double)u, MidpointRounding.AwayFromZero));
+        int stroke = Math.Max(1, (int)Math.Round((double)u, MidpointRounding.AwayFromZero));
+        Form form = FindForm();
+        bool active = false, isMax = false;
+        if (form != null) {
+          try { active = Form.ActiveForm == form; } catch (Exception) { }
+          isMax = form.WindowState == FormWindowState.Maximized;
+        }
+        Color glyph = active ? ForeColor : InactiveGlyph;
+        Color back = BackColor;
+        Rectangle rMin = new Rectangle(Width - btn * 3, 0, btn, btn);
+        Rectangle rMax = new Rectangle(Width - btn * 2, 0, btn, btn);
+        Rectangle rClose = new Rectangle(Width - btn, 0, btn, btn);
+        bool minHot = hoverButton == BtnMin;
+        bool maxHot = hoverButton == BtnMax;
+        bool closeHot = hoverButton == BtnClose;
+        bool closePress = closeHot && pressButton == BtnClose;
+        Color minBack = minHot ? HoverBack : back;
+        Color maxBack = maxHot ? HoverBack : back;
+        Color closeBack = closePress ? ClosePressedBack : (closeHot ? CloseHoverBack : back);
+        g.Fill(minBack, rMin);
+        g.Fill(maxBack, rMax);
+        g.Fill(closeBack, rClose);
+        int ix = (btn - icon) / 2;
+        int iy = (btn - icon) / 2;
+        // 最小化
+        g.Fill(glyph, new Rectangle(rMin.X + ix, (btn - stroke) / 2, icon, stroke));
+        // 最大化 / 还原
+        int mx = rMax.X + ix, my = iy;
+        if (isMax) {
+          int off = Math.Max(1, (int)Math.Round(2.5 * (double)u, MidpointRounding.AwayFromZero));
+          int box = icon - off;
+          if (box > stroke * 2 + 1) {
+            DrawOutline(g, glyph, mx + off, my, box, stroke);
+            g.Fill(maxBack, new Rectangle(mx + stroke, my + off + stroke, box - stroke * 2, box - stroke * 2));
+            DrawOutline(g, glyph, mx, my + off, box, stroke);
+          } else DrawOutline(g, glyph, mx, my, icon, stroke);
+        } else DrawOutline(g, glyph, mx, my, icon, stroke);
+        // 关闭
+        Color closeGlyph = closePress || closeHot ? Color.White : glyph;
+        int cx = rClose.X + ix, cy = iy;
+        float pad = stroke * 0.5F;
+        g.DrawLine(closeGlyph, stroke, cx + pad, cy + pad, cx + icon - pad, cy + icon - pad);
+        g.DrawLine(closeGlyph, stroke, cx + icon - pad, cy + pad, cx + pad, cy + icon - pad);
       }
     }
 
@@ -729,7 +851,9 @@ namespace ExtraNCMManagerHost {
         pageHeader.DragMove = true;
         pageHeader.ColorScheme = AntdUI.TAMode.Dark;
         pageHeader.BackColor = Color.FromArgb(27, 28, 33); // 与页面页头 #1B1C21 一致，避免标题栏衔接色差
-        pageHeader.ForeColor = Color.FromArgb(238, 239, 242);
+        pageHeader.ForeColor = Color.White; // 激活态标题与按钮图标统一为白色
+        pageHeader.UseForeColorDrawIcons = true;
+        pageHeader.UseSystemStyleColor = true;
         pageHeader.Text = Title;
         // 对齐 Microsoft Office 标题栏排版：图标约 24px、图标→标题间距 24px、标题 9.5pt 常规。
         pageHeader.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
