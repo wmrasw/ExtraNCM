@@ -396,6 +396,10 @@ namespace ExtraNCMManagerHost {
 
     private sealed class ManagerForm : AntdUI.Window {
       private ManagerPageHeader pageHeader;
+      private Form titleMenuForm;
+      private int titleMenuClosedTick;
+      private bool titleMenuClosedOnButton;
+      private bool closingTitleMenuProgrammatically;
       private float uiScale = 1F;
       private readonly WebView2 webView;
       private readonly string url;
@@ -662,15 +666,42 @@ namespace ExtraNCMManagerHost {
         }
       }
 
+      private bool IsCursorOnTitleMenuButton() {
+        try {
+          if (pageHeader == null) return false;
+          int btn = pageHeader.Height;
+          Rectangle rect = RectangleToScreen(new Rectangle(ClientSize.Width - btn * 4, 0, btn, btn));
+          return rect.Contains(Cursor.Position);
+        } catch (Exception) { return false; }
+      }
+
       private void ShowTitleMenu() {
         try {
+          // 菜单已打开时再点「…」= 收起，而不是关闭后立刻又弹出。
+          if (titleMenuForm != null && !titleMenuForm.IsDisposed) {
+            closingTitleMenuProgrammatically = true;
+            try { titleMenuForm.Close(); } catch (Exception) { closingTitleMenuProgrammatically = false; }
+            titleMenuClosedOnButton = false;
+            return;
+          }
+          // AntdUI 菜单在点击外部时可能先把菜单关掉，再让本次鼠标抬起走到这里；
+          // 若刚才是在「…」按钮上按下的关闭，则把这次点击当作收起，不再重开。
+          if (titleMenuClosedOnButton) {
+            titleMenuClosedOnButton = false;
+            int elapsed = unchecked(Environment.TickCount - titleMenuClosedTick);
+            if (elapsed >= 0 && elapsed < 600) return;
+          }
           int btn = pageHeader == null ? 48 : pageHeader.Height;
+          // 深色菜单提亮：底色高于标题栏/页面，悬停再提亮一档，避免弹出层比背景更暗。
+          AntdUI.Style.Set(AntdUI.Colour.BgElevated, Color.FromArgb(42, 43, 48), "ContextMenuStrip");
+          AntdUI.Style.Set(AntdUI.Colour.PrimaryBg, Color.FromArgb(58, 61, 70), "ContextMenuStrip");
+          AntdUI.Style.Set(AntdUI.Colour.BorderColor, Color.FromArgb(59, 61, 69), "ContextMenuStrip");
           // 使用 AntdUI 自带的深色圆角菜单（带图标、悬停和阴影）；BL 让右边缘对齐「…」按钮右边缘。
           const string refreshSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z\"/></svg>";
           const string aboutSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z\"/></svg>";
           var items = new AntdUI.IContextMenuStripItem[] {
-            new AntdUI.ContextMenuStripItem("重新加载页面") { ID = "reload", IconSvg = refreshSvg },
-            new AntdUI.ContextMenuStripItem("关于 ExtraNCM 管理器") { ID = "about", IconSvg = aboutSvg }
+            new AntdUI.ContextMenuStripItem("重新加载页面") { ID = "reload", IconSvg = refreshSvg, Fore = Color.FromArgb(238, 239, 242) },
+            new AntdUI.ContextMenuStripItem("关于 ExtraNCM 管理器") { ID = "about", IconSvg = aboutSvg, Fore = Color.FromArgb(238, 239, 242) }
           };
           var cfg = new AntdUI.ContextMenuStrip.Config(this, delegate(AntdUI.IContextMenuStrip item) {
             try {
@@ -687,7 +718,17 @@ namespace ExtraNCMManagerHost {
           cfg.Align = AntdUI.TAlign.BL;
           cfg.Location = PointToScreen(new Point(ClientSize.Width - btn * 3, btn));
           cfg.UFocus = true;
-          AntdUI.ContextMenuStrip.open(cfg);
+          cfg.OnClose = delegate {
+            titleMenuForm = null;
+            if (closingTitleMenuProgrammatically) {
+              closingTitleMenuProgrammatically = false;
+              titleMenuClosedOnButton = false;
+              return;
+            }
+            titleMenuClosedTick = Environment.TickCount;
+            titleMenuClosedOnButton = (Control.MouseButtons & MouseButtons.Left) != 0 && IsCursorOnTitleMenuButton();
+          };
+          titleMenuForm = AntdUI.ContextMenuStrip.open(cfg);
         } catch (Exception) { }
       }
 
