@@ -892,6 +892,10 @@ namespace ExtraNCMManagerHost {
           } catch (Exception) {}
         };
         Shown += async delegate {
+          // 标题栏是独立子窗口；窗口出现后若先初始化 WebView2，冷启动可能阻塞消息循环，
+          // 导致暗色底板已绘制而 PageHeader 还没完成首帧（标题栏区域短暂透明）。
+          // 在这里先把标题栏同步画完，再开始 WebView2 初始化。
+          try { pageHeader.CreateControl(); pageHeader.Refresh(); } catch (Exception) { }
           try {
             string folder = dataFolder;
             if (string.IsNullOrEmpty(folder)) folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExtraNCM", "webview2");
