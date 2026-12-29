@@ -12,7 +12,7 @@
 
 ### Verification
 
-- 1.1.37：main **312 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable` 与 `build:installer` 构建通过；`b0d0f3a` / `53793f9` 的 CI 与 Windows build 通过；150% 下验证标题栏三键 16×16、激活态纯白、最小化/最大化悬停、Snap Layouts、最大化/还原，以及模拟慢 WebView2 启动时标题栏先于暗色底板完成绘制。
+- 1.1.37：main **312 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable` 与 `build:installer` 构建通过；`b0d0f3a` / `53793f9` 的 CI 与 Windows build 通过；150% 下验证标题栏三键 16×16、激活态纯白、最小化/最大化悬停、Snap Layouts、最大化/还原，以及模拟慢 WebView2 启动时标题栏先于暗色底板完成绘制。发布 tag `v1.1.37` → `9a096e4`；Release run `52499166946`（dry-run `52498804001`），发布 2026-12-29T10:26:54Z；ZIP `cd1e50d4…` 41,832,068 B（222 entries）/ Setup `7653929e…` 31,865,932 B / SHA256SUMS `061cdbed…` 186 B；`update.json` `3b350a4`（783 B，sha256 `fc2fc58f…`）。
 
 ## [1.1.36] - 2026-12-29
 

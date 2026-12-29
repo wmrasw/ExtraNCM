@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.1.37** |
 | 最新发布 | **1.1.37**（2026-12-29） |
-| 发布 tag | `v1.1.36` → `fcb7d63`；Release run `52482466673`（dry-run `52481130075`），发布 2026-12-29T08:44:21Z |
+| 发布 tag | `v1.1.37` → `9a096e4`；Release run `52499166946`（dry-run `52498804001`），发布 2026-12-29T10:26:54Z |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.44.205670 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -21,7 +21,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.36 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.36)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.37 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.37)。
 
 ## 已知限制
 
