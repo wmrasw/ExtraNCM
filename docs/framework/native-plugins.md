@@ -12,7 +12,7 @@
 | CrashFix | 0.1.3 | CrashFix.dll | 未声明 | 尝试修复客户端崩溃 |
 | InfLink | 1.1.1 | InfLink.dll | true | SMTC / Discord RPC |
 | InfLink-rs | 3.4.1 | backend.dll | true | SMTC（Rust 实现） |
-| NCM Tweaks | 0.4.3 | backend.dll | true | 原生进程补丁；要求客户端 3.1.45–3.1.47（当前目标 3.1.44 不适用） |
+| NCM Tweaks | 0.4.3 | backend.dll | true | 原生进程补丁；要求客户端 `>=3.1.45 <3.1.47`（即 3.1.45/3.1.46） |
 | RuLyrics | 0.3.5 | RuLyrics.dll | 未声明 | 桌面歌词/任务栏歌词 |
 | 设置保存修复（SettingsSaveFix） | 1.0.1 | settings_save_fix.dll（含 x64） | true | 修复 BetterNCM 的 CEF `on_title_change` 退出崩溃；ExtraNCM 不走该挂钩 |
 | TaskBarLyrics | 0.2.5 | native.dll | true | Windows 任务栏歌词 |
