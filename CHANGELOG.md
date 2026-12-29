@@ -2,9 +2,21 @@
 
 ## [Unreleased]
 
+> 管理器标题栏正式从 Krypton 切换为 AntdUI，并补齐 Win11 原生标题栏行为；最小窗口尺寸保持 1160×720 DIP。
+
 ### Changed
 
-- 管理器窗口标题栏改用 KryptonForm 自绘深色 chrome（Krypton.Toolkit / Krypton.Themes 110.26.11.334；Microsoft365BlackDarkMode，标题栏 #17181B）：保留拖动、双击最大化、Snap Layouts 与缩放；build:manager-host 新增 Krypton NuGet 依赖（manager-host 产物约 23 MiB）。
+- 管理器标题栏从 Krypton 切换为 **AntdUI 2.5.2**（Apache-2.0，仅新增 `AntdUI.dll`，约 3.8 MB；`build:manager-host` 产物由 Krypton 的 18 个文件 / 23.0 MiB 降至 6 个文件 / 4.93 MiB，NuGet 依赖由 11 个降为 1 个）；构建脚本改为下载 `antdui.2.5.2.nupkg` 并只提取 `lib/net48/AntdUI.dll`，构建前清空旧产物。
+- 标题栏按 Microsoft Office 风格排版：48 DIP 高度，应用图标约 24px、左内边距与图标→标题间距约 24px，标题 `Microsoft YaHei UI 9.5F Regular`；标题栏与窗口底/缩放边框统一为页头深色 `#1B1C21`，恢复 Win11 DWM 圆角。`ManagerForm` 使用 `AntdUI.Window` + 顶部 `AntdUI.PageHeader`，并保持手动 DPI 缩放（`AutoHandDpi=false`）。
+- 补齐原生标题栏交互：右键标题栏/按钮弹出原生系统菜单（还原/移动/大小/最小化/最大化/关闭，按窗口状态动态置灰）；悬停最大化/还原按钮显示 Win11 Snap Layouts 并保持按钮高亮；标题栏图标恢复 Windows 3.x 系统菜单按钮语义（单击打开系统菜单、双击关闭窗口）；标题栏其余区域交还原生 `HTCAPTION` 拖动/双击最大化，四边/四角通过 `WM_NCHITTEST` 原生缩放。
+- 管理器页面移除侧栏顶部重复的「ExtraNCM 管理器」品牌行（标题栏已含图标 + 标题），并清理对应 CSS（含窄屏 `NCM` 占位）；WebView2 四周保留 5 DIP（150% 下 8px）边框用于原生缩放命中，最小窗口尺寸仍为 1160×720 DIP。
+- 修复 `AntdUI.Window` 最小化恢复后 `PageHeader` 子窗口被移到屏幕外（标题栏空白/按钮失效）的问题，恢复可见时用 `SetWindowPos` 复位标题栏位置；`AntdUI.Window` 的 1px DWM frame 会影响 Snap Layouts，改为重置 DWM 边距并显式设置圆角。
+
+- 关于页开源许可补充 AntdUI（Apache-2.0，Copyright © Tom 2024-2030）条目与许可证文本（`third_party/antdui/LICENSE`）；便携版/安装版 `licenses/` 同步随附。
+
+### Removed
+
+- 移除 Krypton 实现与构建依赖（`Krypton.Toolkit` / `Krypton.Themes` 110.26.11.334 等 11 个 NuGet 包），不再下载或打包 Krypton 程序集。
 
 ## [1.1.35] - 2026-12-29
 

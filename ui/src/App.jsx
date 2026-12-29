@@ -2770,7 +2770,6 @@ export default function App() {
   return (
     <Layout className="ncm-shell">
       <Sider className="ncm-sider" width={200}>
-        <div className="ncm-brand">ExtraNCM <span className="ncm-muted">管理器</span></div>
         <Menu selectedKeys={view === 'about' ? [] : [view]} onClickMenuItem={(k) => requestGuardedNavigation(() => { if (k === 'config') setConfigSlug(null); if (k === 'settings') setBootMaskPage(false); setView(k); setCfgTouched({}); setCfgShowErrors(false); setCfgFormError(''); })}>
           <Menu.Item key="plugins">插件</Menu.Item>
           <Menu.Item key="config">配置</Menu.Item>

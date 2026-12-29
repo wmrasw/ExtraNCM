@@ -191,6 +191,7 @@ function main() {
     ['arco/LICENSE', 'arco-LICENSE'],
     ['webview2/LICENSE.txt', 'webview2-LICENSE.txt'],
     ['webview2/NOTICE.txt', 'webview2-NOTICE.txt'],
+    ['antdui/LICENSE', 'antdui-LICENSE'],
     ['naudio/LICENSE', 'naudio-LICENSE']
   ];
   for (const [src, dest] of LICENSE_FILES) {

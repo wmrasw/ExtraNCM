@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-using Krypton.Toolkit;
 
 namespace ExtraNCMManagerHost {
   internal static class Program {
@@ -28,15 +27,64 @@ namespace ExtraNCMManagerHost {
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr SetCapture(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool ReleaseCapture();
     [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
     [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
     [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+    [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(IntPtr hWnd, ref MARGINS margins);
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hWnd, int attr, ref int value, int size);
+    [StructLayout(LayoutKind.Sequential)] private struct MARGINS { public int cxLeftWidth, cxRightWidth, cyTopHeight, cyBottomHeight; }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string windowName);
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, ref COPYDATASTRUCT lParam);
+    [DllImport("user32.dll")] private static extern IntPtr GetSystemMenu(IntPtr hWnd, bool bRevert);
+    [DllImport("user32.dll")] private static extern int TrackPopupMenuEx(IntPtr hMenu, uint uFlags, int x, int y, IntPtr hwnd, IntPtr lptpm);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern uint EnableMenuItem(IntPtr hMenu, uint uIDEnableItem, uint uEnable);
+    [DllImport("user32.dll")] private static extern bool SetMenuDefaultItem(IntPtr hMenu, uint uItem, uint fByPosition);
     [StructLayout(LayoutKind.Sequential)] private struct COPYDATASTRUCT { public IntPtr dwData; public int cbData; public IntPtr lpData; }
     private const uint WM_COPYDATA = 0x004A;
     private const uint WM_SYSCOMMAND = 0x0112;
     private const int SC_KEYMENU = 0xF100;
+    private const uint WM_NCHITTEST = 0x0084;
+    private const uint WM_NCLBUTTONDOWN = 0x00A1;
+    private const uint WM_NCLBUTTONDBLCLK = 0x00A3;
+    private const uint WM_MOUSEMOVE = 0x0200;
+    private const uint WM_LBUTTONDOWN = 0x0201;
+    private const uint WM_LBUTTONUP = 0x0202;
+    private const uint WM_CAPTURECHANGED = 0x0215;
+    private const int HTCAPTION = 2;
+    private const int HTSYSMENU = 3;
+    private const int HTMAXBUTTON = 9;
+    private const int HTLEFT = 10;
+    private const int HTRIGHT = 11;
+    private const int HTTOP = 12;
+    private const int HTTOPLEFT = 13;
+    private const int HTTOPRIGHT = 14;
+    private const int HTBOTTOM = 15;
+    private const int HTBOTTOMLEFT = 16;
+    private const int HTBOTTOMRIGHT = 17;
+    private const uint WM_ACTIVATE = 0x0006;
+    private const uint WM_SIZE = 0x0005;
+    private const uint WM_NCCALCSIZE = 0x0083;
+    private const uint WM_DWMCOMPOSITIONCHANGED = 0x031E;
+    private const uint WM_CONTEXTMENU = 0x007B;
+    private const uint WM_NCMOUSEMOVE = 0x00A0;
+    private const uint WM_NCMOUSELEAVE = 0x02A2;
+    private const uint WM_MOUSELEAVE = 0x02A3;
+    private const uint WM_NCRBUTTONUP = 0x00A5;
+    private const uint WM_RBUTTONUP = 0x0205;
+    private const uint TPM_RETURNCMD = 0x0100;
+    private const uint TPM_RIGHTBUTTON = 0x0002;
+    private const uint MF_GRAYED = 0x0001;
+    private const uint MF_ENABLED = 0x0000;
+    private const uint MF_BYCOMMAND = 0x0000;
+    private const uint SC_RESTORE = 0xF120;
+    private const uint SC_MOVE = 0xF010;
+    private const uint SC_SIZE = 0xF000;
+    private const uint SC_MINIMIZE = 0xF020;
+    private const uint SC_MAXIMIZE = 0xF030;
+    private const uint SC_CLOSE = 0xF060;
 
     private const string Title = "ExtraNCM 管理器";
     // WebView2 默认文本菜单包含表情、导入密码、书写方向、更多工具等浏览器功能；
@@ -83,7 +131,6 @@ namespace ExtraNCMManagerHost {
         if (!created) { SendUrlToExisting(url); FocusExisting(); return; }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        KryptonManager.UseThemeFormChromeBorderWidth = true;
         Application.Run(new ManagerForm(url, data));
       }
     }
@@ -175,13 +222,37 @@ namespace ExtraNCMManagerHost {
       } catch (Exception) { }
     }
 
-    private sealed class ManagerForm : KryptonForm {
+    // 标题栏子窗口只负责绘制与最小化/关闭按钮；在标题栏空白/标题/最大化/边缘区域返回
+    // HTTRANSPARENT，让命中测试落到顶层 ManagerForm 的 WM_NCHITTEST，交还原生行为。
+    private sealed class ManagerPageHeader : AntdUI.PageHeader {
+      public Func<Point, int> HitTest;
+      public bool SuppressMouseLeave;
+      protected override void WndProc(ref Message m) {
+        if (m.Msg == WM_MOUSELEAVE && SuppressMouseLeave) { m.Result = IntPtr.Zero; return; }
+        if (m.Msg == WM_NCHITTEST && HitTest != null) {
+          try {
+            long lp = m.LParam.ToInt64();
+            Point screen = new Point(unchecked((short)(lp & 0xFFFF)), unchecked((short)((lp >> 16) & 0xFFFF)));
+            if (HitTest(screen) != 0) { m.Result = new IntPtr(-1); return; }
+          } catch (Exception) { }
+        }
+        base.WndProc(ref m);
+      }
+    }
+
+    private sealed class ManagerForm : AntdUI.Window {
+      private ManagerPageHeader pageHeader;
       private readonly WebView2 webView;
       private readonly string url;
       private readonly string dataFolder;
       private Uri managerOrigin = null;
       private ulong blockedNavigationId = 0;
       private bool wasMinimized;
+      private bool maximizePressed;
+      private bool maxHover;
+      private System.Windows.Forms.Timer maxHoverTimer;
+      private bool systemMenuOpen;
+      private int systemMenuClosedTick;
       private string pendingUrl = null;
       private string webview2Version = "";
       private string presenceUrl = null;
@@ -196,6 +267,7 @@ namespace ExtraNCMManagerHost {
       private int navRetries = 0;
       private System.Windows.Forms.Timer presenceTimer = null;
       private System.Windows.Forms.Timer reloadTimer = null;
+
       protected override void WndProc(ref Message m) {
         if (m.Msg == WM_COPYDATA) {
           try {
@@ -206,18 +278,235 @@ namespace ExtraNCMManagerHost {
             return;
           } catch (Exception) { }
         }
-        // 无原生菜单：禁止孤立 Alt/F10 进入 WinForms 隐藏菜单循环；任何 SC_KEYMENU 都直接吞掉。
+        // 禁止孤立 Alt/F10 进入 WinForms 隐藏菜单循环；Alt+Space 弹原生系统菜单。
         if (m.Msg == WM_SYSCOMMAND && ((m.WParam.ToInt64() & 0xFFF0) == SC_KEYMENU)) {
+          if (m.LParam.ToInt64() == 0x20) {
+            try { ShowSystemMenu(PointToScreen(new Point(0, pageHeader == null ? 0 : pageHeader.Height))); } catch (Exception) { }
+          }
           m.Result = IntPtr.Zero;
           return;
         }
+        if (m.Msg == WM_NCRBUTTONUP) {
+          try {
+            Point pt = ScreenPointFromLParam(m.LParam);
+            if (IsInTitleBar(pt)) { ShowSystemMenu(pt); m.Result = IntPtr.Zero; return; }
+          } catch (Exception) { }
+        }
+        if (m.Msg == WM_CONTEXTMENU) {
+          try {
+            long lp = m.LParam.ToInt64();
+            if (lp != -1) {
+              Point pt = new Point(unchecked((short)(lp & 0xFFFF)), unchecked((short)((lp >> 16) & 0xFFFF)));
+              if (IsInTitleBar(pt)) { ShowSystemMenu(pt); m.Result = IntPtr.Zero; return; }
+            }
+          } catch (Exception) { }
+        }
+        if (m.Msg == WM_RBUTTONUP) {
+          try {
+            Point pt = Cursor.Position;
+            if (IsInTitleBar(pt)) { ShowSystemMenu(pt); m.Result = IntPtr.Zero; return; }
+          } catch (Exception) { }
+        }
+        if (m.Msg == WM_NCMOUSEMOVE) {
+          if (m.WParam.ToInt64() == HTMAXBUTTON) SetMaxHover(); else ClearMaxHover();
+        } else if (m.Msg == WM_NCMOUSELEAVE) {
+          ClearMaxHover();
+        }
+        if (m.Msg == WM_NCHITTEST) {
+          try {
+            int hit = TitleBarHitTest(ScreenPointFromLParam(m.LParam));
+            if (hit != 0) { m.Result = (IntPtr)hit; return; }
+          } catch (Exception) { }
+        }
+        // 最大化按钮命中 HTMAXBUTTON 以启用 Win11 Snap Layouts；点击在顶层自行接管，
+        // 避免 DefWindowProc 进入原生 caption 按钮捕获循环。
+        if ((m.Msg == WM_NCLBUTTONDOWN || m.Msg == WM_NCLBUTTONDBLCLK) && m.WParam.ToInt64() == HTMAXBUTTON) {
+          maximizePressed = true;
+          SetCapture(Handle);
+          return;
+        }
+        if (maximizePressed) {
+          if (m.Msg == WM_LBUTTONUP) {
+            maximizePressed = false;
+            ReleaseCapture();
+            if (IsInMaximizeButton(Cursor.Position)) MaxRestore();
+            return;
+          }
+          if (m.Msg == WM_MOUSEMOVE || m.Msg == WM_LBUTTONDOWN) return;
+          if (m.Msg == WM_CAPTURECHANGED) maximizePressed = false;
+        }
         base.WndProc(ref m);
+        if (m.Msg == WM_ACTIVATE || m.Msg == WM_NCCALCSIZE || m.Msg == WM_SIZE || m.Msg == WM_DWMCOMPOSITIONCHANGED) ResetDwmFrame();
+      }
+
+      // AntdUI.Window 用 DwmExtendFrameIntoClientArea(1px) 扩展 DWM 边框；该设置会让 Win11
+      // Snap Layouts 的悬停弹层不出现。这里把边距复位为 0（DWM 圆角/阴影仍保留），
+      // 并在 AntdUI 可能重设边距的消息之后重复复位。
+      public override void RefreshDWM() { ResetDwmFrame(); }
+
+      private void ResetDwmFrame() {
+        try {
+          if (Handle == IntPtr.Zero) return;
+          var margins = new MARGINS();
+          DwmExtendFrameIntoClientArea(Handle, ref margins);
+          // 显式要求 Win11 圆角：DWM 边距复位后默认 corner preference 会变成直角。
+          int corner = 2; // DWMWCP_ROUND
+          DwmSetWindowAttribute(Handle, 33, ref corner, 4);
+        } catch (Exception) { }
+      }
+
+      private static Point ScreenPointFromLParam(IntPtr lParam) {
+        long lp = lParam.ToInt64();
+        return new Point(unchecked((short)(lp & 0xFFFF)), unchecked((short)((lp >> 16) & 0xFFFF)));
+      }
+
+      private bool IsInTitleBar(Point screenPoint) {
+        if (pageHeader == null || !pageHeader.IsHandleCreated) return false;
+        int titleH = pageHeader.Height;
+        if (titleH <= 0) return false;
+        Point p = PointToClient(screenPoint);
+        return p.Y >= 0 && p.Y < titleH && p.X >= 0 && p.X < ClientSize.Width;
+      }
+
+      // 最大化按钮由 OS 以 HTMAXBUTTON 命中（为了 Snap Layouts），PageHeader 收不到真实鼠标事件；
+      // 这里把非客户区 hover 转发给它，保留按钮高亮动画，并在离开按钮后清除。
+      private void SetMaxHover() {
+        try {
+          if (pageHeader == null || !pageHeader.IsHandleCreated) return;
+          if (!maxHover) {
+            maxHover = true;
+            pageHeader.SuppressMouseLeave = true;
+            if (maxHoverTimer == null) {
+              maxHoverTimer = new System.Windows.Forms.Timer();
+              maxHoverTimer.Interval = 100;
+              maxHoverTimer.Tick += delegate { if (maxHover && !IsInMaximizeButton(Cursor.Position)) ClearMaxHover(); };
+            }
+            maxHoverTimer.Start();
+          }
+          Point local = pageHeader.PointToClient(Cursor.Position);
+          PostMessage(pageHeader.Handle, WM_MOUSEMOVE, IntPtr.Zero, (IntPtr)((local.Y << 16) | (local.X & 0xFFFF)));
+        } catch (Exception) { }
+      }
+
+      private void ClearMaxHover() {
+        if (!maxHover) return;
+        maxHover = false;
+        try { if (maxHoverTimer != null) maxHoverTimer.Stop(); } catch (Exception) { }
+        try {
+          if (pageHeader == null || !pageHeader.IsHandleCreated) return;
+          pageHeader.SuppressMouseLeave = false;
+          Point local = pageHeader.PointToClient(Cursor.Position);
+          if (local.X < 0 || local.Y < 0 || local.X >= pageHeader.Width || local.Y >= pageHeader.Height) local = new Point(-1, -1);
+          PostMessage(pageHeader.Handle, WM_MOUSEMOVE, IntPtr.Zero, (IntPtr)((local.Y << 16) | (local.X & 0xFFFF)));
+        } catch (Exception) { }
+      }
+
+      // 自定义标题栏下 WinForms 不会自动弹系统菜单；这里用系统菜单本身（含本地化文案、
+      // Alt+F4、默认项与各命令），按当前窗口状态刷新可用项后原生弹出。
+      private void ShowSystemMenu(Point screenPoint) {
+        if (systemMenuOpen) return;
+        int closedAgo = unchecked(Environment.TickCount - systemMenuClosedTick);
+        if (systemMenuClosedTick != 0 && closedAgo >= 0 && closedAgo < 300) return;
+        systemMenuOpen = true;
+        try {
+          IntPtr menu = GetSystemMenu(Handle, false);
+          if (menu == IntPtr.Zero) return;
+          bool maximized = WindowState == FormWindowState.Maximized;
+          bool minimized = WindowState == FormWindowState.Minimized;
+          bool normal = !maximized && !minimized;
+          EnableMenuItem(menu, SC_RESTORE, MF_BYCOMMAND | ((maximized || minimized) ? MF_ENABLED : MF_GRAYED));
+          EnableMenuItem(menu, SC_MOVE, MF_BYCOMMAND | (normal ? MF_ENABLED : MF_GRAYED));
+          EnableMenuItem(menu, SC_SIZE, MF_BYCOMMAND | (normal ? MF_ENABLED : MF_GRAYED));
+          EnableMenuItem(menu, SC_MINIMIZE, MF_BYCOMMAND | MF_ENABLED);
+          EnableMenuItem(menu, SC_MAXIMIZE, MF_BYCOMMAND | (maximized ? MF_GRAYED : MF_ENABLED));
+          EnableMenuItem(menu, SC_CLOSE, MF_BYCOMMAND | MF_ENABLED);
+          SetMenuDefaultItem(menu, SC_CLOSE, 0);
+          int cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, screenPoint.X, screenPoint.Y, Handle, IntPtr.Zero);
+          if (cmd != 0) PostMessage(Handle, WM_SYSCOMMAND, (IntPtr)cmd, IntPtr.Zero);
+        } catch (Exception) { } finally {
+          systemMenuOpen = false;
+          systemMenuClosedTick = Environment.TickCount;
+        }
+      }
+
+      // 标题栏与窗口边缘统一在顶层做命中测试：
+      // - 最大化按钮返回 HTMAXBUTTON，启用 Win11 Snap Layouts（点击由本类 WndProc 处理）；
+      // - 最小化/关闭保持 HTCLIENT，继续由 PageHeader 处理 hover/点击；
+      // - 标题栏其余区域返回 HTCAPTION，拖动、双击最大化、右键系统菜单全部交还原生；
+      // - 四边/四角返回原生缩放命中码，配合 WebView2 四周保留的窄边框处理缩放。
+      private int TitleBarHitTest(Point screenPoint) {
+        if (pageHeader == null || !pageHeader.IsHandleCreated) return 0;
+        int w = ClientSize.Width, h = ClientSize.Height, titleH = pageHeader.Height;
+        if (w <= 0 || h <= 0 || titleH <= 0) return 0;
+        Point p = PointToClient(screenPoint);
+        // 标题栏高 48 DIP，与 PageHeader 默认 CloseSize（48 DIP）一致，因此按钮宽度即 titleH。
+        int btn = titleH;
+        if (p.Y >= 0 && p.Y < titleH) {
+          if (p.X >= w - 2 * btn && p.X < w - btn) return HTMAXBUTTON;
+          if (p.X >= w - 3 * btn) return 0;
+        }
+        // 标题栏左侧应用图标沿用 Windows 3.x 的系统菜单按钮语义：单击开系统菜单、双击关闭窗口。
+        float u = titleH / 48F;
+        int iconLeft = (int)Math.Round(8 * u);
+        int iconRight = (int)Math.Round(44 * u);
+        int iconTop = (int)Math.Round(8 * u);
+        int iconBottom = (int)Math.Round(40 * u);
+        if (p.X >= iconLeft && p.X < iconRight && p.Y >= iconTop && p.Y < iconBottom) return HTSYSMENU;
+        if (WindowState != FormWindowState.Maximized) {
+          int edge = WebViewPadding();
+          bool left = p.X >= 0 && p.X < edge;
+          bool right = p.X < w && p.X >= w - edge;
+          bool top = p.Y >= 0 && p.Y < edge;
+          bool bottom = p.Y < h && p.Y >= h - edge;
+          if (left && top) return HTTOPLEFT;
+          if (right && top) return HTTOPRIGHT;
+          if (left && bottom) return HTBOTTOMLEFT;
+          if (right && bottom) return HTBOTTOMRIGHT;
+          if (left) return HTLEFT;
+          if (right) return HTRIGHT;
+          if (top) return HTTOP;
+          if (bottom) return HTBOTTOM;
+        }
+        if (p.Y >= 0 && p.Y < titleH) return HTCAPTION;
+        return 0;
+      }
+
+      private bool IsInMaximizeButton(Point screenPoint) {
+        if (pageHeader == null || !pageHeader.IsHandleCreated) return false;
+        int w = ClientSize.Width, titleH = pageHeader.Height;
+        if (titleH <= 0) return false;
+        Point p = PointToClient(screenPoint);
+        return p.Y >= 0 && p.Y < titleH && p.X >= w - 2 * titleH && p.X < w - titleH;
+      }
+
+      // AntdUI.Window 最小化恢复后标题栏子窗口会被移到屏幕外，恢复可见时强制复位。
+      private void RestorePageHeaderPosition() {
+        try {
+          if (pageHeader == null || !pageHeader.IsHandleCreated) return;
+          pageHeader.Location = Point.Empty;
+          if (pageHeader.Width != ClientSize.Width) pageHeader.Width = ClientSize.Width;
+          SetWindowPos(pageHeader.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0004 | 0x0010);
+          pageHeader.Invalidate();
+        } catch (Exception) { }
+      }
+
+      private Rectangle WebViewBounds() {
+        int top = pageHeader == null ? 0 : pageHeader.Height;
+        int pad = WebViewPadding();
+        return new Rectangle(pad, top, Math.Max(0, ClientSize.Width - pad * 2), Math.Max(0, ClientSize.Height - top - pad));
+      }
+
+      // WebView2 四周留出的可命中边框（约 5 DIP；150% 下 8px），供顶层 WM_NCHITTEST 做原生缩放。
+      private int WebViewPadding() {
+        int titleH = pageHeader == null ? 0 : pageHeader.Height;
+        if (titleH <= 0) return 4;
+        return Math.Max(4, (int)Math.Round(5 * (titleH / 48.0)));
       }
 
       private void ForceWebViewRepaint() {
         try {
           webView.Visible = true;
-          webView.Bounds = ClientRectangle;
+          webView.Bounds = WebViewBounds();
           webView.Focus();
           webView.Invalidate();
           RedrawWindow(webView.Handle, IntPtr.Zero, IntPtr.Zero, 0x0001 | 0x0004 | 0x0080 | 0x0100);
@@ -399,15 +688,11 @@ namespace ExtraNCMManagerHost {
       public ManagerForm(string url, string dataFolder) {
         this.url = url;
         this.dataFolder = dataFolder;
-        PaletteMode = PaletteMode.Microsoft365BlackDarkMode;
-        UseThemeFormChromeBorderWidth = true;
-        try {
-          foreach (var st in new[] { StateActive, StateInactive }) {
-            st.Header.Back.Color1 = Color.FromArgb(23, 24, 27);
-            st.Header.Back.Color2 = Color.FromArgb(23, 24, 27);
-            st.Header.Back.ColorStyle = PaletteColorStyle.Solid;
-          }
-        } catch (Exception) { }
+        AutoHandDpi = false; // 已按 GetDpiForSystem 手动缩放，避免 AntdUI 再次放大窗口
+        // 保留 AntdUI 自带的边缘命中（EnableHitTest 默认 true）；WebView2 四周留出窄边框后，
+        // 它和顶层 WM_NCHITTEST 的缩放命中码配合完成原生拖边缩放。
+        HandleCreated += delegate { ResetDwmFrame(); };
+        Shown += delegate { ResetDwmFrame(); };
         try { managerOrigin = new Uri(url); } catch (Exception) { managerOrigin = null; }
         SetPresenceEndpoint(url);
         presenceTimer = new System.Windows.Forms.Timer();
@@ -427,16 +712,41 @@ namespace ExtraNCMManagerHost {
         Height = minH;
         MinimumSize = new Size(minW, minH);
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(23, 24, 27);
+        BackColor = Color.FromArgb(27, 28, 33); // 对齐管理器页面页头/侧栏基色 #1B1C21
+        try { Mode = AntdUI.TAMode.Dark; BorderColor = Color.FromArgb(45, 47, 53); } catch (Exception) { }
         webView = new WebView2();
-        webView.Dock = DockStyle.Fill;
+        webView.Dock = DockStyle.None;
         try { webView.DefaultBackgroundColor = Color.FromArgb(255, 23, 24, 27); } catch (Exception) { }
         webView.Visible = false;
         Controls.Add(webView);
+        pageHeader = new ManagerPageHeader();
+        pageHeader.HitTest = TitleBarHitTest;
+        pageHeader.Dock = DockStyle.Top;
+        pageHeader.Height = (int)Math.Round(48 * scale);
+        pageHeader.ShowButton = true;
+        pageHeader.ShowIcon = true;
+        pageHeader.EnableDoubleClickMaximize = true;
+        pageHeader.DragMove = true;
+        pageHeader.ColorScheme = AntdUI.TAMode.Dark;
+        pageHeader.BackColor = Color.FromArgb(27, 28, 33); // 与页面页头 #1B1C21 一致，避免标题栏衔接色差
+        pageHeader.ForeColor = Color.FromArgb(238, 239, 242);
+        pageHeader.Text = Title;
+        // 对齐 Microsoft Office 标题栏排版：图标约 24px、图标→标题间距 24px、标题 9.5pt 常规。
+        pageHeader.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+        pageHeader.Gap = 16;
+        try { pageHeader.Icon = this.Icon.ToBitmap(); } catch (Exception) { }
+        Controls.Add(pageHeader);
+        pageHeader.MouseUp += delegate(object sender, MouseEventArgs e) {
+          if (e.Button == MouseButtons.Right) {
+            try { Point pt = Cursor.Position; if (IsInTitleBar(pt)) ShowSystemMenu(pt); } catch (Exception) { }
+          }
+        };
+        try { webView.Bounds = WebViewBounds(); } catch (Exception) { }
         Resize += delegate {
           if (WindowState == FormWindowState.Minimized) { wasMinimized = true; return; }
+          RestorePageHeaderPosition();
           if (webView != null) {
-            try { webView.Bounds = ClientRectangle; webView.Invalidate(); } catch (Exception) {}
+            try { webView.Bounds = WebViewBounds(); webView.Invalidate(); } catch (Exception) {}
           }
         };
         Activated += delegate {
@@ -445,10 +755,11 @@ namespace ExtraNCMManagerHost {
               try {
                 if (wasMinimized && WindowState != FormWindowState.Minimized) {
                   wasMinimized = false;
+                  RestorePageHeaderPosition();
                   if (webView != null) {
                     webView.Visible = false;
                     webView.Visible = true;
-                    webView.Bounds = ClientRectangle;
+                    webView.Bounds = WebViewBounds();
                     webView.Invalidate();
                   }
                 }

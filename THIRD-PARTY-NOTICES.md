@@ -29,6 +29,12 @@ ExtraNCM 的代码以 Apache-2.0 发布；发行包中内置或链接的第三�
   - 许可证：Microsoft 许可证
   - 许可证文件：`licenses/webview2-LICENSE.txt`、`licenses/webview2-NOTICE.txt`
   - 来源：https://www.nuget.org/packages/Microsoft.Web.WebView2
+- AntdUI
+  - 版本：2.5.2
+  - 许可证：Apache-2.0
+  - 版权：Copyright © Tom 2024-2030
+  - 许可证文件：`licenses/antdui-LICENSE`
+  - 来源：https://github.com/AntdUI/AntdUI
 - NAudio
   - 版本：1.10.0
   - 许可证：MIT
@@ -40,6 +46,7 @@ ExtraNCM 的代码以 Apache-2.0 发布；发行包中内置或链接的第三�
 - Node.js 完整许可证包含 Node 本体及其内置第三方库的许可证；便携版/安装版必须随附，不能只放一个链接。
 - WebView2 Runtime 本身不随包分发；安装器按需下载并安装 Evergreen Runtime。
 - NAudio 只随可选的 helper 分发；未构建 helper 时不存在。
+- AntdUI 只随管理器宿主分发（`build/manager-host/AntdUI.dll`）；未构建管理器宿主时不存在。
 - 构建产物中的 `licenses/` 目录由 `scripts/build-portable.mjs` 从 `third_party/` 复制，缺少许可证会直接构建失败。
 
 ## JavaScript / 构建依赖

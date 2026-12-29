@@ -13,6 +13,7 @@ const ENTRIES = [
   { id: 'react-dom', name: 'React DOM', license: 'MIT', files: ['licenses/react-dom-LICENSE', 'third_party/react-dom/LICENSE'] },
   { id: 'arco', name: 'Arco Design React', license: 'MIT', files: ['licenses/arco-LICENSE', 'third_party/arco/LICENSE'] },
   { id: 'webview2', name: 'Microsoft Edge WebView2 SDK', license: 'Microsoft', files: ['licenses/webview2-LICENSE.txt', 'licenses/webview2-NOTICE.txt', 'third_party/webview2/LICENSE.txt', 'third_party/webview2/NOTICE.txt'] },
+  { id: 'antdui', name: 'AntdUI', license: 'Apache-2.0', files: ['licenses/antdui-LICENSE', 'third_party/antdui/LICENSE'] },
   { id: 'naudio', name: 'NAudio', license: 'MIT', files: ['licenses/naudio-LICENSE', 'third_party/naudio/LICENSE'] }
 ];
 
