@@ -1,16 +1,16 @@
 {
-  "version": "1.1.36",
+  "version": "1.1.37",
   "channel": "stable",
   "releasedAt": "2026-12-29",
-  "notes": "管理器标题栏从 Krypton 切换为 AntdUI 2.5.2，补齐 Win11 原生系统菜单 / Snap Layouts / 图标菜单按钮 / 边缘缩放 / 圆角配色，并移除侧栏重复品牌行；Krypton 依赖全部移除，管理器宿主 18 文件 23.0 MiB → 6 文件 4.94 MiB；main 312 pass；不改变插件契约与客户端兼容基线。",
+  "notes": "管理器 AntdUI 标题栏视觉与启动收口：三键图标统一 Windows 比例（150% 下 16×16）、激活态与窗口标题同为纯白；修复启动瞬间标题栏短暂透明；不改变插件契约与客户端兼容基线。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.36/ExtraNCM-Setup-1.1.36.exe",
-    "sha256": "ed273e25eec404eb31064bc7704135446060c8f7e1d7ec4d22de8bfc0e90bbf9",
-    "size": 31869762
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.37/ExtraNCM-Setup-1.1.37.exe",
+    "sha256": "7653929ec7d8b8735a3c9662742aff8cd1c17ae541d6e4f01f56f0efc1edc125",
+    "size": 31865932
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.36/ExtraNCM-1.1.36-win-x64.zip",
-    "sha256": "eea4d01417936557ee1d7716787808d11d5f2fc445000012a09aa759e55aa81c",
-    "size": 41830048
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.37/ExtraNCM-1.1.37-win-x64.zip",
+    "sha256": "cd1e50d40ae27557ba92060049c7e16fe8922b0fcecee89f65a2bc4de997e83e",
+    "size": 41832068
   }
 }
