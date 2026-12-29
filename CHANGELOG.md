@@ -15,7 +15,7 @@
 
 ### Verification
 
-- 1.1.39：main **314 pass**；`npm run check` 191 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable`（110.9 MB 目录；ZIP 46,628,297 B / 226 entries）与 `build:installer`（Setup 35,508,707 B；VersionInfo 1.1.39）构建通过；`0e38748` 的 CI 与 Windows build 通过；默认环境（不设 `BETTERNCM_PROFILE`）实测 skyline-lyric 0.1.1 启动成功（端口 60247 / health 200）；3.1.46.205697 基线 smoke 16 pass / 1 skip、P0 10/10。
+- 1.1.39：main **314 pass**；`npm run check` 191 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable`（110.9 MB 目录）与 `build:installer`（VersionInfo 1.1.39）构建通过；`0e38748` 的 CI 与 Windows build 通过；默认环境（不设 `BETTERNCM_PROFILE`）实测 skyline-lyric 0.1.1 启动成功（端口 60247 / health 200）；3.1.46.205697 基线 smoke 16 pass / 1 skip、P0 10/10。发布 tag `v1.1.39` → `4c64506`；Release run `52568932221`（dry-run `52568607345`），发布 2026-12-29T17:01:07Z；ZIP `872f41c8…` 42,841,112 B（225 entries）/ Setup `613874e6…` 32,818,292 B / SHA256SUMS `fdf7b002…` 186 B；`update.json` `4d0de66`（837 B，sha256 `64fb7432…`）。
 
 ## [1.1.38] - 2026-12-29
 
