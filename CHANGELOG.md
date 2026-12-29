@@ -20,7 +20,7 @@
 
 ### Verification
 
-- 1.1.38：main **312 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable` 与 `build:installer` 构建通过；`34e5d2c` 的 CI 与 Windows build 通过；150% 下验证启动器首次启动窗、标题栏菜单开合/提亮/重复点击收起、深色关于弹窗、许可/更新日志宽版弹窗与全站深色滚动条。
+- 1.1.38：main **312 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable` 与 `build:installer` 构建通过；`34e5d2c` 的 CI 与 Windows build 通过；150% 下验证启动器首次启动窗、标题栏菜单开合/提亮/重复点击收起、深色关于弹窗、许可/更新日志宽版弹窗与全站深色滚动条。发布 tag `v1.1.38` → `f2d0a0a`；Release run `52523500129`（dry-run `52522618511`），发布 2026-12-29T12:55:30Z；ZIP `4d46c8c7…` 41,856,378 B（222 entries）/ Setup `e4bbf8ef…` 31,872,520 B / SHA256SUMS `46b952b3…` 186 B；`update.json` `16d592a`（782 B，sha256 `79398a92…`）。
 
 ## [1.1.37] - 2026-12-29
 
