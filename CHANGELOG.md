@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- 管理器窗口标题栏改用 KryptonForm 自绘深色 chrome（Krypton.Toolkit / Krypton.Themes 110.26.11.334；Microsoft365BlackDarkMode，标题栏 #17181B）：保留拖动、双击最大化、Snap Layouts 与缩放；build:manager-host 新增 Krypton NuGet 依赖（manager-host 产物约 23 MiB）。
+
 ## [1.1.35] - 2026-12-29
 
 > 文档大检查/归纳 + `ctx.menu` 空颜色修复 + smoke 统计口径修正；README 382→147 行，内部资料移出公开 Git；main 311 pass / adapter 104 pass；adapter 0.2.1 同轮发布。

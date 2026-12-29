@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
+using Krypton.Toolkit;
 
 namespace ExtraNCMManagerHost {
   internal static class Program {
@@ -82,6 +83,7 @@ namespace ExtraNCMManagerHost {
         if (!created) { SendUrlToExisting(url); FocusExisting(); return; }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        KryptonManager.UseThemeFormChromeBorderWidth = true;
         Application.Run(new ManagerForm(url, data));
       }
     }
@@ -173,7 +175,7 @@ namespace ExtraNCMManagerHost {
       } catch (Exception) { }
     }
 
-    private sealed class ManagerForm : Form {
+    private sealed class ManagerForm : KryptonForm {
       private readonly WebView2 webView;
       private readonly string url;
       private readonly string dataFolder;
@@ -194,7 +196,6 @@ namespace ExtraNCMManagerHost {
       private int navRetries = 0;
       private System.Windows.Forms.Timer presenceTimer = null;
       private System.Windows.Forms.Timer reloadTimer = null;
-
       protected override void WndProc(ref Message m) {
         if (m.Msg == WM_COPYDATA) {
           try {
@@ -398,6 +399,15 @@ namespace ExtraNCMManagerHost {
       public ManagerForm(string url, string dataFolder) {
         this.url = url;
         this.dataFolder = dataFolder;
+        PaletteMode = PaletteMode.Microsoft365BlackDarkMode;
+        UseThemeFormChromeBorderWidth = true;
+        try {
+          foreach (var st in new[] { StateActive, StateInactive }) {
+            st.Header.Back.Color1 = Color.FromArgb(23, 24, 27);
+            st.Header.Back.Color2 = Color.FromArgb(23, 24, 27);
+            st.Header.Back.ColorStyle = PaletteColorStyle.Solid;
+          }
+        } catch (Exception) { }
         try { managerOrigin = new Uri(url); } catch (Exception) { managerOrigin = null; }
         SetPresenceEndpoint(url);
         presenceTimer = new System.Windows.Forms.Timer();
