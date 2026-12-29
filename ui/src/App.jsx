@@ -3035,7 +3035,7 @@ export default function App() {
         title={'更新日志' + (detail ? ' · ' + (detail.name || detail.slug) : '')}
         visible={!!changelogState.open}
         footer={null}
-        width={620}
+        style={{ width: 'min(760px, calc(100vw - 80px))' }}
         onCancel={() => setChangelogState((prev) => Object.assign({}, prev, { open: false }))}
       >
         {changelogState.loading ? <div className="ncm-muted">正在读取更新日志…</div> : null}
@@ -3073,7 +3073,7 @@ export default function App() {
         title="开源许可声明"
         visible={licenseState.open}
         footer={null}
-        width={860}
+        style={{ width: 'min(1000px, calc(100vw - 80px))' }}
         onCancel={() => setLicenseState((prev) => Object.assign({}, prev, { open: false }))}
       >
         <div className="ncm-license-layout">
