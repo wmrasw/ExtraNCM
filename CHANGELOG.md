@@ -5,6 +5,7 @@
 ### Changed
 
 - 客户端兼容目标更新为网易云音乐 **3.1.46.205697**（完整基线仍为 3.1.41.205564）：CDP/document-start 注入、页面状态与 DOM 探针通过，P0 10/10 隔离加载/健康通过，6 插件隔离环境 smoke 16 pass / 1 skip；未重做完整人工功能矩阵。
+- BetterNCM 市场新增插件抽测：`OriginalCoverDL` 0.1.1 加载与 3.1 hijack 生效；`FrontendPlay3` 1.01 / `NCMParametricEQ` 1.01 隔离加载通过（未做真实播放）；`skyline-lyric` 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败（设置该环境变量后启动成功）；`ncm-tweaks` / `SettingsSaveFix` 仍为原生阻断；`BetterMV` 1.2.2 配置页与 MV 开关抽测通过。
 
 ## [1.1.38] - 2026-12-29
 

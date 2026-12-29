@@ -36,6 +36,7 @@
 ## 0.3.x 回归状态
 
 - 2026-12-29 **3.1.46.205697 目标基线（ExtraNCM 1.1.38）**：客户端由 3.1.44.205670 升级；CDP/document-start 注入、APP_CONF/channel/dbg/DOM 与 3.1.44 一致；P0 10/10 隔离加载/健康通过；6 插件隔离环境 smoke **16 pass / 1 skip**（hijack 3 规则 0 错误、theme / RNP / v2 通过）；未重做完整人工功能矩阵，旧功能结论沿用 3.1.44 及之前记录。
+- 2026-12-30 **BetterNCM 市场新增 JS 插件抽测**（1.1.38 + 3.1.46.205697）：OriginalCoverDL 0.1.1 隔离加载 PASS、3.1 hijack 已生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载 PASS（未做真实播放）；skyline-lyric 0.1.1 默认环境因 overlay 数据目录与 `BETTERNCM_PROFILE` 不一致启动失败，补该环境变量后启动成功（health 200）；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见下文。
 - **0.3.0 已发布，0.3.1/0.3.2 为管理器/UI/文档补丁；0.4.0 新增 events/library/process.spawn；0.5.0 新增 ctx.layers、incompatibleWith、启动与扫描优化；0.6.0 新增便携版/安装器/WebView2/生命周期**；插件运行时兼容行为未变，旧矩阵结果继续适用。
 - `npm run smoke` 17/17 通过，使用 7 个基线插件（RNP / BGEnhanced / MaterialYou / advanced-playbar / AppleNowPlaying / ncm-better-mv / spectrum-overlay）。
 - 下方 30 个插件的功能结论仍主要来自 **0.2.x** 手动矩阵；0.3.0 已完成 22 个安全插件的隔离加载/页面健康复测；P0 10 个插件已完成功能/配置手工复测（5 ✅ / 5 ⚠️，⚠️ 为插件侧或已记录兼容限制），非 P0 项继续按版本抽样更新。
@@ -101,7 +102,7 @@
 | 3 | advanced-playbar | 1.3.0 | - | ✅ | 底部迷你播放栏正常；设计上不支持正在播放页 |
 | 4 | AppleNowPlaying | 0.5.70 | - | ⚠️ | 动画、设置正常；拖动进度/点击歌词跳转后歌词行定位偏移（插件 transport/clock 同步，见 notes） |
 | 5 | BGEnhanced | 0.3.8 | - | ⚠️ | 背景/设置可用；仅主页生效、按钮隐蔽、无恢复默认，插件自身设计 |
-| 6 | ncm-better-mv | 1.1.0 | - | ⚠️ | 3D MV、配置页、对齐包下载/安装/删除正常；OBS 输出启动参数引用不兼容（兼容限制，不修） |
+| 6 | ncm-better-mv | 1.2.2 | - | ⚠️ | 1.2.2（1.1.38 + 3.1.46.205697）：配置页、MV 打开（准备画面至 90%）、Esc 退出与遮罩清理、页面交互恢复通过；旧版 1.1.0 曾验证 3D MV、对齐包下载/安装/删除；OBS 输出启动参数引用不兼容（兼容限制，不修）；1.2.2 对齐包/OBS 未复测 |
 | 7 | DSTrans | 0.7.2 | RefinedNowPlayingNext | ⚠️ | 配置页对比度正常；翻译未验证，需要 RNP + LLM API |
 | 8 | DowngradeOK | 0.0.5 | - | ⛔ 不支持 | 会下载并静默安装网易云 2.10.13、taskkill 客户端、二进制 patch cloudmusic.dll 禁用更新。ExtraNCM 只支持 3.x；且这类改客户端本体的插件按策略永久不支持。其 iframe 也因绝对 pluginPath + BETTERNCM_FILES_PATH 拼接错误而无法正常显示 |
 | 9 | easy-audio-visualizer | 0.3.2 | LibFrontendPlay（未声明） | ❌ | 配置页正常但无频谱。插件依赖 LibFrontendPlay.getFFTData 或 HTML audio 元素；当前客户端使用原生音频，DOM 中没有 audio/video，manifest 也未声明 LibFrontendPlay 依赖 |
@@ -162,6 +163,19 @@
 - 允许安装时只做二次确认，不承诺兼容；
 - 不批量手动测试“未声明”插件，避免把 2.x/原生/废弃插件混进兼容结论；
 - 如确实要测，单独标为“探索性”，不写成已支持。
+
+## 2026-12 BetterNCM 市场新增插件（探索性，不计入 30 项矩阵）
+
+> 2026-12-30 在 ExtraNCM 1.1.38 + 官方客户端 3.1.46.205697 上抽测。均先用 `compat:isolated` 在独立数据目录完成安装/加载/页面健康，再做针对性验证；不改变上述 30 项矩阵与计数。原始证据见内部归档 `ExtraNCM-internal-docs/validation/2026-12-30-new-market-plugins/`。
+
+| 插件 | 版本 | 结论 | 已验证 | 未覆盖 / 备注 |
+|---|---|---|---|---|
+| OriginalCoverDL | 0.1.1 | ⚠️ 可加载，下载未实测 | 隔离安装/加载/页面健康 PASS；3.1 hijack 规则 `original-cover-dl-ncm3-rewrite-cover-url` 已 applied（总规则 4 / 前缀 2，0 错误）；`window.__originalCoverDL`、`window.__ocdlProgramCover` 已挂载；新客户端 `app.chunk.213fea4.js` / `24.chunk` 正则各命中 1 次 | 未实际下载歌曲验证封面替换效果 |
+| skyline-lyric | 0.1.1 | ❌ 默认环境不可用（需适配） | 隔离安装/加载/页面健康 PASS；`overlay.exe` 可释放并显示窗口；给 `app.exec` 环境补 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>` 后：按钮「已启动（端口 64787）」、`port.json` 写入正确、`/health` 200 | 默认 ExtraNCM 下 overlay 实际写到 `C:\betterncm\skyline-overlay`，插件读 `%LOCALAPPDATA%\ExtraNCM\skyline-overlay\port.json` 超时失败；另在一次同时启用 hijack 的运行中出现 `__skyWrapped` 启动异常（页面 XHR 原型时序），单独复跑未复现；未测实际歌词/进度显示 |
+| FrontendPlay3 | 1.01 | ⚠️ 仅加载验证 | 隔离安装/加载/页面健康 PASS | 未做真实播放、Worker 与音频接管验证；市场索引仍为 1.01（上游 1.1.0 更新 PR 未合入） |
+| NCMParametricEQ | 1.01 | ⚠️ 仅加载验证 | 自动安装 FrontendPlay3 依赖；两插件均 loaded、页面健康 PASS | 未做真实播放、AudioWorklet DSP 与预设验证；上游 1.1.0 未进入索引 |
+| ncm-tweaks | 0.4.3 | ⛔ 不支持（原生插件） | 安装计划阻断（`backend.dll`）；要求 `>=3.1.45 <3.1.47`（3.1.46 在范围内）仍因原生被阻断 | 不加载 native DLL 策略不变 |
+| SettingsSaveFix | 1.0.1 | ⛔ 不支持（原生插件） | 安装计划阻断（`settings_save_fix.dll`） | 修 BetterNCM CEF 挂钩，ExtraNCM 不走该路径 |
 
 ## Leafmy BetterNCM-v3 分支专属 API 边界
 

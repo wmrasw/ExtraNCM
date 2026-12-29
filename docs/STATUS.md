@@ -15,6 +15,7 @@
 
 ## 最近验证摘要
 
+- 2026-12-30 新市场插件抽测：OriginalCoverDL 0.1.1 加载与 3.1 hijack 生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载通过；skyline-lyric 0.1.1 默认因 `BETTERNCM_PROFILE` 数据目录不一致启动失败，补环境变量后启动/health 成功；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见 [COMPATIBILITY](../COMPATIBILITY.md)。
 - 客户端基线 3.1.46.205697（2026-12-29 升级）：CDP/document-start 注入、APP_CONF/channel/dbg/DOM 与 3.1.44 一致；P0 10/10 隔离加载/健康通过；6 插件隔离环境 smoke 16 pass / 1 skip（hijack 3 规则 0 错误、theme/RNP/v2 通过）；未做完整人工功能矩阵复测。
 - 1.1.38：管理器标题栏新增「…」更多菜单（重新加载页面 / 关于 ExtraNCM 管理器，AntdUI 深色圆角菜单、再次点击收起、底色提亮）；深色关于弹窗；便携版启动器首次启动窗口轻量现代化；开源许可/更新日志弹窗宽版与全站深色细滚动条；main 312 pass，CI/Windows build 与视觉验证通过。
 - 1.1.37：AntdUI 标题栏按钮图标按 Windows 标准比例重绘（150% 下三键统一 16×16，补充还原图标）、激活态图标与标题统一纯白；启动时先同步绘制标题栏再初始化 WebView2，消除标题栏短暂透明；main 312 pass，发布前检查与慢启动验证通过。
