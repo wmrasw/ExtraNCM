@@ -1,16 +1,16 @@
 {
-  "version": "1.1.37",
+  "version": "1.1.38",
   "channel": "stable",
   "releasedAt": "2026-12-29",
-  "notes": "管理器 AntdUI 标题栏视觉与启动收口：三键图标统一 Windows 比例（150% 下 16×16）、激活态与窗口标题同为纯白；修复启动瞬间标题栏短暂透明；不改变插件契约与客户端兼容基线。",
+  "notes": "管理器标题栏「…」更多菜单与深色「关于」弹窗、便携版启动器首次启动窗口轻量现代化、开源许可/更新日志弹窗加宽与全站深色细滚动条；不改插件契约与客户端兼容基线。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.37/ExtraNCM-Setup-1.1.37.exe",
-    "sha256": "7653929ec7d8b8735a3c9662742aff8cd1c17ae541d6e4f01f56f0efc1edc125",
-    "size": 31865932
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.38/ExtraNCM-Setup-1.1.38.exe",
+    "sha256": "e4bbf8ef15826148fd808e323e608405e71c9b3d1540de10440ae932e17ef114",
+    "size": 31872520
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.37/ExtraNCM-1.1.37-win-x64.zip",
-    "sha256": "cd1e50d40ae27557ba92060049c7e16fe8922b0fcecee89f65a2bc4de997e83e",
-    "size": 41832068
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.38/ExtraNCM-1.1.38-win-x64.zip",
+    "sha256": "4d46c8c73a0ac0022e87336a6256a0fc41e367162296bcd97dbda006fe617c65",
+    "size": 41856378
   }
 }
