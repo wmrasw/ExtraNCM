@@ -19,7 +19,7 @@
 
 ### Verification
 
-- 1.1.36：main **312 pass** / adapter 0.2.1 **104 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable` 109.9 MB（含 `licenses/antdui-LICENSE`）；管理器宿主 6 文件 / 4.94 MiB；6ca4758 的 CI 与 Windows build 通过。
+- 1.1.36：main **312 pass** / adapter 0.2.1 **104 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable` 109.9 MB（含 `licenses/antdui-LICENSE`）；管理器宿主 6 文件 / 4.94 MiB；发布 tag `v1.1.36` → `fcb7d63`；Release run `52482466673`（dry-run `52481130075`），发布 2026-12-29T08:44:21Z；ZIP `eea4d014…` 41,830,048 B（222 entries）/ Setup `ed273e25…` 31,869,762 B / SHA256SUMS `b6ac11ec…` 186 B；`update.json` `c526515`（887 B，sha256 `a504b29a…`）；6ca4758 的 CI 与 Windows build 通过。
 
 ## [1.1.35] - 2026-12-29
 
