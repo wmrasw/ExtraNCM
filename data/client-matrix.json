@@ -22,6 +22,13 @@
       "status": "partial",
       "date": "2026-12-11",
       "notes": "M1 复测：CDP/document-start 注入、runtime、页面渲染、ctx.ncm、ctx.events 可用；P0 10/10 加载/健康；整组 smoke 17/17。早期 page root empty 由测试环境重复 RNP/dev 重载干扰，清理后未复现。功能矩阵仍待逐项复测。"
+    },
+    {
+      "appver": "3.1.46.205697",
+      "cef": "91.0.4472.169",
+      "status": "partial",
+      "date": "2026-12-29",
+      "notes": "M1 基线复核：CDP/document-start 注入、APP_CONF、channel 13、dbg 12、React 16.14.0、DOM 选择器与 3.1.44 一致；P0 10/10 隔离加载/健康通过；6 插件隔离环境 smoke 16 pass / 1 skip（hijack 3 规则 0 错误、theme/RNP/v2 通过）；未做完整功能矩阵逐项复测。"
     }
   ]
 }

@@ -1,23 +1,44 @@
 # 客户端兼容基线（Compatibility Baseline）
 
 > 原则：每次客户端/前端更新，先跑探针记录本文件，再改代码。
-> 完整基线为 3.1.41.205564；当前目标客户端为 3.1.44.205670。
+> 完整基线为 3.1.41.205564；当前目标客户端为 3.1.46.205697。
+
+## 2026-12-29 · 网易云 3.1.46.205697（当前目标）
+
+> 升级方式：winget `NetEase.CloudMusic` 3.1.44.205670 → 3.1.46.205697；使用官方 x64 安装包（167,096,288 B，SHA256 `4f5d0fb6…`，有效签名 NetEase (Hangzhou) Network Co., Ltd）。3.1.45.205680 为中间版本，未单独安装。
+
+| 项 | 值 |
+|---|---|
+| 客户端版本 | 3.1.46.205697（官方安装） |
+| 升级前版本 | 3.1.44.205670 |
+| CEF / Chromium | 91.0.4472.169（Protocol 1.3，V8 9.1.269.40） |
+| 页面 | `orpheus://orpheus/pub/app.html`，`APP_CONF.appver=3.1.46.205697`，React 16.14.0，存在 webpackJsonp |
+| 页面全局 | `channel` 13 键、`dbg.Command` 12 键 |
+| 前端包 | `orpheus.ntpk` SHA256 `a596a5fc…`（38,322,974 B，1411 entries，`pub/hybrid/app.chunk.213fea4.js`）；升级后 `%LOCALAPPDATA%/NetEase/CloudMusic/web.pack` 不再存在（3.1.44 仍为 `d4d40f4`） |
+| CDP / 注入 | 可用；document-start 注入成功（`readyState=loading`、无 body，早于页面脚本）；重载后页面正常（`poc/cdp-test.mjs` 全项通过） |
+| DOM 选择器（1059×752） | `.cmd-icon-setting`=1、`[class^=LeftScrollContainer_]`=1、`[class^=DefaultPlayerContainer_]`=4、`[class^=MiniModeIconBar_]`=1、`[title*=设置]`=1；`#main-player` / `section.g-mn` / `RightContainer_` / `AppScrollContainer_`=0（与 3.1.44 一致） |
+| 隔离 smoke | ExtraNCM 1.1.38 源码；6 个基线 v1 插件（MaterialYouTheme v1.0.4、RefinedNowPlayingNext 3.0.2、advanced-playbar 1.3.0、AppleNowPlaying 0.6.0、ncm-better-mv 1.2.2、TinyNCM 1.0.3）；**16 pass / 1 skip**（LyricBar 未装跳过），hijack 3 规则 0 错误，theme / RNP / v2 通过 |
+| 隔离兼容 | `compat:isolated` P0 10 插件逐个独立数据目录/host/client：**10 / 10 PASS**（advanced-playbar 1.3.0、AppleNowPlaying 0.6.0、ncm-better-mv 1.2.2、FuriganaapifixedJanpaneseFonts 1.2.0、md3e-glass-theme 1.0.12、RefinedNowPlayingNext 3.0.2、TinyNCM 1.0.3、daily-recommend-history-30 2.2.1、jp-furigana 1.2.1、jp-furigana-plus 1.6.5） |
+| 验证状态 | P0 10/10 加载/健康 + 隔离 smoke 通过；未重做完整人工功能矩阵，功能结论仍沿用 3.1.44 及之前记录 |
+| 角色 | 当前目标客户端；3.1.41.205564 继续作为完整基线 |
+
+详细逐插件结论仍以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 为准；原始输出与隔离报告见内部归档 `ExtraNCM-internal-docs/validation/2026-12-29-client-3.1.46-baseline/`。
 
 ## 2026-12-17 · 1.1.2 基线补跑与 loader reload 健康计时修复
 
 3.1.41.205564 从备份安装目录和隔离 userdata、3.1.44.205670 从官方安装版 + 空隔离数据，P0 7 稳定子集 smoke 均 **17/17**。修复 loader `loadAt` 未随外部 reload 重置后，两端全量 P0 10 同实例 smoke 均 **17/17**，smoke 清理后的 dev reload 不再触发自动重启。详见 smoke-1.1.2.md。
 
-## 2026-12-11 · 网易云 3.1.44.205670（当前目标）
+## 2026-12-11 · 网易云 3.1.44.205670（历史目标）
 
 | 项 | 值 |
 |---|---|
 | 客户端版本 | 3.1.44.205670（官方安装） |
 | 验证状态 | P0 10/10 加载/健康通过；smoke 17/17；未做完整功能矩阵逐项复测 |
-| 角色 | 当前目标客户端；3.1.41.205564 继续作为完整基线 |
+| 角色 | 历史目标客户端（2026-12-29 起由 3.1.46.205697 接替）；3.1.41.205564 继续作为完整基线 |
 
 详细逐插件结论仍以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 为准。
 
-## 2026-12-07 · 网易云 3.1.41.205564（当前开发基线）
+## 2026-12-07 · 网易云 3.1.41.205564（完整验证基线）
 
 | 项 | 值 |
 |---|---|

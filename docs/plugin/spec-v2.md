@@ -149,7 +149,7 @@ plugin.onUnload(function (ctx) {
 | `framework` | `'extrancm'`（当前由 ExtraNCM 运行时/兼容层提供） |
 | `frameworkVersion` | 官方客户端为 ExtraNCM 版本（如 `1.1.19`）；Open Orpheus 兼容层为其适配层版本（如 `0.1.0-alpha.16`） |
 | `host` | `'ncm'`（官方客户端）或 `'open-orpheus'`；未知为 `'unknown'` |
-| `hostVersion` | 官方客户端版本（如 `3.1.44.205670`）或 Open Orpheus 版本（如 `0.22.4`）；未知为 `null` |
+| `hostVersion` | 官方客户端版本（如 `3.1.46.205697`）或 Open Orpheus 版本（如 `0.22.4`）；未知为 `null` |
 | `adapterVersion` | 仅 Open Orpheus 兼容层：ExtraNCM-OpenOrpheus 适配层版本 |
 
 ```js

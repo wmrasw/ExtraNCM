@@ -5,7 +5,7 @@
 
 ## 1. 项目定位
 
-- Windows-only 的网易云音乐 **3.1.x** 插件宿主 / 注入器 / 管理器；完整验证基线 **3.1.41.205564**，当前目标 **3.1.44.205670**。
+- Windows-only 的网易云音乐 **3.1.x** 插件宿主 / 注入器 / 管理器；完整验证基线 **3.1.41.205564**，当前目标 **3.1.46.205697**。
 - 核心只提供加载器、管理器、插件 API 和 UI 基座；主题、歌词、播放页、工具等功能一律是 `.plugin`。
 - 不修改客户端 exe/dll/资源文件，不绕过签名/DRM/会员限制，不支持 native DLL 插件，不支持 2.x。
 - 定位与边界：[docs/framework/boundary.md](docs/framework/boundary.md)；支持策略：[docs/compatibility/policy.md](docs/compatibility/policy.md)。

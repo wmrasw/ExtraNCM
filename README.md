@@ -56,7 +56,7 @@ ExtraNCM 是独立的 clean-room 实现，不是 BetterNCM 的官方分支或续
 | **安装版（推荐）** | 大多数用户 | 下载 `ExtraNCM-Setup-x.y.z.exe` → 运行（无需管理员）→ 选择宿主（官方客户端 / Open Orpheus）→ 官方客户端模式下自动检测或选择 `cloudmusic.exe` → 从对应入口启动 |
 | **便携版** | 免安装 / 便携 | 下载 `ExtraNCM-x.y.z-win-x64.zip` → 解压 → 运行 `ExtraNCM.exe` → 首次启动选择宿主并配置 `cloudmusic.exe` |
 
-- **系统要求**：Windows 10 / 11；网易云音乐 3.1.x（完整验证基线 3.1.41.205564，当前目标 3.1.44.205670）。便携版需要系统已有 WebView2 Runtime，安装版会自动处理。
+- **系统要求**：Windows 10 / 11；网易云音乐 3.1.x（完整验证基线 3.1.41.205564，当前目标 3.1.46.205697）。便携版需要系统已有 WebView2 Runtime，安装版会自动处理。
 - **安装位置**：per-user 安装到 `%LOCALAPPDATA%\Programs\ExtraNCM`，无需管理员权限；官方客户端模式创建“网易云音乐（ExtraNCM）”快捷方式，Open Orpheus 模式只保留“ExtraNCM 管理器”；两种模式都不改公共桌面原快捷方式。
 - **下载提示**：安装包未签名，SmartScreen 可能提示“未知发布者”；请只从本仓库 Releases 下载，并核对 `SHA256SUMS.txt` 或 `update.json` 中的 SHA256。
 - 更多：[安装器](docs/framework/installer.md) · [便携版](docs/framework/portable.md)。
@@ -119,10 +119,10 @@ npm run stop                # 停止 host 并清理单例锁
 | 项 | 当前值 |
 | --- | --- |
 | 最新发布 | **1.1.38**（2026-12-29） |
-| 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.44.205670 |
+| 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；v2 基线 1.1.34） |
-| 当前验证 | main **312 pass** / adapter **104 pass**；1.1.38 管理器/启动器/UI 验收通过；最近一次真机 smoke（1.1.35）16 pass / 1 skip；隔离 P0 10/10 |
+| 当前验证 | main **312 pass** / adapter **104 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；1.1.38 管理器/启动器/UI 验收通过 |
 
 当前状态：[docs/STATUS.md](docs/STATUS.md)。逐版变化见 [CHANGELOG.md](CHANGELOG.md)，插件兼容见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 

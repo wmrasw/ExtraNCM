@@ -54,7 +54,7 @@ export function buildReleaseNotes(options = {}) {
     '',
     '### 安装说明',
     '',
-    '- 目标客户端：网易云音乐 3.1.x（当前验证 3.1.44.205670）',
+    '- 目标客户端：网易云音乐 3.1.x（当前验证 3.1.46.205697）',
     '- 安装版未签名，SmartScreen 可能提示',
     '- 不提供自动回滚；更新日志位于 %LOCALAPPDATA%\\ExtraNCM\\update-setup.log',
     '- 自动更新信任 GitHub 发布源，无独立清单签名',
