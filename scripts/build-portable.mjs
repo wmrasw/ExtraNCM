@@ -128,6 +128,7 @@ function compileLauncher() {
     '/nologo', '/target:winexe', '/platform:anycpu',
     '/out:' + out,
     '/win32icon:' + join(ROOT, 'assets', 'extrancm.ico'),
+    '/win32manifest:' + join(ROOT, 'launcher', 'app.manifest'),
     '/reference:System.dll', '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll',
     source, versionInfo
   ];

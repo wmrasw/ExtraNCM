@@ -18,6 +18,8 @@ namespace ExtraNCMLauncher
         [STAThread]
         private static void Main(string[] args)
         {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
             try
             {
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
@@ -450,19 +452,40 @@ namespace ExtraNCMLauncher
         {
             using (var form = new Form())
             {
+                // 轻量现代样式：系统视觉样式 + 雅黑字体 + 显式 DPI 缩放；不引入额外依赖。
+                float scale = 1F;
+                try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96F; } catch (Exception) { }
+                Func<int, int> S = delegate(int v) { return (int)Math.Round(v * scale); };
                 form.Text = "ExtraNCM 首次启动";
-                form.ClientSize = new Size(460, 200);
+                form.ClientSize = new Size(S(460), S(200));
                 form.StartPosition = FormStartPosition.CenterScreen;
                 form.FormBorderStyle = FormBorderStyle.FixedDialog;
                 form.MinimizeBox = false;
                 form.MaximizeBox = false;
                 form.ShowInTaskbar = false;
-                var title = new Label { AutoSize = true, Text = "选择 ExtraNCM 要使用的宿主", Location = new Point(20, 16) };
-                var hint = new Label { AutoSize = true, Text = "之后可在管理器「设置 → 管理模式」中更改。", Location = new Point(20, 46) };
-                var official = new RadioButton { AutoSize = true, Text = "官方客户端（网易云音乐）", Location = new Point(24, 84), Checked = true };
-                var oo = new RadioButton { AutoSize = true, Text = "Open Orpheus", Location = new Point(24, 114) };
-                var ok = new Button { Text = "确定", DialogResult = DialogResult.OK, Location = new Point(284, 154), Size = new Size(80, 30) };
-                var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Location = new Point(372, 154), Size = new Size(80, 30) };
+                form.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+                try { form.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
+
+                var title = new Label
+                {
+                    AutoSize = true,
+                    Text = "选择 ExtraNCM 要使用的宿主",
+                    Location = new Point(S(24), S(20)),
+                    Font = new Font(form.Font.FontFamily, 10.5F, FontStyle.Regular, GraphicsUnit.Point)
+                };
+                var hint = new Label
+                {
+                    AutoSize = true,
+                    Text = "之后可在管理器「设置 → 管理模式」中更改。",
+                    Location = new Point(S(24), S(50)),
+                    ForeColor = SystemColors.GrayText
+                };
+                var official = new RadioButton { AutoSize = true, Text = "官方客户端（网易云音乐）", Location = new Point(S(26), S(86)), Checked = true };
+                var oo = new RadioButton { AutoSize = true, Text = "Open Orpheus", Location = new Point(S(26), S(118)) };
+                var ok = new Button { Text = "确定", DialogResult = DialogResult.OK, Size = new Size(S(88), S(32)) };
+                var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Size = new Size(S(88), S(32)) };
+                ok.Location = new Point(form.ClientSize.Width - S(24) - ok.Width, S(150));
+                cancel.Location = new Point(ok.Left - S(12) - cancel.Width, S(150));
                 form.Controls.AddRange(new Control[] { title, hint, official, oo, ok, cancel });
                 form.AcceptButton = ok;
                 form.CancelButton = cancel;
