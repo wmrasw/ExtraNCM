@@ -30,8 +30,10 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 | ![插件管理](docs/assets/screenshots/manager-plugins.png) | ![插件详情](docs/assets/screenshots/manager-plugin-detail.png) |
 | **插件市场** | **配置中心** |
 | ![市场](docs/assets/screenshots/manager-market.png) | ![配置](docs/assets/screenshots/manager-config.png) |
+| **标题栏菜单** | **关于弹窗** |
+| ![标题栏菜单](docs/assets/screenshots/manager-titlebar-menu.png) | ![关于弹窗](docs/assets/screenshots/manager-about.png) |
 
-> 截图来自 0.14.0 验证环境（1.0.1 沿用）；插件为[示例](docs/plugin/examples/README.md)，不代表内置功能。
+> 截图来自 **1.1.38** 验证环境（Windows 11，150% DPI）；插件为[示例](docs/plugin/examples/README.md)，不代表内置功能。
 
 ## 这是什么
 
@@ -120,7 +122,7 @@ npm run stop                # 停止 host 并清理单例锁
 | 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.44.205670 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；v2 基线 1.1.34） |
-| 当前验证 | main **312 pass** / adapter **104 pass**；1.1.35 smoke 16 pass / 1 skip；隔离 P0 10/10 |
+| 当前验证 | main **312 pass** / adapter **104 pass**；1.1.38 管理器/启动器/UI 验收通过；最近一次真机 smoke（1.1.35）16 pass / 1 skip；隔离 P0 10/10 |
 
 当前状态：[docs/STATUS.md](docs/STATUS.md)。逐版变化见 [CHANGELOG.md](CHANGELOG.md)，插件兼容见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
