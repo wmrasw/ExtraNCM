@@ -1,9 +1,9 @@
 # 原生插件（native_plugin）清单与处理策略
 
-> 数据来源：官方打包插件库 BetterNCM/BetterNCM-Packed-Plugins（700 个 .plugin 版本文件，扫描 manifest 中 native_plugin 字段）。
-> 采集时间：2026-12-08。
+> 数据来源：官方打包插件库 BetterNCM/BetterNCM-Packed-Plugins 的 plugins.json（99 个索引条目）与历史 700 个 .plugin 版本文件扫描（manifest 中 native_plugin 字段）。
+> 采集时间：2026-12-08；复核时间：2026-12-29。
 
-## 1. 现状：89 个索引插件里，约 9 个依赖原生 DLL
+## 1. 现状：99 个索引插件里，10 个依赖原生 DLL
 
 | 插件 | 最新版本 | 原生组件 | ncm3 标记 | 备注 |
 |---|---|---|---|---|
@@ -11,12 +11,14 @@
 | CppLyrics（开发中） | 0.0.8 | bncm-plugin.dll | false | 高性能歌词组件（Skia） |
 | CrashFix | 0.1.3 | CrashFix.dll | 未声明 | 尝试修复客户端崩溃 |
 | InfLink | 1.1.1 | InfLink.dll | true | SMTC / Discord RPC |
-| InfLink-rs | 3.4.0 | backend.dll | true | SMTC（Rust 实现） |
+| InfLink-rs | 3.4.1 | backend.dll | true | SMTC（Rust 实现） |
+| NCM Tweaks | 0.4.3 | backend.dll | true | 原生进程补丁；要求客户端 3.1.45–3.1.47（当前目标 3.1.44 不适用） |
 | RuLyrics | 0.3.5 | RuLyrics.dll | 未声明 | 桌面歌词/任务栏歌词 |
-| TaskBarLyrics | 0.2.3 | native.dll | true | Windows 任务栏歌词 |
+| 设置保存修复（SettingsSaveFix） | 1.0.1 | settings_save_fix.dll（含 x64） | true | 修复 BetterNCM 的 CEF `on_title_change` 退出崩溃；ExtraNCM 不走该挂钩 |
+| TaskBarLyrics | 0.2.5 | native.dll | true | Windows 任务栏歌词 |
 | yySync-NCM | 0.2.4 | backend.dll | true | Steam 好友状态同步 |
 
-（CppLyrics 在库里有两条 slug/版本记录，去重后为 9 条/8 个功能。）
+2026-12-29 复核：`plugins.json` 共 99 个索引条目、10 个原生插件。2026-12 新上架的 6 个插件中，NCM Tweaks 与 SettingsSaveFix 依赖原生 DLL，另 4 个纯 JS 插件（FrontendPlay3、NCMParametricEQ、OriginalCoverDL、skyline-lyric）不在本清单内，兼容性另行验证。
 
 值得注意：**InfLink / InfLink-rs 提供了 3.1.x 上最可靠的播放状态来源**（amll-lyrics 等插件依赖它）；TaskBarLyrics / RuLyrics / 6K Labs 也属于高价值插件。它们全部依赖 native DLL。
 
