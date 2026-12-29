@@ -633,7 +633,7 @@ namespace ExtraNCMManagerHost {
           form.MinimizeBox = false;
           form.MaximizeBox = false;
           form.ShowInTaskbar = false;
-          form.BackColor = Color.FromArgb(27, 28, 33);
+          form.BackColor = Color.FromArgb(23, 24, 27); // 与 WebView2 页面正文 #17181B 一致，配系统深色标题栏
           form.ForeColor = Color.FromArgb(238, 239, 242);
           form.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
           try { form.Icon = this.Icon; } catch (Exception) { }
