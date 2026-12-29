@@ -230,7 +230,8 @@ namespace ExtraNCMManagerHost {
     private sealed class ManagerPageHeader : AntdUI.PageHeader {
       public Func<Point, int> HitTest;
       public bool SuppressMouseLeave;
-      private const int BtnNone = 0, BtnMin = 1, BtnMax = 2, BtnClose = 3;
+      public Action MenuClick;
+      private const int BtnNone = 0, BtnMin = 1, BtnMax = 2, BtnClose = 3, BtnMenu = 4;
       private static readonly Color HoverBack = Color.FromArgb(54, 55, 60); // 12% 白叠加 #1B1C21
       private static readonly Color CloseHoverBack = Color.FromArgb(220, 68, 70);
       private static readonly Color ClosePressedBack = Color.FromArgb(173, 57, 58);
@@ -257,6 +258,7 @@ namespace ExtraNCMManagerHost {
         if (fromRight <= btn) return BtnClose;
         if (fromRight <= btn * 2) return BtnMax;
         if (fromRight <= btn * 3) return BtnMin;
+        if (fromRight <= btn * 4) return BtnMenu;
         return BtnNone;
       }
 
@@ -281,6 +283,13 @@ namespace ExtraNCMManagerHost {
       protected override void OnMouseDown(MouseEventArgs e) {
         if (e.Button == MouseButtons.Left) {
           int next = ButtonAt(e.Location);
+          if (next == BtnMenu) {
+            // 更多菜单按钮由自己接管，不能让 PageHeader 当作标题栏拖动或双击最大化。
+            pressButton = BtnMenu;
+            hoverButton = BtnMenu;
+            if (!IsDisposed) Invalidate();
+            return;
+          }
           if (next != pressButton) {
             pressButton = next;
             if (!IsDisposed) Invalidate();
@@ -290,6 +299,16 @@ namespace ExtraNCMManagerHost {
       }
 
       protected override void OnMouseUp(MouseEventArgs e) {
+        if (pressButton == BtnMenu) {
+          pressButton = BtnNone;
+          bool openMenu = ButtonAt(e.Location) == BtnMenu;
+          if (!IsDisposed) Invalidate();
+          if (openMenu && MenuClick != null) {
+            // 延后到鼠标抬起消息处理完之后再弹出菜单，避免菜单刚显示就被本次点击/捕获关闭。
+            try { BeginInvoke(new Action(delegate { try { MenuClick(); } catch (Exception) { } })); } catch (Exception) { }
+          }
+          return;
+        }
         if (pressButton != BtnNone) {
           pressButton = BtnNone;
           if (!IsDisposed) Invalidate();
@@ -325,21 +344,34 @@ namespace ExtraNCMManagerHost {
         }
         Color glyph = active ? ForeColor : InactiveGlyph;
         Color back = BackColor;
+        Rectangle rMenu = new Rectangle(Width - btn * 4, 0, btn, btn);
         Rectangle rMin = new Rectangle(Width - btn * 3, 0, btn, btn);
         Rectangle rMax = new Rectangle(Width - btn * 2, 0, btn, btn);
         Rectangle rClose = new Rectangle(Width - btn, 0, btn, btn);
         bool minHot = hoverButton == BtnMin;
         bool maxHot = hoverButton == BtnMax;
         bool closeHot = hoverButton == BtnClose;
+        bool menuHot = hoverButton == BtnMenu;
         bool closePress = closeHot && pressButton == BtnClose;
+        Color menuBack = menuHot || pressButton == BtnMenu ? HoverBack : back;
         Color minBack = minHot ? HoverBack : back;
         Color maxBack = maxHot ? HoverBack : back;
         Color closeBack = closePress ? ClosePressedBack : (closeHot ? CloseHoverBack : back);
+        g.Fill(menuBack, rMenu);
         g.Fill(minBack, rMin);
         g.Fill(maxBack, rMax);
         g.Fill(closeBack, rClose);
         int ix = (btn - icon) / 2;
         int iy = (btn - icon) / 2;
+        // 更多菜单（…）
+        int dot = Math.Max(2, (int)Math.Round(2.0 * (double)u, MidpointRounding.AwayFromZero));
+        int dotGap = Math.Max(2, (int)Math.Round(2.5 * (double)u, MidpointRounding.AwayFromZero));
+        int dotsW = dot * 3 + dotGap * 2;
+        int dx = rMenu.X + (btn - dotsW) / 2;
+        int dy = (btn - dot) / 2;
+        g.FillEllipse(glyph, new Rectangle(dx, dy, dot, dot));
+        g.FillEllipse(glyph, new Rectangle(dx + dot + dotGap, dy, dot, dot));
+        g.FillEllipse(glyph, new Rectangle(dx + (dot + dotGap) * 2, dy, dot, dot));
         // 最小化
         g.Fill(glyph, new Rectangle(rMin.X + ix, (btn - stroke) / 2, icon, stroke));
         // 最大化 / 还原
@@ -362,8 +394,22 @@ namespace ExtraNCMManagerHost {
       }
     }
 
+    private sealed class DarkMenuColorTable : ProfessionalColorTable {
+      public override Color ToolStripDropDownBackground { get { return Color.FromArgb(35, 36, 40); } }
+      public override Color ImageMarginGradientBegin { get { return Color.FromArgb(35, 36, 40); } }
+      public override Color ImageMarginGradientMiddle { get { return Color.FromArgb(35, 36, 40); } }
+      public override Color ImageMarginGradientEnd { get { return Color.FromArgb(35, 36, 40); } }
+      public override Color MenuBorder { get { return Color.FromArgb(45, 47, 53); } }
+      public override Color MenuItemSelected { get { return Color.FromArgb(54, 55, 60); } }
+      public override Color MenuItemSelectedGradientBegin { get { return Color.FromArgb(54, 55, 60); } }
+      public override Color MenuItemSelectedGradientEnd { get { return Color.FromArgb(54, 55, 60); } }
+      public override Color MenuItemBorder { get { return Color.FromArgb(54, 55, 60); } }
+    }
+
     private sealed class ManagerForm : AntdUI.Window {
       private ManagerPageHeader pageHeader;
+      private ContextMenuStrip titleMenu;
+      private float uiScale = 1F;
       private readonly WebView2 webView;
       private readonly string url;
       private readonly string dataFolder;
@@ -551,9 +597,116 @@ namespace ExtraNCMManagerHost {
         }
       }
 
+      private static string GetManagerVersion() {
+        try {
+          var asm = System.Reflection.Assembly.GetExecutingAssembly();
+          var attr = (System.Reflection.AssemblyInformationalVersionAttribute)System.Attribute.GetCustomAttribute(asm, typeof(System.Reflection.AssemblyInformationalVersionAttribute));
+          if (attr != null && !string.IsNullOrEmpty(attr.InformationalVersion)) return attr.InformationalVersion;
+          var v = asm.GetName().Version;
+          if (v != null) return v.Major + "." + v.Minor + "." + v.Build;
+        } catch (Exception) { }
+        return "";
+      }
+
+      private static string GetBuildCommit() {
+        try {
+          string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "build-info.json");
+          if (!File.Exists(file)) return "";
+          string text = File.ReadAllText(file);
+          var m = System.Text.RegularExpressions.Regex.Match(text, "\"shortCommit\"\\s*:\\s*\"([^\"]+)\"");
+          if (m.Success) return m.Groups[1].Value;
+          m = System.Text.RegularExpressions.Regex.Match(text, "\"commit\"\\s*:\\s*\"([0-9a-fA-F]+)\"");
+          if (m.Success) return m.Groups[1].Value.Length > 7 ? m.Groups[1].Value.Substring(0, 7) : m.Groups[1].Value;
+        } catch (Exception) { }
+        return "";
+      }
+
+      private static Image LoadAppImage() {
+        try {
+          using (var stream = typeof(ManagerForm).Assembly.GetManifestResourceStream("ExtraNCM.AppIcon.png")) {
+            if (stream != null) { using (var image = Image.FromStream(stream)) return new Bitmap(image); }
+          }
+        } catch (Exception) { }
+        return null;
+      }
+
+      private void ShowAboutDialog() {
+        string version = GetManagerVersion();
+        string commit = GetBuildCommit();
+        string versionLine = "版本 " + (string.IsNullOrEmpty(version) ? "未知" : version) + (string.IsNullOrEmpty(commit) ? "" : "（构建 " + commit + "）");
+        string description = "面向网易云音乐 3.1.x 的插件框架与管理器";
+        string copyright = "Copyright © 2026 wmrasw · Apache-2.0";
+        float scale = uiScale;
+        Func<int, int> S = delegate(int v) { return (int)Math.Round(v * scale); };
+        using (var form = new Form()) {
+          form.Text = "关于 ExtraNCM 管理器";
+          form.ClientSize = new Size(S(460), S(220));
+          form.StartPosition = FormStartPosition.CenterParent;
+          form.FormBorderStyle = FormBorderStyle.FixedDialog;
+          form.MinimizeBox = false;
+          form.MaximizeBox = false;
+          form.ShowInTaskbar = false;
+          form.BackColor = Color.FromArgb(27, 28, 33);
+          form.ForeColor = Color.FromArgb(238, 239, 242);
+          form.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+          try { form.Icon = this.Icon; } catch (Exception) { }
+          form.HandleCreated += delegate {
+            try {
+              int dark = 1;
+              DwmSetWindowAttribute(form.Handle, 20, ref dark, 4); // DWMWA_USE_IMMERSIVE_DARK_MODE
+              DwmSetWindowAttribute(form.Handle, 19, ref dark, 4); // 旧版 Win10 属性号
+            } catch (Exception) { }
+          };
+          Image appImage = LoadAppImage();
+          if (appImage == null) { try { if (this.Icon != null) appImage = this.Icon.ToBitmap(); } catch (Exception) { } }
+          try {
+            var icon = new PictureBox { Location = new Point(S(24), S(24)), Size = new Size(S(40), S(40)), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent, Image = appImage };
+            var title = new Label { AutoSize = true, Text = "ExtraNCM 管理器", Location = new Point(S(80), S(22)), ForeColor = Color.FromArgb(238, 239, 242), BackColor = Color.Transparent, Font = new Font(form.Font.FontFamily, 12.5F, FontStyle.Regular, GraphicsUnit.Point) };
+            var ver = new Label { AutoSize = true, Text = versionLine, Location = new Point(S(81), S(51)), ForeColor = Color.FromArgb(169, 171, 178), BackColor = Color.Transparent };
+            var desc = new Label { AutoSize = true, Text = description, Location = new Point(S(24), S(98)), ForeColor = Color.FromArgb(213, 215, 220), BackColor = Color.Transparent };
+            var copy = new Label { AutoSize = true, Text = copyright, Location = new Point(S(24), S(126)), ForeColor = Color.FromArgb(138, 141, 148), BackColor = Color.Transparent };
+            var ok = new AntdUI.Button { Text = "确定", DialogResult = DialogResult.OK, Type = AntdUI.TTypeMini.Primary, ColorScheme = AntdUI.TAMode.Dark, Radius = 6, Size = new Size(S(88), S(32)) };
+            ok.Location = new Point(form.ClientSize.Width - S(24) - ok.Width, S(170));
+            form.Controls.AddRange(new Control[] { icon, title, ver, desc, copy, ok });
+            form.AcceptButton = ok;
+            form.CancelButton = ok;
+            form.ShowDialog(this);
+          } finally { if (appImage != null) appImage.Dispose(); }
+        }
+      }
+
+      private void ShowTitleMenu() {
+        if (titleMenu == null) {
+          titleMenu = new ContextMenuStrip();
+          titleMenu.Renderer = new ToolStripProfessionalRenderer(new DarkMenuColorTable());
+          titleMenu.ShowImageMargin = false;
+          titleMenu.ShowCheckMargin = false;
+          titleMenu.BackColor = Color.FromArgb(35, 36, 40);
+          titleMenu.ForeColor = Color.FromArgb(238, 239, 242);
+          titleMenu.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
+          titleMenu.Padding = new Padding(0, 4, 0, 4);
+          var reload = new ToolStripMenuItem("重新加载页面");
+          reload.ForeColor = Color.FromArgb(238, 239, 242);
+          reload.Padding = new Padding(8, 4, 16, 4);
+          reload.Click += delegate { try { if (webView != null && webView.CoreWebView2 != null) { navRetries = 0; webView.CoreWebView2.Reload(); } } catch (Exception) { } };
+          var about = new ToolStripMenuItem("关于 ExtraNCM 管理器");
+          about.ForeColor = Color.FromArgb(238, 239, 242);
+          about.Padding = new Padding(8, 4, 16, 4);
+          about.Click += delegate { try { BeginInvoke(new Action(ShowAboutDialog)); } catch (Exception) { } };
+          titleMenu.Items.Add(reload);
+          titleMenu.Items.Add(about);
+        }
+        try {
+          int btn = pageHeader == null ? 48 : pageHeader.Height;
+          // BelowLeft 让菜单右边缘对齐「…」按钮右边缘，避免依赖 PreferredSize 的 DPI 缩放时机。
+          Point pt = PointToScreen(new Point(ClientSize.Width - btn * 3, btn));
+          titleMenu.Show(pt, ToolStripDropDownDirection.BelowLeft);
+        } catch (Exception) { }
+      }
+
       // 标题栏与窗口边缘统一在顶层做命中测试：
       // - 最大化按钮返回 HTMAXBUTTON，启用 Win11 Snap Layouts（点击由本类 WndProc 处理）；
-      // - 最小化/关闭保持 HTCLIENT，继续由 PageHeader 处理 hover/点击；
+      // - 最小化/关闭/更多菜单保持 HTCLIENT，继续由 PageHeader 处理 hover/点击；
       // - 标题栏其余区域返回 HTCAPTION，拖动、双击最大化、右键系统菜单全部交还原生；
       // - 四边/四角返回原生缩放命中码，配合 WebView2 四周保留的窄边框处理缩放。
       private int TitleBarHitTest(Point screenPoint) {
@@ -565,7 +718,7 @@ namespace ExtraNCMManagerHost {
         int btn = titleH;
         if (p.Y >= 0 && p.Y < titleH) {
           if (p.X >= w - 2 * btn && p.X < w - btn) return HTMAXBUTTON;
-          if (p.X >= w - 3 * btn) return 0;
+          if (p.X >= w - 4 * btn) return 0;
         }
         // 标题栏左侧应用图标沿用 Windows 3.x 的系统菜单按钮语义：单击开系统菜单、双击关闭窗口。
         float u = titleH / 48F;
@@ -822,11 +975,12 @@ namespace ExtraNCMManagerHost {
         presenceTimer.Tick += delegate { SendPresence(); };
         presenceTimer.Start();
         SendPresence();
-        FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } try { if (snapshotTimer != null) snapshotTimer.Stop(); } catch (Exception) { } };
+        FormClosed += delegate { try { presenceTimer.Stop(); } catch (Exception) { } try { if (snapshotTimer != null) snapshotTimer.Stop(); } catch (Exception) { } try { if (titleMenu != null) titleMenu.Dispose(); } catch (Exception) { } };
         Text = Title;
         try { this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) {}
         float scale = 1f;
         try { uint dpi = GetDpiForSystem(); if (dpi > 0) scale = dpi / 96f; } catch (Exception) {}
+        uiScale = scale;
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
         int minW = Math.Min((int)(1160 * scale), wa.Width - 40);
         int minH = Math.Min((int)(720 * scale), wa.Height - 80);
@@ -843,6 +997,7 @@ namespace ExtraNCMManagerHost {
         Controls.Add(webView);
         pageHeader = new ManagerPageHeader();
         pageHeader.HitTest = TitleBarHitTest;
+        pageHeader.MenuClick = ShowTitleMenu;
         pageHeader.Dock = DockStyle.Top;
         pageHeader.Height = (int)Math.Round(48 * scale);
         pageHeader.ShowButton = true;

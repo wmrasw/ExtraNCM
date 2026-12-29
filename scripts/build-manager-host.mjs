@@ -54,6 +54,7 @@ const args = [
   '/nologo', '/target:winexe', '/platform:x64',
   '/win32icon:' + join(ROOT, 'assets', 'extrancm.ico'),
   '/win32manifest:' + join(ROOT, 'manager-host', 'app.manifest'),
+  '/resource:' + join(ROOT, 'assets', 'extrancm-256.png') + ',ExtraNCM.AppIcon.png',
   '/out:' + join(OUT, 'ExtraNCMManager.exe'),
   '/reference:System.dll', '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll',
   '/reference:System.Core.dll', '/reference:System.Design.dll',
