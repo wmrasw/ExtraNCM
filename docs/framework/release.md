@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.35 为当前发布版本（2026-12-29；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.1.36 为当前发布版本（2026-12-29；管理器标题栏切换 AntdUI 并补齐 Win11 原生标题栏行为；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 

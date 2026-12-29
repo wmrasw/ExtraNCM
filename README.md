@@ -21,7 +21,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows 10 / 11 + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；核心不内置美化、歌词、播放页等功能，全部由标准 `.plugin` 提供。
-> 当前最新发布 **1.1.35**（2026-12-29；文档大整理 + `ctx.menu` 空颜色修复）；Open Orpheus 兼容层 [adapter **0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1) 已发布（0.2.0 为首个非预发布版，0.2.1 为维护补丁；v2 基线 1.1.34），经主管理器的 Open Orpheus 模式安装 / 更新。安装包尚未代码签名。
+> 当前最新发布 **1.1.36**（2026-12-29；AntdUI 标题栏 + Win11 原生标题栏行为 + 移除侧栏重复品牌行）；Open Orpheus 兼容层 [adapter **0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1) 已发布（0.2.0 为首个非预发布版，0.2.1 为维护补丁；v2 基线 1.1.34），经主管理器的 Open Orpheus 模式安装 / 更新。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -116,11 +116,11 @@ npm run stop                # 停止 host 并清理单例锁
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **1.1.35**（2026-12-29） |
+| 最新发布 | **1.1.36**（2026-12-29） |
 | 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.44.205670 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；v2 基线 1.1.34） |
-| 当前验证 | main **311 pass** / adapter **104 pass**；1.1.35 smoke 16 pass / 1 skip；隔离 P0 10/10 |
+| 当前验证 | main **312 pass** / adapter **104 pass**；1.1.35 smoke 16 pass / 1 skip；隔离 P0 10/10 |
 
 当前状态：[docs/STATUS.md](docs/STATUS.md)。逐版变化见 [CHANGELOG.md](CHANGELOG.md)，插件兼容见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 

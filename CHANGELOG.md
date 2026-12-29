@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.36] - 2026-12-29
 
-> 管理器标题栏正式从 Krypton 切换为 AntdUI，并补齐 Win11 原生标题栏行为；最小窗口尺寸保持 1160×720 DIP。
+> 管理器标题栏从 Krypton 切换为 AntdUI 2.5.2，补齐 Win11 原生系统菜单 / Snap Layouts / 图标菜单按钮 / 边缘缩放 / 圆角配色，并移除侧栏重复品牌行；Krypton 依赖全部移除，管理器宿主 18 文件 23.0 MiB → 6 文件 4.94 MiB；main 312 pass；不改变插件契约与客户端兼容基线。
 
 ### Changed
 
@@ -11,12 +11,15 @@
 - 补齐原生标题栏交互：右键标题栏/按钮弹出原生系统菜单（还原/移动/大小/最小化/最大化/关闭，按窗口状态动态置灰）；悬停最大化/还原按钮显示 Win11 Snap Layouts 并保持按钮高亮；标题栏图标恢复 Windows 3.x 系统菜单按钮语义（单击打开系统菜单、双击关闭窗口）；标题栏其余区域交还原生 `HTCAPTION` 拖动/双击最大化，四边/四角通过 `WM_NCHITTEST` 原生缩放。
 - 管理器页面移除侧栏顶部重复的「ExtraNCM 管理器」品牌行（标题栏已含图标 + 标题），并清理对应 CSS（含窄屏 `NCM` 占位）；WebView2 四周保留 5 DIP（150% 下 8px）边框用于原生缩放命中，最小窗口尺寸仍为 1160×720 DIP。
 - 修复 `AntdUI.Window` 最小化恢复后 `PageHeader` 子窗口被移到屏幕外（标题栏空白/按钮失效）的问题，恢复可见时用 `SetWindowPos` 复位标题栏位置；`AntdUI.Window` 的 1px DWM frame 会影响 Snap Layouts，改为重置 DWM 边距并显式设置圆角。
-
 - 关于页开源许可补充 AntdUI（Apache-2.0，Copyright © Tom 2024-2030）条目与许可证文本（`third_party/antdui/LICENSE`）；便携版/安装版 `licenses/` 同步随附。
 
 ### Removed
 
 - 移除 Krypton 实现与构建依赖（`Krypton.Toolkit` / `Krypton.Themes` 110.26.11.334 等 11 个 NuGet 包），不再下载或打包 Krypton 程序集。
+
+### Verification
+
+- 1.1.36：main **312 pass** / adapter 0.2.1 **104 pass**；`npm run check` 189 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable` 109.9 MB（含 `licenses/antdui-LICENSE`）；管理器宿主 6 文件 / 4.94 MiB；6ca4758 的 CI 与 Windows build 通过。
 
 ## [1.1.35] - 2026-12-29
 
