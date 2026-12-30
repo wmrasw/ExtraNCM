@@ -3588,6 +3588,8 @@ export default function App() {
         title="公告"
         visible={announcementOpen}
         onCancel={closeAnnouncements}
+        alignCenter={false}
+        className="ncm-announcement-modal"
         style={{ width: 'min(720px, calc(100vw - 80px))' }}
         footer={(
           <Space>
@@ -3625,7 +3627,7 @@ export default function App() {
                 tabIndex={0}
                 onClick={() => setAnnouncementDetailId(a.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAnnouncementDetailId(a.id); } }}
-                style={{ padding: '12px 14px', marginBottom: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)', background: a.active && !a.seen ? 'rgba(255,255,255,0.04)' : 'transparent', cursor: 'pointer' }}
+                style={{ padding: '12px 14px', marginBottom: 10, borderRadius: 2, border: '1px solid rgba(255,255,255,0.08)', background: a.active && !a.seen ? 'rgba(255,255,255,0.04)' : 'transparent', cursor: 'pointer' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <Tag color={announcementLevelColor(a.level)}>{announcementLevelLabel(a.level)}</Tag>

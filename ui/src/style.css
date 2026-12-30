@@ -73,6 +73,26 @@ body { background: #17181b; }
 .ncm-residue-key:last-child { border-bottom: none; }
 
 .ncm-busy-modal-content { text-align: center; padding: 6px 0 8px; }
+
+/* 公告弹窗高度限制在视口内：标题与底部按钮固定，仅中间内容区（总览/详情）内部滚动。 */
+.arco-modal.ncm-announcement-modal {
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* Arco Modal 的 FocusLock 会给 header/content/footer 再包一层无类名 div，需要它同样参与纵向收缩。 */
+.arco-modal.ncm-announcement-modal > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.ncm-announcement-modal .arco-modal-header { flex: 0 0 auto; }
+.ncm-announcement-modal .arco-modal-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ncm-announcement-modal .arco-modal-footer { flex: 0 0 auto; }
 .ncm-busy-title { margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--color-text-1); }
 .ncm-busy-detail { margin-top: 6px; color: var(--color-text-2); font-size: 13px; line-height: 1.5; }
 .ncm-busy-meta { margin-top: 10px; color: var(--color-text-3); font-size: 12px; }
