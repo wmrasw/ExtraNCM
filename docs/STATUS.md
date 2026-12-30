@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.1.42** |
 | 最新发布 | **1.1.42**（2026-12-30） |
-| 发布 tag | 待发布（v1.1.42） |
+| 发布 tag | `v1.1.42` → `c0500b8`；Release run `52746563326`（dry-run `52746160770`），发布 2026-12-30T12:09:41Z |
 | Open Orpheus adapter | [**0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3)（2026-12-30 插件卡 ExtraNCM 图标；0.2.2 v1 bridge/子进程环境修复；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -15,6 +15,7 @@
 
 ## 最近验证摘要
 
+- 1.1.42（发布）：资产 ZIP 37,769,700 B（93 entries / 89 文件，sha256 `4fdc1712…`）/ Setup 28,379,536 B（sha256 `ba8edd6b…`）/ SHA256SUMS.txt 186 B（sha256 `7e2cdbc6…`）；`update.json` 809 B（sha256 `3883da3d…`）由 `4fc03ca` 推回，与远端 master 一致；annotated tag object `641aa38a…`；Release run `52746563326`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52746160770` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `c0500b8`、`current.txt` 1.1.42、含 `src/host/announcements.mjs`、管理器宿主与 `README-便携版.txt`；Setup VersionInfo 1.1.42。
 - 1.1.42：修复侧栏「关于」上下两条深色条（`.ncm-sider-footer` 背景统一为菜单底色并移除上下 padding）；main **329 pass**、`check` 193 文件、`check:links` 47 文件；浏览器取色与真机预览确认；同步 Open Orpheus adapter 0.2.3（插件卡 ExtraNCM 图标，110 pass）文档引用。
 - Open Orpheus adapter 0.2.3（2026-12-30 发布）：插件卡图标补丁（`plugin/assets/icon.png` + metadata `icon` + pack allowlist）；adapter **110 pass**；pack ZIP 157,206 B / 44 files / sha256 `8829dec1…`；详见 adapter release notes。
 - 1.1.41（发布）：资产 ZIP 37,769,698 B（93 entries / 89 文件，sha256 `7f77340a…`）/ Setup 28,383,769 B（sha256 `7f7a24de…`）/ SHA256SUMS.txt 186 B（sha256 `63e766fb…`）；`update.json` 922 B（sha256 `5caae74e…`）由 `2b15bec` 推回，与远端 master 一致；annotated tag object `0df073b1…`；Release run `52738242318`（guard/build/publish success，经 release 环境审批），dry-run `52737367465` success；下载资产复核哈希一致、Setup VersionInfo 1.1.41、ZIP `build-info` commit `2565108`；候选/最终便携隔离实跑 `/api/health` 200、runtimeVersion 1.1.41、公告 API 200（空 feed）、`/ui/` 200、shutdown 正常。
@@ -34,7 +35,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.41 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.41)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.42 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.42)。
 
 ## 已知限制
 
