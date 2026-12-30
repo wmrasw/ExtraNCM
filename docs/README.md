@@ -34,6 +34,7 @@
 |---|---|
 | [framework/installer.md](framework/installer.md) · [portable.md](framework/portable.md) | 安装器与便携版 |
 | [framework/manager-ui.md](framework/manager-ui.md) | 管理器 UI |
+| [framework/announcements.md](framework/announcements.md) | 只读公告：静态 feed、标题栏入口、自动弹窗、缓存与已读 |
 | [framework/helper.md](framework/helper.md) | 可选伴生 helper |
 | [framework/boundary.md](framework/boundary.md) · [native-plugins.md](framework/native-plugins.md) | 核心边界、native 插件限制 |
 | [framework/release.md](framework/release.md) | 发布流程摘要（详细内部流水账已归档） |

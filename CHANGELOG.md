@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- 只读公告：根目录 `announcements.json` 静态 feed；host 拉取校验、6 小时缓存与失败回退；`GET /api/app/announcements`、`POST /api/app/announcements/seen`；已读保存在 `app.announcementsSeen`（最多 200 个）。
+- 管理器：标题栏「…」菜单新增「公告」入口；打开管理器时若有当前有效且未读公告自动弹窗（首次配置弹窗关闭后再弹），关闭即记已读；弹窗支持纯文本、重要/提醒/公告标签、未生效/过期/版本不适用标识、白名单 HTTPS 外链与手动刷新。
+- 本地预览参数 `--announcements-file=<path>` / `--announcements-url=<url>`（及 `EXTRANCM_ANNOUNCEMENTS_FILE` / `EXTRANCM_ANNOUNCEMENTS_URL`）；文档 [docs/framework/announcements.md](docs/framework/announcements.md)；新增 `test/announcements.test.mjs`（6 项）。
+- 公告只作为纯文本展示数据：不渲染 HTML、不执行脚本/命令、不提供远程配置/开关或自动更新；校验 schema、字段长度/数量、时间/版本范围与 HTTPS 外链白名单；失败静默回退缓存，不阻塞启动。
+
+### Verification
+
+- 只读公告（未发布）：main **329 pass**；`npm run check` 193 文件 0 失败；`check:links` 47 文件；`build:ui`、`build:manager-host` 通过；隔离 host 与真实管理器 WebView2 验证见内部归档 `validation/2026-12-30-announcements.md`。
+
 ## [1.1.40] - 2026-12-30
 
 > 修复 Windows 字面量 `%SystemDrive%` 缓存目录残留；便携版/安装版仅保留运行必需与合规必需文件（ZIP 减少约 5.08 MB / 10.9%，安装器减少约 4.44 MB / 12.5%），便携包附精简使用说明 `README-便携版.txt`；不改插件契约与客户端兼容目标。

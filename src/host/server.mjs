@@ -822,6 +822,26 @@ export function startHost(opts) {
         return;
       }
       if (route === '/api/app/info') { sendJSON(res, 200, { ok: true, info: opts.getAppInfo() }); return; }
+      if (route === '/api/app/announcements' && req.method === 'GET') {
+        try {
+          if (typeof opts.getAnnouncements !== 'function') throw new Error('公告服务未初始化');
+          sendJSON(res, 200, { ok: true, result: await opts.getAnnouncements(url.searchParams.get('refresh') === '1') });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
+      if (route === '/api/app/announcements/seen' && req.method === 'POST') {
+        try {
+          if (typeof opts.markAnnouncementsSeen !== 'function') throw new Error('公告服务未初始化');
+          const body = await readBody(req);
+          const ids = Array.isArray(body.ids) ? body.ids : null;
+          if (!ids || ids.length > 100 || ids.some((x) => typeof x !== 'string' || x.length > 120)) {
+            sendJSON(res, 400, { ok: false, error: 'invalid announcement ids' });
+            return;
+          }
+          sendJSON(res, 200, { ok: true, result: opts.markAnnouncementsSeen(ids) });
+        } catch (e) { sendRouteError(res, e); }
+        return;
+      }
       if (route === '/api/app/fonts') {
         try { sendJSON(res, 200, { ok: true, result: await opts.getSystemFonts() }); }
         catch (e) { sendRouteError(res, e); }

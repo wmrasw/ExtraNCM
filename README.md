@@ -64,7 +64,7 @@ ExtraNCM 是独立的 clean-room 实现，不是 BetterNCM 的官方分支或续
 ### 5 分钟上手
 
 1. **启动**：运行安装版快捷方式或便携版 `ExtraNCM.exe`。官方客户端模式会启动 host 并启动 / 注入网易云；Open Orpheus 模式只打开管理器，由 OO 自己的入口启动 OO。
-2. **打开管理器**：客户端内按 `Ctrl+Alt+Shift+M`（可在设置修改），或使用桌面“ExtraNCM 管理器”快捷方式。
+2. **打开管理器**：客户端内按 `Ctrl+Alt+Shift+M`（可在设置修改），或使用桌面“ExtraNCM 管理器”快捷方式。标题栏「…」→「公告」可查看维护者公告；存在有效未读公告时，管理器打开后会自动弹窗。
 3. **安装插件**：在「插件」页“安装本地插件”，或在「市场」页浏览权限与兼容性后安装。官方源为 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)（当前只收录 `spectrum-overlay`）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场索引。
 4. **启用与配置**：插件可随时启用 / 禁用；有配置的插件出现在「配置」页。主题与播放页是独占槽位，冲突时管理器会提示。
 5. **更新与卸载**：在「关于」页检查更新；ExtraNCM 可按普通 Windows 应用卸载。
@@ -82,6 +82,7 @@ ExtraNCM 是独立的 clean-room 实现，不是 BetterNCM 的官方分支或续
 | 插件不加载 / 白屏 | 重载客户端页面，查看诊断页的插件错误；必要时开“安全模式”逐个排除 |
 | 主题 / 播放页无法启用 | 槽位互斥：先禁用或卸载占用槽位的插件 |
 | 更新失败 | 重新运行新版安装包或手动替换便携目录；不提供自动回滚 |
+| 公告不显示或刷新失败 | 检查能否访问 raw.githubusercontent.com；失败时会保留上次缓存；详见[只读公告](docs/framework/announcements.md) |
 
 更多见[兼容性策略](docs/compatibility/policy.md)与[管理器 UI](docs/framework/manager-ui.md)。
 
@@ -122,7 +123,7 @@ npm run stop                # 停止 host 并清理单例锁
 | 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；v2 基线 1.1.34） |
-| 当前验证 | main **323 pass** / adapter **104 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；1.1.40 发行包瘦身与 `%SystemDrive%` 修复验证通过；1.1.38 管理器/启动器/UI 验收通过 |
+| 当前验证 | main **329 pass** / adapter **104 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；1.1.40 发行包瘦身与 `%SystemDrive%` 修复验证通过；1.1.38 管理器/启动器/UI 验收通过；只读公告（未发布）隔离 host 与真实管理器 WebView2 验证通过 |
 
 当前状态：[docs/STATUS.md](docs/STATUS.md)。逐版变化见 [CHANGELOG.md](CHANGELOG.md)，插件兼容见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
@@ -130,7 +131,7 @@ npm run stop                # 停止 host 并清理单例锁
 
 ## 快速链接
 
-- 使用：[安装器](docs/framework/installer.md) · [便携版](docs/framework/portable.md) · [管理器 UI](docs/framework/manager-ui.md) · [helper](docs/framework/helper.md)
+- 使用：[安装器](docs/framework/installer.md) · [便携版](docs/framework/portable.md) · [管理器 UI](docs/framework/manager-ui.md) · [只读公告](docs/framework/announcements.md) · [helper](docs/framework/helper.md)
 - 开发：[开发指南](docs/plugin/development-guide.md) · [v2 规范](docs/plugin/spec-v2.md) · [API 参考](docs/plugin/api-reference-v2.md) · [示例](docs/plugin/examples/README.md) · [v1 → v2 迁移](docs/plugin/migration-v1-v2.md) · [打包与上架](docs/plugin/publishing.md)
 - 参考：[当前状态](docs/STATUS.md) · [兼容矩阵](COMPATIBILITY.md) · [兼容策略](docs/compatibility/policy.md) · [边界](docs/framework/boundary.md) · [稳定性约定](docs/plugin/stability.md) · [更新日志](CHANGELOG.md) · [全部文档](docs/README.md)
 

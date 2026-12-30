@@ -32,6 +32,7 @@ import { createMarket, inspectPackage } from './host/market.mjs';
 import { createStorageAudit } from './host/storage-audit.mjs';
 import { uninstallPageExpression, parseUninstallPageResult } from './host/uninstall-page.mjs';
 import { createUpdateChecker, DEFAULT_UPDATE_URL } from './host/update.mjs';
+import { createAnnouncementService, DEFAULT_ANNOUNCEMENTS_URL } from './host/announcements.mjs';
 import { createUpdateDownloadManager } from './host/update-download-manager.mjs';
 import { stagePortableUpdate, commitPortableUpdate } from './host/update-apply.mjs';
 import { cleanupOldAppVersions } from './host/app-cleanup.mjs';
@@ -93,6 +94,8 @@ const IDLE_TIMEOUT_MS = (function () {
 const FORCED_PORT = Number(arg('port', 0)) || 0;
 const UPDATE_URL = typeof arg('update-url', process.env.EXTRANCM_UPDATE_URL || DEFAULT_UPDATE_URL) === 'string' ? String(arg('update-url', process.env.EXTRANCM_UPDATE_URL || DEFAULT_UPDATE_URL)) : DEFAULT_UPDATE_URL;
 const UPDATE_FILE = typeof arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '') === 'string' ? String(arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '')) : '';
+const ANNOUNCEMENTS_URL = typeof arg('announcements-url', process.env.EXTRANCM_ANNOUNCEMENTS_URL || DEFAULT_ANNOUNCEMENTS_URL) === 'string' ? String(arg('announcements-url', process.env.EXTRANCM_ANNOUNCEMENTS_URL || DEFAULT_ANNOUNCEMENTS_URL)) : DEFAULT_ANNOUNCEMENTS_URL;
+const ANNOUNCEMENTS_FILE = typeof arg('announcements-file', process.env.EXTRANCM_ANNOUNCEMENTS_FILE || '') === 'string' ? String(arg('announcements-file', process.env.EXTRANCM_ANNOUNCEMENTS_FILE || '')) : '';
 const LOCALAPPDATA = process.env.LOCALAPPDATA || join(ROOT, 'runtime');
 const DATA_DIR = join(LOCALAPPDATA, 'ExtraNCM');
 ensureWindowsPlatformEnv(process.env);
@@ -203,6 +206,16 @@ const secrets = createSecretStore(DATA_DIR);
 const netFetch = createNetProxy({});
 const localNetFetch = createLocalNetProxy({});
 const updateChecker = createUpdateChecker({ currentVersion: CORE_VERSION, url: UPDATE_URL, file: UPDATE_FILE, netFetch: netFetch });
+const announcements = createAnnouncementService({
+  url: ANNOUNCEMENTS_URL,
+  file: ANNOUNCEMENTS_FILE,
+  netFetch: netFetch,
+  dataDir: DATA_DIR,
+  currentVersion: CORE_VERSION,
+  readSeen: () => fsApi.configRead('app.announcementsSeen', []),
+  writeSeen: (ids) => fsApi.configWrite('app.announcementsSeen', ids),
+  log: log
+});
 const updateDownloads = createUpdateDownloadManager({ dataDir: DATA_DIR, check: (refresh) => updateChecker.check(!!refresh) });
 const market = createMarket({ dataDir: DATA_DIR, pluginsDir: PLUGINS_DIR, netFetch: netFetch, pluginState: pluginState, keepUninstallBackup: () => !!fsApi.configRead('app.keepUninstallBackup', false) });
 
@@ -1781,6 +1794,8 @@ host = await startHost({
   }),
   getAppLicenses: () => listLicenses(),
   getAppLicense: (id) => readLicense(ROOT, id),
+  getAnnouncements: (refresh) => announcements.get(refresh === true),
+  markAnnouncementsSeen: (ids) => announcements.markSeen(ids),
   checkUpdate: (refresh) => updateChecker.check(!!refresh),
   startUpdateDownload: (kind) => updateDownloads.start(kind),
   applyUpdate: (kind) => applyDownloadedUpdate(kind),

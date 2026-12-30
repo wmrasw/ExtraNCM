@@ -426,6 +426,11 @@ export default function App() {
   const orpheusReqRef = useRef(0);
   const orpheusLatestCheckedAtRef = useRef(0);
   const aboutUpdateCheckedAtRef = useRef(0);
+  const announcementAutoOpenedRef = useRef(false);
+  const [announcements, setAnnouncements] = useState([]);
+  const [announcementMeta, setAnnouncementMeta] = useState({ stale: false, fetchedAt: null });
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [announcementLoading, setAnnouncementLoading] = useState(false);
   const configFrameRef = useRef(null);
   const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
   const [settingsClientPath, setSettingsClientPath] = useState('');
@@ -592,6 +597,58 @@ export default function App() {
     try { const r = await apiPost('/api/app/open-url', { url: safe }); if (!r.ok) throw new Error(r.error || '打开失败'); }
     catch (e) { notify.error(e.message); }
   };
+
+  // 只读公告：管理器打开时拉取，有未读且当前有效的公告则自动弹窗；标题栏「… → 公告」走同一弹窗。
+  const loadAnnouncements = useCallback(async (opts) => {
+    const force = !!(opts && opts.refresh);
+    setAnnouncementLoading(true);
+    try {
+      const r = await apiGet('/api/app/announcements' + (force ? '?refresh=1' : ''));
+      const result = (r && r.result) || {};
+      const list = Array.isArray(result.announcements) ? result.announcements : [];
+      setAnnouncements(list);
+      setAnnouncementMeta({ stale: !!result.stale, fetchedAt: result.fetchedAt || null });
+      return list;
+    } catch (e) {
+      // 公告失败静默：不打断管理器启动/使用。
+      return null;
+    } finally {
+      setAnnouncementLoading(false);
+    }
+  }, []);
+  const openAnnouncements = useCallback(async () => {
+    announcementAutoOpenedRef.current = true;
+    setAnnouncementOpen(true);
+    await loadAnnouncements();
+  }, [loadAnnouncements]);
+  const closeAnnouncements = useCallback(() => {
+    setAnnouncementOpen(false);
+    const ids = announcements.filter((a) => a && a.active && !a.seen).map((a) => a.id);
+    if (!ids.length) return;
+    setAnnouncements((prev) => prev.map((a) => (a && a.active ? Object.assign({}, a, { seen: true }) : a)));
+    try { apiPost('/api/app/announcements/seen', { ids: ids }).catch(() => {}); } catch (e) {}
+  }, [announcements]);
+  useEffect(() => {
+    const timer = setTimeout(() => { loadAnnouncements(); }, 800);
+    return () => clearTimeout(timer);
+  }, [loadAnnouncements]);
+  // 有未读且当前有效的公告时自动弹一次；首次启动的客户端路径弹窗尚未关闭时先让位，避免弹窗叠加。
+  useEffect(() => {
+    if (announcementAutoOpenedRef.current || firstRunPath.open) return;
+    if (announcements.some((a) => a && a.active && !a.seen)) {
+      announcementAutoOpenedRef.current = true;
+      setAnnouncementOpen(true);
+    }
+  }, [announcements, firstRunPath.open]);
+  useEffect(() => {
+    const webview = window.chrome && window.chrome.webview;
+    if (!webview || typeof webview.addEventListener !== 'function') return undefined;
+    const onAnnouncementMessage = function (event) {
+      if (event && event.data === 'open-announcements') openAnnouncements();
+    };
+    webview.addEventListener('message', onAnnouncementMessage);
+    return function () { webview.removeEventListener('message', onAnnouncementMessage); };
+  }, [openAnnouncements]);
 
   const applySnapshotState = useCallback((snap) => {
     if (!snap) return;
@@ -3487,6 +3544,38 @@ export default function App() {
             {busyElapsed >= 10 ? <div className="ncm-busy-hint">{busy.slowHint || '操作可能需要更久，请保持管理器打开，不要重复操作。'}</div> : null}
           </div>
         ) : null}
+      </Modal>
+      <Modal
+        title="公告"
+        visible={announcementOpen}
+        onCancel={closeAnnouncements}
+        style={{ width: 'min(720px, calc(100vw - 80px))' }}
+        footer={(
+          <Space>
+            <Button loading={announcementLoading} onClick={() => loadAnnouncements({ refresh: true })}>刷新公告</Button>
+            <Button type="primary" onClick={closeAnnouncements}>知道了</Button>
+          </Space>
+        )}
+      >
+        {announcementLoading && !announcements.length ? <div className="ncm-muted">正在读取公告…</div> : null}
+        {!announcementLoading && !announcements.length ? <div className="ncm-muted">暂无公告</div> : null}
+        {announcementMeta.stale && announcements.length ? <div className="ncm-muted" style={{ marginBottom: 8 }}>公告刷新失败，当前显示上次缓存的内容。</div> : null}
+        {announcements.map((a) => (
+          <div key={a.id} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Tag color={a.level === 'critical' ? 'red' : a.level === 'warning' ? 'orange' : 'arcoblue'}>{a.level === 'critical' ? '重要' : a.level === 'warning' ? '提醒' : '公告'}</Tag>
+              {!a.active ? <Tag color="gray">{a.inactiveReason === 'scheduled' ? '尚未生效' : a.inactiveReason === 'version' ? '不适用当前版本' : '已过期'}</Tag> : null}
+              {a.seen && a.active ? <Tag color="gray">已读</Tag> : null}
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{a.title}</span>
+            </div>
+            <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: 8, lineHeight: 1.7 }}>{a.body}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
+              {a.publishedAt ? <span className="ncm-muted">{formatDateTimeValue(a.publishedAt)}</span> : null}
+              {a.link ? <Button size="small" type="text" onClick={() => openUrl(a.link.url)}>{a.link.label || '查看详情'}</Button> : null}
+            </div>
+          </div>
+        ))}
+        {announcementLoading && announcements.length ? <div className="ncm-muted" style={{ marginTop: 8 }}>正在刷新公告…</div> : null}
       </Modal>
       {messageContextHolder}
       {notificationContextHolder}

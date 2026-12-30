@@ -699,7 +699,9 @@ namespace ExtraNCMManagerHost {
           // 使用 AntdUI 自带的深色圆角菜单（带图标、悬停和阴影）；BL 让右边缘对齐「…」按钮右边缘。
           const string refreshSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z\"/></svg>";
           const string aboutSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z\"/></svg>";
+          const string noticeSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-5-5.91V4a1 1 0 1 0-2 0v1.09A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z\"/></svg>";
           var items = new AntdUI.IContextMenuStripItem[] {
+            new AntdUI.ContextMenuStripItem("公告") { ID = "announcements", IconSvg = noticeSvg, Fore = Color.FromArgb(238, 239, 242) },
             new AntdUI.ContextMenuStripItem("重新加载页面") { ID = "reload", IconSvg = refreshSvg, Fore = Color.FromArgb(238, 239, 242) },
             new AntdUI.ContextMenuStripItem("关于 ExtraNCM 管理器") { ID = "about", IconSvg = aboutSvg, Fore = Color.FromArgb(238, 239, 242) }
           };
@@ -707,6 +709,8 @@ namespace ExtraNCMManagerHost {
             try {
               if (item.ID == "reload") {
                 if (webView != null && webView.CoreWebView2 != null) { navRetries = 0; webView.CoreWebView2.Reload(); }
+              } else if (item.ID == "announcements") {
+                if (webView != null && webView.CoreWebView2 != null && IsAllowedWebViewSource()) webView.CoreWebView2.PostWebMessageAsString("open-announcements");
               } else if (item.ID == "about") {
                 ShowAboutDialog();
               }

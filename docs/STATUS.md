@@ -11,10 +11,11 @@
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **323 pass**（`npm run check` 191 文件 0 失败；`check:links` 46 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.1 **104 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **329 pass**（`npm run check` 193 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.1 **104 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 2026-12-30 只读公告（未发布，master）：根目录 `announcements.json` + host 拉取/校验/6h 缓存/失败回退/已读 `app.announcementsSeen` + 标题栏「… → 公告」与自动弹窗；main **329 pass**（+6）、`check` 193 文件、`check:links` 47 文件；`build:ui`、`build:manager-host` 通过；隔离 host 实测鉴权/排序/已读落盘/非法请求；浏览器与真实管理器 WebView2 实测自动弹窗、「知道了」已读、`open-announcements` 手动弹窗、刷新失败缓存提示与恢复。
 - 1.1.40：发布资产 ZIP 42,841,112 → 37,763,516 B（225 → 92 entries，-5,077,596 B / -11.9%）、Setup 32,818,292 → 28,374,414 B（-4,443,878 B / -13.5%）；包内 72 运行 + 15 合规 + 便携 README（88 文件；安装版 87 文件）；修复 Windows 字面量 `%SystemDrive%` 缓存目录残留；插件契约与客户端兼容目标不变。
 - 2026-12-30 发行包仅保留运行与合规文件：移出 `docs/`、`types/`、`assets/`、根目录 README/CHANGELOG/COMPATIBILITY、`data/selectors.json` 与 3 个宿主不可达 `src/shared` 文件；包内 72 运行 + 15 合规，便携版根目录另附精简 `README-便携版.txt`（便携包 88 文件；安装器排除后 87 文件；便携更新时刷新），本地便携目录 110.9 → 104.4 MB、ZIP 46,629,667 B → 41,550,657 B（226 → 92 entries）、安装器 35,508,707 B → 31,064,283 B；打包后宿主实跑 `/api/health` 200、runtimeVersion 1.1.39、10 项许可证全部可读、`/ui/` 200、fflate 解压探针通过、shutdown 退出码 0；main **323 pass** / `check` 191 文件（随 1.1.40 发布）。
 - 2026-12-30 修复 Windows 字面量 `%SystemDrive%` 缓存目录问题：启动器/宿主启动时兜底补齐 `SystemDrive`/`ProgramData`，v2 `ctx.process.spawn` 环境白名单补入两项；去掉 `SystemDrive`/`ProgramData` 后启动源码 host，子进程实测得到 `SD=C:`、`PD=C:\ProgramData` 且工作目录未生成 `%SystemDrive%`；清理安装目录/仓库/OO 目录历史残留；main **317 pass** / `check` 191 文件（随 1.1.40 发布；OO 适配器 v2 白名单同类问题在 OO 轮次处理）。
@@ -37,6 +38,7 @@
 - 安装包未签名；更新信任 GitHub 发布源，不提供自动回滚。
 - 权限模型与 v2 兼容桥不是安全沙箱；只安装可信插件。
 - helper（FFT / overlay）为可选组件；`ctx.menu.iconColor` 在 OO 0.22.4 不生效。
+- 公告为静态只读 JSON（无签名/无后台推送），仅作展示；缓存、已读与发布方式见 [framework/announcements.md](framework/announcements.md)。
 
 ## 更多
 
