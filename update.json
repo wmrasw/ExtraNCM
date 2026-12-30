@@ -1,16 +1,16 @@
 {
-  "version": "1.1.40",
+  "version": "1.1.41",
   "channel": "stable",
   "releasedAt": "2026-12-30",
-  "notes": "修复 Windows 字面量 %SystemDrive% 缓存目录残留；便携版/安装版仅保留运行必需与合规必需文件（ZIP 减少约 5.08 MB / 10.9%，安装器减少约 4.44 MB / 12.5%），便携包附精简使用说明 README-便携版.txt；不改插件契约与客户端兼容目标。",
+  "notes": "新增只读公告/收件箱：标题栏「… → 收件箱」（信封图标），未读重要公告直弹详情，其余仅提示「有 N 条新公告」并可忽略；收件箱居中、仅内容区内部滚动；公告为静态 JSON + host 缓存/已读，无远程配置或控制。同步 Open Orpheus adapter 0.2.2 文档；不改插件契约与客户端兼容目标。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.40/ExtraNCM-Setup-1.1.40.exe",
-    "sha256": "4f237500759a3456e959c5cc98355f5b32a16be55266b1084a8e98dfd846639a",
-    "size": 28374414
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.41/ExtraNCM-Setup-1.1.41.exe",
+    "sha256": "7f7a24dedaff8f2ab71822147edb79d9900ff8dd4b7794cad28f7bbbc3d8fd8c",
+    "size": 28383769
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.40/ExtraNCM-1.1.40-win-x64.zip",
-    "sha256": "60012c4b9ff9017194c56f42083606d481189ee2f36571286e5d32c105016d4d",
-    "size": 37763516
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.41/ExtraNCM-1.1.41-win-x64.zip",
+    "sha256": "7f77340a495d3562827bc162640992e4de4cb61014d8c81d0b6e5ca7f24afe00",
+    "size": 37769698
   }
 }
