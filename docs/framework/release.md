@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.39 为当前发布版本（2026-12-30；客户端兼容目标 3.1.46.205697 与 v1 `app.exec` 的 `BETTERNCM_PROFILE` 适配；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.1.40 为当前发布版本（2026-12-30；修复 Windows 字面量 `%SystemDrive%` 缓存目录残留，发行包仅保留运行与合规文件并附精简便携 README；客户端兼容目标与插件契约不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 

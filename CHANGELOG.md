@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.40] - 2026-12-30
+
+> 修复 Windows 字面量 `%SystemDrive%` 缓存目录残留；便携版/安装版仅保留运行必需与合规必需文件（ZIP 减少约 5.08 MB / 10.9%，安装器减少约 4.44 MB / 12.5%），便携包附精简使用说明 `README-便携版.txt`；不改插件契约与客户端兼容目标。
 
 ### Changed
 
@@ -8,7 +10,11 @@
 
 ### Fixed
 
-- 子进程环境补齐 Windows 平台变量，避免 `SystemDrive` 缺失时 Windows 在进程工作目录生成字面量 `%SystemDrive%\ProgramData\Microsoft\Windows\Caches` 缓存目录：`ExtraNCM.exe` 启动器启动时兜底补齐 `SystemDrive`/`ProgramData`，宿主启动时同样兜底，v2 `ctx.process.spawn` 最小环境白名单加入 `SystemDrive`/`ProgramData`（仍不继承其他环境变量或 `BETTERNCM_PROFILE`）；新增回归覆盖，main **317 pass** / `check` 191 文件。
+- 子进程环境补齐 Windows 平台变量，避免 `SystemDrive` 缺失时 Windows 在进程工作目录生成字面量 `%SystemDrive%\ProgramData\Microsoft\Windows\Caches` 缓存目录：`ExtraNCM.exe` 启动器启动时兜底补齐 `SystemDrive`/`ProgramData`，宿主启动时同样兜底，v2 `ctx.process.spawn` 最小环境白名单加入 `SystemDrive`/`ProgramData`（仍不继承其他环境变量或 `BETTERNCM_PROFILE`）；新增回归覆盖。
+
+### Verification
+
+- 1.1.40：main **323 pass**；`npm run check` 191 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable`（104.4 MB 目录；ZIP 41,550,653 B / 92 entries，88 文件；便携根目录含 `README-便携版.txt`）与 `build:installer`（Setup 31,070,809 B；VersionInfo 1.1.40，安装版 87 文件）本地构建通过；`a83d3fd` 的 CI 与 Windows build 通过；`%SystemDrive%` 修复复测与发行包精简实跑验证通过（宿主健康检查、10 项许可证、UI、fflate、helper、正常退出）。
 
 ## [1.1.39] - 2026-12-30
 
