@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.41 为当前发布版本（2026-12-30；新增只读公告/收件箱、弹窗居中/内部滚动与已读作用域修复；Open Orpheus adapter 文档同步至 0.2.2；客户端兼容目标与插件契约不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.1.42 为当前发布版本（2026-12-30；修复管理器侧栏「关于」上下深色条；Open Orpheus adapter 文档同步至 0.2.3；客户端兼容目标与插件契约不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 

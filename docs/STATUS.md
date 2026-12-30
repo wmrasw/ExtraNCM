@@ -4,17 +4,19 @@
 
 | 项 | 当前值 |
 |---|---|
-| 框架版本 | **1.1.41** |
-| 最新发布 | **1.1.41**（2026-12-30） |
-| 发布 tag | `v1.1.41` → `2565108`；Release run `52738242318`（dry-run `52737367465`），发布 2026-12-30T11:19:39Z |
-| Open Orpheus adapter | [**0.2.2**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.2)（2026-12-30 v1 bridge/子进程环境修复；0.2.0 首个非预发布；v2 基线 1.1.34） |
+| 框架版本 | **1.1.42** |
+| 最新发布 | **1.1.42**（2026-12-30） |
+| 发布 tag | 待发布（v1.1.42） |
+| Open Orpheus adapter | [**0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3)（2026-12-30 插件卡 ExtraNCM 图标；0.2.2 v1 bridge/子进程环境修复；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **329 pass**（`npm run check` 193 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.2 **109 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **329 pass**（`npm run check` 193 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.3 **110 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 1.1.42：修复侧栏「关于」上下两条深色条（`.ncm-sider-footer` 背景统一为菜单底色并移除上下 padding）；main **329 pass**、`check` 193 文件、`check:links` 47 文件；浏览器取色与真机预览确认；同步 Open Orpheus adapter 0.2.3（插件卡 ExtraNCM 图标，110 pass）文档引用。
+- Open Orpheus adapter 0.2.3（2026-12-30 发布）：插件卡图标补丁（`plugin/assets/icon.png` + metadata `icon` + pack allowlist）；adapter **110 pass**；pack ZIP 157,206 B / 44 files / sha256 `8829dec1…`；详见 adapter release notes。
 - 1.1.41（发布）：资产 ZIP 37,769,698 B（93 entries / 89 文件，sha256 `7f77340a…`）/ Setup 28,383,769 B（sha256 `7f7a24de…`）/ SHA256SUMS.txt 186 B（sha256 `63e766fb…`）；`update.json` 922 B（sha256 `5caae74e…`）由 `2b15bec` 推回，与远端 master 一致；annotated tag object `0df073b1…`；Release run `52738242318`（guard/build/publish success，经 release 环境审批），dry-run `52737367465` success；下载资产复核哈希一致、Setup VersionInfo 1.1.41、ZIP `build-info` commit `2565108`；候选/最终便携隔离实跑 `/api/health` 200、runtimeVersion 1.1.41、公告 API 200（空 feed）、`/ui/` 200、shutdown 正常。
 - 1.1.41：只读公告/收件箱：根目录 `announcements.json` + host 拉取/校验/6h 缓存/失败回退/已读 `app.announcementsSeen`；标题栏「… → 收件箱」（信封图标），弹窗列表「收件箱」、单条详情「公告」，垂直居中、仅内容区内部滚动、方角卡片；未读重要公告直弹详情，其余未读仅提示「有 N 条新公告」（查看公告/忽略）；详情关闭只标记当前一条，收件箱关闭或忽略批量记已读；main **329 pass**（+6）、`check` 193 文件、`check:links` 47 文件；`build:ui`、`build:manager-host` 通过；隔离 host 与真实管理器 WebView2 实测；功能提交 `7c48cf0`（CI `52733160771` / Windows build `52733160878` success），用户手动验收通过（随 1.1.41 发布）。
 - Open Orpheus adapter 0.2.2（2026-12-30 发布）：v1 fs bridge 相对路径按数据根解析、`app.exec` 注入 `BETTERNCM_PROFILE` 并补齐 Windows 平台变量、v2 `process.spawn` 白名单补齐；adapter **109 pass**；OO 0.22.4 真机 skyline-lyric 启动/连接/health 验证通过，已知上游 overlay 的网易云进程依赖限制；详见 adapter release notes。

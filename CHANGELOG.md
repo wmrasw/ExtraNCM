@@ -1,10 +1,20 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.42] - 2026-12-30
+
+> 修复管理器侧栏「关于」上下两条深色条：统一 footer 与菜单底色并移除多余 padding；同步 Open Orpheus adapter 0.2.3（插件卡 ExtraNCM 图标，110 pass）文档引用；不改插件契约、客户端兼容目标或公告功能。
+
+### Changed
+
+- 文档同步 Open Orpheus adapter **0.2.3**（2026-12-30 发布：插件管理页插件卡显示 ExtraNCM 图标；adapter 110 pass；v2 baseline 1.1.34），README/STATUS 引用更新。
 
 ### Fixed
 
 - 修复侧栏「关于」上下出现两条深色条：`.ncm-sider-footer` 背景统一为菜单底色并移除与菜单底色不一致的上下 padding。
+
+### Verification
+
+- 1.1.42：main **329 pass**；`npm run check` 193 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例；`build:ui`、`build:manager-host` 通过；侧栏修复经浏览器取色（侧栏底色统一、`#1b1c21` 黑条消失）与真实管理器 WebView2 预览确认；`build:portable`（104.5 MB 目录；ZIP 41,556,833 B / 93 entries，89 文件；便携根目录含 `README-便携版.txt`）与 `build:installer`（Setup 31,074,500 B；VersionInfo 1.1.42）构建通过；本地 `prepare-release` 生成 `update.json` 809 B / `release-notes.md` 1,338 B / `SHA256SUMS.txt` 186 B；ZIP 含 `src/host/announcements.mjs`。
 
 ## [1.1.41] - 2026-12-30
 
