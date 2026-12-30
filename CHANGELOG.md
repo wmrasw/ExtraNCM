@@ -4,7 +4,7 @@
 
 ### Changed
 
-- 便携版/安装版精简打包载荷：`src/page/` 页面运行时源码已内建进 `build/runtime.js`，不再随包复制；`node_modules/fflate` 仅保留 Node ESM 运行时所需的 `package.json`、`esm/index.mjs`、`LICENSE`；9 张仅内部证据引用的截图移至内部文档目录，公开 `docs/assets/screenshots/` 保留 14 张公开文档实际引用的截图。本地便携 ZIP 从 46,629,667 B / 226 entries 降至 43,748,882 B / 182 entries（-2,880,785 B，约 -6.2%），本地安装器从 35,508,707 B 降至 33,045,456 B（约 -6.9%），包内 `src/` 由 67 个文件降至 47 个。新增 `test/build-portable.test.mjs` 回归（main **319 pass** / `check` 191 文件）。
+- 便携版/安装版按“只保留运行必需与合规必需文件”收紧载荷：移出 `docs/`、`types/`、`assets/` 源图、根目录 `README.md`/`CHANGELOG.md`/`COMPATIBILITY.md`、`README-便携版.txt`、`data/selectors.json`、3 个宿主不可达的 `src/shared` 文件，以及已内建的 `src/page/` 与 9 张仅内部证据引用截图；`node_modules/fflate` 仅保留 Node ESM 运行时 3 个文件。包内保留 72 个运行文件（`node.exe`、可达宿主 `src` 44 文件、运行时脚本/数据/构建产物/UI/helper/管理器宿主、`package.json`、fflate 运行时 2 文件、启动器与 `current.txt`）与 15 个合规文件（`LICENSE`、`LICENSE-DOCS`、`NOTICE`、`THIRD-PARTY-NOTICES.md`、`licenses/` 10 文件、fflate `LICENSE`），共 87 文件。本地便携目录 110.9 → 104.4 MB；ZIP 46,629,667 B / 226 entries → 41,549,715 B / 91 entries（-5,079,952 B，约 -10.9%）；安装器 35,508,707 B → 31,071,639 B（-4,437,068 B，约 -12.5%）。安装版升级与便携版切版时清理旧 `README-便携版.txt` 残留；新增/更新打包与更新回归（main **322 pass** / `check` 191 文件）。
 
 ### Fixed
 

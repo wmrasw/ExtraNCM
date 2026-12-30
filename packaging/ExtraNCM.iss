@@ -82,10 +82,11 @@ Name: "desktopicon"; Description: "{cm:DesktopTask}"; GroupDescription: "{cm:Add
 Name: "ncmicon"; Description: "{cm:IconTask}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce; Check: IsOfficialHostSelected
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "README-便携版.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#WebView2Bootstrapper}"; DestDir: "{tmp}"; Flags: dontcopy
 
 [InstallDelete]
+; 旧版便携说明不再随包发行，升级时清理残留
 Type: files; Name: "{app}\README-便携版.txt"
 
 [Icons]

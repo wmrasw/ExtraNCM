@@ -1,4 +1,5 @@
-// 便携版更新包解压/切换。只处理 app/<version>/ 子树，不覆盖启动器。
+// 便携版更新包解压/切换。只处理 app/<version>/ 子树，不覆盖启动器；
+// 切换版本后清理旧版随包说明 README-便携版.txt。
 import { readFileSync, mkdirSync, writeFileSync, existsSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { safeUnzip, safeEntryRel } from '../shared/zip.mjs';
@@ -58,6 +59,8 @@ export function commitPortableUpdate(staged, baseDir) {
   try {
     renameSync(staged.staging, staged.target);
     atomicWriteFileSync(currentFile, staged.version + '\r\n');
+    // 旧版便携包附带的说明文本已不再发行，切换版本时顺手清理。
+    try { rmSync(join(baseDir, 'README-便携版.txt'), { force: true }); } catch (e) {}
   } catch (e) {
     try { if (backup && existsSync(backup) && !existsSync(staged.target)) renameSync(backup, staged.target); } catch (err) {}
     try { rmSync(staged.staging, { recursive: true, force: true }); } catch (err) {}

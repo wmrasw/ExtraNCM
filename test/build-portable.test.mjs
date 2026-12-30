@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { copyDir, FFLATE_RUNTIME_FILES, isStale, latestMtime, planPortableBuilds, PORTABLE_SRC_EXCLUDES, readBuildInfoCommit, runtimeInputs, uiInputs } from '../scripts/build-portable.mjs';
+import { copyDir, FFLATE_RUNTIME_FILES, isStale, latestMtime, LICENSE_FILES, PACKAGE_ROOT_FILES, planPortableBuilds, PORTABLE_DATA_EXCLUDES, PORTABLE_SRC_EXCLUDES, readBuildInfoCommit, runtimeInputs, uiInputs } from '../scripts/build-portable.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
@@ -51,6 +51,44 @@ function plan(root) {
 function withRoot(fn) {
   const root = makeRoot();
   try { fn(root); } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+function walkFiles(dir, exts) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walkFiles(p, exts));
+    else if (!exts || exts.some((ext) => name.endsWith(ext))) out.push(p);
+  }
+  return out;
+}
+
+function isInsideDir(file, dir) {
+  const rel = relative(dir, file);
+  return !!rel && !rel.startsWith('..') && !isAbsolute(rel);
+}
+
+// 宿主 main.mjs 的静态相对导入闭包；用于回归“包内 src 只含运行时代码”。
+function srcReachableFiles() {
+  const srcRoot = join(ROOT, 'src');
+  const seen = new Set();
+  const stack = [join(srcRoot, 'main.mjs')];
+  const re = /(?:from\s+|import\s*\(|import\s+)['"]([^'"]+)['"]/g;
+  while (stack.length) {
+    const file = stack.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const text = readFileSync(file, 'utf8');
+    for (const m of text.matchAll(re)) {
+      const spec = m[1];
+      if (!spec.startsWith('.')) continue;
+      const base = resolve(dirname(file), spec);
+      for (const cand of [base, base + '.mjs', base + '.js']) {
+        if (existsSync(cand) && statSync(cand).isFile() && isInsideDir(cand, srcRoot)) { stack.push(cand); break; }
+      }
+    }
+  }
+  return seen;
 }
 
 test('build-portable: 全部最新时不重建；UI 源文件或 package-lock 更新会触发 UI 重建', () => {
@@ -109,21 +147,79 @@ test('build-portable: 管理器宿主/helper 缺失仍沿用存在性检查', ()
   });
 });
 
-test('build-portable: 复制 src 时跳过已内建到 runtime.js 的页面运行时源码', () => {
+test('build-portable: 复制 src 时跳过页面运行时与宿主不可达源码，保留可达宿主代码', () => {
   const base = mkdtempSync(join(tmpdir(), 'extrancm-portable-src-'));
   try {
     const src = join(base, 'src');
     touch(join(src, 'main.mjs'), SOURCE_TIME);
     touch(join(src, 'host', 'server.mjs'), SOURCE_TIME);
+    touch(join(src, 'shared', 'keep.mjs'), SOURCE_TIME);
+    touch(join(src, 'shared', 'native-menu.mjs'), SOURCE_TIME);
+    touch(join(src, 'shared', 'overlay-position.mjs'), SOURCE_TIME);
+    touch(join(src, 'shared', 'plugin-env.mjs'), SOURCE_TIME);
     touch(join(src, 'page', 'runtime', 'core.js'), SOURCE_TIME);
     const dest = join(base, 'out');
     copyDir(src, dest, { exclude: PORTABLE_SRC_EXCLUDES });
     assert.ok(existsSync(join(dest, 'main.mjs')), '宿主入口应被复制');
     assert.ok(existsSync(join(dest, 'host', 'server.mjs')), '宿主模块应被复制');
+    assert.ok(existsSync(join(dest, 'shared', 'keep.mjs')), '其他 shared 模块应被复制');
     assert.equal(existsSync(join(dest, 'page')), false, '页面运行时源码不应复制进便携包');
+    for (const f of ['native-menu.mjs', 'overlay-position.mjs', 'plugin-env.mjs']) {
+      assert.equal(existsSync(join(dest, 'shared', f)), false, '宿主不可达源码不应复制: ' + f);
+    }
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
+});
+
+test('build-portable: 包内 src 恰为 main.mjs 可达的宿主源码', () => {
+  const srcRoot = join(ROOT, 'src');
+  const all = walkFiles(srcRoot, ['.mjs', '.js']);
+  const isExcluded = (file) => {
+    const rel = relative(srcRoot, file).split(sep).join('/');
+    return PORTABLE_SRC_EXCLUDES.some((entry) => {
+      const norm = entry.replace(/\/+$/, '');
+      return rel === norm || rel.startsWith(norm + '/');
+    });
+  };
+  const packaged = all.filter((f) => !isExcluded(f)).sort();
+  const reachable = [...srcReachableFiles()].sort();
+  assert.ok(existsSync(join(srcRoot, 'page')), '仓库继续保留页面运行时源码供构建/测试');
+  assert.ok(packaged.length > 0 && reachable.length > 0);
+  assert.deepEqual(packaged, reachable, '便携包不应包含 main.mjs 不可达的 src 文件');
+});
+
+test('build-portable: 仅打包运行与合规文件，文档/类型/图标源不进包', () => {
+  assert.deepEqual(PACKAGE_ROOT_FILES, ['LICENSE', 'LICENSE-DOCS', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'package.json']);
+  for (const f of PACKAGE_ROOT_FILES) assert.ok(existsSync(join(ROOT, f)), '缺少根文件: ' + f);
+  assert.deepEqual(PORTABLE_DATA_EXCLUDES, ['selectors.json']);
+  const main = readFileSync(join(ROOT, 'src', 'main.mjs'), 'utf8');
+  assert.match(main, /hijack-builtins\.json/);
+  assert.match(main, /client-matrix\.json/);
+  assert.doesNotMatch(main, /selectors\.json/);
+  const script = readFileSync(join(ROOT, 'scripts', 'build-portable.mjs'), 'utf8');
+  assert.match(script, /copyDir\(join\(ROOT, 'data'\), join\(APP, 'data'\), \{ exclude: PORTABLE_DATA_EXCLUDES \}\)/);
+  assert.doesNotMatch(script, /copyDir\(join\(ROOT, '(?:docs|types|assets)'\)/);
+  assert.doesNotMatch(script, /README-便携版/);
+  assert.doesNotMatch(script, /'CHANGELOG\.md'/);
+  assert.match(script, /for \(const f of PACKAGE_ROOT_FILES\) copyFile/);
+  assert.match(script, /for \(const \[src, dest\] of LICENSE_FILES\)/);
+});
+
+test('build-portable: 合规文件覆盖许可证弹窗与第三方声明', () => {
+  const licenseSrc = readFileSync(join(ROOT, 'src', 'host', 'licenses.mjs'), 'utf8');
+  const dests = new Set(LICENSE_FILES.map(([, dest]) => dest));
+  const required = [...licenseSrc.matchAll(/'licenses\/([^']+)'/g)].map((m) => m[1]);
+  assert.ok(required.length >= 9);
+  for (const f of required) assert.ok(dests.has(f), '许可证弹窗文件未打包: ' + f);
+  for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
+    assert.ok(PACKAGE_ROOT_FILES.includes(f), '许可证弹窗读取的根文件必须打包: ' + f);
+    assert.ok(licenseSrc.includes("'" + f + "'"), '许可证弹窗应读取根文件: ' + f);
+  }
+  const notices = readFileSync(join(ROOT, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+  const listed = [...new Set([...notices.matchAll(/licenses\/([^`\s]+)/g)].map((m) => m[1]))];
+  assert.ok(listed.length >= 9);
+  for (const f of listed) assert.ok(dests.has(f), 'THIRD-PARTY-NOTICES 引用的许可证未打包: ' + f);
 });
 
 test('build-portable: fflate 仅保留 Node ESM 运行时文件且可独立解压', () => {

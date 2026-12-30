@@ -13,10 +13,12 @@ test('构建脚本只结束 ExtraNCM 自己的 WebView2', () => {
   assert.match(src, /--webview-exe-name=ExtraNCMManager\.exe/);
 });
 
-test('安装器排除便携版 README', () => {
+test('安装器清理旧版便携版 README 残留，且新便携包不再生成', () => {
   const iss = readFileSync(join(root, 'packaging', 'ExtraNCM.iss'), 'utf8');
-  assert.match(iss, /Excludes: "README-便携版\.txt"/);
-  assert.match(iss, /\[InstallDelete\]/);
+  assert.doesNotMatch(iss, /Excludes: "README-便携版\.txt"/);
+  assert.match(iss, /\[InstallDelete\][\s\S]*?Type: files; Name: "\{app\}\\README-便携版\.txt"/);
+  const bp = readFileSync(join(root, 'scripts', 'build-portable.mjs'), 'utf8');
+  assert.doesNotMatch(bp, /README-便携版\.txt/);
 });
 
 test('launcher 强杀前校验进程名和目录边界', () => {

@@ -11,6 +11,7 @@ test('portable update stages app/<version> and switches current.txt', () => {
   try {
     mkdirSync(join(root, 'app', '0.7.4'), { recursive: true });
     writeFileSync(join(root, 'current.txt'), '0.7.4\r\n');
+    writeFileSync(join(root, 'README-便携版.txt'), 'legacy readme');
     const zip = zipSync({
       'ExtraNCM-9.9.9-win-x64/app/9.9.9/node.exe': Buffer.from('node'),
       'ExtraNCM-9.9.9-win-x64/app/9.9.9/src/main.mjs': Buffer.from('// main'),
@@ -24,6 +25,7 @@ test('portable update stages app/<version> and switches current.txt', () => {
     assert.equal(committed.previousVersion, '0.7.4');
     assert.equal(readFileSync(join(root, 'current.txt'), 'utf8').trim(), '9.9.9');
     assert.equal(existsSync(join(root, 'app', '9.9.9', 'node.exe')), true);
+    assert.equal(existsSync(join(root, 'README-便携版.txt')), false, '升级切换时应清理旧版便携说明残留');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

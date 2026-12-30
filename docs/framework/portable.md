@@ -17,17 +17,21 @@ dist\ExtraNCM-<version>-win-x64.zip
 
 Windows CI 会执行便携版构建并上传 `extrancm-portable` artifact。
 
-构建脚本会检查/生成 `build/runtime.js`、管理器宿主、helper，然后打包：
+构建脚本会检查/生成 `build/runtime.js`、管理器宿主、helper，然后打包。发行包只保留运行必需与合规必需文件：
 
 - `node.exe`（内置 Node 运行时，不要求用户安装 Node）
-- `src/`（宿主代码；页面运行时源文件 `src/page/` 已内建进 `build/runtime.js`，不单独打包）
-- `build/runtime.js`
+- `src/`（仅 `src/main.mjs` 可达的宿主代码；`src/page/` 已内建进 `build/runtime.js`，构建期/页面运行时源码不随包复制）
+- `build/runtime.js`、`build/build-info.json`
 - `build/manager-host/`
 - `helper/bin/`
 - `ui/dist/`
-- `data/`
-- `types/`、`docs/`、许可证与项目文档
+- `data/`（仅宿主读取的 `hijack-builtins.json`、`client-matrix.json`；`selectors.json` 仅供开发期脚本）
+- `scripts/` 中 host 运行时直接调用的 PowerShell 脚本
 - `node_modules/fflate`（仅 `package.json`、`esm/index.mjs`、`LICENSE`）
+- `package.json`（宿主读取框架版本）
+- 合规文件：`LICENSE`、`LICENSE-DOCS`、`NOTICE`、`THIRD-PARTY-NOTICES.md`、`licenses/`
+
+说明文档 `README.md`、`CHANGELOG.md`、`COMPATIBILITY.md`、`docs/`、`types/`，以及仅供构建/文档使用的 `assets/` 源图和 `README-便携版.txt` 不进入发行包；文档与类型在仓库/发布页查看，图标在构建时嵌入启动器、管理器宿主与 UI 产物。
 
 ## 目录
 
@@ -38,13 +42,19 @@ ExtraNCM-<version>-win-x64\
   app\
     <version>\
       node.exe
+      package.json
       src\
+      scripts\
       build\
       ui\dist\
       helper\bin\
       data\
       node_modules/fflate
-  README-便携版.txt
+      licenses\
+      LICENSE
+      LICENSE-DOCS
+      NOTICE
+      THIRD-PARTY-NOTICES.md
 ~~~
 
 用户数据不在程序目录：
@@ -116,7 +126,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 2. 修改 `current.txt`；
 3. 重启 `ExtraNCM.exe`。
 
-更新成功后新 host 会保留当前 `app/<version>`，清理旧版本目录；更新暂存/旧备份目录也会清理。不提供自动回滚。
+更新成功后新 host 会保留当前 `app/<version>`，清理旧版本目录；更新暂存/旧备份目录也会清理，旧版随包 `README-便携版.txt` 残留会一并删除。不提供自动回滚。
 
 卸载：
 

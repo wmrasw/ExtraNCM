@@ -16,10 +16,29 @@ const APP = join(OUT, 'app', VERSION);
 const CSC = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe';
 // host 运行时直接调用的 PowerShell 脚本；便携/安装包必须与 src 一起打包。
 export const RUNTIME_SCRIPTS = ['focus-client.ps1', 'manager-window.ps1', 'open-folder.ps1'];
-// src/page 已构建进 build/runtime.js，宿主运行时不读取页面源码。
-export const PORTABLE_SRC_EXCLUDES = ['page'];
+// 发行包只保留运行与合规文件：
+// - src/page/ 已内建进 build/runtime.js；
+// - 下列 shared 源文件宿主 main.mjs 不可达（仅构建期/页面运行时使用）；
+// - data/selectors.json 仅开发期兼容脚本使用。
+export const PORTABLE_SRC_EXCLUDES = ['page', 'shared/native-menu.mjs', 'shared/overlay-position.mjs', 'shared/plugin-env.mjs'];
+export const PORTABLE_DATA_EXCLUDES = ['selectors.json'];
+// 根目录仅保留运行所需与合规文件；README/CHANGELOG/COMPATIBILITY 等说明文档留在仓库与发布页。
+export const PACKAGE_ROOT_FILES = ['LICENSE', 'LICENSE-DOCS', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'package.json'];
 // Node ESM 只解析 exports 的 node.import 入口；esm/index.mjs 无本地依赖。
 export const FFLATE_RUNTIME_FILES = ['package.json', 'esm/index.mjs', 'LICENSE'];
+// 合规必需：许可证弹窗与 THIRD-PARTY-NOTICES 列出的第三方许可证。
+export const LICENSE_FILES = [
+  ['node/LICENSE', 'node-LICENSE'],
+  ['node/README.md', 'node-README.md'],
+  ['fflate/LICENSE', 'fflate-LICENSE'],
+  ['react/LICENSE', 'react-LICENSE'],
+  ['react-dom/LICENSE', 'react-dom-LICENSE'],
+  ['arco/LICENSE', 'arco-LICENSE'],
+  ['webview2/LICENSE.txt', 'webview2-LICENSE.txt'],
+  ['webview2/NOTICE.txt', 'webview2-NOTICE.txt'],
+  ['antdui/LICENSE', 'antdui-LICENSE'],
+  ['naudio/LICENSE', 'naudio-LICENSE']
+];
 
 function must(rel, hint) {
   const p = join(ROOT, rel);
@@ -142,29 +161,6 @@ function compileLauncher() {
   if (r.stderr) process.stderr.write(r.stderr);
   if (r.status !== 0) throw new Error('launcher 编译失败，exit ' + r.status);
 }
-function portableReadme() {
-  return [
-    'ExtraNCM 便携版 ' + VERSION,
-    '',
-    '运行：双击 ExtraNCM.exe',
-    '数据：%LOCALAPPDATA%\\ExtraNCM',
-    '管理器：全局热键 Ctrl+Alt+Shift+M，或 ExtraNCM.exe --manager',
-    '',
-    '程序结构：',
-    '  ExtraNCM.exe          启动器',
-    '  current.txt           当前版本',
-    '  app/<version>/        框架、Node、UI、管理器',
-    '',
-    '升级：替换 app/<version> 并修改 current.txt，或直接使用新版本完整包。',
-    '卸载：删除整个 ExtraNCM 目录；如不再需要配置，再删除 %LOCALAPPDATA%\\ExtraNCM。',
-    '',
-    '注意：未做代码签名，首次运行 Windows SmartScreen 可能提示。',
-    '需要 Microsoft Edge WebView2 Runtime（Win10/11 通常已安装）。',
-    '第三方许可证见 app/<version>/licenses/ 与 THIRD-PARTY-NOTICES.md。',
-    ''
-  ].join('\r\n');
-}
-
 function main() {
   const NO_ZIP = process.argv.includes('--no-zip');
   ensureBuild();
@@ -174,37 +170,19 @@ function main() {
 
   copyDir(join(ROOT, 'src'), join(APP, 'src'), { exclude: PORTABLE_SRC_EXCLUDES });
   for (const f of RUNTIME_SCRIPTS) copyFile(join(ROOT, 'scripts', f), join(APP, 'scripts', f));
-  copyDir(join(ROOT, 'data'), join(APP, 'data'));
-  copyDir(join(ROOT, 'types'), join(APP, 'types'));
-  copyDir(join(ROOT, 'docs'), join(APP, 'docs'));
-  copyDir(join(ROOT, 'assets'), join(APP, 'assets'));
+  copyDir(join(ROOT, 'data'), join(APP, 'data'), { exclude: PORTABLE_DATA_EXCLUDES });
   copyDir(join(ROOT, 'build', 'manager-host'), join(APP, 'build', 'manager-host'));
   copyDir(join(ROOT, 'helper', 'bin'), join(APP, 'helper', 'bin'));
   copyDir(join(ROOT, 'ui', 'dist'), join(APP, 'ui', 'dist'));
   copyFile(join(ROOT, 'build', 'runtime.js'), join(APP, 'build', 'runtime.js'));
   copyFile(join(ROOT, 'build', 'build-info.json'), join(APP, 'build', 'build-info.json'));
-  for (const f of ['README.md', 'CHANGELOG.md', 'COMPATIBILITY.md', 'LICENSE', 'LICENSE-DOCS', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'package.json']) {
-    copyFile(join(ROOT, f), join(APP, f));
-  }
+  for (const f of PACKAGE_ROOT_FILES) copyFile(join(ROOT, f), join(APP, f));
   for (const f of FFLATE_RUNTIME_FILES) copyFile(join(ROOT, 'node_modules', 'fflate', f), join(APP, 'node_modules', 'fflate', f));
   copyFile(process.execPath, join(APP, 'node.exe'));
-  const LICENSE_FILES = [
-    ['node/LICENSE', 'node-LICENSE'],
-    ['node/README.md', 'node-README.md'],
-    ['fflate/LICENSE', 'fflate-LICENSE'],
-    ['react/LICENSE', 'react-LICENSE'],
-    ['react-dom/LICENSE', 'react-dom-LICENSE'],
-    ['arco/LICENSE', 'arco-LICENSE'],
-    ['webview2/LICENSE.txt', 'webview2-LICENSE.txt'],
-    ['webview2/NOTICE.txt', 'webview2-NOTICE.txt'],
-    ['antdui/LICENSE', 'antdui-LICENSE'],
-    ['naudio/LICENSE', 'naudio-LICENSE']
-  ];
   for (const [src, dest] of LICENSE_FILES) {
     copyFile(join(ROOT, 'third_party', src), join(APP, 'licenses', dest));
   }
   writeFileSync(join(OUT, 'current.txt'), VERSION + '\r\n', 'utf8');
-  writeFileSync(join(OUT, 'README-便携版.txt'), portableReadme(), 'utf8');
   compileLauncher();
   const size = (p) => { let n = 0; for (const name of readdirSync(p)) { const f = join(p, name); const s = statSync(f); n += s.isDirectory() ? size(f) : s.size; } return n; };
   console.log('目录:', OUT, (size(OUT) / 1048576).toFixed(1) + ' MB');
