@@ -1,4 +1,17 @@
 {
   "schemaVersion": 1,
-  "announcements": []
+  "announcements": [
+    {
+      "id": "first-announcement-2026-12",
+      "level": "info",
+      "title": "欢迎使用 ExtraNCM！",
+      "body": "近日，我 @wmrasw 做了一个给网易云音乐 3.1.x 用的插件框架 / 注入器 / 管理器！\n\n项目代码以 Apache License 2.0 开源，这意味着你可以自由地修改、分发此项目，甚至用于闭源项目（保留许可与版权声明即可）。\n\n另：如果可以，请帮忙在 ExtraNCM 主仓库点一个 Star，感激不尽 ：）当然，提 Issue 和 PR 也欢迎。\n\n（这是 ExtraNCM 的第一条公告）",
+      "publishedAt": "2026-12-30T13:49:42Z",
+      "minVersion": "1.1.41",
+      "link": {
+        "label": "ExtraNCM 主仓库",
+        "url": "https://github.com/wmrasw/ExtraNCM"
+      }
+    }
+  ]
 }
