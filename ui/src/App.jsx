@@ -85,6 +85,10 @@ function formatDateTimeValue(v) {
   return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString();
 }
 
+function announcementLevelColor(level) { return level === 'critical' ? 'red' : level === 'warning' ? 'orange' : 'arcoblue'; }
+function announcementLevelLabel(level) { return level === 'critical' ? '重要' : level === 'warning' ? '提醒' : '公告'; }
+function announcementInactiveLabel(reason) { return reason === 'scheduled' ? '尚未生效' : reason === 'version' ? '不适用当前版本' : '已过期'; }
+
 function Placeholder({ title, desc }) {
   return (
     <Card style={{ marginTop: 16 }}>
@@ -431,6 +435,9 @@ export default function App() {
   const [announcementMeta, setAnnouncementMeta] = useState({ stale: false, fetchedAt: null });
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementLoading, setAnnouncementLoading] = useState(false);
+  const [announcementDetailId, setAnnouncementDetailId] = useState(null);
+  const selectedAnnouncement = announcementDetailId ? announcements.find((a) => a && a.id === announcementDetailId) : null;
+  const announcementUnreadCount = announcements.filter((a) => a && a.active && !a.seen).length;
   const configFrameRef = useRef(null);
   const [settingsHotkey, setSettingsHotkey] = useState('Ctrl+Alt+Shift+M');
   const [settingsClientPath, setSettingsClientPath] = useState('');
@@ -618,10 +625,12 @@ export default function App() {
   }, []);
   const openAnnouncements = useCallback(async () => {
     announcementAutoOpenedRef.current = true;
+    setAnnouncementDetailId(null);
     setAnnouncementOpen(true);
     await loadAnnouncements();
   }, [loadAnnouncements]);
   const closeAnnouncements = useCallback(() => {
+    setAnnouncementDetailId(null);
     setAnnouncementOpen(false);
     const ids = announcements.filter((a) => a && a.active && !a.seen).map((a) => a.id);
     if (!ids.length) return;
@@ -637,6 +646,7 @@ export default function App() {
     if (announcementAutoOpenedRef.current || firstRunPath.open) return;
     if (announcements.some((a) => a && a.active && !a.seen)) {
       announcementAutoOpenedRef.current = true;
+      setAnnouncementDetailId(null);
       setAnnouncementOpen(true);
     }
   }, [announcements, firstRunPath.open]);
@@ -3559,23 +3569,52 @@ export default function App() {
       >
         {announcementLoading && !announcements.length ? <div className="ncm-muted">正在读取公告…</div> : null}
         {!announcementLoading && !announcements.length ? <div className="ncm-muted">暂无公告</div> : null}
-        {announcementMeta.stale && announcements.length ? <div className="ncm-muted" style={{ marginBottom: 8 }}>公告刷新失败，当前显示上次缓存的内容。</div> : null}
-        {announcements.map((a) => (
-          <div key={a.id} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        {announcementMeta.stale && announcements.length ? <div className="ncm-muted" style={{ marginBottom: 10 }}>公告刷新失败，当前显示上次缓存的内容。</div> : null}
+        {selectedAnnouncement ? (
+          <div>
+            <Button size="small" type="text" onClick={() => setAnnouncementDetailId(null)} style={{ paddingLeft: 0, marginBottom: 8 }}>← 返回公告列表</Button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Tag color={a.level === 'critical' ? 'red' : a.level === 'warning' ? 'orange' : 'arcoblue'}>{a.level === 'critical' ? '重要' : a.level === 'warning' ? '提醒' : '公告'}</Tag>
-              {!a.active ? <Tag color="gray">{a.inactiveReason === 'scheduled' ? '尚未生效' : a.inactiveReason === 'version' ? '不适用当前版本' : '已过期'}</Tag> : null}
-              {a.seen && a.active ? <Tag color="gray">已读</Tag> : null}
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{a.title}</span>
+              <Tag color={announcementLevelColor(selectedAnnouncement.level)}>{announcementLevelLabel(selectedAnnouncement.level)}</Tag>
+              {selectedAnnouncement.active && !selectedAnnouncement.seen ? <Tag color="green">未读</Tag> : null}
+              {selectedAnnouncement.active && selectedAnnouncement.seen ? <Tag color="gray">已读</Tag> : null}
+              {!selectedAnnouncement.active ? <Tag color="gray">{announcementInactiveLabel(selectedAnnouncement.inactiveReason)}</Tag> : null}
             </div>
-            <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: 8, lineHeight: 1.7 }}>{a.body}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6, flexWrap: 'wrap' }}>
-              {a.publishedAt ? <span className="ncm-muted">{formatDateTimeValue(a.publishedAt)}</span> : null}
-              {a.link ? <Button size="small" type="text" onClick={() => openUrl(a.link.url)}>{a.link.label || '查看详情'}</Button> : null}
+            <div style={{ fontSize: 18, fontWeight: 600, marginTop: 8, lineHeight: 1.5 }}>{selectedAnnouncement.title}</div>
+            <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: 12, lineHeight: 1.8 }}>{selectedAnnouncement.body}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
+              {selectedAnnouncement.publishedAt ? <span className="ncm-muted">{formatDateTimeValue(selectedAnnouncement.publishedAt)}</span> : null}
+              {selectedAnnouncement.link ? <Button size="small" type="text" onClick={() => openUrl(selectedAnnouncement.link.url)}>{selectedAnnouncement.link.label || '查看详情'}</Button> : null}
             </div>
           </div>
-        ))}
-        {announcementLoading && announcements.length ? <div className="ncm-muted" style={{ marginTop: 8 }}>正在刷新公告…</div> : null}
+        ) : (
+          <div>
+            {announcements.length ? <div className="ncm-muted" style={{ marginBottom: 10 }}>共 {announcements.length} 条公告 · 未读 {announcementUnreadCount} 条</div> : null}
+            {announcements.map((a) => (
+              <div
+                key={a.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setAnnouncementDetailId(a.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAnnouncementDetailId(a.id); } }}
+                style={{ padding: '12px 14px', marginBottom: 10, borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)', background: a.active && !a.seen ? 'rgba(255,255,255,0.04)' : 'transparent', cursor: 'pointer' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <Tag color={announcementLevelColor(a.level)}>{announcementLevelLabel(a.level)}</Tag>
+                  {a.active && !a.seen ? <Tag color="green">未读</Tag> : null}
+                  {a.active && a.seen ? <Tag color="gray">已读</Tag> : null}
+                  {!a.active ? <Tag color="gray">{announcementInactiveLabel(a.inactiveReason)}</Tag> : null}
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>{a.title}</span>
+                </div>
+                <div style={{ marginTop: 8, color: '#c9cdd4', lineHeight: 1.65, whiteSpace: 'pre-wrap', wordBreak: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.body}</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
+                  <span className="ncm-muted">{a.publishedAt ? formatDateTimeValue(a.publishedAt) : '长期有效'}</span>
+                  <span className="ncm-muted">查看详情 →</span>
+                </div>
+              </div>
+            ))}
+            {announcementLoading && announcements.length ? <div className="ncm-muted" style={{ marginTop: 4 }}>正在刷新公告…</div> : null}
+          </div>
+        )}
       </Modal>
       {messageContextHolder}
       {notificationContextHolder}

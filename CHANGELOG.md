@@ -5,7 +5,7 @@
 ### Added
 
 - 只读公告：根目录 `announcements.json` 静态 feed；host 拉取校验、6 小时缓存与失败回退；`GET /api/app/announcements`、`POST /api/app/announcements/seen`；已读保存在 `app.announcementsSeen`（最多 200 个）。
-- 管理器：标题栏「…」菜单新增「公告」入口；打开管理器时若有当前有效且未读公告自动弹窗（首次配置弹窗关闭后再弹），关闭即记已读；弹窗支持纯文本、重要/提醒/公告标签、未生效/过期/版本不适用标识、白名单 HTTPS 外链与手动刷新。
+- 管理器：标题栏「…」菜单新增「公告」入口；打开管理器时若有当前有效且未读公告自动弹窗（首次配置弹窗关闭后再弹），关闭即记已读；弹窗默认显示公告总览卡片（标题/摘要/级别/已读状态），点击进入完整详情并可返回列表；支持纯文本、重要/提醒/公告标签、未生效/过期/版本不适用标识、白名单 HTTPS 外链与手动刷新。
 - 本地预览参数 `--announcements-file=<path>` / `--announcements-url=<url>`（及 `EXTRANCM_ANNOUNCEMENTS_FILE` / `EXTRANCM_ANNOUNCEMENTS_URL`）；文档 [docs/framework/announcements.md](docs/framework/announcements.md)；新增 `test/announcements.test.mjs`（6 项）。
 - 公告只作为纯文本展示数据：不渲染 HTML、不执行脚本/命令、不提供远程配置/开关或自动更新；校验 schema、字段长度/数量、时间/版本范围与 HTTPS 外链白名单；失败静默回退缓存，不阻塞启动。
 
