@@ -12,7 +12,7 @@ body { background: #17181b; }
 .ncm-sider { height: 100vh; overflow: hidden; background: #1b1c21; border-right: 1px solid #2a2b31; }
 .ncm-sider .arco-layout-sider-children { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .ncm-sider .arco-layout-sider-children > .arco-menu { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.ncm-sider-footer { flex: 0 0 auto; margin-top: auto; padding: 8px 0 12px; }
+.ncm-sider-footer { flex: 0 0 auto; margin-top: auto; padding: 0; background: var(--color-menu-dark-bg, #232324); }
 .ncm-sider-footer .arco-menu { background: var(--color-menu-dark-bg, #232324); }
 .ncm-shell > .arco-layout { height: 100vh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .ncm-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid #2a2b31; background: #1b1c21; flex-shrink: 0; }
