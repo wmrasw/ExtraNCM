@@ -64,7 +64,7 @@ ExtraNCM 是独立的 clean-room 实现，不是 BetterNCM 的官方分支或续
 ### 5 分钟上手
 
 1. **启动**：运行安装版快捷方式或便携版 `ExtraNCM.exe`。官方客户端模式会启动 host 并启动 / 注入网易云；Open Orpheus 模式只打开管理器，由 OO 自己的入口启动 OO。
-2. **打开管理器**：客户端内按 `Ctrl+Alt+Shift+M`（可在设置修改），或使用桌面“ExtraNCM 管理器”快捷方式。标题栏「…」→「公告」可查看维护者公告；有未读「重要」公告时管理器打开后直接弹出该条公告，其余未读只在右上角提示「有 N 条新公告」（查看公告 / 忽略）。
+2. **打开管理器**：客户端内按 `Ctrl+Alt+Shift+M`（可在设置修改），或使用桌面“ExtraNCM 管理器”快捷方式。标题栏「…」→「收件箱」可查看维护者公告；有未读「重要」公告时管理器打开后直接弹出该条公告，其余未读只在右上角提示「有 N 条新公告」（查看公告 / 忽略）。
 3. **安装插件**：在「插件」页“安装本地插件”，或在「市场」页浏览权限与兼容性后安装。官方源为 [ExtraNCM-plugins](https://github.com/wmrasw/ExtraNCM-plugins)（当前只收录 `spectrum-overlay`）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json)，不进入市场索引。
 4. **启用与配置**：插件可随时启用 / 禁用；有配置的插件出现在「配置」页。主题与播放页是独占槽位，冲突时管理器会提示。
 5. **更新与卸载**：在「关于」页检查更新；ExtraNCM 可按普通 Windows 应用卸载。

@@ -3604,7 +3604,7 @@ export default function App() {
         ) : null}
       </Modal>
       <Modal
-        title="公告"
+        title={selectedAnnouncement ? '公告' : '收件箱'}
         visible={announcementOpen}
         onCancel={closeAnnouncements}
         className="ncm-announcement-modal"
@@ -3617,11 +3617,11 @@ export default function App() {
         )}
       >
         {announcementLoading && !announcements.length ? <div className="ncm-muted">正在读取公告…</div> : null}
-        {!announcementLoading && !announcements.length ? <div className="ncm-muted">暂无公告</div> : null}
+        {!announcementLoading && !announcements.length ? <div className="ncm-muted">收件箱里暂时没有公告</div> : null}
         {announcementMeta.stale && announcements.length ? <div className="ncm-muted" style={{ marginBottom: 10 }}>公告刷新失败，当前显示上次缓存的内容。</div> : null}
         {selectedAnnouncement ? (
           <div>
-            <Button size="small" type="text" onClick={() => setAnnouncementDetailId(null)} style={{ paddingLeft: 0, marginBottom: 8 }}>← 返回公告列表</Button>
+            <Button size="small" type="text" onClick={() => setAnnouncementDetailId(null)} style={{ paddingLeft: 0, marginBottom: 8 }}>← 返回收件箱</Button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Tag color={announcementLevelColor(selectedAnnouncement.level)}>{announcementLevelLabel(selectedAnnouncement.level)}</Tag>
               {selectedAnnouncement.active && !selectedAnnouncement.seen ? <Tag color="green">未读</Tag> : null}

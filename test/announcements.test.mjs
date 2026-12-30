@@ -179,7 +179,10 @@ test('announcements: UI and manager-host are read-only wired (menu item, auto fe
   const host = readFileSync(new URL('../manager-host/ManagerHost.cs', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../src/main.mjs', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../ui/src/style.css', import.meta.url), 'utf8');
-  assert.ok(host.includes('new AntdUI.ContextMenuStripItem("公告")'));
+  assert.ok(host.includes('new AntdUI.ContextMenuStripItem("收件箱")'));
+  assert.ok(host.includes('inboxSvg'));
+  assert.ok(host.includes('M20 4H4c-1.1'));
+  assert.ok(!host.includes('noticeSvg'));
   assert.ok(host.includes('ID = "announcements"'));
   assert.ok(host.includes('PostWebMessageAsString("open-announcements")'));
   assert.ok(app.includes('/api/app/announcements'));
@@ -187,7 +190,9 @@ test('announcements: UI and manager-host are read-only wired (menu item, auto fe
   assert.ok(app.includes("event.data === 'open-announcements'"));
   assert.ok(app.includes('setAnnouncementOpen(true)'));
   assert.ok(app.includes('announcementDetailId'));
-  assert.ok(app.includes('返回公告列表'));
+  assert.ok(app.includes('返回收件箱'));
+  assert.ok(app.includes("selectedAnnouncement ? '公告' : '收件箱'"));
+  assert.ok(app.includes('收件箱里暂时没有公告'));
   assert.ok(app.includes('查看详情 →'));
   assert.ok(app.includes("a.level === 'critical'"));
   assert.ok(app.includes("' 条新公告'"));
