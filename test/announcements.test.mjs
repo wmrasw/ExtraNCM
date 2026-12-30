@@ -193,12 +193,15 @@ test('announcements: UI and manager-host are read-only wired (menu item, auto fe
   assert.ok(app.includes("' 条新公告'"));
   assert.ok(app.includes('查看公告'));
   assert.ok(app.includes('ncm-announcement-modal'));
-  assert.ok(app.includes('alignCenter={false}'));
+  assert.ok(!app.includes('alignCenter={false}'));
   assert.ok(css.includes('.ncm-announcement-modal .arco-modal-content'));
-  assert.ok(css.includes('max-height: calc(100vh - 48px)'));
-  assert.ok(css.includes('.arco-modal.ncm-announcement-modal > div'));
+  assert.ok(css.includes('max-height: calc(100vh - 168px)'));
+  assert.ok(css.includes('overflow-y: auto'));
   assert.ok(app.includes('borderRadius: 2'));
   assert.ok(app.includes('ignoreAnnouncementHint'));
+  assert.ok(app.includes('showAnnouncementHint'));
+  assert.ok(app.includes('markAnnouncementIdsSeen'));
+  assert.ok(app.includes('announcementUnseenActive'));
   assert.ok(app.includes('>忽略</Button>'));
   assert.ok(app.includes('setAnnouncementDetailId(important'));
   assert.ok(main.includes('createAnnouncementService('));

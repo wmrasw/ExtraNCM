@@ -88,6 +88,7 @@ function formatDateTimeValue(v) {
 function announcementLevelColor(level) { return level === 'critical' ? 'red' : level === 'warning' ? 'orange' : 'arcoblue'; }
 function announcementLevelLabel(level) { return level === 'critical' ? '重要' : level === 'warning' ? '提醒' : '公告'; }
 function announcementInactiveLabel(reason) { return reason === 'scheduled' ? '尚未生效' : reason === 'version' ? '不适用当前版本' : '已过期'; }
+function announcementUnseenActive(list) { return (Array.isArray(list) ? list : []).filter((a) => a && a.active && !a.seen); }
 const ANNOUNCEMENT_HINT_ID = 'announcements-unread-hint';
 
 function Placeholder({ title, desc }) {
@@ -631,43 +632,28 @@ export default function App() {
     setAnnouncementOpen(true);
     await loadAnnouncements();
   }, [loadAnnouncements]);
+  const markAnnouncementIdsSeen = useCallback((ids) => {
+    const wanted = Array.isArray(ids) ? ids.filter(Boolean) : [];
+    if (!wanted.length) return;
+    setAnnouncements((prev) => prev.map((a) => (a && wanted.indexOf(a.id) >= 0 ? Object.assign({}, a, { seen: true }) : a)));
+    try { apiPost('/api/app/announcements/seen', { ids: wanted }).catch(() => {}); } catch (e) {}
+  }, []);
   const markActiveAnnouncementsSeen = useCallback(() => {
-    const ids = announcements.filter((a) => a && a.active && !a.seen).map((a) => a.id);
-    if (!ids.length) return;
-    setAnnouncements((prev) => prev.map((a) => (a && a.active ? Object.assign({}, a, { seen: true }) : a)));
-    try { apiPost('/api/app/announcements/seen', { ids: ids }).catch(() => {}); } catch (e) {}
-  }, [announcements]);
-  const closeAnnouncements = useCallback(() => {
-    setAnnouncementDetailId(null);
-    setAnnouncementOpen(false);
-    markActiveAnnouncementsSeen();
-  }, [markActiveAnnouncementsSeen]);
+    const ids = announcementUnseenActive(announcements).map((a) => a.id);
+    if (ids.length) markAnnouncementIdsSeen(ids);
+  }, [announcements, markAnnouncementIdsSeen]);
   const ignoreAnnouncementHint = useCallback(() => {
     try { notificationApiRef.current.remove(ANNOUNCEMENT_HINT_ID); } catch (e) {}
     markActiveAnnouncementsSeen();
   }, [markActiveAnnouncementsSeen]);
-  useEffect(() => {
-    const timer = setTimeout(() => { loadAnnouncements(); }, 800);
-    return () => clearTimeout(timer);
-  }, [loadAnnouncements]);
-  // 打开管理器后的首次提醒：有未读「重要」公告才直接弹窗；只有提醒/公告时只弹「有 N 条新公告」提示。
-  // 首次启动的客户端路径弹窗尚未关闭时先让位，避免重叠；每次页面加载最多提醒一次。
-  useEffect(() => {
-    if (announcementNotifiedRef.current || firstRunPath.open) return;
-    const unseen = announcements.filter((a) => a && a.active && !a.seen);
-    if (!unseen.length) return;
-    announcementNotifiedRef.current = true;
-    if (unseen.some((a) => a.level === 'critical')) {
-      const important = unseen.find((a) => a.level === 'critical');
-      setAnnouncementDetailId(important ? important.id : null);
-      setAnnouncementOpen(true);
-      return;
-    }
+  const showAnnouncementHint = useCallback((count) => {
+    const n = Number(count) || 0;
+    if (n <= 0) return;
     try {
       notificationApiRef.current.info({
         id: ANNOUNCEMENT_HINT_ID,
         title: '公告',
-        content: '有 ' + unseen.length + ' 条新公告',
+        content: '有 ' + n + ' 条新公告',
         btn: (
           <Space size={8}>
             <Button size="small" onClick={() => ignoreAnnouncementHint()}>忽略</Button>
@@ -678,7 +664,40 @@ export default function App() {
         closable: true
       });
     } catch (e) {}
-  }, [announcements, firstRunPath.open, ignoreAnnouncementHint, openAnnouncements]);
+  }, [ignoreAnnouncementHint, openAnnouncements]);
+  const closeAnnouncements = useCallback(() => {
+    const shown = selectedAnnouncement;
+    setAnnouncementDetailId(null);
+    setAnnouncementOpen(false);
+    if (shown) {
+      // 详情只确认当前这一条；其余未读转为「有 N 条新公告」提示，不再被静默吞掉。
+      const seenIds = shown.active && !shown.seen ? [shown.id] : [];
+      if (seenIds.length) markAnnouncementIdsSeen(seenIds);
+      const remaining = announcementUnseenActive(announcements).filter((a) => seenIds.indexOf(a.id) < 0);
+      if (remaining.length) showAnnouncementHint(remaining.length);
+      return;
+    }
+    markActiveAnnouncementsSeen();
+  }, [announcements, markActiveAnnouncementsSeen, markAnnouncementIdsSeen, selectedAnnouncement, showAnnouncementHint]);
+  useEffect(() => {
+    const timer = setTimeout(() => { loadAnnouncements(); }, 800);
+    return () => clearTimeout(timer);
+  }, [loadAnnouncements]);
+  // 打开管理器后的首次提醒：有未读「重要」公告才直接弹窗；只有提醒/公告时只弹「有 N 条新公告」提示。
+  // 首次启动的客户端路径弹窗尚未关闭时先让位，避免重叠；每次页面加载最多提醒一次。
+  useEffect(() => {
+    if (announcementNotifiedRef.current || firstRunPath.open) return;
+    const unseen = announcementUnseenActive(announcements);
+    if (!unseen.length) return;
+    announcementNotifiedRef.current = true;
+    if (unseen.some((a) => a.level === 'critical')) {
+      const important = unseen.find((a) => a.level === 'critical');
+      setAnnouncementDetailId(important ? important.id : null);
+      setAnnouncementOpen(true);
+      return;
+    }
+    showAnnouncementHint(unseen.length);
+  }, [announcements, firstRunPath.open, showAnnouncementHint]);
   useEffect(() => {
     const webview = window.chrome && window.chrome.webview;
     if (!webview || typeof webview.addEventListener !== 'function') return undefined;
@@ -3588,7 +3607,6 @@ export default function App() {
         title="公告"
         visible={announcementOpen}
         onCancel={closeAnnouncements}
-        alignCenter={false}
         className="ncm-announcement-modal"
         style={{ width: 'min(720px, calc(100vw - 80px))' }}
         footer={(
