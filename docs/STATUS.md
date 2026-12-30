@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.1.40** |
 | 最新发布 | **1.1.40**（2026-12-30） |
-| 发布 tag | `v1.1.39` → `4c64506`；Release run `52568932221`（dry-run `52568607345`），发布 2026-12-29T17:01:07Z |
+| 发布 tag | `v1.1.40` → `fe9fb26`；Release run `52712314406`（dry-run `52711948066`），发布 2026-12-30T08:42:13Z |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -15,8 +15,9 @@
 
 ## 最近验证摘要
 
-- 2026-12-30 发行包仅保留运行与合规文件：移出 `docs/`、`types/`、`assets/`、根目录 README/CHANGELOG/COMPATIBILITY、`data/selectors.json` 与 3 个宿主不可达 `src/shared` 文件；包内 72 运行 + 15 合规，便携版根目录另附精简 `README-便携版.txt`（便携包 88 文件；安装器排除后 87 文件；便携更新时刷新），本地便携目录 110.9 → 104.4 MB、ZIP 46,629,667 B → 41,550,657 B（226 → 92 entries）、安装器 35,508,707 B → 31,064,283 B；打包后宿主实跑 `/api/health` 200、runtimeVersion 1.1.39、10 项许可证全部可读、`/ui/` 200、fflate 解压探针通过、shutdown 退出码 0；main **323 pass** / `check` 191 文件（未发布，进入下个版本）。
-- 2026-12-30 修复 Windows 字面量 `%SystemDrive%` 缓存目录问题：启动器/宿主启动时兜底补齐 `SystemDrive`/`ProgramData`，v2 `ctx.process.spawn` 环境白名单补入两项；去掉 `SystemDrive`/`ProgramData` 后启动源码 host，子进程实测得到 `SD=C:`、`PD=C:\ProgramData` 且工作目录未生成 `%SystemDrive%`；清理安装目录/仓库/OO 目录历史残留；main **317 pass** / `check` 191 文件（未发布，进入下个版本；OO 适配器 v2 白名单同类问题在 OO 轮次处理）。
+- 1.1.40：发布资产 ZIP 42,841,112 → 37,763,516 B（225 → 92 entries，-5,077,596 B / -11.9%）、Setup 32,818,292 → 28,374,414 B（-4,443,878 B / -13.5%）；包内 72 运行 + 15 合规 + 便携 README（88 文件；安装版 87 文件）；修复 Windows 字面量 `%SystemDrive%` 缓存目录残留；插件契约与客户端兼容目标不变。
+- 2026-12-30 发行包仅保留运行与合规文件：移出 `docs/`、`types/`、`assets/`、根目录 README/CHANGELOG/COMPATIBILITY、`data/selectors.json` 与 3 个宿主不可达 `src/shared` 文件；包内 72 运行 + 15 合规，便携版根目录另附精简 `README-便携版.txt`（便携包 88 文件；安装器排除后 87 文件；便携更新时刷新），本地便携目录 110.9 → 104.4 MB、ZIP 46,629,667 B → 41,550,657 B（226 → 92 entries）、安装器 35,508,707 B → 31,064,283 B；打包后宿主实跑 `/api/health` 200、runtimeVersion 1.1.39、10 项许可证全部可读、`/ui/` 200、fflate 解压探针通过、shutdown 退出码 0；main **323 pass** / `check` 191 文件（随 1.1.40 发布）。
+- 2026-12-30 修复 Windows 字面量 `%SystemDrive%` 缓存目录问题：启动器/宿主启动时兜底补齐 `SystemDrive`/`ProgramData`，v2 `ctx.process.spawn` 环境白名单补入两项；去掉 `SystemDrive`/`ProgramData` 后启动源码 host，子进程实测得到 `SD=C:`、`PD=C:\ProgramData` 且工作目录未生成 `%SystemDrive%`；清理安装目录/仓库/OO 目录历史残留；main **317 pass** / `check` 191 文件（随 1.1.40 发布；OO 适配器 v2 白名单同类问题在 OO 轮次处理）。
 - 1.1.39：客户端兼容目标更新至网易云音乐 3.1.46.205697（基线探针、P0 10/10、smoke 16 pass / 1 skip）；v1 `app.exec` 子进程注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>`，修复 skyline-lyric 等 BetterNCM 伴生程序数据目录不一致；新增 `test/plugin-exec-env.test.mjs`（main 314 pass / check 191 文件）；不改 v2 契约与插件 API。
 - 2026-12-30 v1 `app.exec` 适配：子进程环境注入 `BETTERNCM_PROFILE=<ExtraNCM 数据目录>`，修复 skyline-lyric 0.1.1 overlay 数据目录不一致；默认环境复测启动成功（端口 60247 / health 200），main **314 pass** / `check` 191 文件；修复在 master，待下个版本发布。
 - 2026-12-30 新市场插件抽测：OriginalCoverDL 0.1.1 加载与 3.1 hijack 生效；FrontendPlay3 1.01 / NCMParametricEQ 1.01 隔离加载通过；skyline-lyric 0.1.1 默认环境启动失败已定位并完成源码适配（见上一条）；原生 ncm-tweaks / SettingsSaveFix 仍阻断；BetterMV 1.2.2 配置页与 MV 开关抽测通过。详见 [COMPATIBILITY](../COMPATIBILITY.md)。
@@ -28,7 +29,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.39 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.39)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.40 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.40)。
 
 ## 已知限制
 

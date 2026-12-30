@@ -14,7 +14,7 @@
 
 ### Verification
 
-- 1.1.40：main **323 pass**；`npm run check` 191 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable`（104.4 MB 目录；ZIP 41,550,653 B / 92 entries，88 文件；便携根目录含 `README-便携版.txt`）与 `build:installer`（Setup 31,070,809 B；VersionInfo 1.1.40，安装版 87 文件）本地构建通过；`a83d3fd` 的 CI 与 Windows build 通过；`%SystemDrive%` 修复复测与发行包精简实跑验证通过（宿主健康检查、10 项许可证、UI、fflate、helper、正常退出）。
+- 1.1.40：main **323 pass**；`npm run check` 191 文件 0 失败；`check:links` 46 文件；`build:examples` 10 个示例；`build:portable`（104.4 MB 目录；ZIP 41,550,653 B / 92 entries，88 文件；便携根目录含 `README-便携版.txt`）与 `build:installer`（Setup 31,070,809 B；VersionInfo 1.1.40，安装版 87 文件）本地构建通过；`a83d3fd` 的 CI 与 Windows build 通过；`%SystemDrive%` 修复复测与发行包精简实跑验证通过（宿主健康检查、10 项许可证、UI、fflate、helper、正常退出）。发布 tag `v1.1.40` → `fe9fb26`；Release run `52712314406`（dry-run `52711948066`），发布 2026-12-30T08:42:13Z；最终资产 Setup `4f237500…` 28,374,414 B / ZIP `60012c4b…` 37,763,516 B（92 entries，88 文件）/ SHA256SUMS `1b3475f5…` 186 B；`update.json` 由 `32b1c6f` 推回（842 B，sha256 `7ffb7a9c…`）。
 
 ## [1.1.39] - 2026-12-30
 
