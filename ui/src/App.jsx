@@ -631,14 +631,21 @@ export default function App() {
     setAnnouncementOpen(true);
     await loadAnnouncements();
   }, [loadAnnouncements]);
-  const closeAnnouncements = useCallback(() => {
-    setAnnouncementDetailId(null);
-    setAnnouncementOpen(false);
+  const markActiveAnnouncementsSeen = useCallback(() => {
     const ids = announcements.filter((a) => a && a.active && !a.seen).map((a) => a.id);
     if (!ids.length) return;
     setAnnouncements((prev) => prev.map((a) => (a && a.active ? Object.assign({}, a, { seen: true }) : a)));
     try { apiPost('/api/app/announcements/seen', { ids: ids }).catch(() => {}); } catch (e) {}
   }, [announcements]);
+  const closeAnnouncements = useCallback(() => {
+    setAnnouncementDetailId(null);
+    setAnnouncementOpen(false);
+    markActiveAnnouncementsSeen();
+  }, [markActiveAnnouncementsSeen]);
+  const ignoreAnnouncementHint = useCallback(() => {
+    try { notificationApiRef.current.remove(ANNOUNCEMENT_HINT_ID); } catch (e) {}
+    markActiveAnnouncementsSeen();
+  }, [markActiveAnnouncementsSeen]);
   useEffect(() => {
     const timer = setTimeout(() => { loadAnnouncements(); }, 800);
     return () => clearTimeout(timer);
@@ -651,7 +658,8 @@ export default function App() {
     if (!unseen.length) return;
     announcementNotifiedRef.current = true;
     if (unseen.some((a) => a.level === 'critical')) {
-      setAnnouncementDetailId(null);
+      const important = unseen.find((a) => a.level === 'critical');
+      setAnnouncementDetailId(important ? important.id : null);
       setAnnouncementOpen(true);
       return;
     }
@@ -660,12 +668,17 @@ export default function App() {
         id: ANNOUNCEMENT_HINT_ID,
         title: '公告',
         content: '有 ' + unseen.length + ' 条新公告',
-        btn: <Button size="small" type="primary" onClick={() => openAnnouncements()}>查看公告</Button>,
+        btn: (
+          <Space size={8}>
+            <Button size="small" onClick={() => ignoreAnnouncementHint()}>忽略</Button>
+            <Button size="small" type="primary" onClick={() => openAnnouncements()}>查看公告</Button>
+          </Space>
+        ),
         duration: 8000,
         closable: true
       });
     } catch (e) {}
-  }, [announcements, firstRunPath.open, openAnnouncements]);
+  }, [announcements, firstRunPath.open, ignoreAnnouncementHint, openAnnouncements]);
   useEffect(() => {
     const webview = window.chrome && window.chrome.webview;
     if (!webview || typeof webview.addEventListener !== 'function') return undefined;

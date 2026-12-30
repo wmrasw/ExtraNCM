@@ -191,6 +191,9 @@ test('announcements: UI and manager-host are read-only wired (menu item, auto fe
   assert.ok(app.includes("a.level === 'critical'"));
   assert.ok(app.includes("' 条新公告'"));
   assert.ok(app.includes('查看公告'));
+  assert.ok(app.includes('ignoreAnnouncementHint'));
+  assert.ok(app.includes('>忽略</Button>'));
+  assert.ok(app.includes('setAnnouncementDetailId(important'));
   assert.ok(main.includes('createAnnouncementService('));
   assert.ok(main.includes('getAnnouncements:'));
   assert.ok(main.includes('markAnnouncementsSeen:'));
