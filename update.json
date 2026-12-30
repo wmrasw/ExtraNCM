@@ -1,16 +1,16 @@
 {
-  "version": "1.1.39",
+  "version": "1.1.40",
   "channel": "stable",
-  "releasedAt": "2026-12-29",
-  "notes": "客户端兼容目标升级至网易云音乐 3.1.46.205697；v1 app.exec 子进程提供 BetterNCM 兼容数据目录（BETTERNCM_PROFILE），修复 skyline-lyric 等伴生程序启动；补充 BetterNCM 市场新增插件与 BetterMV 1.2.2 兼容记录；不改 v2 契约与插件 API。",
+  "releasedAt": "2026-12-30",
+  "notes": "修复 Windows 字面量 %SystemDrive% 缓存目录残留；便携版/安装版仅保留运行必需与合规必需文件（ZIP 减少约 5.08 MB / 10.9%，安装器减少约 4.44 MB / 12.5%），便携包附精简使用说明 README-便携版.txt；不改插件契约与客户端兼容目标。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.39/ExtraNCM-Setup-1.1.39.exe",
-    "sha256": "613874e67283559648169f7f3acfb0b21704b360d367cc242f800cabe3535c77",
-    "size": 32818292
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.40/ExtraNCM-Setup-1.1.40.exe",
+    "sha256": "4f237500759a3456e959c5cc98355f5b32a16be55266b1084a8e98dfd846639a",
+    "size": 28374414
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.39/ExtraNCM-1.1.39-win-x64.zip",
-    "sha256": "872f41c84d0cdf74721ce0327bfac8856604c964c966ff05b00daaed31164ca2",
-    "size": 42841112
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.40/ExtraNCM-1.1.40-win-x64.zip",
+    "sha256": "60012c4b9ff9017194c56f42083606d481189ee2f36571286e5d32c105016d4d",
+    "size": 37763516
   }
 }
