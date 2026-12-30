@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 便携版/安装版精简打包载荷：`src/page/` 页面运行时源码已内建进 `build/runtime.js`，不再随包复制；`node_modules/fflate` 仅保留 Node ESM 运行时所需的 `package.json`、`esm/index.mjs`、`LICENSE`；9 张仅内部证据引用的截图移至内部文档目录，公开 `docs/assets/screenshots/` 保留 14 张公开文档实际引用的截图。本地便携 ZIP 从 46,629,667 B / 226 entries 降至 43,748,882 B / 182 entries（-2,880,785 B，约 -6.2%），本地安装器从 35,508,707 B 降至 33,045,456 B（约 -6.9%），包内 `src/` 由 67 个文件降至 47 个。新增 `test/build-portable.test.mjs` 回归（main **319 pass** / `check` 191 文件）。
+
 ### Fixed
 
 - 子进程环境补齐 Windows 平台变量，避免 `SystemDrive` 缺失时 Windows 在进程工作目录生成字面量 `%SystemDrive%\ProgramData\Microsoft\Windows\Caches` 缓存目录：`ExtraNCM.exe` 启动器启动时兜底补齐 `SystemDrive`/`ProgramData`，宿主启动时同样兜底，v2 `ctx.process.spawn` 最小环境白名单加入 `SystemDrive`/`ProgramData`（仍不继承其他环境变量或 `BETTERNCM_PROFILE`）；新增回归覆盖，main **317 pass** / `check` 191 文件。

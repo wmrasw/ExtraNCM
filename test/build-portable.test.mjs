@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isStale, latestMtime, planPortableBuilds, readBuildInfoCommit, runtimeInputs, uiInputs } from '../scripts/build-portable.mjs';
+import { spawnSync } from 'node:child_process';
+import { copyDir, FFLATE_RUNTIME_FILES, isStale, latestMtime, planPortableBuilds, PORTABLE_SRC_EXCLUDES, readBuildInfoCommit, runtimeInputs, uiInputs } from '../scripts/build-portable.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
@@ -108,6 +109,49 @@ test('build-portable: 管理器宿主/helper 缺失仍沿用存在性检查', ()
   });
 });
 
+test('build-portable: 复制 src 时跳过已内建到 runtime.js 的页面运行时源码', () => {
+  const base = mkdtempSync(join(tmpdir(), 'extrancm-portable-src-'));
+  try {
+    const src = join(base, 'src');
+    touch(join(src, 'main.mjs'), SOURCE_TIME);
+    touch(join(src, 'host', 'server.mjs'), SOURCE_TIME);
+    touch(join(src, 'page', 'runtime', 'core.js'), SOURCE_TIME);
+    const dest = join(base, 'out');
+    copyDir(src, dest, { exclude: PORTABLE_SRC_EXCLUDES });
+    assert.ok(existsSync(join(dest, 'main.mjs')), '宿主入口应被复制');
+    assert.ok(existsSync(join(dest, 'host', 'server.mjs')), '宿主模块应被复制');
+    assert.equal(existsSync(join(dest, 'page')), false, '页面运行时源码不应复制进便携包');
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('build-portable: fflate 仅保留 Node ESM 运行时文件且可独立解压', () => {
+  assert.deepEqual(FFLATE_RUNTIME_FILES, ['package.json', 'esm/index.mjs', 'LICENSE']);
+  const fflateRoot = join(ROOT, 'node_modules', 'fflate');
+  const fflatePkg = JSON.parse(readFileSync(join(fflateRoot, 'package.json'), 'utf8'));
+  assert.equal(fflatePkg.exports['.'].node.import.default, './esm/index.mjs', 'Node ESM 解析入口应与打包清单一致');
+  const base = mkdtempSync(join(tmpdir(), 'extrancm-portable-fflate-'));
+  try {
+    const pkgDir = join(base, 'node_modules', 'fflate');
+    for (const f of FFLATE_RUNTIME_FILES) {
+      mkdirSync(dirname(join(pkgDir, f)), { recursive: true });
+      copyFileSync(join(fflateRoot, f), join(pkgDir, f));
+    }
+    const probe = join(base, 'probe.mjs');
+    writeFileSync(probe, [
+      "import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';",
+      "const zipped = zipSync({ 'a.txt': strToU8('ok') });",
+      "process.stdout.write(strFromU8(unzipSync(zipped)['a.txt']));"
+    ].join('\n'));
+    const r = spawnSync(process.execPath, [probe], { cwd: base, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, 'ok');
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test('build-portable: isStale/latestMtime 基于 mtime 与目录递归，读取 build-info commit', () => {
   withRoot((root) => {
     assert.equal(isStale(join(root, 'ui', 'dist', 'index.html'), uiInputs(root)), false);
@@ -128,6 +172,9 @@ test('build-portable: 脚本真实接入 Vite 构建 UI，且 runtime build 不�
   assert.match(script, /if \(plan\.needRuntime\) runNode\('scripts\/build\.mjs'\)/);
   assert.match(script, /if \(plan\.needUi\) runNode\('node_modules\/vite\/bin\/vite\.js', \['build', '--config', 'ui\/vite\.config\.mjs'\]\)/);
   assert.doesNotMatch(script, /if \(needRuntime\) runNode\('scripts\/build\.mjs'\)/, '旧逻辑：仅按 needRuntime 统一构建');
+  assert.match(script, /copyDir\(join\(ROOT, 'src'\), join\(APP, 'src'\), \{ exclude: PORTABLE_SRC_EXCLUDES \}\)/);
+  assert.match(script, /for \(const f of FFLATE_RUNTIME_FILES\) copyFile\(/);
+  assert.doesNotMatch(script, /copyDir\(join\(ROOT, 'node_modules', 'fflate'\)/, 'fflate 不应整目录复制');
   const runtimeBuild = readFileSync(join(ROOT, 'scripts', 'build.mjs'), 'utf8');
   assert.doesNotMatch(runtimeBuild, /vite|ui\/dist|build:ui/, 'scripts/build.mjs 只构建 runtime/build-info，不构建 UI');
 

@@ -20,14 +20,14 @@ Windows CI 会执行便携版构建并上传 `extrancm-portable` artifact。
 构建脚本会检查/生成 `build/runtime.js`、管理器宿主、helper，然后打包：
 
 - `node.exe`（内置 Node 运行时，不要求用户安装 Node）
-- `src/`
+- `src/`（宿主代码；页面运行时源文件 `src/page/` 已内建进 `build/runtime.js`，不单独打包）
 - `build/runtime.js`
 - `build/manager-host/`
 - `helper/bin/`
 - `ui/dist/`
 - `data/`
 - `types/`、`docs/`、许可证与项目文档
-- `node_modules/fflate`
+- `node_modules/fflate`（仅 `package.json`、`esm/index.mjs`、`LICENSE`）
 
 ## 目录
 

@@ -16,6 +16,10 @@ const APP = join(OUT, 'app', VERSION);
 const CSC = 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe';
 // host 运行时直接调用的 PowerShell 脚本；便携/安装包必须与 src 一起打包。
 export const RUNTIME_SCRIPTS = ['focus-client.ps1', 'manager-window.ps1', 'open-folder.ps1'];
+// src/page 已构建进 build/runtime.js，宿主运行时不读取页面源码。
+export const PORTABLE_SRC_EXCLUDES = ['page'];
+// Node ESM 只解析 exports 的 node.import 入口；esm/index.mjs 无本地依赖。
+export const FFLATE_RUNTIME_FILES = ['package.json', 'esm/index.mjs', 'LICENSE'];
 
 function must(rel, hint) {
   const p = join(ROOT, rel);
@@ -111,9 +115,10 @@ function ensureBuild() {
   if (plan.needManagerHost) runNode('scripts/build-manager-host.mjs');
   if (plan.needHelper) runNode('scripts/build-helper.mjs');
 }
-function copyDir(src, dest) {
+export function copyDir(src, dest, options = {}) {
   if (!existsSync(src)) throw new Error('缺少目录: ' + src);
-  cpSync(src, dest, { recursive: true });
+  const exclude = new Set((options.exclude || []).map((p) => resolve(src, p)));
+  cpSync(src, dest, { recursive: true, filter: (source) => !exclude.has(resolve(source)) });
 }
 function copyFile(src, dest) {
   if (!existsSync(src)) throw new Error('缺少文件: ' + src);
@@ -167,7 +172,7 @@ function main() {
   mkdirSync(APP, { recursive: true });
   console.log('打包', NAME);
 
-  copyDir(join(ROOT, 'src'), join(APP, 'src'));
+  copyDir(join(ROOT, 'src'), join(APP, 'src'), { exclude: PORTABLE_SRC_EXCLUDES });
   for (const f of RUNTIME_SCRIPTS) copyFile(join(ROOT, 'scripts', f), join(APP, 'scripts', f));
   copyDir(join(ROOT, 'data'), join(APP, 'data'));
   copyDir(join(ROOT, 'types'), join(APP, 'types'));
@@ -181,7 +186,7 @@ function main() {
   for (const f of ['README.md', 'CHANGELOG.md', 'COMPATIBILITY.md', 'LICENSE', 'LICENSE-DOCS', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'package.json']) {
     copyFile(join(ROOT, f), join(APP, f));
   }
-  copyDir(join(ROOT, 'node_modules', 'fflate'), join(APP, 'node_modules', 'fflate'));
+  for (const f of FFLATE_RUNTIME_FILES) copyFile(join(ROOT, 'node_modules', 'fflate', f), join(APP, 'node_modules', 'fflate', f));
   copyFile(process.execPath, join(APP, 'node.exe'));
   const LICENSE_FILES = [
     ['node/LICENSE', 'node-LICENSE'],
