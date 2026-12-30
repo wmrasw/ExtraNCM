@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.41] - 2026-12-30
+
+> 新增只读公告/收件箱：标题栏「… → 收件箱」（信封图标），未读重要公告直弹详情，其余仅提示「有 N 条新公告」并可忽略；收件箱居中、仅内容区内部滚动；公告为静态 JSON + host 缓存/已读，无远程配置或控制。同步 Open Orpheus adapter 0.2.2 文档；不改插件契约与客户端兼容目标。
 
 ### Added
 
@@ -9,6 +11,10 @@
 - 本地预览参数 `--announcements-file=<path>` / `--announcements-url=<url>`（及 `EXTRANCM_ANNOUNCEMENTS_FILE` / `EXTRANCM_ANNOUNCEMENTS_URL`）；文档 [docs/framework/announcements.md](docs/framework/announcements.md)；新增 `test/announcements.test.mjs`（6 项）。
 - 公告只作为纯文本展示数据：不渲染 HTML、不执行脚本/命令、不提供远程配置/开关或自动更新；校验 schema、字段长度/数量、时间/版本范围与 HTTPS 外链白名单；失败静默回退缓存，不阻塞启动。
 
+### Changed
+
+- 文档同步 Open Orpheus adapter **0.2.2**（2026-12-30 发布：v1 fs bridge 数据根对齐、`app.exec` 子进程环境补齐；adapter 109 pass；v2 基线仍 1.1.34），同步更新 README/STATUS 引用。
+
 ### Fixed
 
 - 公告弹窗恢复垂直居中；高度限制在视口内，标题与底部按钮固定，仅内容区内部滚动；收件箱卡片改为 Arco 风格小方角。
@@ -16,7 +22,7 @@
 
 ### Verification
 
-- 只读公告（未发布）：main **329 pass**；`npm run check` 193 文件 0 失败；`check:links` 47 文件；`build:ui`、`build:manager-host` 通过；隔离 host 与真实管理器 WebView2 验证见内部归档 `validation/2026-12-30-announcements.md`。
+- 1.1.41：main **329 pass**；`npm run check` 193 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例；`build:ui`、`build:manager-host` 通过；隔离 host 与真实管理器 WebView2 验证见内部归档 `validation/2026-12-30-announcements.md`；`build:portable`（104.5 MB 目录；ZIP 41,556,830 B / 93 entries，89 文件；便携根目录含 `README-便携版.txt`）与 `build:installer`（Setup 31,074,507 B；VersionInfo 1.1.41）构建通过；本地 `prepare-release` 生成 `update.json` 922 B / `release-notes.md` 3,371 B / `SHA256SUMS.txt` 186 B；便携候选隔离实跑 `/api/health` 200、`runtimeVersion 1.1.41`、`/ui/` 200、`/api/app/announcements` 200（空 feed）、shutdown 退出码 0。
 
 ## [1.1.40] - 2026-12-30
 

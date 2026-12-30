@@ -4,18 +4,19 @@
 
 | 项 | 当前值 |
 |---|---|
-| 框架版本 | **1.1.40** |
-| 最新发布 | **1.1.40**（2026-12-30） |
-| 发布 tag | `v1.1.40` → `fe9fb26`；Release run `52712314406`（dry-run `52711948066`），发布 2026-12-30T08:42:13Z |
-| Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；0.2.0 首个非预发布；v2 基线 1.1.34） |
+| 框架版本 | **1.1.41** |
+| 最新发布 | **1.1.41**（2026-12-30） |
+| 发布 tag | 待发布（v1.1.41） |
+| Open Orpheus adapter | [**0.2.2**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.2)（2026-12-30 v1 bridge/子进程环境修复；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **329 pass**（`npm run check` 193 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.1 **104 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **329 pass**（`npm run check` 193 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.2 **109 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
-- 2026-12-30 只读公告/收件箱（未发布，master）：根目录 `announcements.json` + host 拉取/校验/6h 缓存/失败回退/已读 `app.announcementsSeen`；标题栏「… → 收件箱」（信封图标），弹窗列表标题「收件箱」、单条详情「公告」，垂直居中、仅内容区内部滚动、方角卡片；未读重要公告直弹详情，其余未读仅提示「有 N 条新公告」（查看公告/忽略）；详情关闭只标记当前一条，总览关闭或忽略批量记已读；main **329 pass**（+6）、`check` 193 文件、`check:links` 47 文件；`build:ui`、`build:manager-host` 通过；隔离 host 与真实管理器 WebView2 实测；最终提交 `7c48cf0`（CI `52733160771` / Windows build `52733160878` success），用户手动验收通过。
+- 1.1.41：只读公告/收件箱：根目录 `announcements.json` + host 拉取/校验/6h 缓存/失败回退/已读 `app.announcementsSeen`；标题栏「… → 收件箱」（信封图标），弹窗列表「收件箱」、单条详情「公告」，垂直居中、仅内容区内部滚动、方角卡片；未读重要公告直弹详情，其余未读仅提示「有 N 条新公告」（查看公告/忽略）；详情关闭只标记当前一条，收件箱关闭或忽略批量记已读；main **329 pass**（+6）、`check` 193 文件、`check:links` 47 文件；`build:ui`、`build:manager-host` 通过；隔离 host 与真实管理器 WebView2 实测；功能提交 `7c48cf0`（CI `52733160771` / Windows build `52733160878` success），用户手动验收通过（随 1.1.41 发布）。
+- Open Orpheus adapter 0.2.2（2026-12-30 发布）：v1 fs bridge 相对路径按数据根解析、`app.exec` 注入 `BETTERNCM_PROFILE` 并补齐 Windows 平台变量、v2 `process.spawn` 白名单补齐；adapter **109 pass**；OO 0.22.4 真机 skyline-lyric 启动/连接/health 验证通过，已知上游 overlay 的网易云进程依赖限制；详见 adapter release notes。
 - 1.1.40：发布资产 ZIP 42,841,112 → 37,763,516 B（225 → 92 entries，-5,077,596 B / -11.9%）、Setup 32,818,292 → 28,374,414 B（-4,443,878 B / -13.5%）；包内 72 运行 + 15 合规 + 便携 README（88 文件；安装版 87 文件）；修复 Windows 字面量 `%SystemDrive%` 缓存目录残留；插件契约与客户端兼容目标不变。
 - 2026-12-30 发行包仅保留运行与合规文件：移出 `docs/`、`types/`、`assets/`、根目录 README/CHANGELOG/COMPATIBILITY、`data/selectors.json` 与 3 个宿主不可达 `src/shared` 文件；包内 72 运行 + 15 合规，便携版根目录另附精简 `README-便携版.txt`（便携包 88 文件；安装器排除后 87 文件；便携更新时刷新），本地便携目录 110.9 → 104.4 MB、ZIP 46,629,667 B → 41,550,657 B（226 → 92 entries）、安装器 35,508,707 B → 31,064,283 B；打包后宿主实跑 `/api/health` 200、runtimeVersion 1.1.39、10 项许可证全部可读、`/ui/` 200、fflate 解压探针通过、shutdown 退出码 0；main **323 pass** / `check` 191 文件（随 1.1.40 发布）。
 - 2026-12-30 修复 Windows 字面量 `%SystemDrive%` 缓存目录问题：启动器/宿主启动时兜底补齐 `SystemDrive`/`ProgramData`，v2 `ctx.process.spawn` 环境白名单补入两项；去掉 `SystemDrive`/`ProgramData` 后启动源码 host，子进程实测得到 `SD=C:`、`PD=C:\ProgramData` 且工作目录未生成 `%SystemDrive%`；清理安装目录/仓库/OO 目录历史残留；main **317 pass** / `check` 191 文件（随 1.1.40 发布；OO 适配器 v2 白名单同类问题在 OO 轮次处理）。
