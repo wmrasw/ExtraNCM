@@ -139,6 +139,35 @@ export function copyDir(src, dest, options = {}) {
   const exclude = new Set((options.exclude || []).map((p) => resolve(src, p)));
   cpSync(src, dest, { recursive: true, filter: (source) => !exclude.has(resolve(source)) });
 }
+// 便携版根目录使用说明：方便首次运行/升级/卸载；不写死版本号，管理器内更新后仍适用。
+export function portableReadme() {
+  return [
+    'ExtraNCM 便携版',
+    '',
+    '运行：双击 ExtraNCM.exe',
+    '数据：%LOCALAPPDATA%\\ExtraNCM',
+    '管理器：全局热键 Ctrl+Alt+Shift+M，或运行 ExtraNCM.exe --manager',
+    '',
+    '常用参数：',
+    '  ExtraNCM.exe --no-launch       只启动宿主，不启动客户端',
+    '  ExtraNCM.exe --set-host-mode extrancm|open-orpheus  切换宿主',
+    '  ExtraNCM.exe --stop            停止宿主',
+    '',
+    '目录：',
+    '  ExtraNCM.exe          启动器',
+    '  current.txt           当前版本',
+    '  app/<version>/        框架、Node、UI、管理器与许可文件',
+    '',
+    '升级：替换 app/<version> 并修改 current.txt，或直接使用新版本完整包/管理器内更新。',
+    '卸载：关闭 ExtraNCM 后删除整个目录；如不再需要配置和插件，再删除 %LOCALAPPDATA%\\ExtraNCM。',
+    '文档与插件开发：https://github.com/wmrasw/ExtraNCM',
+    '许可：见 app/<version>/LICENSE、THIRD-PARTY-NOTICES.md 与 app/<version>/licenses/；管理器「关于」中也可查看。',
+    '',
+    '注意：未做代码签名，首次运行 Windows SmartScreen 可能提示。',
+    '需要 Microsoft Edge WebView2 Runtime（Windows 10/11 通常已安装）。',
+    ''
+  ].join('\r\n');
+}
 function copyFile(src, dest) {
   if (!existsSync(src)) throw new Error('缺少文件: ' + src);
   mkdirSync(dirname(dest), { recursive: true });
@@ -183,6 +212,7 @@ function main() {
     copyFile(join(ROOT, 'third_party', src), join(APP, 'licenses', dest));
   }
   writeFileSync(join(OUT, 'current.txt'), VERSION + '\r\n', 'utf8');
+  writeFileSync(join(OUT, 'README-便携版.txt'), portableReadme(), 'utf8');
   compileLauncher();
   const size = (p) => { let n = 0; for (const name of readdirSync(p)) { const f = join(p, name); const s = statSync(f); n += s.isDirectory() ? size(f) : s.size; } return n; };
   console.log('目录:', OUT, (size(OUT) / 1048576).toFixed(1) + ' MB');

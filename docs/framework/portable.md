@@ -30,8 +30,9 @@ Windows CI 会执行便携版构建并上传 `extrancm-portable` artifact。
 - `node_modules/fflate`（仅 `package.json`、`esm/index.mjs`、`LICENSE`）
 - `package.json`（宿主读取框架版本）
 - 合规文件：`LICENSE`、`LICENSE-DOCS`、`NOTICE`、`THIRD-PARTY-NOTICES.md`、`licenses/`
+- 便携版根目录另附精简的 `README-便携版.txt`（运行/升级/卸载/许可指引；安装器排除该文件）
 
-说明文档 `README.md`、`CHANGELOG.md`、`COMPATIBILITY.md`、`docs/`、`types/`，以及仅供构建/文档使用的 `assets/` 源图和 `README-便携版.txt` 不进入发行包；文档与类型在仓库/发布页查看，图标在构建时嵌入启动器、管理器宿主与 UI 产物。
+完整文档 `README.md`、`CHANGELOG.md`、`COMPATIBILITY.md`、`docs/`、`types/`，以及仅供构建/文档使用的 `assets/` 源图不进入发行包；仅在便携包根目录保留精简 `README-便携版.txt`，完整文档与类型在仓库/发布页查看，图标在构建时嵌入启动器、管理器宿主与 UI 产物。
 
 ## 目录
 
@@ -39,6 +40,7 @@ Windows CI 会执行便携版构建并上传 `extrancm-portable` artifact。
 ExtraNCM-<version>-win-x64\
   ExtraNCM.exe          启动器
   current.txt           当前版本
+  README-便携版.txt     简短使用说明
   app\
     <version>\
       node.exe
@@ -126,7 +128,7 @@ HKCU\Software\Netease\cloudmusic\install_dir
 2. 修改 `current.txt`；
 3. 重启 `ExtraNCM.exe`。
 
-更新成功后新 host 会保留当前 `app/<version>`，清理旧版本目录；更新暂存/旧备份目录也会清理，旧版随包 `README-便携版.txt` 残留会一并删除。不提供自动回滚。
+更新成功后新 host 会保留当前 `app/<version>`，清理旧版本目录；更新暂存/旧备份目录也会清理，并用更新包内的精简 `README-便携版.txt` 刷新根目录说明（不写死版本号）。不提供自动回滚。
 
 卸载：
 

@@ -122,7 +122,7 @@ npm run stop                # 停止 host 并清理单例锁
 | 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | Open Orpheus adapter | [**0.2.1**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.1)（2026-12-29 维护补丁；v2 基线 1.1.34） |
-| 当前验证 | main **322 pass** / adapter **104 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；1.1.38 管理器/启动器/UI 验收通过 |
+| 当前验证 | main **323 pass** / adapter **104 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；1.1.38 管理器/启动器/UI 验收通过 |
 
 当前状态：[docs/STATUS.md](docs/STATUS.md)。逐版变化见 [CHANGELOG.md](CHANGELOG.md)，插件兼容见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { copyDir, FFLATE_RUNTIME_FILES, isStale, latestMtime, LICENSE_FILES, PACKAGE_ROOT_FILES, planPortableBuilds, PORTABLE_DATA_EXCLUDES, PORTABLE_SRC_EXCLUDES, readBuildInfoCommit, runtimeInputs, uiInputs } from '../scripts/build-portable.mjs';
+import { copyDir, FFLATE_RUNTIME_FILES, isStale, latestMtime, LICENSE_FILES, PACKAGE_ROOT_FILES, planPortableBuilds, PORTABLE_DATA_EXCLUDES, PORTABLE_SRC_EXCLUDES, portableReadme, readBuildInfoCommit, runtimeInputs, uiInputs } from '../scripts/build-portable.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
@@ -200,7 +200,7 @@ test('build-portable: 仅打包运行与合规文件，文档/类型/图标源�
   const script = readFileSync(join(ROOT, 'scripts', 'build-portable.mjs'), 'utf8');
   assert.match(script, /copyDir\(join\(ROOT, 'data'\), join\(APP, 'data'\), \{ exclude: PORTABLE_DATA_EXCLUDES \}\)/);
   assert.doesNotMatch(script, /copyDir\(join\(ROOT, '(?:docs|types|assets)'\)/);
-  assert.doesNotMatch(script, /README-便携版/);
+  assert.match(script, /writeFileSync\(join\(OUT, 'README-便携版\.txt'\), portableReadme\(\), 'utf8'\)/);
   assert.doesNotMatch(script, /'CHANGELOG\.md'/);
   assert.match(script, /for \(const f of PACKAGE_ROOT_FILES\) copyFile/);
   assert.match(script, /for \(const \[src, dest\] of LICENSE_FILES\)/);
@@ -220,6 +220,17 @@ test('build-portable: 合规文件覆盖许可证弹窗与第三方声明', () =
   const listed = [...new Set([...notices.matchAll(/licenses\/([^`\s]+)/g)].map((m) => m[1]))];
   assert.ok(listed.length >= 9);
   for (const f of listed) assert.ok(dests.has(f), 'THIRD-PARTY-NOTICES 引用的许可证未打包: ' + f);
+});
+
+test('build-portable: 便携包根目录附带精简 README，帮助使用且不写死版本号', () => {
+  const text = portableReadme();
+  assert.ok(text.startsWith('ExtraNCM 便携版\r\n'));
+  for (const needle of ['--manager', 'LOCALAPPDATA', 'current.txt', 'app/<version>', '升级：', '卸载：', 'THIRD-PARTY-NOTICES.md', 'licenses/', 'github.com/wmrasw/ExtraNCM']) {
+    assert.ok(text.includes(needle), 'README 应包含: ' + needle);
+  }
+  const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+  assert.equal(text.includes(version), false, 'README 不写死版本号，管理器内更新后仍适用');
+  assert.ok(text.length < 3000, 'README 保持精简，不替代完整文档');
 });
 
 test('build-portable: fflate 仅保留 Node ESM 运行时文件且可独立解压', () => {
