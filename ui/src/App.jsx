@@ -88,6 +88,7 @@ function formatDateTimeValue(v) {
 function announcementLevelColor(level) { return level === 'critical' ? 'red' : level === 'warning' ? 'orange' : 'arcoblue'; }
 function announcementLevelLabel(level) { return level === 'critical' ? '重要' : level === 'warning' ? '提醒' : '公告'; }
 function announcementInactiveLabel(reason) { return reason === 'scheduled' ? '尚未生效' : reason === 'version' ? '不适用当前版本' : '已过期'; }
+const ANNOUNCEMENT_HINT_ID = 'announcements-unread-hint';
 
 function Placeholder({ title, desc }) {
   return (
@@ -430,7 +431,7 @@ export default function App() {
   const orpheusReqRef = useRef(0);
   const orpheusLatestCheckedAtRef = useRef(0);
   const aboutUpdateCheckedAtRef = useRef(0);
-  const announcementAutoOpenedRef = useRef(false);
+  const announcementNotifiedRef = useRef(false);
   const [announcements, setAnnouncements] = useState([]);
   const [announcementMeta, setAnnouncementMeta] = useState({ stale: false, fetchedAt: null });
   const [announcementOpen, setAnnouncementOpen] = useState(false);
@@ -624,7 +625,8 @@ export default function App() {
     }
   }, []);
   const openAnnouncements = useCallback(async () => {
-    announcementAutoOpenedRef.current = true;
+    announcementNotifiedRef.current = true;
+    try { notificationApiRef.current.remove(ANNOUNCEMENT_HINT_ID); } catch (e) {}
     setAnnouncementDetailId(null);
     setAnnouncementOpen(true);
     await loadAnnouncements();
@@ -641,15 +643,29 @@ export default function App() {
     const timer = setTimeout(() => { loadAnnouncements(); }, 800);
     return () => clearTimeout(timer);
   }, [loadAnnouncements]);
-  // 有未读且当前有效的公告时自动弹一次；首次启动的客户端路径弹窗尚未关闭时先让位，避免弹窗叠加。
+  // 打开管理器后的首次提醒：有未读「重要」公告才直接弹窗；只有提醒/公告时只弹「有 N 条新公告」提示。
+  // 首次启动的客户端路径弹窗尚未关闭时先让位，避免重叠；每次页面加载最多提醒一次。
   useEffect(() => {
-    if (announcementAutoOpenedRef.current || firstRunPath.open) return;
-    if (announcements.some((a) => a && a.active && !a.seen)) {
-      announcementAutoOpenedRef.current = true;
+    if (announcementNotifiedRef.current || firstRunPath.open) return;
+    const unseen = announcements.filter((a) => a && a.active && !a.seen);
+    if (!unseen.length) return;
+    announcementNotifiedRef.current = true;
+    if (unseen.some((a) => a.level === 'critical')) {
       setAnnouncementDetailId(null);
       setAnnouncementOpen(true);
+      return;
     }
-  }, [announcements, firstRunPath.open]);
+    try {
+      notificationApiRef.current.info({
+        id: ANNOUNCEMENT_HINT_ID,
+        title: '公告',
+        content: '有 ' + unseen.length + ' 条新公告',
+        btn: <Button size="small" type="primary" onClick={() => openAnnouncements()}>查看公告</Button>,
+        duration: 8000,
+        closable: true
+      });
+    } catch (e) {}
+  }, [announcements, firstRunPath.open, openAnnouncements]);
   useEffect(() => {
     const webview = window.chrome && window.chrome.webview;
     if (!webview || typeof webview.addEventListener !== 'function') return undefined;
