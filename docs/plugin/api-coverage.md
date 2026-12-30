@@ -162,7 +162,7 @@
 | `ctx.http.fetch` | ✅ | Stable | 需 `net.fetch`；HTTPS 公网；body 仅 string/JSON 可序列化；timeout 默认 12s/上限 600s；maxBytes 默认 2MB/上限 512MB；返回含 `contentType`；`text` 截断 20 万字符 |
 | `ctx.local.fetch` | ✅ | Stable | 需 `local.net`（仅 v2）；本机/局域网 HTTP(S)（loopback、RFC1918、link-local、ULA、mapped 等，域名按 DNS 校验）；拒绝公网目标；无逐主机白名单；其余选项同 `ctx.http.fetch` |
 | `ctx.secrets` | ✅ | Stable | 插件级密钥存储，需 `secrets`；get string/null；set/remove boolean |
-| `ctx.process.spawn / kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启（无 shell、cwd plugin-data）、参数 32×2048、进程树清理；需 `process.spawn` |
+| `ctx.process.spawn / kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启（无 shell、cwd plugin-data）、参数 32×2048、进程树清理；Windows 最小环境白名单含 `SystemDrive`/`ProgramData`；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ | 不支持 | 未实现；`exec` 仅 manifest/安装确认 |
 | `ctx.audio.openFFT` | ✅ | Stable 契约 | 音频/FFT；需 `audio.fft` + helper；仅系统输出 WASAPI loopback、1024 点、8–256 bins、1–30fps；页面 SSE 接收；单实例独占 owner，返回 `available/streamId/busy/owner/error/close` |
 | `ctx.host.overlay` | ✅ | Stable 契约（2026-12-28 扩展） | helper 悬浮窗，需 `helper.overlay`；旧 `showText/update/hide/close` + `showPage(options)` → 带 `id` 的 handle（update/setBounds/setOpacity/setClickThrough/show/hide/close）；同一 owner 最多 4 个 page 窗口，逐窗口 onMessage/onReady/onClosed/onError；页面经 `window.extrancmOverlay.onData` 收数据、`postMessage` ↔ handle.onMessage；owner 单实例独占，全部窗口关闭才释放；仅 `overlay.*` 方法 |

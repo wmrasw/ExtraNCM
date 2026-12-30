@@ -16,7 +16,7 @@ import { createPluginDataStore } from './host/plugin-data.mjs';
 import { satisfies } from './shared/semver.mjs';
 import { findSlotConflicts, resolveSlotConflicts } from './shared/plugin-slots.mjs';
 import { argKey } from './shared/plugin-launch.mjs';
-import { buildPluginExecEnv } from './shared/plugin-exec-env.mjs';
+import { buildPluginExecEnv, ensureWindowsPlatformEnv, buildV2ProcessEnv } from './shared/plugin-exec-env.mjs';
 import { incompatibleSlugs } from './shared/plugin-incompatible.mjs';
 import { normalizeBootMaskSettings } from './shared/boot-mask-settings.mjs';
 import { readBootMaskImageDataUrl, resolveBootMaskImages } from './shared/boot-mask-images.mjs';
@@ -95,6 +95,7 @@ const UPDATE_URL = typeof arg('update-url', process.env.EXTRANCM_UPDATE_URL || D
 const UPDATE_FILE = typeof arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '') === 'string' ? String(arg('update-file', process.env.EXTRANCM_UPDATE_FILE || '')) : '';
 const LOCALAPPDATA = process.env.LOCALAPPDATA || join(ROOT, 'runtime');
 const DATA_DIR = join(LOCALAPPDATA, 'ExtraNCM');
+ensureWindowsPlatformEnv(process.env);
 const fileLogger = createFileLogger({ dir: join(DATA_DIR, 'logs') });
 setLogSink(function (line) { fileLogger.write(line); });
 function readConfiguredClientPath() {
@@ -350,17 +351,7 @@ async function spawnPluginProcess(slug, payload) {
   const args = Array.isArray(payload && payload.args) ? payload.args.map(String).slice(0, 32) : [];
   if (args.some(function (a) { return a.length > 2048; })) throw new Error('参数过长');
   const cwd = pluginDataStore.root(safe);
-  const env = {
-    SYSTEMROOT: process.env.SYSTEMROOT,
-    WINDIR: process.env.WINDIR,
-    PATH: process.env.PATH,
-    TEMP: process.env.TEMP,
-    TMP: process.env.TMP,
-    USERPROFILE: process.env.USERPROFILE,
-    APPDATA: process.env.APPDATA,
-    LOCALAPPDATA: process.env.LOCALAPPDATA
-  };
-  Object.keys(env).forEach(function (k) { if (env[k] == null) delete env[k]; });
+  const env = buildV2ProcessEnv(process.env);
   const child = spawn(abs, args, { cwd: cwd, env: env, shell: false, windowsHide: true, stdio: 'ignore' });
   let set = pluginProcesses.get(safe);
   if (!set) { set = new Set(); pluginProcesses.set(safe, set); }

@@ -13,3 +13,9 @@ test('launcher: NOCANCEL / health / semver 回退不被回退', () => {
   assert.match(src, /CompareVersionDirs/);
   assert.doesNotMatch(src, /OrderByDescending\s*\(\s*d\s*=>\s*d\s*,\s*StringComparer\.OrdinalIgnoreCase/);
 });
+
+test('launcher: 启动时补齐 SystemDrive / ProgramData，避免 %SystemDrive% 缓存目录落到 cwd', () => {
+  assert.match(src, /EnsurePlatformEnvironment\(\);/);
+  assert.match(src, /SetEnvironmentVariable\("SystemDrive"/);
+  assert.match(src, /SetEnvironmentVariable\("ProgramData"/);
+});

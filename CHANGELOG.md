@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 子进程环境补齐 Windows 平台变量，避免 `SystemDrive` 缺失时 Windows 在进程工作目录生成字面量 `%SystemDrive%\ProgramData\Microsoft\Windows\Caches` 缓存目录：`ExtraNCM.exe` 启动器启动时兜底补齐 `SystemDrive`/`ProgramData`，宿主启动时同样兜底，v2 `ctx.process.spawn` 最小环境白名单加入 `SystemDrive`/`ProgramData`（仍不继承其他环境变量或 `BETTERNCM_PROFILE`）；新增回归覆盖，main **317 pass** / `check` 191 文件。
+
 ## [1.1.39] - 2026-12-30
 
 > 客户端兼容目标升级至网易云音乐 3.1.46.205697；v1 `app.exec` 子进程提供 BetterNCM 兼容数据目录（`BETTERNCM_PROFILE`），修复 skyline-lyric 等伴生程序启动；补充 BetterNCM 市场新增插件与 BetterMV 1.2.2 兼容记录；不改 v2 契约与插件 API。

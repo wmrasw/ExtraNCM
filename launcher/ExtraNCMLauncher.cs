@@ -15,9 +15,38 @@ namespace ExtraNCMLauncher
 {
     internal static class Program
     {
+        private static bool IsValidDrive(string value)
+        {
+            return !string.IsNullOrEmpty(value) && value.Length == 2 && char.IsLetter(value[0]) && value[1] == ':';
+        }
+
+        private static void EnsurePlatformEnvironment()
+        {
+            try
+            {
+                string drive = Environment.GetEnvironmentVariable("SystemDrive");
+                if (!IsValidDrive(drive))
+                {
+                    string root = Environment.GetEnvironmentVariable("SystemRoot");
+                    if (string.IsNullOrEmpty(root)) root = Environment.GetEnvironmentVariable("WINDIR");
+                    if (string.IsNullOrEmpty(root)) root = @"C:\Windows";
+                    string pathRoot = Path.GetPathRoot(root);
+                    drive = !string.IsNullOrEmpty(pathRoot) ? pathRoot.TrimEnd('\\', '/') : "C:";
+                    if (!IsValidDrive(drive)) drive = "C:";
+                    Environment.SetEnvironmentVariable("SystemDrive", drive);
+                }
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ProgramData")))
+                {
+                    Environment.SetEnvironmentVariable("ProgramData", drive + "\\ProgramData");
+                }
+            }
+            catch { }
+        }
+
         [STAThread]
         private static void Main(string[] args)
         {
+            EnsurePlatformEnvironment();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             try
