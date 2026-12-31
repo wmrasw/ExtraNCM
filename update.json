@@ -1,16 +1,16 @@
 {
-  "version": "1.1.43",
+  "version": "1.1.44",
   "channel": "stable",
   "releasedAt": "2026-12-31",
-  "notes": "修复插件外部程序检测漏报：递归检查 .plugin 包与开发目录中嵌套 .zip / .plugin 归档内的可执行文件；v1 显示「含外部程序」标记（天际屏 0.1.1 的 overlay.zip!/overlay.exe 现可识别），v2 未声明可执行文件校验不再被嵌套归档绕过，市场 inspectPackage 同步；不改插件契约、客户端兼容目标或公告功能。",
+  "notes": "插件能力多插件共用：helper overlay 多 owner、FFT 多订阅共享采集、网易云进程树 loopback（默认只抓网易云，失败回退系统输出）；修复启动/重载竞态与 helper 崩溃问题；网络代理 DNS rebinding 固定地址修复；Open Orpheus 模式外部程序检测增强。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.43/ExtraNCM-Setup-1.1.43.exe",
-    "sha256": "41dc0aa707ac0ccb754ca8138d48906ccf5af0a683430d778bd95947181cfe1e",
-    "size": 28380269
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.44/ExtraNCM-Setup-1.1.44.exe",
+    "sha256": "bf3d4e2c9dcdae39c839ae1779a4f4a4961d08278d8cd2683f2567a4a751d104",
+    "size": 28394040
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.43/ExtraNCM-1.1.43-win-x64.zip",
-    "sha256": "123950084eba0f6d126d6b1bd451ba19bc12e4bc3ad1366e9e6de30bdc5f1c18",
-    "size": 37772310
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.44/ExtraNCM-1.1.44-win-x64.zip",
+    "sha256": "6c6298adbac0d448f4cc73091d5d23c83f6824d997ad670daf2ed33fc59308ef",
+    "size": 37792767
   }
 }
