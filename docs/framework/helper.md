@@ -24,7 +24,7 @@
 - 通信为 stdin/stdout 每行一个 JSON：`{id, method, params}` → `{id, ok, result|error}`；helper 不监听网络端口；
 - 管理器全局热键通过 helper 的 `RegisterHotKey` 触发；helper 只向 host 传入的本地 URL 带 token POST；
 - helper 退出/缺失时：`ctx.audio.openFFT` resolve 为 `{ available:false, error, close }`；`ctx.host.overlay.*` 调用 reject；`ctx.fs.pickFile` reject；截图/窗口外框有调用方回退；系统输出采集要求设备格式为 32-bit float（否则回退失败）；`source:'netease'` 进程 loopback 使用官方示例的 16-bit PCM 44.1kHz 立体声并由 helper 转为 float32 供 FFT；
-- helper 运行中被杀/崩溃时：host 释放全部 overlay owner 与 FFT 订阅并停止采集轮询（helper 管理器处理 stdin/子进程错误，不会让 host 崩溃）；重新调用 `openFFT` / overlay 会自动拉起新 helper；插件侧旧 handle 不保证再收到 `onClosed` 或数据，应按不可用降级并重新订阅/打开；
+- helper 运行中被杀/崩溃时：host 释放全部 overlay owner 与 FFT 订阅并停止采集轮询（helper 管理器处理 stdin/子进程错误，不会让 host 崩溃），并向仍存活的 page handle 补发 `onClosed('host')`（loader 不可达/页面已销毁时可能收不到）；重新调用 `openFFT` / overlay 会自动拉起新 helper；插件侧旧 handle 不再可用，应按不可用降级并重新订阅/打开；
 - `/api/helper/status` 返回 `available` / `running` / `lastError` / `capabilities` / `owners`：
   - `owners.overlay`：`{ text: string|null, pages: { [slug]: count }, pageCount }`；`text` 为当前旧文本 overlay 的 owner slug（无则 `null`），`pages` 为各 owner 的活跃 page 窗口数，`pageCount` 为全局活跃 page 窗口总数；
   - `owners.audioFft`：`{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`；`source` 为请求的逻辑采集源；`capture` 为当前实际共享采集配置（升档后单个订阅离开不降档，直到全部订阅停止；重启采集的短暂窗口可能为 `null` 或仍为旧配置），无活跃订阅时 `capture` 为 `null`；

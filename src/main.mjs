@@ -26,6 +26,7 @@ import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
 import { createHelperOwnership } from './host/helper-ownership.mjs';
 import { createAudioFftService } from './host/audio-fft-service.mjs';
+import { notifyOverlayClosedOnHelperExit } from './host/helper-exit.mjs';
 import { createMountResolver } from './host/mount.mjs';
 import { createSecretStore } from './host/secrets.mjs';
 import { createNetProxy, createLocalNetProxy } from './host/net.mjs';
@@ -486,11 +487,15 @@ function handleHelperEvent(msg) {
 }
 
 // helper 进程崩溃/被杀后窗口/采集已消失，清理本地 owner/订阅状态，避免永久占用或泄漏。
+// helper 已无法再发 overlay.closed：对清理前仍登记的 page 窗口补发 onClosed('host')，避免插件保留永久“打开”的陈旧 handle。
 function handleHelperExit(info) {
+  const before = helperOwnership.overlayState();
   const released = helperOwnership.releaseAll();
   if (released.overlayOwners.length) log('helper.overlay owners released on helper exit:', released.overlayOwners.join(','), (info && info.code) || '');
   audioFftService.reset('helper exited');
   if (released.audioFft.removedStreamIds.length) log('audio.fft subscriptions released on helper exit:', released.audioFft.removedStreamIds.length);
+  const pages = before && Array.isArray(before.pages) ? before.pages : [];
+  if (pages.length) notifyOverlayClosedOnHelperExit(loader, pages, log);
 }
 
 function overlayOwnerHasResources(slug) {

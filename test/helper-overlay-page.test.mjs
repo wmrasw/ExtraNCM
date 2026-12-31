@@ -94,3 +94,9 @@ test('helper overlay: 无文本时 hide/setClickThrough 不创建不占槽，mai
   assert.match(main, /!overlayOwnerHasResources\(slug\) && !helperOwnership\.hasActiveOverlay\(slug\)/, '失败清理不应误关同 owner 其它在途 overlay 请求');
   assert.match(main, /reason: 'host'/);
 });
+
+test('helper exit: host 清理 owner 前记录 page 列表并交由 helper-exit 通知 handle', () => {
+  assert.ok(main.includes('const before = helperOwnership.overlayState();'), 'helper exit must snapshot overlay pages before clearing state');
+  assert.ok(main.includes('notifyOverlayClosedOnHelperExit(loader, pages, log)'), 'helper exit must dispatch closed(host) to page handles');
+  assert.ok(main.includes('helperOwnership.releaseAll()'));
+});

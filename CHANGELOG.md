@@ -7,7 +7,7 @@
 - Open Orpheus 插件列表与本地安装预览接入外部程序扫描：OO 模式下的 `.plugin` 现按顶层与嵌套 ZIP 内可执行文件显示「含外部程序」（`hasExecutables` / `executables` 不再固定 false）；v2 本地插件若含未声明可执行文件按主仓规则拒绝安装。
 - 修正公告缓存文档：重启管理器不会绕过 6 小时磁盘缓存，新发布的公告需在收件箱手动「刷新公告」或等缓存过期后才会自动出现。
 - 修复 helper 能力启动/重载竞态：页面 boot 等待旧 owner 清理完成后再加载插件；overlay 迟到保护改为按 owner epoch + 在途 ticket 跟踪，普通 loaded 状态上报/无关 owner 卸载不再误关在途 `showPage`；`closeAny` 成功会失效同 owner 在途请求；helper 失败清理不再误关同 owner 其它在途 overlay。
-- 修复 helper 被杀/崩溃时 host 因 stdin 写入 EPIPE 崩溃：helper 管理器处理 stdin/stdout/子进程 error，拒绝等待请求并通过 onExit 释放全部 overlay owner 与 FFT 订阅；helper 自动重启后可继续 `openFFT` / `showPage`。
+- 修复 helper 被杀/崩溃时 host 因 stdin 写入 EPIPE 崩溃：helper 管理器处理 stdin/stdout/子进程 error，拒绝等待请求并通过 onExit 释放全部 overlay owner 与 FFT 订阅，同时向仍存活的 page handle 补发 `onClosed('host')`；helper 自动重启后可继续 `openFFT` / `showPage`。
 - 修正 `/api/helper/status` 的 `owners.audioFft.capture` 为当前实际共享采集配置（单个订阅离开不降档，直到全部停止），与 `/api/audio/fft/status` 一致。
 - 修复网络代理 DNS rebinding TOCTOU：公网 HTTPS 与 `local.net` 代理在 DNS 校验后固定使用已校验地址连接（自定义 `lookup`），重定向逐跳重新校验并固定；改用 `node:http` / `node:https` 传输，保持超时、大小上限、流式保存与重定向语义，并新增地址钉扎与传输回归测试。
 

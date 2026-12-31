@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHelperManager } from '../src/host/helper.mjs';
+import { notifyOverlayClosedOnHelperExit } from '../src/host/helper-exit.mjs';
 
 function makeFakeChild() {
   const child = new EventEmitter();
@@ -81,4 +82,36 @@ test('helper manager: stop() 拒绝等待请求并清理状态', async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('helper exit: 向仍存活的 page handle 补发 closed(host)，loader 不可达时只记录不抛错', async () => {
+  const calls = [];
+  const logs = [];
+  const loader = { evalPage: async (expr) => { calls.push(expr); return { ok: true }; } };
+  const sent = notifyOverlayClosedOnHelperExit(loader, [
+    { windowId: 'w1', slug: 'alpha' },
+    { windowId: 'w2', slug: 'beta' },
+    { windowId: '', slug: 'ignored' },
+    { windowId: 'w3', slug: '' }
+  ], (...args) => logs.push(args.join(' ')));
+  assert.equal(sent, 2);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /__extrancmV2OverlayDispatch/);
+  assert.match(calls[0], /"alpha"/);
+  assert.match(calls[0], /"w1"/);
+  assert.ok(calls[0].includes('"reason":"host"'));
+  assert.ok(calls[0].includes('"closed"'));
+  assert.match(calls[1], /"beta"/);
+  assert.match(calls[1], /"w2"/);
+  assert.ok(logs.some((l) => l.includes('helper.overlay synthetic closed events: 2')));
+
+  // loader 未就绪：不抛错、不派发
+  assert.equal(notifyOverlayClosedOnHelperExit(null, [{ windowId: 'w1', slug: 'alpha' }], () => {}), 0);
+  // loader 返回 not attached：记录 skipped，不影响 host
+  const logs2 = [];
+  const sent2 = notifyOverlayClosedOnHelperExit({ evalPage: () => ({ ok: false, error: 'not attached' }) }, [{ windowId: 'w1', slug: 'alpha' }], (...args) => logs2.push(args.join(' ')));
+  assert.equal(sent2, 1);
+  await new Promise((r) => setImmediate(r));
+  assert.ok(logs2.some((l) => l.includes('overlay closed on helper exit skipped')));
 });
