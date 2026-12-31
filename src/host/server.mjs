@@ -433,9 +433,12 @@ export function startHost(opts) {
         const cap = opts.resolveCapability(url.searchParams.get('capability') || '');
         if (!cap) throw new Error('无效的插件能力票据');
         opts.requirePermission(cap.slug, 'audio.fft');
-        // 单实例归属：只允许当前 FFT owner 订阅；未启动或已被其它插件占用时直接拒绝。
-        const pre = await opts.audioFft('read', {}, { slug: cap.slug });
-        if (!pre || pre.available === false || pre.busy) throw new Error((pre && pre.error) || 'audio.fft 未启动');
+        const streamIdRaw = url.searchParams.get('streamId') || '';
+        const streamId = Number(streamIdRaw);
+        if (!streamIdRaw || !Number.isFinite(streamId)) throw new Error('缺少或无效的 streamId');
+        // 多订阅：每个 streamId 只能由所属插件（capability slug）订阅；未启动或不属于该插件时拒绝。
+        const pre = await opts.audioFft('read', { streamId: streamId }, { slug: cap.slug });
+        if (!pre || pre.available === false) throw new Error((pre && pre.error) || 'audio.fft 未启动');
         res.writeHead(200, Object.assign({}, CORS, {
           'content-type': 'text/event-stream; charset=utf-8',
           'cache-control': 'no-cache, no-transform',
@@ -443,20 +446,56 @@ export function startHost(opts) {
           'x-accel-buffering': 'no'
         }));
         res.write(': connected\n\n');
+        const targetInterval = Math.max(5, Math.floor(1000 / Math.max(1, Number(pre.fps) || 20)));
+        const minInterval = Math.max(5, targetInterval - 4);
         let closed = false;
-        let busy = false;
+        let timer = null;
+        let lastAt = null;
+        let lastSentAt = 0;
+        let lastErrorKey = '';
+        const stop = function () { closed = true; if (timer) { clearTimeout(timer); timer = null; } };
+        const schedule = function (ms) { if (!closed) timer = setTimeout(send, Math.max(1, ms)); };
+        const writeData = function (obj) { try { res.write('data: ' + JSON.stringify(obj) + '\n\n'); } catch (e) { stop(); } };
         const send = function () {
-          if (closed || busy) return;
-          busy = true;
-          Promise.resolve(opts.audioFft('read', {}, { slug: cap.slug })).then(function (result) {
-            if (!closed) res.write('data: ' + JSON.stringify(Object.assign({}, result || {}, { sentAt: Date.now() })) + '\n\n');
+          if (closed) return;
+          timer = null;
+          Promise.resolve(opts.audioFft('read', { streamId: streamId }, { slug: cap.slug })).then(function (result) {
+            if (closed) return;
+            const now = Date.now();
+            if (!result || result.available === false) {
+              const errText = String((result && result.error) || 'audio.fft 不可用');
+              const key = 'err:' + errText;
+              if (key !== lastErrorKey) {
+                lastErrorKey = key;
+                lastAt = null;
+                writeData({ available: false, error: errText, streamId: streamId, sentAt: now });
+              }
+              // 订阅已不存在/不属于该插件：发送终态错误后结束 SSE，避免空转定时器。
+              if (/订阅不存在|不属于当前插件|未订阅/.test(errText)) {
+                try { res.end(); } catch (e) {}
+                stop();
+                return;
+              }
+              schedule(25);
+              return;
+            }
+            lastErrorKey = '';
+            const newest = result.at != null ? result.at : now;
+            if (newest === lastAt) { schedule(4); return; }
+            const due = lastSentAt ? lastSentAt + minInterval : 0;
+            if (now < due) { schedule(due - now); return; }
+            lastAt = newest;
+            lastSentAt = now;
+            writeData(Object.assign({}, result, { sentAt: now }));
+            schedule(Math.max(1, targetInterval - Math.max(0, Date.now() - now)));
           }).catch(function (e) {
-            if (!closed) res.write('data: ' + JSON.stringify({ available: false, error: String((e && e.message) || e) }) + '\n\n');
-          }).finally(function () { busy = false; });
+            if (closed) return;
+            writeData({ available: false, error: String((e && e.message) || e), streamId: streamId });
+            schedule(25);
+          });
         };
-        const timer = setInterval(send, 25);
+        req.on('close', stop);
         send();
-        req.on('close', function () { closed = true; clearInterval(timer); });
       } catch (e) {
         sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) });
       }

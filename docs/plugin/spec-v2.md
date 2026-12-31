@@ -124,8 +124,8 @@ plugin.onUnload(function (ctx) {
 | `ctx.secrets` | ✅ | Stable | 插件命名空间密钥；需 `secrets` |
 | `ctx.process.spawn` / `kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启、生命周期；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ 未实现 | 不支持 | `exec` 权限仅 manifest/安装确认 |
-| `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗 `showText/update/hide/close` + `showPage` 自定义 HTML handle（同 owner 最多 4 窗口，id 隔离）；需 `helper.overlay`，owner 单实例独占 |
-| `ctx.audio.openFFT` | ✅ | Stable 契约 | helper WASAPI 系统输出 FFT；SSE 推送；需 `audio.fft`，单实例独占 |
+| `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗 `showText/update/hide/close`（旧文本单实例）+ `showPage` 自定义 HTML handle（多 owner：每 owner 最多 4 个、全局最多 8 个，id 隔离并做 owner 校验，可与旧文本共存）；需 `helper.overlay` |
+| `ctx.audio.openFFT` | ✅ | Stable 契约 | helper FFT（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集；SSE 推送）；需 `audio.fft` |
 | `ctx.market.addSource` / `removeSource` / `listOwnSources` | ✅ | Stable | 插件源管理；需 `market.sources` |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |
 | `ctx.hasPermission` | ✅ | Stable | `Promise<boolean>` 权限判定 |
@@ -217,10 +217,10 @@ if (ctx.env.framework === 'extrancm' && ctx.env.host === 'open-orpheus') {
 | `net.fetch` | HTTPS 公网请求 | `/api/net/fetch` + `ctx.http.fetch` |
 | `local.net` | 本机/局域网 HTTP(S) 请求（声明式；无逐主机白名单） | `/api/local/fetch` + `ctx.local.fetch`，只允许私网/回环/本地目标；仅 v2 |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
-| `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*`，单实例独占 | `/api/helper/rpc` + `ctx.host.overlay` |
+| `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*`；page 多 owner（每 owner 最多 4 个、全局最多 8 个）+ 旧文本单实例 | `/api/helper/rpc` + `ctx.host.overlay` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行） | 宿主启动器（见 §5.1） |
 | `market.sources` | 向管理器添加/移除插件源 | `/api/plugin/market-sources` + `ctx.market` |
-| `audio.fft` | 通过 helper 获取系统输出 FFT bins；单实例独占 | `/api/audio/fft` + SSE + `ctx.audio` |
+| `audio.fft` | 通过 helper 获取 FFT bins（系统输出或网易云进程树 loopback；多订阅共享采集） | `/api/audio/fft` + SSE + `ctx.audio` |
 | `process.spawn` | 运行包内声明的二进制 | `ctx.process.spawn` / `kill`（见 §5.5） |
 | `exec` | 任意系统命令（高风险；**运行时未实现**） | 预留；当前仅 manifest/安装确认 |
 | `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属） | manifest `hijacks` + loader（见 §5.5.1） |
@@ -325,28 +325,31 @@ manifest：
 }
 ~~~
 
-运行时（Stable 契约，helper 可选，单实例独占）：
+运行时（Stable 契约，helper 可选；多插件/多订阅共享采集）：
 
 ~~~js
 const stream = await ctx.audio.openFFT({
   bins: 64,
   fps: 30,
-  source: "netease", // 预留，当前不生效
+  source: "netease", // 默认：尝试网易云进程树 loopback（失败回退系统输出）；"system" 显式全系统输出
   onData: function (bins, meta) { /* bins: number[] 0..1；meta: { at, sentAt, receivedAt, streamId } */ }
 });
-if (stream.available) await stream.close();
-// 被占用时：{ available:false, busy:true, owner:'<slug>', error, close }
-// helper 不可用：{ available:false, error, close }
+if (stream.available) {
+  // stream: { available:true, streamId, bins, fps, source, sourceUsed, fallback, fallbackReason?, close }
+  await stream.close(); // 只移除本次订阅；最后一个订阅离开才停止 helper 采集
+}
+// 采集源冲突：{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }
+// helper 不可用/启动失败：{ available:false, error, close }
 ~~~
 
 约束（按当前实现）：
 
-- helper 未构建/未运行时返回 `available: false`，插件必须降级；系统输出格式不是 32-bit float 时也失败；
-- **只支持系统输出 WASAPI loopback**（默认输出设备），不提供进程级采集、输入源或设备选择；不承诺进程 loopback；
-- 固定 1024 点 FFT、对数幅度 0–1、单路；bins 8–256（默认 64）、fps 1–30（host 上限；helper 本身支持到 60）；
-- 默认只返回 FFT bins，不返回原始 PCM；
-- 只在有 consumers 时采集：宿主在 `start` 后启动采集与按 fps 读取，页面通过 SSE `/api/audio/fft/stream` 接收（不是页面轮询）；插件 `close()`、禁用/卸载/页面重载后立即停止并释放 owner；
-- 单实例独占：第一个成功 start 的 v2 插件成为 owner；其它插件得到 busy/owner 错误；只有 owner 能订阅 SSE；owner 见 `/api/helper/status` 的 `owners.audioFft`；
+- helper 未构建/未运行时返回 `available: false`，插件必须降级；系统输出采集要求设备为 32-bit float；进程 loopback 使用 16-bit PCM 44.1kHz 立体声并在 helper 内转为 float32 供 FFT；
+- **采集源（capture 级）**：`source:'netease'`（默认）尝试 Windows Application Loopback Audio Capture 捕获 `cloudmusic.exe` 进程树（包含目标进程树），其它应用音频被排除；官方最低要求 Windows 10 build 20348（Windows 11 / Server 2022+）；更旧 Windows、缺少客户端/PID、PID 不存在或不可验证（存活校验失败）、激活或采集失败时 helper 回退全系统 loopback（不会把未验证/已退出的 PID 当作 netease 成功）；`source:'system'` 显式捕获全系统输出（之前的行为）。start/read 结果带 `source`（请求的逻辑 source）、`sourceUsed`（实际来源 `'netease'|'system'`）、`fallback`、`fallbackReason`。采集源按逻辑 source 判断：已有采集以逻辑 source X 运行时，新订阅请求不同 source 得到 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`（例如 `netease` 已回退 `system` 时请求 `system` 仍冲突）；请求相同 source 则加入共享采集。进程 loopback 只捕获目标进程树；目标没有活跃渲染流时输出静音；独占模式/受保护流可能无法捕获；客户端重启后 PID 变化，可能需要重新调用 `openFFT`；host 传 cloudmusic PID 列表，helper 做存活校验并解析根进程树；
+- 固定 1024 点 FFT、对数幅度 0–1；bins 8–256（默认 64）、fps 1–30（默认 20；host 上限；helper 本身支持到 60）；默认只返回 FFT bins，不返回原始 PCM；不提供输入源/设备选择；
+- **多订阅共享采集**：多插件、同插件多次 `openFFT` 可并发订阅，各自获得唯一 `streamId`；所有订阅共享一路 helper 采集。采集配置取活跃订阅请求的最大 bins（≤256）/ 最大 fps（≤30）；新订阅需要更高配置时 host 以更高配置重启采集；单个订阅离开不收缩配置，直到所有订阅停止；每个订阅按请求 bins 平均降采样、按请求 fps 节流；`close()` / 插件卸载 / 禁用 / 页面重载只移除该插件（该订阅）的订阅，最后一个订阅离开才停止 helper 采集；
+- **SSE**：页面通过 `GET /api/audio/fft/stream` 接收（不是页面轮询），必须带 capability token 与 `streamId` 查询参数，只能订阅本插件自己的 stream；SSE 数据含 `streamId`，由 host 按订阅 fps 调度推送降采样后的 bins；订阅失效/不属于该插件时发送终态错误帧并结束流；
+- **状态**：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestAge` / `latestError`），其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`；
 - 安装时明确提示“捕获音频用于可视化”，用户确认后才授予 `audio.fft`；
 - 不依赖网易云官方可视化内部事件，也不读取客户端私有 store。
 
@@ -719,8 +722,8 @@ v2 插件可声明已知可能不兼容的插件 slug：
 | ctx.ncm 播放读取/控制/seek（AudioPlayer.subscribePlayStatus + legacy 回退 + offset 校准） | ✅ Stable 契约（客户端耦合，覆盖见 stability.md） |
 | ctx.process.spawn / kill（声明二进制、sha256/平台、宿主代启、生命周期） | ✅ Stable |
 | exec 权限 / ctx.process.exec | ⏸ 未实现（仅 manifest/安装确认） |
-| ctx.audio.openFFT（helper WASAPI 系统输出 loopback、SSE、单实例 owner、busy/owner） | ✅ Stable 契约（helper 可选） |
-| ctx.host.overlay（showText/update/hide/close + showPage 自定义 HTML handle、helper.overlay 仅 overlay.*、单实例 owner） | ✅ Stable 契约（helper 可选） |
+| ctx.audio.openFFT（helper 网易云进程树 / 系统输出 loopback + 回退、SSE、多订阅共享采集） | ✅ Stable 契约（helper 可选） |
+| ctx.host.overlay（showText/update/hide/close + showPage 自定义 HTML handle、helper.overlay 仅 overlay.*、page 多 owner（每 owner 4 / 全局 8）与旧文本单实例） | ✅ Stable 契约（helper 可选） |
 | ctx.market（HTTPS-only、ownerSlug、数量限制、禁用/卸载清理） | ✅ Stable |
 | client.launch（白名单 --force-device-scale-factor；详情冲突提示 + 先声明者胜 + 日志） | ✅ Stable |
 | v2 兼容桥守卫（放行/拦截/提醒，非沙箱，v1 不变） | ✅ Stable 契约 |

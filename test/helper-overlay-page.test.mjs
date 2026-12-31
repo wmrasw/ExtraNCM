@@ -60,7 +60,7 @@ test('helper overlay page: lifecycle callbacks and helper events are wired in bo
   for (const m of ['onReady', 'onClosed', 'onError']) assert.ok(runtime.includes(m + ': function'), 'runtime handle missing ' + m);
   assert.match(runtime, /window\.__extrancmV2OverlayDispatch\[rec\.slug\] = function \(windowId, data, kind\)/);
   assert.match(main, /ev !== 'overlay\.ready' && ev !== 'overlay\.closed' && ev !== 'overlay\.error'/);
-  assert.match(main, /helperOwnership\.releaseOverlay\(slug\)/);
+  assert.match(main, /helperOwnership\.onPageClosed\(windowId, slug\)/);
   assert.ok(webOverlay.includes('PageReadyEvent'));
   assert.ok(webOverlay.includes('PageCloseRequest'));
   assert.ok(webOverlay.includes('PageErrorEvent'));
@@ -77,11 +77,19 @@ test('helper overlay page: multi-window ids, max 4 and owner retention are wired
   assert.match(runtime, /function withId\(obj\)/);
   assert.match(runtime, /overlayWindowStates/);
   assert.match(main, /const windowId = String\(d\.windowId/);
-  assert.match(main, /keepOwnerOnClose: true/);
-  assert.match(main, /Number\(result\.remaining\) <= 0/);
+  assert.match(main, /helperOwnership\.commitOverlay\(ticket, result\)/);
+  assert.match(main, /helperOwnership\.releaseUnloaded\(loaded\)/);
   assert.ok(helper.includes('webOverlays'));
   assert.ok(helper.includes('ResolveSinglePageWindow'));
   assert.ok(helper.includes('每个插件最多同时打开 4 个 page overlay 窗口'));
   assert.ok(helper.includes('remaining'));
   assert.match(helper, /ClosePageWindow\(/);
+});
+test('helper overlay: 无文本时 hide/setClickThrough 不创建不占槽，main 清理迟到/失败调用', () => {
+  assert.match(helper, /if \(hasOwner && !textExists\)\s*\{[\s\S]{0,500}method == "overlay\.hide"[\s\S]{0,500}method == "overlay\.setClickThrough"/);
+  assert.match(helper, /legacy 文本 overlay 尚不存在则不创建、不占用唯一文本槽/);
+  assert.match(main, /const applied = helperOwnership\.commitOverlay\(ticket, result\)/);
+  assert.match(main, /helper\.overlay late result ignored/);
+  assert.match(main, /helperOwnership\.abortOverlay\(ticket\)/);
+  assert.match(main, /reason: 'host'/);
 });

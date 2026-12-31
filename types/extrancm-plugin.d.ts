@@ -101,8 +101,10 @@ export interface ExtraNCMOverlayPageState extends ExtraNCMOverlayState {
   /** 本窗口的 handle id（如 w1）；用于逐窗口路由。 */
   id?: string;
   windowId?: string;
-  /** 当前 owner 的 page 窗口数（最多 4）。 */
+  /** 当前活动 page 窗口总数（全局上限 8）。 */
   windowCount?: number;
+  /** 当前 owner 的活动 page 窗口数（每 owner 上限 4）。 */
+  ownerWindowCount?: number;
   open?: boolean;
   page?: string;
   kind?: 'page';
@@ -113,7 +115,7 @@ export interface ExtraNCMOverlayPageState extends ExtraNCMOverlayState {
 }
 
 export interface ExtraNCMOverlayPageHandle {
-  /** 本窗口的 handle id（如 w1）；同一 owner 最多 4 个 page 窗口。 */
+  /** 本窗口的 handle id（如 w1）；同一 owner 最多 4 个 page 窗口，可与其他 owner 的 page 窗口共存。 */
   readonly id: string;
   state: ExtraNCMOverlayPageState;
   update(data: unknown): Promise<ExtraNCMOverlayPageState>;
@@ -144,12 +146,13 @@ export interface ExtraNCMOverlayPageBridge {
 
 export interface ExtraNCMOverlay {
   showText(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
+  /** 更新当前 owner 的 legacy 文本 overlay；无人持有时可创建/占用（沿用旧 EnsureOverlay 语义）。 */
   update(text: string, options?: Record<string, unknown>): Promise<ExtraNCMOverlayState>;
-  /** 隐藏该 owner 的全部 page overlay。 */
+  /** 隐藏当前 owner 的 legacy 文本 overlay（无文本时不创建、不占槽，直接返回 hidden；不影响 page 窗口，page 窗口用 handle.hide()）。 */
   hide(): Promise<ExtraNCMOverlayState>;
-  /** 关闭该 owner 的全部 overlay 窗口并释放 owner。 */
+  /** 关闭当前 owner 的 legacy 文本 overlay 与其全部 page 窗口；不触碰其它插件的窗口。 */
   close(): Promise<ExtraNCMOverlayState>;
-  /** 打开插件包内自定义 HTML overlay 窗口；同一 owner 最多 4 个并发，每个 handle 带独立 id。 */
+  /** 打开插件包内自定义 HTML overlay 窗口；page 窗口支持多 owner 共存，同 owner 最多 4 个、全局最多 8 个，每个 handle 带独立 id。 */
   showPage(options: ExtraNCMOverlayPageOptions): Promise<ExtraNCMOverlayPageHandle>;
 }
 
@@ -164,11 +167,20 @@ export interface ExtraNCMProcess {
 
 export interface ExtraNCMFftStream {
   available: boolean;
-  /** 单实例被其它插件占用时为 true；owner 为占用方 slug。 */
-  busy?: boolean;
-  owner?: string;
   error?: string;
+  /** 多订阅：本订阅的独立 id；close() 只释放该订阅，最后一个订阅关闭才停止采集。 */
   streamId?: number;
+  /** 请求的 bins/fps（host 按订阅降采样并节流）。 */
+  bins?: number;
+  fps?: number;
+  /** 请求的逻辑音频来源。 */
+  source?: 'netease' | 'system';
+  /** 实际来源：netease 进程树 loopback 不可用或失败时回退为 system。 */
+  sourceUsed?: 'netease' | 'system';
+  fallback?: boolean;
+  fallbackReason?: string;
+  /** source 冲突时说明当前采集的逻辑来源。 */
+  activeSource?: 'netease' | 'system';
   close(): Promise<boolean | unknown>;
 }
 
@@ -176,7 +188,8 @@ export interface ExtraNCMAudio {
   openFFT(options: {
     bins?: number;
     fps?: number;
-    source?: string;
+    /** 'netease'（默认）：尝试抓网易云进程树；客户端未运行/PID 不可验证/不可用时自动回退系统 loopback。'system'：全系统输出。 */
+    source?: 'netease' | 'system';
     onData?: (bins: number[], meta: {
       at: number | null;
       sentAt: number | null;

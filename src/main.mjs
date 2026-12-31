@@ -25,6 +25,7 @@ import { createPluginState } from './host/plugin-state.mjs';
 import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
 import { createHelperOwnership } from './host/helper-ownership.mjs';
+import { createAudioFftService } from './host/audio-fft-service.mjs';
 import { createMountResolver } from './host/mount.mjs';
 import { createSecretStore } from './host/secrets.mjs';
 import { createNetProxy, createLocalNetProxy } from './host/net.mjs';
@@ -441,22 +442,27 @@ async function openManagerWindow() {
   return { url: url, browser: 'webview2', focused: false };
 }
 
-let audioFftTimer = null;
-let audioFftLatest = null;
-let audioFftBusy = false;
-let audioFftSeq = 0;
-let audioFftId = 0;
-// helper 的悬浮窗与 FFT 都是全局单实例：owner 状态机独立成纯模块，便于单测。
+// helper 资源归属（overlay 多 owner + FFT 多订阅）与 FFT 采集协调器。
 const helperOwnership = createHelperOwnership();
+const audioFftService = createAudioFftService({
+  ownership: helperOwnership,
+  requestHelper: function (method, params, timeoutMs) { return helper.request(method, params, timeoutMs); },
+  resolveTargetPids: async function () {
+    try { await refreshClientProcess(); } catch (e) {}
+    return listClientPids();
+  },
+  log: log
+});
+function audioFft(action, params, context) { return audioFftService.action(action, params, context); }
 
 function handleHelperEvent(msg) {
   if (!msg) return;
   const ev = String(msg.event || '');
   if (ev !== 'overlay.message' && ev !== 'overlay.ready' && ev !== 'overlay.closed' && ev !== 'overlay.error') return;
   const d = msg.data || {};
-  const slug = String(d.ownerSlug || helperOwnership.owners().overlay || '');
+  const slug = String(d.ownerSlug || '');
   const windowId = String(d.windowId || '');
-  if (!slug) return;
+  if (!slug || !windowId) return;
   let data = null;
   let kind = '';
   if (ev === 'overlay.message') {
@@ -466,7 +472,7 @@ function handleHelperEvent(msg) {
   } else if (ev === 'overlay.closed') {
     kind = 'closed';
     data = { reason: String(d.reason || 'host') };
-    if (d.remaining == null || Number(d.remaining) <= 0) helperOwnership.releaseOverlay(slug);
+    helperOwnership.onPageClosed(windowId, slug);
   } else if (ev === 'overlay.error') {
     kind = 'error';
     data = { message: String(d.message || 'error') };
@@ -479,91 +485,36 @@ function handleHelperEvent(msg) {
   } catch (e) { log('overlay dispatch error:', String((e && e.message) || e)); }
 }
 
-function stopAudioFftLoop(reason) {
-  if (audioFftTimer) { clearInterval(audioFftTimer); audioFftTimer = null; }
-  audioFftLatest = null;
-  audioFftBusy = false;
-  if (reason) log('audio.fft stop:', reason, 'id=' + audioFftId);
-}
-
-// helper 进程崩溃/被杀后窗口已消失，不能让 owner 永远占住 overlay/FFT。
+// helper 进程崩溃/被杀后窗口/采集已消失，清理本地 owner/订阅状态，避免永久占用或泄漏。
 function handleHelperExit(info) {
-  const o = helperOwnership.owners();
-  if (o.overlay) { helperOwnership.releaseOverlay(o.overlay); log('helper.overlay owner released on helper exit:', o.overlay, (info && info.code) || ''); }
-  if (o.audioFft) { helperOwnership.releaseFft(o.audioFft); stopAudioFftLoop('helper exited'); log('audio.fft owner released on helper exit:', o.audioFft); }
+  const released = helperOwnership.releaseAll();
+  if (released.overlayOwners.length) log('helper.overlay owners released on helper exit:', released.overlayOwners.join(','), (info && info.code) || '');
+  audioFftService.reset('helper exited');
+  if (released.audioFft.removedStreamIds.length) log('audio.fft subscriptions released on helper exit:', released.audioFft.removedStreamIds.length);
 }
 
-async function audioFft(action, params, context) {
-  const p = params || {};
-  const slug = context && context.slug ? String(context.slug) : '';
-  if (action === 'start') {
-    if (helperOwnership.checkFftStart(slug)) return helperOwnership.fftBusyResult();
-    stopAudioFftLoop('restart');
-    const seq = ++audioFftSeq;
-    const bins = Math.max(8, Math.min(256, Number(p.bins) || 64));
-    const fps = Math.max(1, Math.min(30, Number(p.fps) || 20));
-    try {
-      const started = await helper.request('audio.fft.start', { bins: bins, fps: fps, source: p.source || 'netease' }, 10000);
-      if (!started || started.available === false) return started || { available: false, error: 'helper 音频采集不可用' };
-      helperOwnership.claimFft(slug);
-      audioFftId = seq;
-      audioFftLatest = Object.assign({}, started, { bins: new Array(bins).fill(0), at: Date.now() });
-      const intervalMs = Math.max(20, Math.floor(1000 / fps));
-      const poll = function () {
-        if (audioFftBusy) return;
-        audioFftBusy = true;
-        helper.request('audio.fft.read', {}, 4000).then(function (r) {
-          if (seq !== audioFftSeq) return;
-          if (r && r.available) audioFftLatest = Object.assign({}, r, { at: Date.now() });
-        }).catch(function (e) {
-          if (seq !== audioFftSeq) return;
-          audioFftLatest = { available: false, error: String((e && e.message) || e), at: Date.now() };
-        }).finally(function () { audioFftBusy = false; });
-      };
-      audioFftTimer = setInterval(poll, intervalMs);
-      poll();
-      return Object.assign({}, started, { streamId: seq });
-    } catch (e) {
-      return { available: false, error: String((e && e.message) || e) };
-    }
-  }
-  if (action === 'read') {
-    const blocked = helperOwnership.checkFftRead(slug);
-    if (blocked) return blocked;
-    return audioFftLatest || { available: false, error: 'audio.fft 未启动' };
-  }
-  if (action === 'stop') {
-    const blocked = helperOwnership.checkFftStop(slug);
-    if (blocked) return blocked;
-    if (p.streamId != null && Number(p.streamId) !== audioFftId) return { stopped: false, stale: true };
-    helperOwnership.releaseFft(slug);
-    stopAudioFftLoop('client stop:' + p.streamId);
-    try { return await helper.request('audio.fft.stop', {}, 4000); }
-    catch (e) { return { stopped: false, error: String((e && e.message) || e) }; }
-  }
-  return { available: false, error: 'unknown action: ' + action };
+function overlayOwnerHasResources(slug) {
+  const st = helperOwnership.overlayState();
+  if (!slug) return false;
+  if (st.text === slug) return true;
+  return (st.pages || []).some(function (p) { return p.slug === slug; });
 }
 
-// 插件页面卸载/禁用/更新后，释放它占用的 helper 单例资源；页面运行时每次上报 loaded 时调用。
+// 插件页面卸载/禁用/更新后，释放它占用的 helper 资源（overlay 窗口/文本 + FFT 订阅）；页面运行时每次上报 loaded 时调用。
 function releaseHelperResources(loaded) {
   const released = helperOwnership.releaseUnloaded(loaded);
-  if (released.overlayReleased) {
-    log('helper.overlay owner released:', released.overlayReleased);
-    helper.request('overlay.close', {}, 2500).catch(function () {});
+  for (const owner of released.overlayOwners) {
+    log('helper.overlay owner released:', owner);
+    helper.request('overlay.close', { ownerSlug: owner, reason: 'host' }, 2500).catch(function () {});
   }
-  if (released.audioFftReleased) {
-    log('audio.fft owner released:', released.audioFftReleased);
-    stopAudioFftLoop('owner unloaded');
-    helper.request('audio.fft.stop', {}, 2500).catch(function () {});
-  }
+  audioFftService.afterSubscribersChange(released);
 }
 
 // 页面 reload 后旧页面的 loaded 上报有 200ms 防抖（plugins.js scheduleRuntimeStatus），
-// 新插件 onLoad 可能先到；所以 reload 前先清掉旧页面的 helper owner，避免新插件短暂 busy，
-// 同时把旧窗口/FFT 关掉（helper.request 在同一 stdin 上先于新页的 showPage 入队）。
+// 新插件 onLoad 可能先到；所以 reload 前先清掉旧页面的 helper owner/订阅，避免误占资源，
+// 同时把旧窗口/FFT 关掉（helper.request 在同一 stdin 上先于新页的 showPage/FFT start 入队）。
 function releaseHelperResourcesBeforeReload(reason) {
-  const owners = helperOwnership.owners();
-  if (!owners.overlay && !owners.audioFft) return;
+  if (!helperOwnership.hasAny()) return;
   log('helper owners released before page reload:', String(reason || 'reload'));
   releaseHelperResources([]);
 }
@@ -1695,7 +1646,7 @@ host = await startHost({
   addMarketSource: (baseUrl, name) => market.addSource(baseUrl, name),
   removeMarketSource: (id) => market.removeSource(id),
   audioFft: audioFft,
-  audioFftStatus: () => ({ seq: audioFftSeq, id: audioFftId, timer: !!audioFftTimer, busy: audioFftBusy, owner: helperOwnership.owners().audioFft, latestAt: audioFftLatest && audioFftLatest.at || null, latestAge: audioFftLatest && audioFftLatest.at ? Date.now() - audioFftLatest.at : null }),
+  audioFftStatus: () => audioFftService.status(),
   pluginMarketSource: (slug, body) => {
     const action = String((body && body.action) || 'list');
     if (action === 'add') return market.addSource(body.url || body.baseUrl, body.name, { ownerSlug: slug });
@@ -1814,6 +1765,7 @@ host = await startHost({
   showClientConsole: () => openClientDevTools(),
   helperCall: (method, params, context) => {
     const p = Object.assign({}, params || {});
+    delete p.ownerSlug;
     const ctx = context || {};
     const slug = ctx.slug ? String(ctx.slug) : '';
     if (method.indexOf('app.window') === 0 || method === 'app.setRoundedCorner' || method === 'app.openFileDialog') p.clientPids = listClientPids();
@@ -1826,12 +1778,29 @@ host = await startHost({
       p.ownerSlug = slug;
       timeoutMs = 60000;
     }
+    if (slug && method.indexOf('overlay.') === 0) p.ownerSlug = slug;
     const callHelper = function () { return helper.request(method, p, timeoutMs); };
-    // overlay owner 只在 helper.request 成功后占用；失败/超时回滚，不能污染 owner。
+    // overlay 归属检查/登记在 host：页面窗口多 owner 并存，旧文本 overlay 单例；失败/超时回滚，不污染状态。
     if (method.indexOf('overlay.') === 0) {
-      return helperOwnership.runOverlay(slug, method, callHelper, method === 'overlay.close' ? { keepOwnerOnClose: true } : undefined).then(function (result) {
-        if (method === 'overlay.close' && (!result || result.remaining === undefined || Number(result.remaining) <= 0)) helperOwnership.releaseOverlay(slug);
+      const ticket = helperOwnership.beginOverlay(slug, method, p);
+      return Promise.resolve().then(callHelper).then(function (result) {
+        const applied = helperOwnership.commitOverlay(ticket, result);
+        if (!applied && slug) {
+          // 迟到的成功：owner 已被卸载/重载清理，补关 helper 侧可能新建的资源，避免遗留窗口或文本。
+          const rid = result && (result.id != null ? result.id : result.windowId);
+          if (rid != null && String(rid) !== '') helper.request('overlay.close', { ownerSlug: slug, id: String(rid), reason: 'host' }, 2500).catch(function () {});
+          else if (!overlayOwnerHasResources(slug)) helper.request('overlay.close', { ownerSlug: slug, reason: 'host' }, 2500).catch(function () {});
+          log('helper.overlay late result ignored:', method, slug, String(rid == null ? '' : rid));
+        }
         return result;
+      }, function (err) {
+        helperOwnership.abortOverlay(ticket);
+        if (slug) {
+          // 超时/失败时 helper 可能已执行：best-effort 关闭本请求对应的资源（不误伤同 owner 已有资源）。
+          if (ticket && ticket.id) helper.request('overlay.close', { ownerSlug: slug, id: ticket.id, reason: 'host' }, 2500).catch(function () {});
+          else if (!overlayOwnerHasResources(slug)) helper.request('overlay.close', { ownerSlug: slug, reason: 'host' }, 2500).catch(function () {});
+        }
+        throw err;
       });
     }
     return callHelper();

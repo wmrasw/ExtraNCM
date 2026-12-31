@@ -1,6 +1,6 @@
 # 1.0 稳定性分级与兼容承诺
 
-> 适用：ExtraNCM 1.x（v2 API 2.0）。最后更新：2026-12-29（1.1.34 审计复核）。
+> 适用：ExtraNCM 1.x（v2 API 2.0）。最后更新：2026-12-31（未发布：helper overlay 多 owner / FFT 多订阅 / 网易云进程 loopback 契约同步）。
 > 相关：[api-reference-v2.md](./api-reference-v2.md)、[spec-v2.md](./spec-v2.md)、[api-coverage.md](./api-coverage.md)、[permissions.md](./permissions.md)。
 > 本文定义「哪些能力在 1.x 内保持兼容、哪些只是可用但不承诺、哪些明确不支持」。当前实现状态以 [STATUS.md](../STATUS.md) 为准；客户端覆盖情况以 [COMPATIBILITY.md](../../COMPATIBILITY.md) 与对应验证记录为准。
 
@@ -172,13 +172,15 @@
 - 冲突：插件详情页展示“与 X 冲突；客户端启动时只应用先声明的值”；实际启动按扫描顺序**先声明者胜**，后续冲突值被忽略并写 host 日志；不进行安装/启用前阻断。
 - 插件不能通过 v2 API 杀客户端、创建快捷方式、写客户端安装目录或修改 cloudmusic.exe；需要重启时走宿主受控重启流程。详见 [spec-v2.md](./spec-v2.md) §5.1。
 
-## 15. helper overlay / FFT — Stable 契约（helper 可选；单实例独占；能力不承诺）
+## 15. helper overlay / FFT — Stable 契约（helper 可选；overlay page 多 owner、旧文本单实例；FFT 多订阅共享采集；能力不承诺）
 
-- **可选**：helper 未构建/未运行/缺失时，overlay 调用 reject，ctx.audio.openFFT resolve 为 { available:false, error, close }；插件必须降级。FFT 还要求系统输出为 32-bit float，否则 start 失败并返回 available:false。
+- **可选**：helper 未构建/未运行/缺失时，overlay 调用 reject，ctx.audio.openFFT resolve 为 { available:false, error, close }；插件必须降级。系统输出采集要求 32-bit float 格式；进程 loopback 内部使用 16-bit PCM 44.1kHz 立体声并转为 float32 供 FFT。进程 loopback 不可用/失败时按回退规则降级为系统 loopback，不视为 helper 缺失。
 - **v2 暴露范围**：ctx.host.overlay 提供 showText(text, options) / update(text, options) / hide() / close()，以及 showPage(options) → OverlayPageHandle（update / setBounds / setOpacity / setClickThrough / hide / show / close）；页面经 window.extrancmOverlay.onData(data) 接收 host→page 数据，window.extrancmOverlay.postMessage(payload) 发 page→host 数据（插件侧 handle.onMessage(fn) 接收，返回 unsubscribe），可选 ready() / close()；handle 另有 onReady()/onClosed(reason)/onError({message})，状态粘性补发。overlay.show 与 overlay.setClickThrough 顶层 RPC 仅 v1/底层存在（页面 handle 有同名控制方法）。被识别的 v2 插件只能调用 overlay.*；app.captureScreen 等其它 helper 能力只由 host 内部或 v1 原始通道使用。
-- **owner 单实例独占 + 多窗口**：overlay 与 FFT 都是全局单 owner。第一个使用的 v2 插件成为 owner，其它插件收到“正被插件 X 占用”错误（FFT 为 { available:false, busy:true, owner, error, close }）。同一 overlay owner 可同时打开**最多 4 个** page 窗口，每个 handle 带独立 `id`；消息与生命周期按窗口隔离。`handle.close()` / 页面 close 只关该窗口；所有窗口关闭后才释放 owner；`ctx.host.overlay.close()` 关全部；overlay.hide() 不释放。page 窗口与 legacy showText 不混用。owner 状态见 /api/helper/status 的 owners。
-- **FFT 契约**：openFFT({ bins, fps, source, onData }) 返回 { available, streamId?, busy?, owner?, error?, close() }；bins 8–256（默认 64）、fps 1–30（默认 20）、固定 1024 点 FFT、对数幅度 0–1、单路；**仅系统输出 WASAPI loopback**，不支持进程级/设备/输入源选择（source 预留未使用）；页面经 SSE /api/audio/fft/stream 接收（不是轮询）；只允许 owner 订阅；关闭/禁用/卸载即停止采集。
-- **能力不承诺**：helper 是可选伴生能力，不承诺任意系统代理、进程级音频捕获、同 owner 超过 4 个 page 窗口、设备选择、复杂非对齐跨屏布局等；页面 x/y/width/height 按 DIP、helper 以 per-monitor-v2 DPI awareness 按目标显示器换算（常见相邻混合 DPI 布局有合成单测；多屏尚未实机复核），透明/置顶/点击穿透以实机 Windows 验证为限；完整能力与限制见 [helper.md](../framework/helper.md)。
+- **overlay：page 多 owner + 旧文本单实例**：`showPage` 支持多个插件并发，每个 owner 最多 4 个、全局最多 8 个活跃 page 窗口；page 窗口可与 legacy 文本 overlay 共存。每个 handle 带独立 `id`，消息与生命周期按窗口隔离；handle 控制方法（update / setBounds / setOpacity / setClickThrough / hide / show / close）按 owner 校验，其它 owner 不能修改/关闭。legacy 文本 overlay（showText / update / hide / close，及底层无 id overlay.show / overlay.setClickThrough）仍是单实例：已有文本 owner 时，其它 owner 调用 showText / update / hide / show / setClickThrough 这些无 id 文本方法（含 update）会被拒（“helper.overlay 正被插件 X 占用”）；无人持有文本 overlay 时 update() 可创建/占用（沿用旧 EnsureOverlay 语义）；无 id 的 hide/show/setClickThrough/update 只作用于文本 overlay（page 控制走带 id 的 handle 方法），hide() 不释放文本 owner；无文本时 hide()/setClickThrough 不创建、不占文本槽（no-op），update()/show() 无人持有时可创建/占用；无 id 的 close() 只关闭自己的文本 overlay 与自己的 page 窗口，不影响其它 owner；插件卸载/禁用/页面重载只清理自己的资源。v1 原始 overlay 通道（无插件身份）在存在任意 v2 overlay text/page owner 时被拒绝，否则保持 legacy 行为。helper overlay 事件保留 `ownerSlug` / `windowId`，`overlay.closed` 新增 `ownerRemaining`（该 owner 剩余 page 窗口数）。`/api/helper/status` 的 `owners.overlay` 为 `{ text: string|null, pages: { [slug]: count }, pageCount }`。
+- **FFT 多订阅契约**：`openFFT({ bins, fps, source, onData })` 不再有单实例占用错误；多插件、同插件多次调用可并发订阅，各自获得唯一 `streamId`。返回 `{ available, streamId, bins, fps, source, sourceUsed, fallback, fallbackReason?, close }`；helper 不可用/启动失败时 resolve `{ available:false, error, close }`。所有订阅共享一路 helper 采集：采集配置 = 活跃订阅请求的最大 bins（≤256）/ 最大 fps（≤30）；新订阅需要更高配置时 host 以更高配置重启采集；单个订阅离开不收缩配置，直到所有订阅停止；每个订阅按请求 bins 平均降采样、按请求 fps 节流。`close()` / 插件卸载 / 禁用 / 页面重载只移除该订阅，最后一个订阅离开停止采集。bins 8–256（默认 64）、fps 1–30（默认 20）、固定 1024 点 FFT、对数幅度 0–1；默认只返回 FFT bins，不返回原始 PCM；无输入源/设备选择。页面经 SSE `/api/audio/fft/stream` 接收（非轮询）：必须带 capability token 与 `streamId` 查询参数，只能订阅自己的 stream；SSE 数据含 `streamId` 且按订阅 fps 调度推送降采样后的 bins；订阅失效/不属于该插件时发送终态错误帧并结束流。
+- **FFT 采集源与进程 loopback**：`source:'netease'`（默认）尝试 Windows Application Loopback Audio Capture 捕获 `cloudmusic.exe` 进程树（包含目标进程树），其它应用音频被排除；官方最低要求 Windows 10 build 20348（Windows 11 / Server 2022+）；更旧 Windows、缺少客户端/PID、PID 不存在或不可验证（存活校验失败）、激活或采集失败时回退全系统 loopback（不会把未验证 PID 当作 netease 成功）；`source:'system'` 显式捕获全系统输出（之前的行为）。start/read 结果带 `source`（请求的逻辑 source）、`sourceUsed`（实际来源 `netease`/`system`）、`fallback`、`fallbackReason`。采集源按逻辑 source 判断：已有采集以逻辑 source X 运行时，新订阅请求不同 source 得到 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`（例如 `netease` 已回退 `system` 时请求 `system` 仍冲突）。限制：只捕获目标进程树；目标没有活跃渲染流时输出静音；独占模式/受保护流可能无法捕获；客户端重启后 PID 变化，可能需要重新调用 `openFFT`；host 传 cloudmusic PID 列表，helper 解析根进程树。
+- **状态**：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestAge` / `latestError`），其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`。
+- **能力不承诺**：helper 是可选伴生能力，不承诺任意系统代理、任意进程/设备音频捕获（仅网易云进程树与系统输出两种 source）、进程 loopback 在所有 Windows/受保护/独占流场景生效、超过每 owner 4 个/全局 8 个 page 窗口、设备选择、复杂非对齐跨屏布局等；页面 x/y/width/height 按 DIP、helper 以 per-monitor-v2 DPI awareness 按目标显示器换算（常见相邻混合 DPI 布局有合成单测；多屏尚未实机复核），透明/置顶/点击穿透以实机 Windows 验证为限；完整能力与限制见 [helper.md](../framework/helper.md)。
 
 ## 16. client.hijack — 高风险 / 不承诺（版本耦合）
 
@@ -202,7 +204,7 @@
 - 任意命令执行：ctx.process.exec 未实现；process.download-exec 永久禁止；v2 不提供 app.exec（守卫拦截，仅 v1 保留）。
 - 通用文件挂载：v2 不提供 mountFile/mountDir；仅 ctx.fs（plugin-data 隔离）与 ctx.fs.pickFile（用户主动选择单文件副本）；不支持目录选择。
 - 安全沙箱/强隔离：不提供 v2 运行时沙箱、插件间隔离或 DOM 隔离保证；config.page 只是配置 UI 隔离；ctx.layers 只是层级约定；权限与守卫不是安全边界。
-- helper 通用系统代理：任意命令、注册表/开机启动/计划任务、输入 hook、窗口注入、网络监听、进程级/设备级音频捕获、原始 PCM、第二套托盘/热键实现。
+- helper 通用系统代理：任意命令、注册表/开机启动/计划任务、输入 hook、窗口注入、网络监听、任意进程/设备级音频捕获（仅提供网易云进程树 loopback 与系统输出两种 source）、原始 PCM、第二套托盘/热键实现。
 - 原生菜单 CSS 主题化（背景/圆角/字体）与自绘菜单渲染；1.1.32 的 `ctx.menu` 只做 payload 级改写（可 add/hide/icon/icon color），不能改这些 CSS；深色背景与原生浅色菜单的协调仍需插件自担。
 - v2 旧版 onConfig 配置页（忽略并提醒，渲染器拒绝）；v1 保留。
 - 市场强制安装/更新/卸载（force-install / force-update / force-uninstall）；app.crash 真正崩溃（保留 no-op）；ncm.searchForData 深层搜索（占位返回 null）。

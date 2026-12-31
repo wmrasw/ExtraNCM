@@ -2,7 +2,7 @@
 
 > 当前模型：**声明即申请，安装即同意；更新时重新确认变化；运行时托管能力只允许声明过的权限；不是安全沙箱。**
 > 不再提供逐项权限开关。
-> 稳定性分级见 [stability.md](./stability.md)；helper 单实例与能力限制见 [helper.md](../framework/helper.md)；完整实现状态见 [api-coverage.md](./api-coverage.md)。
+> 稳定性分级见 [stability.md](./stability.md)；helper 归属（page 多 owner / 旧文本单实例 / FFT 多订阅共享采集）与能力限制见 [helper.md](../framework/helper.md)；完整实现状态见 [api-coverage.md](./api-coverage.md)。
 
 ## 1. 基本原则
 
@@ -89,10 +89,10 @@ if (await ctx.hasPermission('files')) {
 | `net.fetch` | HTTPS 外网请求 | `/api/net/fetch` + `ctx.http.fetch` |
 | `local.net` | 本机 / 局域网 HTTP(S) 访问（仅 v2；无逐主机白名单，声明式权限） | `/api/local/fetch` + `ctx.local.fetch`，仅允许私网/回环目标；公网仍需 `net.fetch` |
 | `secrets` | 插件命名空间密钥 | `/api/secrets/*` + `ctx.secrets` |
-| `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*` 方法，单实例独占 owner | `/api/helper/rpc`（被识别的插件只允许 `overlay.*`）+ `ctx.host.overlay` |
+| `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*` 方法；page 多 owner（每 owner 最多 4 个、全局最多 8 个）可与旧文本共存，旧文本 overlay 单实例 | `/api/helper/rpc`（被识别的插件只允许 `overlay.*`）+ `ctx.host.overlay` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
-| `audio.fft` | 通过可选 helper 获取系统输出 FFT bins；单实例独占 owner | `/api/audio/fft` + SSE + helper WASAPI 采集 |
+| `audio.fft` | 通过可选 helper 获取 FFT bins（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集） | `/api/audio/fft` + SSE + helper WASAPI / Application Loopback 采集 |
 | `process.spawn` | 运行包内声明的二进制（**已按 process.spawn 实现**） | `ctx.process.spawn` / `kill`，校验 `manifest.binaries` + sha256/平台，宿主代启 |
 | `exec` | 执行任意系统命令（高风险，manifest/校验预留，**运行时未实现**） | 预留 `ctx.process.exec`（当前不可用） |
 | `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属；需与 `hijacks` 同时声明） | loader hijack 规则；规则跨版本不承诺 |
@@ -101,7 +101,14 @@ if (await ctx.hasPermission('files')) {
 > `storage` 是基线能力（不需要声明）；`permissions` 里写 `storage` 虽会被接受，但不要依赖它表达任何约束。
 > `local.net` 是声明式网络权限：声明后可用 `ctx.local.fetch` 访问本机/局域网 HTTP(S)（如本地模型、音乐库、NAS）；不做逐主机/端口白名单。仅 v2 capability 可调用，v1 `betterncm.host.net.fetch` 仍只允许 HTTPS 公网。详见 [api-reference-v2.md](api-reference-v2.md)。
 
-helper 的悬浮窗/FFT 都是全局单实例：v2 按**独占 owner** 管理，第二个插件会收到“正被插件 X 占用”的错误（FFT 返回 `available:false, busy:true, owner`）；owner 调用 close/stop 或插件卸载/禁用/页面重载后释放。owner 状态见 `/api/helper/status` 的 `owners`；完整 helper 能力、协议、DPI/多屏/设备等限制见 [helper.md](../framework/helper.md)。
+helper 的并发模型按能力区分：
+
+- **overlay**：`showPage` 为多 owner 并发（每 owner 最多 4 个、全局最多 8 个活跃 page 窗口），page 窗口可与旧文本 overlay 共存；带 `id` 的 handle 方法按 owner 校验，其它 owner 不能关闭/修改。旧文本 overlay 仍单实例：已有文本 owner 时，其它 owner 调用 `showText/update/hide/show/setClickThrough` 等无 id 文本方法（含 `update`）会收到“正被插件 X 占用”错误；无 id `close()` 只关闭自己的文本 overlay 与自己的 page 窗口，不影响其它 owner；仅 page 的插件调用无文本 `hide()` / `setClickThrough()` 不创建、不占文本槽（no-op）。
+- **FFT**：`ctx.audio.openFFT` 为多订阅共享采集，不再有单实例占用错误。多插件、同插件多次调用可并发，各自获得唯一 `streamId`，共享一路 helper 采集；采集配置取活跃订阅请求的最大 bins/fps，单订阅按请求降采样与节流；`close()` / 卸载只移除自己的订阅，最后一个订阅离开才停止采集。采集源为 capture 级（按请求的逻辑 source 比较），不同 source 的订阅返回 `available:false` + `activeSource`；`source:'netease'` 失败（含 PID 不存在/不可验证的存活校验失败）会回退系统输出并带 `sourceUsed/fallback/fallbackReason`，不会把未验证 PID 当作 netease 成功。
+- **状态**：`/api/helper/status` 的 `owners.overlay` 为 `{ text, pages, pageCount }`；`owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`/api/audio/fft/status` 的 `capture` 另带 `sourceUsed/fallback/fallbackReason`，并含最新帧状态 `latestAt/latestAge/latestError`）。
+- v1 原始 overlay 通道（无插件身份）在存在任意 v2 overlay owner 时被拒绝；没有 v2 overlay owner 时保持 legacy 行为。
+
+完整 helper 能力、协议、Windows 版本/进程 loopback、DPI/多屏等限制见 [helper.md](../framework/helper.md)。
 
 ## 外部可执行文件
 

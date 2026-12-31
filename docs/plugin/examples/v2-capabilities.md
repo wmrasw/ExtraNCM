@@ -97,12 +97,14 @@ await ctx.market.removeSource(added.source.id);
 const stream = await ctx.audio.openFFT({
   bins: 64,
   fps: 20,
-  onData: (bins) => { /* 0..1 Float bins */ }
+  source: "netease", // 默认：尝试网易云进程树 loopback（失败回退系统输出）；"system" 显式全系统输出
+  onData: (bins, meta) => { /* 0..1 Float bins；meta: { at, sentAt, receivedAt, streamId } */ }
 });
-if (stream.available) await stream.close();
+// 返回 { available:true, streamId, bins, fps, source, sourceUsed, fallback, fallbackReason?, close }
+if (stream.available) await stream.close(); // 只移除本次订阅；最后一个订阅离开才停止采集
 ~~~
 
-helper 不可用时返回 available:false，插件应降级。
+多插件、同插件多次调用可并发订阅并共享一路 helper 采集，各自获得唯一 `streamId`；`close()` / 卸载只移除自己的订阅。采集源是 capture 级：活跃采集以逻辑 source X 运行时，请求不同 source 会返回 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`。`source:'netease'` 在旧 Windows（低于 build 20348；Windows 11 / Server 2022+ 才支持进程 loopback）、缺少客户端/PID 或采集失败时会回退系统 loopback，以 `sourceUsed` / `fallback` / `fallbackReason` 判断实际来源；helper 不可用或启动失败时返回 `available:false`，插件应降级。完整限制见 [helper.md](../../framework/helper.md)。
 
 ## ctx.menu（payload 级原生右键菜单）
 

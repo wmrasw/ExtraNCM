@@ -40,7 +40,7 @@ npm run build:examples
 %LOCALAPPDATA%\ExtraNCM\plugins_dev\overlay-board\
 ```
 
-开发目录会被监听并自动 reload。启用后同时出现歌词条（屏幕底部居中）与控制条（40,40）。**同一时间只能有一个插件占用 `helper.overlay` owner**，启用本示例前先关闭其它 overlay 插件。
+开发目录会被监听并自动 reload。启用后同时出现歌词条（屏幕底部居中）与控制条（40,40）。page overlay 支持多 owner 并发（每 owner 最多 4 个、全局最多 8 个活跃 page 窗口），可与其它 overlay 插件同时启用；各插件只能操作自己的窗口，旧文本 overlay 仍为单实例。
 
 ## 消息协议（示例内）
 

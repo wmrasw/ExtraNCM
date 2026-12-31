@@ -12,9 +12,12 @@ test('runtime hooks: onAllPluginsLoaded 回调收到 ctx（首次与热加载路
   assert.ok(calls.length >= 2, '应覆盖 finishPlugins 与 watcher 两处 allLoaded 调用: ' + calls.length);
 });
 
-test('runtime audio.fft: 保留 host 的 busy/owner 字段', () => {
+test('runtime audio.fft: 多订阅 streamId 透传与回退元数据保留', () => {
   assert.match(plugins, /return Object\.assign\(\{\}, started, \{/);
-  assert.match(plugins, /busy\/owner|busy\/owner 等字段/);
+  assert.match(plugins, /'&streamId=' \+ encodeURIComponent\(streamId\)/);
+  assert.match(plugins, /action: 'stop', slug: rec\.slug, streamId: streamId/);
+  assert.match(plugins, /EventSource 构造失败时必须解除该订阅[\s\S]{0,200}action: 'stop', slug: rec\.slug, streamId: streamId/);
+  assert.doesNotMatch(plugins, /busy\/owner/);
 });
 
 test('runtime market.addSource: 不发送会被忽略的输入 id', () => {

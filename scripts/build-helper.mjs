@@ -56,6 +56,7 @@ const args = [
   '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll', '/r:System.Core.dll', '/r:' + join(ROOT, 'helper', 'lib', 'NAudio.dll'),
   '/r:' + join(ROOT, 'helper', 'lib', 'Microsoft.Web.WebView2.Core.dll'), '/r:' + join(ROOT, 'helper', 'lib', 'Microsoft.Web.WebView2.WinForms.dll'),
   join(ROOT, 'helper', 'ExtraNCMHelper.cs'),
+  join(ROOT, 'helper', 'ProcessLoopbackCapture.cs'),
   join(ROOT, 'helper', 'WebOverlayForm.cs'),
   join(ROOT, 'helper', 'OverlayGeometry.cs'),
   versionInfo

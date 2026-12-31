@@ -439,7 +439,7 @@ function libraryTarget(libSlug) {
           }).then(function (started) {
             if (!started) throw new Error('audio.fft start failed');
             if (started.available === false) {
-              // 保留 host 返回的 busy/owner 等字段，插件可据此区分“helper 缺失”和“被其它插件占用”。
+              // 保留 host 返回的 error/source 等字段（helper 缺失、source 冲突等由 error 说明）。
               return Object.assign({}, started, {
                 available: false,
                 error: started.error || 'helper 不可用',
@@ -450,7 +450,7 @@ function libraryTarget(libSlug) {
             var streamId = started.streamId != null ? started.streamId : null;
             var es = null;
             try {
-              var esUrl = state.hostUrl + '/api/audio/fft/stream?token=' + encodeURIComponent(state.token) + '&capability=' + encodeURIComponent(capability);
+              var esUrl = state.hostUrl + '/api/audio/fft/stream?token=' + encodeURIComponent(state.token) + '&capability=' + encodeURIComponent(capability) + (streamId != null ? '&streamId=' + encodeURIComponent(streamId) : '');
               es = new EventSource(esUrl);
               es.onmessage = function (ev) {
                 if (closed) return;
@@ -462,9 +462,11 @@ function libraryTarget(libSlug) {
               };
             } catch (e) {
               if (es && es.close) es.close();
+              // start 已成功建立订阅；EventSource 构造失败时必须解除该订阅，避免遗留在 host 中。
+              try { ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () {}); } catch (err) {}
               return { available: false, error: String((e && e.message) || e), close: function () { return Promise.resolve(false); } };
             }
-            return {
+            return Object.assign({}, started, {
               available: true,
               streamId: streamId,
               close: function () {
@@ -473,7 +475,7 @@ function libraryTarget(libSlug) {
                 if (es) { try { es.close(); } catch (e) {} es = null; }
                 return ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () { return false; });
               }
-            };
+            });
           });
         }
       };

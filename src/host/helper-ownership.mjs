@@ -1,112 +1,382 @@
-// helper 单实例资源（overlay / audioFft）的独占 owner 状态机。
+// helper 资源状态：overlay 多 owner（page 窗口 + legacy 文本）与 audioFft 多订阅注册表。
 // 纯逻辑模块：不做 I/O，便于单测；main.mjs 负责实际的 helper 调用与释放动作。
+
+const OVERLAY_PAGE_LIMIT_PER_OWNER = 4;
+const OVERLAY_PAGE_LIMIT_TOTAL = 8;
+const OVERLAY_ID_REQUIRED_METHODS = new Set(['overlay.updatePage', 'overlay.setBounds', 'overlay.setOpacity']);
+const OVERLAY_PAGE_CONTROL_ID_METHODS = new Set(['overlay.close', 'overlay.hide', 'overlay.show', 'overlay.setClickThrough']);
+
+function overlayBusyError(owner) {
+  return new Error('helper.overlay 正被插件 ' + owner + ' 占用；请等待其关闭或卸载');
+}
+
+function copySubscriber(subscriber) {
+  return {
+    streamId: subscriber.streamId,
+    slug: subscriber.slug,
+    bins: subscriber.bins,
+    fps: subscriber.fps,
+    source: subscriber.source
+  };
+}
+
+function normalizeFftInt(value, min, max, fallback) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+// 把 fullBins 等距分组求平均降到 targetBins；目标更大时补零，长度始终等于 targetBins。
+// 非数值/非有限元素按 0 处理；targetBins 非正或无效时返回空数组。
+function textClaimsOwner(method) {
+  return method !== 'overlay.hide' && method !== 'overlay.setClickThrough';
+}
+
+export function downsampleFftBins(fullBins, targetBins) {
+  const target = Math.floor(Number(targetBins));
+  if (!Number.isFinite(target) || target <= 0) return [];
+  const full = Array.isArray(fullBins) ? fullBins : [];
+  const clean = Array.from(full, function (value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  });
+  const n = clean.length;
+  if (n === 0) return new Array(target).fill(0);
+  if (target === n) return clean.slice();
+  if (target > n) return clean.concat(new Array(target - n).fill(0));
+  const out = new Array(target);
+  for (let i = 0; i < target; i++) {
+    const start = Math.floor(i * n / target);
+    const end = Math.floor((i + 1) * n / target);
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += clean[j];
+    const count = end - start;
+    const avg = count > 0 ? sum / count : 0;
+    out[i] = Number.isFinite(avg) ? avg : 0;
+  }
+  return out;
+}
+
 export function createHelperOwnership() {
-  let overlayOwner = null;
-  let overlayPending = null;
-  let audioFftOwner = null;
+  let textOwner = null;
+  let textPending = null;
+  let epoch = 0;
+  const pages = new Map();
+  const ticketEpoch = new WeakMap();
+  let nextStreamId = 1;
+  const fftSubscribers = new Map();
 
-  function fftBusyResult() {
-    return { available: false, busy: true, owner: audioFftOwner, error: 'audio.fft 正被插件 ' + audioFftOwner + ' 占用；请等待其停止或卸载' };
+  function issue(ticket) {
+    ticketEpoch.set(ticket, epoch);
+    return ticket;
   }
 
-  function overlayBusyError() {
-    return new Error('helper.overlay 正被插件 ' + (overlayOwner || overlayPending) + ' 占用；请等待其关闭或卸载');
+  function canUseRawOverlay() {
+    return !textOwner && pages.size === 0;
   }
 
-  // 悬浮窗：被识别的插件按独占 owner 管理。beginOverlay 只做检查/预留（不写 owner），
-  // helper.request 成功后 commitOverlay 才真正占用；失败/超时 abortOverlay 不留状态。
-  function beginOverlay(slug, method) {
+  function firstPageOwner() {
+    const first = pages.values().next();
+    return first.done ? '' : first.value;
+  }
+
+  function rawOverlayOwner() {
+    return textOwner || firstPageOwner() || '其他插件';
+  }
+
+  function pageCounts() {
+    const counts = new Map();
+    pages.forEach(function (slug) {
+      counts.set(slug, (counts.get(slug) || 0) + 1);
+    });
+    return Object.fromEntries(counts);
+  }
+
+  function overlayState() {
+    const list = [];
+    pages.forEach(function (slug, windowId) {
+      list.push({ windowId: windowId, slug: slug });
+    });
+    return { text: textOwner, pages: list, pageCount: pages.size };
+  }
+
+  function owners() {
+    return {
+      overlay: { text: textOwner, pages: pageCounts(), pageCount: pages.size },
+      audioFft: { subscribers: fftList(), capture: fftCapture() }
+    };
+  }
+
+  function hasAny() {
+    return !!(textOwner || textPending || pages.size > 0 || fftSubscribers.size > 0);
+  }
+
+  // ---- overlay 状态机 ----
+  // page overlay 可按 owner 多开（每 owner 4 / 全局 8），legacy 文本 overlay 仍按单 owner 独占。
+  // beginOverlay 只做检查/预留，helper.request 成功后 commitOverlay 才写入状态；
+  // 失败/超时 abortOverlay 回滚预留（如 textPending）。
+  function beginOverlay(slug, method, params) {
     const who = String(slug || '');
-    if (overlayOwner && overlayOwner !== who) throw overlayBusyError();
-    if (overlayPending && overlayPending !== who) throw overlayBusyError();
-    const kind = method === 'overlay.close' ? 'close' : 'open';
-    if (kind === 'open' && who && !overlayOwner) overlayPending = who;
-    return { kind: kind, slug: who };
+    const p = params && typeof params === 'object' ? params : {};
+    const rawId = p.id === undefined || p.id === null ? '' : p.id;
+    const id = rawId === '' ? '' : String(rawId);
+    const m = String(method || '');
+
+    if (m === 'overlay.showPage') {
+      if (!who) throw new Error('overlay.showPage 需要插件上下文');
+      let owned = 0;
+      pages.forEach(function (owner) { if (owner === who) owned++; });
+      if (owned >= OVERLAY_PAGE_LIMIT_PER_OWNER) throw new Error('每个插件最多同时打开 4 个 page overlay 窗口');
+      if (pages.size >= OVERLAY_PAGE_LIMIT_TOTAL) throw new Error('page overlay 窗口总数已达上限（8）');
+      return issue({ kind: 'page', slug: who, method: m });
+    }
+
+    const needsId = OVERLAY_ID_REQUIRED_METHODS.has(m);
+    if (needsId && !id) throw new Error('缺少 overlay 窗口 id');
+    const pageControl = needsId || (!!id && OVERLAY_PAGE_CONTROL_ID_METHODS.has(m));
+    if (pageControl) {
+      if (!who) {
+        if (!canUseRawOverlay()) throw overlayBusyError(rawOverlayOwner());
+        return issue({ kind: 'pageControl', slug: '', id: id, method: m });
+      }
+      const pageOwner = pages.get(id);
+      if (pageOwner !== undefined && pageOwner !== who) throw new Error('overlay 窗口不存在或不属于当前插件');
+      return issue({ kind: 'pageControl', slug: who, id: id, method: m });
+    }
+
+    if (m === 'overlay.close') {
+      if (!who) {
+        if (!canUseRawOverlay()) throw overlayBusyError(rawOverlayOwner());
+        return issue({ kind: 'closeAny', slug: '', method: m });
+      }
+      return issue({ kind: 'closeAny', slug: who, method: m });
+    }
+
+    // legacy 文本 overlay 及未知/无 id 的 overlay 方法：单 owner 独占，但可与 page overlay 共存。
+    if (!who) {
+      if (!canUseRawOverlay()) throw overlayBusyError(rawOverlayOwner());
+      return issue({ kind: 'text', slug: '', method: m });
+    }
+    if (textOwner && textOwner !== who) throw overlayBusyError(textOwner);
+    if (textPending && textPending !== who) throw overlayBusyError(textPending);
+    if (!textOwner && !textPending && textClaimsOwner(m)) textPending = who;
+    return issue({ kind: 'text', slug: who, method: m });
   }
 
-  function commitOverlay(ticket, keepOwnerOnClose) {
-    if (!ticket) return;
-    if (overlayPending === ticket.slug) overlayPending = null;
-    if (ticket.kind === 'close') {
-      if (!keepOwnerOnClose && overlayOwner === ticket.slug) overlayOwner = null;
-    } else if (ticket.slug && !overlayOwner) {
-      overlayOwner = ticket.slug;
+  function commitOverlay(ticket, result) {
+    if (!ticket) return false;
+    const te = ticketEpoch.get(ticket);
+    if (te !== undefined && te !== epoch) return false;
+    if (ticket.kind === 'page') {
+      let rawId = '';
+      if (result) {
+        if (result.id !== undefined && result.id !== null) rawId = result.id;
+        else if (result.windowId !== undefined && result.windowId !== null) rawId = result.windowId;
+      }
+      const id = rawId === '' || rawId === undefined || rawId === null ? '' : String(rawId);
+      if (id && ticket.slug) pages.set(id, ticket.slug);
+      return true;
     }
+    if (ticket.kind === 'pageControl') {
+      if (ticket.method === 'overlay.close' && result && (result.closed === true || Number(result.closedCount) > 0) && ticket.id) {
+        if (pages.has(ticket.id)) {
+          const pageOwner = pages.get(ticket.id);
+          if (pageOwner === ticket.slug || ticket.slug === '') pages.delete(ticket.id);
+        }
+      }
+      return true;
+    }
+    if (ticket.kind === 'text') {
+      if (textPending === ticket.slug) textPending = null;
+      if (ticket.slug && textClaimsOwner(ticket.method)) textOwner = ticket.slug;
+      return true;
+    }
+    if (ticket.kind === 'closeAny') {
+      const slug = ticket.slug;
+      if (!slug) return true;
+      const drop = [];
+      pages.forEach(function (owner, windowId) { if (owner === slug) drop.push(windowId); });
+      drop.forEach(function (windowId) { pages.delete(windowId); });
+      if (textOwner === slug) textOwner = null;
+      if (textPending === slug) textPending = null;
+      return true;
+    }
+    return true;
   }
 
   function abortOverlay(ticket) {
     if (!ticket) return;
-    if (overlayPending === ticket.slug) overlayPending = null;
+    if (ticket.kind === 'text' && textPending === ticket.slug) textPending = null;
   }
 
-  // 兼容旧调用：校验并立即占用（等价 begin+commit）。生产 helperCall 使用 runOverlay。
-  function guardOverlay(slug, method) {
-    const ticket = beginOverlay(slug, method);
-    commitOverlay(ticket);
-    return ticket;
+  function onPageClosed(windowId, ownerSlug) {
+    const id = windowId === undefined || windowId === null ? '' : String(windowId);
+    if (!id || !pages.has(id)) return;
+    const owner = ownerSlug === undefined || ownerSlug === null ? '' : String(ownerSlug);
+    if (owner && pages.get(id) !== owner) return;
+    pages.delete(id);
   }
 
-  // 事务式调用：request 成功才占用 owner；reject（含超时）或同步抛错都回滚预留。
-  function runOverlay(slug, method, request, extra) {
-    const ticket = beginOverlay(slug, method);
-    let pending;
-    try { pending = Promise.resolve(request()); }
-    catch (e) { abortOverlay(ticket); throw e; }
-    return pending.then(function (result) {
-      commitOverlay(ticket, !!(extra && extra.keepOwnerOnClose));
-      return result;
-    }, function (err) {
-      abortOverlay(ticket);
-      throw err;
+  function collectOverlayOwnersNotLoaded(loadedSet) {
+    const list = [];
+    const seen = new Set();
+    pages.forEach(function (slug) {
+      if (!loadedSet.has(slug) && !seen.has(slug)) { seen.add(slug); list.push(slug); }
     });
+    if (textOwner && !loadedSet.has(textOwner) && !seen.has(textOwner)) { seen.add(textOwner); list.push(textOwner); }
+    if (textPending && !loadedSet.has(textPending) && !seen.has(textPending)) { seen.add(textPending); list.push(textPending); }
+    return list;
+  }
+
+  // ---- FFT 多订阅注册表 ----
+  function fftCapture() {
+    if (fftSubscribers.size === 0) return null;
+    let bins = 0;
+    let fps = 0;
+    let source = 'netease';
+    let first = true;
+    fftSubscribers.forEach(function (subscriber) {
+      if (first) { source = subscriber.source; first = false; }
+      if (subscriber.bins > bins) bins = subscriber.bins;
+      if (subscriber.fps > fps) fps = subscriber.fps;
+    });
+    return { bins: bins, fps: fps, source: source };
+  }
+
+  function fftAdd(params) {
+    const p = params && typeof params === 'object' ? params : {};
+    const slug = String(p.slug || '');
+    const bins = normalizeFftInt(p.bins, 8, 256, 64);
+    const fps = normalizeFftInt(p.fps, 1, 30, 20);
+    const source = p.source === 'system' ? 'system' : 'netease';
+    if (fftSubscribers.size > 0) {
+      const activeSource = fftSubscribers.values().next().value.source;
+      if (activeSource !== source) {
+        return {
+          ok: false,
+          error: 'audio.fft 正在以 ' + activeSource + ' 模式采集；请使用相同 source 或等待当前订阅结束',
+          activeSource: activeSource
+        };
+      }
+    }
+    const subscriber = { streamId: nextStreamId++, slug: slug, bins: bins, fps: fps, source: source };
+    fftSubscribers.set(subscriber.streamId, subscriber);
+    return { ok: true, subscriber: copySubscriber(subscriber), capture: fftCapture() };
+  }
+
+  function fftGet(streamId) {
+    const subscriber = fftSubscribers.get(Number(streamId));
+    return subscriber ? copySubscriber(subscriber) : null;
+  }
+
+  function fftList() {
+    return Array.from(fftSubscribers.values(), copySubscriber);
+  }
+
+  function fftRemove(streamId, slug) {
+    const id = Number(streamId);
+    const subscriber = fftSubscribers.get(id);
+    if (!subscriber) return { removed: false, stale: true, remaining: fftSubscribers.size };
+    const who = slug === undefined || slug === null ? '' : String(slug);
+    if (who && subscriber.slug !== who) {
+      return { removed: false, error: 'audio.fft 订阅不属于当前插件', remaining: fftSubscribers.size };
+    }
+    fftSubscribers.delete(id);
+    return { removed: true, subscriber: copySubscriber(subscriber), remaining: fftSubscribers.size, capture: fftCapture() };
+  }
+
+  function fftRemoveBySlug(slug) {
+    const who = String(slug || '');
+    const removed = [];
+    fftSubscribers.forEach(function (subscriber) {
+      if (subscriber.slug === who) removed.push(copySubscriber(subscriber));
+    });
+    removed.forEach(function (subscriber) { fftSubscribers.delete(subscriber.streamId); });
+    return { removed: removed, remaining: fftSubscribers.size, capture: fftCapture() };
+  }
+
+  function fftClear() {
+    const removed = fftList();
+    fftSubscribers.clear();
+    return { removed: removed, remaining: 0, capture: null };
+  }
+
+  function removeFftUnloaded(loadedSet) {
+    const removed = [];
+    fftSubscribers.forEach(function (subscriber) {
+      if (!loadedSet.has(subscriber.slug)) removed.push(copySubscriber(subscriber));
+    });
+    removed.forEach(function (subscriber) { fftSubscribers.delete(subscriber.streamId); });
+    return removed;
+  }
+
+  function removedSlugsOf(removed) {
+    const list = [];
+    const seen = new Set();
+    removed.forEach(function (subscriber) {
+      if (!seen.has(subscriber.slug)) { seen.add(subscriber.slug); list.push(subscriber.slug); }
+    });
+    return list;
+  }
+
+  function releaseUnloaded(loaded) {
+    epoch += 1;
+    const loadedSet = new Set(Array.isArray(loaded) ? loaded.map(String) : []);
+    const overlayOwners = collectOverlayOwnersNotLoaded(loadedSet);
+    const dropPages = [];
+    pages.forEach(function (slug, windowId) { if (!loadedSet.has(slug)) dropPages.push(windowId); });
+    dropPages.forEach(function (windowId) { pages.delete(windowId); });
+    if (textOwner && !loadedSet.has(textOwner)) textOwner = null;
+    if (textPending && !loadedSet.has(textPending)) textPending = null;
+    const removed = removeFftUnloaded(loadedSet);
+    const remaining = fftSubscribers.size;
+    return {
+      overlayOwners: overlayOwners,
+      audioFft: {
+        removedStreamIds: removed.map(function (subscriber) { return subscriber.streamId; }),
+        removedSlugs: removedSlugsOf(removed),
+        remaining: remaining,
+        shouldStop: removed.length > 0 && remaining === 0
+      }
+    };
+  }
+
+  function releaseAll() {
+    epoch += 1;
+    const overlayOwners = collectOverlayOwnersNotLoaded(new Set());
+    pages.clear();
+    textOwner = null;
+    textPending = null;
+    const removed = fftList();
+    fftSubscribers.clear();
+    return {
+      overlayOwners: overlayOwners,
+      audioFft: {
+        removedStreamIds: removed.map(function (subscriber) { return subscriber.streamId; }),
+        removedSlugs: removedSlugsOf(removed),
+        remaining: 0,
+        shouldStop: removed.length > 0
+      }
+    };
   }
 
   return {
-    owners() { return { overlay: overlayOwner, audioFft: audioFftOwner }; },
-
+    owners: owners,
+    overlayState: overlayState,
+    canUseRawOverlay: canUseRawOverlay,
     beginOverlay: beginOverlay,
     commitOverlay: commitOverlay,
     abortOverlay: abortOverlay,
-    runOverlay: runOverlay,
-    guardOverlay: guardOverlay,
-    releaseOverlay(slug) { const who = String(slug || ''); if (overlayOwner && overlayOwner === who) { overlayOwner = null; overlayPending = null; return true; } return false; },
-
-    // FFT：start 前检查占用；start 成功后 claim；read/stop 按 owner 校验。
-    fftBusyResult: fftBusyResult,
-    checkFftStart(slug) {
-      return !!(audioFftOwner && audioFftOwner !== String(slug || ''));
-    },
-    claimFft(slug) {
-      const who = String(slug || '');
-      if (who) audioFftOwner = who;
-    },
-    checkFftRead(slug) {
-      const who = String(slug || '');
-      if (who) {
-        if (audioFftOwner !== who) return audioFftOwner ? fftBusyResult() : { available: false, busy: false, error: 'audio.fft 未由当前插件启动' };
-      } else if (audioFftOwner) {
-        return fftBusyResult();
-      }
-      return null;
-    },
-    checkFftStop(slug) {
-      return audioFftOwner && audioFftOwner !== String(slug || '') ? fftBusyResult() : null;
-    },
-    releaseFft(slug) {
-      const who = String(slug || '');
-      if (who && audioFftOwner === who) { audioFftOwner = null; return true; }
-      return false;
-    },
-
-    // 页面卸载/禁用/重载后释放已不在 loaded 列表中的 owner；返回需要 host 实际关闭/停止的资源。
-    releaseUnloaded(loaded) {
-      const list = Array.isArray(loaded) ? loaded.map(String) : [];
-      let overlayReleased = null;
-      let audioFftReleased = null;
-      if (overlayOwner && list.indexOf(overlayOwner) < 0) { overlayReleased = overlayOwner; overlayOwner = null; }
-      if (overlayPending && list.indexOf(overlayPending) < 0) overlayPending = null;
-      if (audioFftOwner && list.indexOf(audioFftOwner) < 0) { audioFftReleased = audioFftOwner; audioFftOwner = null; }
-      return { overlayReleased: overlayReleased, audioFftReleased: audioFftReleased };
-    }
+    onPageClosed: onPageClosed,
+    releaseUnloaded: releaseUnloaded,
+    releaseAll: releaseAll,
+    hasAny: hasAny,
+    fftAdd: fftAdd,
+    fftGet: fftGet,
+    fftList: fftList,
+    fftCapture: fftCapture,
+    fftRemove: fftRemove,
+    fftRemoveBySlug: fftRemoveBySlug,
+    fftClear: fftClear
   };
 }

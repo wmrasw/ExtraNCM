@@ -159,7 +159,7 @@ ExtraNCM 不支持 `native_plugin`：
 
 - 市场安装计划会阻断原生依赖；
 - 不要发布依赖 `backend.dll` 等原生组件的插件；
-- 需要音频/窗口等能力时，优先使用受控 `audio.fft` / `helper.overlay` / `ctx.fs.pickFile`（helper 可选、单实例独占，缺失时须降级），或向框架提能力需求；
+- 需要音频/窗口等能力时，优先使用受控 `audio.fft` / `helper.overlay` / `ctx.fs.pickFile`（helper 可选，缺失时须降级；overlay page 多 owner、旧文本单实例；FFT 多订阅共享采集，默认网易云进程树 loopback、失败回退系统输出），或向框架提能力需求；
 - 需要运行包内程序时使用 `process.spawn` + `manifest.binaries`（sha256/平台校验、宿主代启与生命周期清理）；v2 不提供任意命令执行（`ctx.process.exec` 未实现）。
 
 ## 7. 版本与更新

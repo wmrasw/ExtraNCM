@@ -8,6 +8,12 @@
 - 修正公告缓存文档：重启管理器不会绕过 6 小时磁盘缓存，新发布的公告需在收件箱手动「刷新公告」或等缓存过期后才会自动出现。
 - 修复网络代理 DNS rebinding TOCTOU：公网 HTTPS 与 `local.net` 代理在 DNS 校验后固定使用已校验地址连接（自定义 `lookup`），重定向逐跳重新校验并固定；改用 `node:http` / `node:https` 传输，保持超时、大小上限、流式保存与重定向语义，并新增地址钉扎与传输回归测试。
 
+### Added
+
+- helper overlay 多 owner：`ctx.host.overlay.showPage` 支持多个插件并发，每个 owner 最多 4 个、全局最多 8 个活跃 page 窗口；page 窗口可与旧文本 overlay 共存，handle 方法按 owner 校验；旧文本 overlay 保持单实例（已有文本 owner 时其它 owner 的无 id 文本方法被拒），无 id `close()` 只关闭自己的文本 overlay 与自己的 page 窗口；仅 page 的插件调用无文本 `hide()` / `setClickThrough()` 时不创建、不占文本槽；helper 失败/超时或卸载后的迟到结果会补关对应资源，不污染 owner 状态；v1 原始 overlay 通道在存在任意 v2 overlay owner 时拒绝；`overlay.closed` 事件新增 `ownerRemaining`；`/api/helper/status` 的 `owners.overlay` 改为 `{ text, pages, pageCount }`；helper capabilities 新增 `overlayPageMaxPerOwner:4`、`overlayPageMaxGlobal:8`。
+- helper FFT 多订阅共享采集：`ctx.audio.openFFT` 不再单实例独占/返回占用错误，多插件与同插件多次调用可并发订阅并各自获得唯一 `streamId`；所有订阅共享一路 helper 采集，采集配置取活跃订阅最大 bins/fps（新订阅需要更高配置时重启采集，单个订阅离开不收缩配置，直到全部停止）；每个订阅按请求 bins 平均降采样、按请求 fps 节流；`close()` / 插件卸载只移除自己的订阅，最后一个订阅离开才停止采集；SSE `/api/audio/fft/stream` 需 capability token + `streamId` 且只推送自己的流，按订阅 fps 调度，订阅失效时发送终态错误帧并结束流；采集源为 capture 级，不同逻辑 source 返回 `available:false` + `activeSource`；`/api/helper/status` 的 `owners.audioFft` 改为 `{ subscribers, capture }`。
+- helper 网易云进程树 loopback：`source:'netease'`（默认）尝试 Windows Application Loopback Audio Capture 捕获 `cloudmusic.exe` 进程树（含目标进程树，排除其它应用音频），要求 Windows 10 build 20348（Windows 11 / Server 2022+）；旧系统、缺少客户端/PID、PID 不存在或不可验证（存活校验失败）、激活或采集失败回退系统 loopback（`fallbackReason` 如 `no client pids` / `client pids not running`，不会把未验证 PID 当作 netease 成功）；进程 loopback 使用 16-bit PCM 44.1kHz 立体声并在 helper 内转为 float32 供 FFT；`source:'system'` 显式捕获全系统输出；start/read 结果新增 `source`（请求的逻辑 source）、`sourceUsed`（实际来源）、`fallback`、`fallbackReason`；helper 升至 `0.5.0`，capabilities 新增 `audioFftProcess:true`、`audioFftSources:['netease','system']`。
+
 ## [1.1.43] - 2026-12-31
 
 > 修复插件外部程序检测漏报：递归检查 `.plugin` 包与开发目录中嵌套 `.zip` / `.plugin` 归档内的可执行文件；v1 显示「含外部程序」标记（天际屏 0.1.1 的 `overlay.zip!/overlay.exe` 现可识别），v2 未声明可执行文件校验不再被嵌套归档绕过，市场 `inspectPackage` 同步；不改插件契约、客户端兼容目标或公告功能。

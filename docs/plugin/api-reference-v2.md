@@ -313,13 +313,13 @@ await ctx.process.kill(proc.pid); // { killed: boolean }
 
 | 方法 | 说明 |
 |---|---|
-| `showText(text, options)` | 创建/显示桌面悬浮窗（旧文本模式） |
-| `update(text, options)` | 更新文本/位置（旧文本模式） |
-| `hide()` | 隐藏该 owner 的全部 page overlay（不释放 owner） |
-| `close()` | 关闭该 owner 的全部 overlay 窗口并释放 owner |
-| `showPage(options)` | 打开自定义 HTML overlay 窗口；同一 owner 最多 4 个并发，返回带 `id` 的 `OverlayPageHandle` |
+| `showText(text, options)` | 创建/显示本 owner 的旧文本悬浮窗（旧文本单实例；已有其它文本 owner 时 reject） |
+| `update(text, options)` | 更新本 owner 的旧文本悬浮窗；无人持有文本 overlay 时可创建/占用（沿用旧 `EnsureOverlay` 语义） |
+| `hide()` | 隐藏本 owner 的旧文本 overlay（不释放文本 owner；无文本时不创建、不占槽，直接返回 `{hidden:true}`；不影响 page 窗口，page 窗口请用 `handle.hide()`） |
+| `close()` | 关闭本 owner 的旧文本 overlay 与全部 page 窗口；不影响其它 owner |
+| `showPage(options)` | 打开自定义 HTML overlay 窗口；多个 owner 可并发，每 owner 最多 4 个、全局最多 8 个活跃 page 窗口；返回带 `id` 的 `OverlayPageHandle` |
 
-旧文本模式的 `options` 通常包括 `x`、`y`、`width`、`height`、`fontSize`、`opacity`；helper 返回 `{ hwnd, visible, left, top, width, height }`（hide 为 `{ hidden:true }`、close 为 `{ closed:true }`）。旧文本模式返回坐标为 helper 原有像素值。
+旧文本模式的 `options` 通常包括 `x`、`y`、`width`、`height`、`fontSize`、`opacity`；helper 返回 `{ hwnd, visible, left, top, width, height }`（hide 为 `{ hidden:true }`、close 为 `{ closed:true }`）。旧文本模式返回坐标为 helper 原有像素值。无 id 的旧文本方法（`showText` / `update` / `hide` / `show` / `setClickThrough`，底层即 `overlay.create/update/hide/show/setClickThrough`）对 v2 非空 owner 只作用于 legacy 文本 overlay；若另一 owner 正持有文本 overlay，其他 owner 调用这些无 id 文本方法（含 `update`）会 reject（`helper.overlay 正被插件 <slug> 占用`），但不影响其打开/操作自己的 page 窗口。无文本时 `hide()` 与底层 `overlay.setClickThrough` 为 no-op（不创建文本窗口、不占文本槽，分别返回 `{hidden:true}` / `{clickThrough:enabled}`）；`showText` / `update` / 底层 `overlay.create` / `overlay.show` 才会创建并占用文本 overlay（`update`/`show` 无人持有时沿用旧 `EnsureOverlay` 语义）。
 
 ### 自定义 HTML overlay：`showPage(options)`
 
@@ -342,18 +342,18 @@ await ov.close();
 ```
 
 ```js
-// 同一插件可同时开最多 4 个 page 窗口；每个 handle 的 id 独立绑定消息/生命周期/窗口方法。
+// 同一插件可同时开最多 4 个 page 窗口（全局多插件合计最多 8 个）；每个 handle 的 id 独立绑定消息/生命周期/窗口方法。
 const a = await ctx.host.overlay.showPage({ page: 'lyric-a.html' });
 const b = await ctx.host.overlay.showPage({ page: 'lyric-b.html' });
 console.log(a.id, b.id);            // 如 w1 / w2；state.id 也带同一值
 await a.update({ line: 1 });         // 只影响 a 窗口
 await b.setOpacity(0.7);            // 只影响 b 窗口
-await a.close();                     // 只关闭 a；b 仍保持 owner，其余窗口还能继续操作
+await a.close();                     // 只关闭 a；b 仍保留；其它 owner 的窗口不受影响
 ```
 
 - **位置记忆必须显式 opt-in**：`showPage({ rememberPosition: true })` 时按 `page` 记忆；同一 page 要开多个窗口时用字符串 key（如 `rememberPosition: 'lyric'`）。之后 `showPage` 会用上次 `setBounds` 的 x/y 覆盖请求的 x/y（无保存值时用请求值）；`showPage`/`setBounds` 返回的 x/y 也会同步保存（宿主已按 workArea 钳制）。仅记忆 x/y，width/height 仍用请求值；不传 `rememberPosition` 则每次完全按请求位置显示，不读不写位置。存于 `ctx.storage` 保留 key `__extrancm.overlayPositions`；卸载时随 ctx.storage 清理。
 - `page` 只接受插件包内 `.html/.htm` 相对路径：路径越界、外部 URL、非 HTML 一律拒绝；host 生成同源 loopback URL（OO 走 capability asset URL；main 走 `/local/plugins/<slug>/...`）。
-- `OverlayPageHandle` 带 `id`（同时出现在 `state.id` / `state.windowId`）；`onMessage` / `onReady` / `onClosed` / `onError` 都按窗口隔离。方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照；`onMessage(handler)` 接收页面发来的数据并返回取消订阅函数；另有 `onReady(handler)`、`onClosed(reason)`、`onError(error)`（均返回 unsubscribe；状态已发生会立即回调）。`x/y/width/height` 按 **DIP** 语义并钳制到目标显示器的 workArea；main helper 使用 per-monitor-v2 DPI awareness，按目标显示器有效 DPI 换算物理像素；常见相邻混合 DPI 布局用主屏为根的显示器树建立 DIP 坐标（多屏为合成测试，尚未实机多屏复核）。
+- `OverlayPageHandle` 带 `id`（同时出现在 `state.id` / `state.windowId`）；`onMessage` / `onReady` / `onClosed` / `onError` 都按窗口隔离。方法：`update(data)`、`setBounds(partialBounds)`、`setOpacity(0.05..1)`、`setClickThrough(bool)`、`hide()`、`show()`、`close()`，均返回最新状态；`state` 是打开时的初始快照；`onMessage(handler)` 接收页面发来的数据并返回取消订阅函数；另有 `onReady(handler)`、`onClosed(reason)`、`onError(error)`（均返回 unsubscribe；状态已发生会立即回调）。带 `id` 的 handle 方法按 owner 校验：只有创建该窗口的插件能操作/关闭，其它 owner 不能修改。`x/y/width/height` 按 **DIP** 语义并钳制到目标显示器的 workArea；main helper 使用 per-monitor-v2 DPI awareness，按目标显示器有效 DPI 换算物理像素；常见相邻混合 DPI 布局用主屏为根的显示器树建立 DIP 坐标（多屏为合成测试，尚未实机多屏复核）。
 - overlay 页面与插件主页面共享同一套页面内助手：
   ```js
   window.extrancmOverlay.onData((data) => { /* 初始 data + 此后 update(data) */ });
@@ -363,9 +363,11 @@ await a.close();                     // 只关闭 a；b 仍保持 owner，其余
   ```
   页面在 sandbox / contextIsolation / 无 Node 环境运行；不要依赖宿主 token。host→page 用 `onData`；page→host 用 `postMessage(payload)`，插件侧 `handle.onMessage(fn)` 接收，`fn` 返回取消订阅函数。早期消息在 `onMessage` 注册前会缓存（最多 100 条）；跨宿主只支持 JSON 可序列化数据。
 - 生命周期：`handle.onReady(fn)` ← 页面 `ready()`；`handle.onClosed(reason)` ← `plugin`（handle.close）/`page`（页面 close）/`host`（disable、reload、quit 等宿主清理）/`crashed`；`handle.onError({message})` ← WebView2/Electron renderer process failed。状态是粘性的：`ready`/`closed`/`error` 在监听注册前到达时会立即补发。`onError` 不等同于 load 失败（`showPage` 会直接 reject）。
-- 窗口：同一 owner 最多 4 个 page overlay；第 5 个 reject。`handle.close()` / 页面 `window.extrancmOverlay.close()` 只关该窗口；`ctx.host.overlay.close()`（无 id）关全部。仍有任意 page 窗口存活时 owner 不释放；最后一个关闭才释放。
+- 窗口与 owner：`showPage` 支持多 owner 并发——每个 owner 最多 4 个活跃 page 窗口，全局最多 8 个；超出时 `showPage` reject。page 窗口可与 legacy 文本 overlay 共存（不再互斥）。`handle.close()` / 页面 `window.extrancmOverlay.close()` 只关该窗口；`ctx.host.overlay.close()`（无 id）关闭本 owner 的旧文本 overlay 与全部 page 窗口，不影响其它 owner；插件卸载/禁用/页面重载时只清理该插件自己的资源。
+- legacy 文本 overlay 单实例：已有文本 owner 时，其它 owner 调用无 id 文本方法（`showText` / `update` / `hide` / `show` / `setClickThrough`）会被拒（含占用方 slug）；无人持有文本 overlay 时 `update()` / `show()` 可创建/占用文本 overlay（沿用旧 `EnsureOverlay` 语义），成功后文本 owner 归当前 slug；`hide()` 不释放文本 owner，无文本时 `hide()` / 底层 `setClickThrough` 不创建、不占槽（直接返回 `{hidden:true}` / `{clickThrough:enabled}`）。page 窗口控制一律使用带 `id` 的 handle 方法。
+- v1 原始 overlay 通道（无插件身份）：存在任意 v2 overlay owner（旧文本或 page）时被拒绝；否则保持 legacy 行为。
+- 事件与状态：helper overlay 事件保留 `ownerSlug` / `windowId`；`overlay.closed` 新增 `ownerRemaining`（该 owner 剩余 page 窗口数）。`/api/helper/status` 的 `owners.overlay` 为 `{ text: string|null, pages: { [slug]: count }, pageCount }`；helper capabilities 提供 `overlayPageMaxPerOwner:4`、`overlayPageMaxGlobal:8`。
 - 无边框透明、置顶、不抢焦点；WebView2 需要 DWM extend；main helper 在 WebView2 runtime 缺失时 showPage reject（旧 showText 仍可用）。首次 showPage 可能稍慢（初始化 WebView2），host 给 60s 超时。
-- **helper.overlay 的 owner 是全局单实例独占**：第一个使用 `overlay.*` 的 v2 插件成为 owner；其它插件调用会报 `helper.overlay 正被插件 <slug> 占用`；同一个 owner 可同时持有最多 4 个 page 窗口；只有其**全部**窗口都关闭，或插件卸载/禁用/页面重载后，owner 才释放（并关闭剩余窗口）；`hide()` 不释放占用；page 窗口与 legacy `showText` 不能混用（已有 page 窗口时 showText reject，已有文本窗口时 showPage reject）。
 - 被识别的插件（能力票据/带 slug）只能调用 `overlay.*`；`app.captureScreen`、`app.openFileDialog`、`app.openFolder`、`hotkey.register`、`audio.fft.*` 等方法只由 host 内部或 v1 原始通道使用；
 - owner 信息与 helper capabilities 可在 `/api/helper/status` 查看；完整能力/限制见 [helper.md](../framework/helper.md)。
 
@@ -373,45 +375,50 @@ await a.close();                     // 只关闭 a；b 仍保持 owner，其余
 
 需要权限：`audio.fft`。依赖可选 helper；没有 helper 时返回 `available:false`（插件应降级）。
 
-- FFT 是**全局单实例独占**：第一个 `start` 成功的 v2 插件成为 owner；其它插件 `openFFT` 会得到 `{ available:false, busy:true, owner:'<slug>', error:'audio.fft 正被插件 <slug> 占用…', close }`；只有 owner 能订阅 SSE 数据；
-- `close()` 或插件卸载/禁用/页面重载后自动停止采集并释放；owner 状态见 `/api/helper/status` 的 `owners.audioFft`；
-- 当前仅支持**系统输出 WASAPI loopback**（默认输出）、32-bit float、单路、固定 1024 点 FFT；不提供进程级采集、输入源/设备选择；`source` 参数预留未使用；
-- 页面通过 SSE `/api/audio/fft/stream` 接收频谱（由 host 按 `fps` 向 helper 读取后推送），不是页面轮询；
+- FFT 为**多订阅共享采集**，不再有全局单实例 owner / 占用错误：多个插件、同一插件多次 `openFFT` 可同时订阅，各自获得唯一 `streamId`；所有订阅共享同一路 helper 采集。
+- 采集配置取活跃订阅请求的最大 bins（≤256）/ 最大 fps（≤30）；新订阅需要更高配置时 host 以更高配置重启采集；单个订阅离开不收缩配置，直到所有订阅停止；每个订阅的数据按请求 bins 平均降采样、按请求 fps 节流后经 SSE 推送。
+- `close()` 或插件卸载/禁用/页面重载只移除该插件（该订阅）的订阅；最后一个订阅离开后停止 helper 采集。
+- **采集源（capture 级）**：`source:'netease'`（默认）尝试 Windows Application Loopback Audio Capture 捕获 `cloudmusic.exe` 进程树（包含目标进程树），其它应用音频被排除；官方最低要求 Windows 10 build 20348（Windows 11 / Server 2022+）；更旧 Windows、缺少客户端/PID、PID 不存在或不可验证（存活校验失败）、激活或采集失败时 helper 回退全系统 loopback（不会把未验证/已退出的 PID 当作 netease 成功；`fallbackReason` 如 `no client pids` / `client pids not running`）；`source:'system'` 显式捕获全系统输出（之前的行为）。采集源按请求的逻辑 source 判断：已有采集以逻辑 source X 运行时，新订阅请求不同 source 得到 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`（例如 `netease` 已回退 `system` 时请求 `system` 仍冲突）；请求相同 source 则加入共享采集。
+- 页面通过 SSE `/api/audio/fft/stream` 接收频谱（非页面轮询）：必须带 capability token 与 `streamId` 查询参数，只能订阅本插件自己的 stream；SSE 数据含 `streamId`，由 host 按订阅 fps 调度推送降采样后的 bins；订阅失效或不属于该插件时发送终态错误帧并结束流。
+- 进程 loopback 只捕获目标进程树；目标没有活跃渲染流时输出静音；独占模式/受保护流可能无法捕获；客户端重启后 PID 变化，可能需要重新调用 `openFFT`；host 传 cloudmusic PID 列表，helper 做存活校验并解析根进程树（受限 Toolhelp 快照只从已验证存活候选中按启动时间选择，完整快照按进程树关系选择）。
+- 状态：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 包含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestAge` / `latestError`）等字段，其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`。
 - 详见 [helper.md](../framework/helper.md)。
 
 ### `ctx.audio.openFFT(options)`
 
 | option | 默认 | 说明 |
 |---|---|---|
-| `bins` | 64 | 8–256 |
-| `fps` | 20 | 1–30（host 上限；helper 本身支持到 60） |
-| `source` | `'netease'` | 预留，当前不生效 |
+| `bins` | 64 | 8–256；订阅按该值降采样 |
+| `fps` | 20 | 1–30（host 上限；helper 本身支持到 60）；订阅按该值节流 |
+| `source` | `'netease'` | 请求的逻辑采集源：`'netease'` 尝试网易云进程树 loopback（失败回退系统输出），`'system'` 显式全系统输出 |
 | `onData(bins, meta)` | - | Float 数组（0..1）+ 时间戳元数据 |
 
-返回对象：`{ available, streamId?, busy?, owner?, error?, close() }`
+返回对象：`{ available, streamId, bins, fps, source, sourceUsed, fallback, fallbackReason?, close() }`
 
+- 可用时返回唯一 `streamId` 与请求参数；`source` 为请求的逻辑 source（`'netease'|'system'`），`sourceUsed` 为实际采集来源（`'netease'|'system'`），`fallback` 表示是否发生回退，`fallbackReason` 在回退时说明原因；
 - helper 缺失/启动失败/音频格式不满足时 resolve 为 `{ available:false, error, close }`；
-- 单实例被其它插件占用时 resolve 为 `{ available:false, busy:true, owner:'<slug>', error, close }`（`busy`/`owner` 由 host 返回并保留）；
-- 可用时返回 `{ available:true, streamId, close() }`，`meta` 为 `{ at, sentAt, receivedAt, streamId }`；`close()` 返回 Promise，用于停止采集与释放 owner；
+- 采集源冲突时 resolve 为 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`（`activeSource` 为当前采集的逻辑 source；source 冲突按逻辑 source 判断）；
+- `meta` 为 `{ at, sentAt, receivedAt, streamId }`；`close()` 返回 Promise，只移除本次订阅；最后一个订阅离开才停止 helper 采集；
 - 权限/请求错误（如未声明 `audio.fft`）会 reject。
 
 ~~~js
 const stream = await ctx.audio.openFFT({
   bins: 64,
   fps: 30,
+  source: 'netease',
   onData: function (bins, meta) {
-    // bins: number[] 0..1
+    // bins: number[] 0..1（已按订阅 bins 降采样、按 fps 节流）
     // meta: { at, sentAt, receivedAt, streamId }
   }
 });
 
 if (stream.available) {
-  // ...
-  await stream.close();
+  console.log(stream.streamId, stream.source, stream.sourceUsed, stream.fallback, stream.fallbackReason);
+  await stream.close(); // 只移除本次订阅
 }
 ~~~
 
-`close()` 应放在 dispose 中。
+`close()` 应放在 dispose 中。`source:'netease'` 在旧 Windows 或无法捕获客户端进程时可能回退为 `sourceUsed:'system'`，请以 `sourceUsed`/`fallback` 判断实际来源并降级。
 
 ## `ctx.market`
 
@@ -668,7 +675,7 @@ v2 是 v1 的扩展：安全/通用的 v1 能力仍可直接使用；但 v2 插�
 
 - host 权限拒绝 / 请求失败：Promise reject（错误信息来自 host）或返回 `{ ok:false, error }`；
 - helper 缺失：overlay reject；`ctx.audio.openFFT` resolve `{ available:false, error, close }`；`ctx.fs.pickFile` reject；
-- 单实例占用：overlay reject（含占用方 slug）；FFT resolve `{ available:false, busy:true, owner, error, close }`；
+- 占用/并发限制：旧文本 overlay 被其它 owner 持有时，无 id 文本方法 reject（含占用方 slug）；page 窗口超过每 owner 4 个或全局 8 个时 `showPage` reject；FFT 采集源冲突 resolve `{ available:false, error, activeSource, close }`（FFT 无单实例占用错误）；
 - 网络失败：`ctx.http.fetch` 抛错（reject）；非 2xx 响应 resolve 为 `ok:false`；
 - 插件应捕获错误、记录 logger，并清理已创建资源；直接使用 `betterncm.*` / DOM 时同样要自行清理监听器、定时器与样式。
 

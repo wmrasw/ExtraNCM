@@ -157,8 +157,8 @@ plugin.onAllPluginsLoaded(function (ctx) {
 | `ctx.local.fetch` | 本机/局域网 HTTP(S) 请求（localhost、私网 IP、`.local`/`.lan` 等） | `local.net` |
 | `ctx.secrets` | 插件命名空间密钥 | `secrets` |
 | `ctx.fs.pickFile` | 用户选择单文件副本到 imports/（accept 必填数组） | `files` |
-| `ctx.host.overlay` | 桌面悬浮窗：showText/update/hide/close + showPage 自定义 HTML handle（同 owner 最多 4 窗口，id 隔离）；owner 单实例独占 | `helper.overlay` |
-| `ctx.audio.openFFT` | 实时 FFT bins（helper 可选，单实例独占，系统输出 loopback） | `audio.fft` |
+| `ctx.host.overlay` | 桌面悬浮窗：showText/update/hide/close（旧文本单实例）+ showPage 自定义 HTML handle（多 owner；每 owner 最多 4 个、全局最多 8 个，id 隔离并做 owner 校验，可与旧文本共存） | `helper.overlay` |
+| `ctx.audio.openFFT` | 实时 FFT bins（helper 可选；多订阅共享采集；默认网易云进程树 loopback，失败回退系统输出） | `audio.fft` |
 | `ctx.process.spawn` / `kill` | 运行 manifest.binaries 声明的包内程序 | `process.spawn` |
 | `ctx.market.addSource` 等 | 插件源管理（id 由宿主生成） | `market.sources` |
 | `ctx.pages` | 页面状态/region/返回/挂载（黑胶+主页面 Stable；回退页 Experimental） | - |

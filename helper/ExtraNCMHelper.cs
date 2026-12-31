@@ -428,6 +428,9 @@ namespace ExtraNCMHelper
     {
         private static readonly object gate = new object();
         private static WasapiLoopbackCapture capture;
+        private static ProcessLoopbackSession processSession;
+        private static int generation = 0;
+        private static bool active = false;
         private static float[] bins = new float[64];
         private static int targetBins = 64;
         private static int fftSize = 1024;
@@ -438,6 +441,11 @@ namespace ExtraNCMHelper
         private static long lastFrameTicks = 0;
         private static long frameIntervalTicks = TimeSpan.TicksPerSecond / 30;
         private static Complex[] fftComplex = new Complex[1024];
+        private static string lastSource = "system";
+        private static string lastSourceUsed = "system";
+        private static bool lastFallback = false;
+        private static string lastFallbackReason = "";
+        private static int lastFps = 30;
 
         public static object Start(Dictionary<string, object> p)
         {
@@ -445,32 +453,63 @@ namespace ExtraNCMHelper
             int wantedFps = p.ContainsKey("fps") ? Convert.ToInt32(p["fps"]) : 30;
             if (wantedBins < 8 || wantedBins > 256) throw new Exception("bins 必须在 8..256");
             if (wantedFps < 1 || wantedFps > 60) throw new Exception("fps 必须在 1..60");
+            string requested = ProcessLoopbackCapture.RequestedSource(p);
             Stop();
-            var cap = new WasapiLoopbackCapture();
-            var fmt = cap.WaveFormat;
-            if (fmt.Encoding != WaveFormatEncoding.IeeeFloat || fmt.BitsPerSample != 32)
-                throw new Exception("当前音频输出格式不是 32-bit float，无法分析: " + fmt);
-            lock (gate)
+            if (requested == ProcessLoopbackCapture.SourceNetease)
             {
-                targetBins = wantedBins;
-                bins = new float[targetBins];
-                channels = Math.Max(1, fmt.Channels);
-                sampleRate = fmt.SampleRate;
-                fftSize = 1024;
-                fftFill = 0;
-                sampleBuffer = new float[fftSize];
-                fftComplex = new Complex[fftSize];
-                lastFrameTicks = 0;
-                frameIntervalTicks = TimeSpan.TicksPerSecond / wantedFps;
-                capture = cap;
+                string reason = "";
+                string startError = "";
+                int sessionGen = 0;
+                ProcessLoopbackSession session = null;
+                ProcessLoopbackSession.Pcm16Handler handler = delegate(IntPtr data, int frames, int flags) { OnProcessData(sessionGen, data, frames, flags); };
+                Action stopped = delegate { OnProcessStopped(sessionGen); };
+                try
+                {
+                    if (ProcessLoopbackCapture.TryStart(p, handler, stopped, out session, out reason))
+                    {
+                        lock (gate)
+                        {
+                            processSession = session;
+                            sessionGen = ConfigureLocked(wantedBins, wantedFps, (int)ProcessLoopbackNative.Channels, (int)ProcessLoopbackNative.SampleRate);
+                            active = true;
+                            lastSource = ProcessLoopbackCapture.SourceNetease;
+                            lastSourceUsed = ProcessLoopbackCapture.SourceNetease;
+                            lastFallback = false;
+                            lastFallbackReason = "";
+                        }
+                        if (session.Start(out startError))
+                        {
+                            return StartResult();
+                        }
+                        lock (gate)
+                        {
+                            if (ReferenceEquals(processSession, session)) { processSession = null; active = false; generation++; }
+                        }
+                        try { session.Dispose(); } catch { }
+                        if (String.IsNullOrEmpty(startError)) startError = "capture start failed";
+                        reason = startError;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    lock (gate)
+                    {
+                        if (session != null && ReferenceEquals(processSession, session)) { processSession = null; active = false; generation++; }
+                    }
+                    if (session != null) { try { session.Dispose(); } catch { } }
+                    if (String.IsNullOrEmpty(reason)) reason = "process loopback exception: " + ex.Message;
+                }
+                if (String.IsNullOrEmpty(reason)) reason = "process loopback unavailable";
+                try
+                {
+                    return StartSystem(wantedBins, wantedFps, ProcessLoopbackCapture.SourceNetease, true, reason);
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("netease 进程 loopback 回退系统 loopback 失败（" + reason + "）: " + ex.Message);
+                }
             }
-            cap.DataAvailable += OnData;
-            cap.RecordingStopped += OnStopped;
-            cap.StartRecording();
-            return new Dictionary<string, object> {
-                { "available", true }, { "bins", targetBins }, { "fps", wantedFps },
-                { "sampleRate", sampleRate }, { "channels", channels }
-            };
+            return StartSystem(wantedBins, wantedFps, ProcessLoopbackCapture.SourceSystem, false, "");
         }
 
         public static object Read()
@@ -478,8 +517,10 @@ namespace ExtraNCMHelper
             lock (gate)
             {
                 return new Dictionary<string, object> {
-                    { "available", capture != null }, { "bins", bins },
-                    { "sampleRate", sampleRate }, { "channels", channels }
+                    { "available", active }, { "bins", bins }, { "fps", lastFps },
+                    { "sampleRate", sampleRate }, { "channels", channels },
+                    { "source", lastSource }, { "sourceUsed", lastSourceUsed },
+                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" }
                 };
             }
         }
@@ -490,49 +531,182 @@ namespace ExtraNCMHelper
             return new Dictionary<string, object> { { "stopped", true } };
         }
 
+        private static object StartResult()
+        {
+            lock (gate)
+            {
+                return new Dictionary<string, object> {
+                    { "available", true }, { "bins", targetBins }, { "fps", lastFps },
+                    { "sampleRate", sampleRate }, { "channels", channels },
+                    { "source", lastSource }, { "sourceUsed", lastSourceUsed },
+                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" }
+                };
+            }
+        }
+
+        private static int ConfigureLocked(int wantedBins, int wantedFps, int ch, int rate)
+        {
+            targetBins = wantedBins;
+            bins = new float[targetBins];
+            channels = Math.Max(1, ch);
+            sampleRate = rate;
+            fftSize = 1024;
+            fftFill = 0;
+            sampleBuffer = new float[fftSize];
+            fftComplex = new Complex[fftSize];
+            lastFrameTicks = 0;
+            frameIntervalTicks = TimeSpan.TicksPerSecond / wantedFps;
+            lastFps = wantedFps;
+            generation++;
+            return generation;
+        }
+
+        private static object StartSystem(int wantedBins, int wantedFps, string source, bool fallback, string fallbackReason)
+        {
+            WasapiLoopbackCapture cap = null;
+            try
+            {
+                try { cap = new WasapiLoopbackCapture(); }
+                catch (Exception ex) { throw new Exception("无法打开系统音频输出 loopback: " + ex.Message); }
+                var fmt = cap.WaveFormat;
+                if (fmt == null || fmt.Encoding != WaveFormatEncoding.IeeeFloat || fmt.BitsPerSample != 32)
+                    throw new Exception("当前音频输出格式不是 32-bit float，无法分析: " + fmt);
+                int ch = Math.Max(1, fmt.Channels);
+                int rate = fmt.SampleRate;
+                int gen;
+                lock (gate)
+                {
+                    capture = cap;
+                    processSession = null;
+                    active = true;
+                    gen = ConfigureLocked(wantedBins, wantedFps, ch, rate);
+                    lastSource = source;
+                    lastSourceUsed = ProcessLoopbackCapture.SourceSystem;
+                    lastFallback = fallback;
+                    lastFallbackReason = fallbackReason ?? "";
+                }
+                EventHandler<WaveInEventArgs> dataHandler = delegate(object sender, WaveInEventArgs e) { OnSystemData(gen, e); };
+                EventHandler<StoppedEventArgs> stoppedHandler = delegate(object sender, StoppedEventArgs e) { OnSystemStopped(gen); };
+                cap.DataAvailable += dataHandler;
+                cap.RecordingStopped += stoppedHandler;
+                try { cap.StartRecording(); }
+                catch
+                {
+                    lock (gate)
+                    {
+                        if (gen == generation) { capture = null; active = false; generation++; }
+                    }
+                    try { cap.DataAvailable -= dataHandler; } catch { }
+                    try { cap.RecordingStopped -= stoppedHandler; } catch { }
+                    throw;
+                }
+                return StartResult();
+            }
+            catch
+            {
+                try { if (cap != null) cap.Dispose(); } catch { }
+                throw;
+            }
+        }
+
         private static void Stop()
         {
             WasapiLoopbackCapture cap;
-            lock (gate) { cap = capture; capture = null; }
+            ProcessLoopbackSession ps;
+            lock (gate)
+            {
+                generation++;
+                cap = capture;
+                capture = null;
+                ps = processSession;
+                processSession = null;
+                active = false;
+            }
             if (cap != null)
             {
                 try { cap.StopRecording(); } catch { }
                 try { cap.Dispose(); } catch { }
             }
+            if (ps != null)
+            {
+                try { ps.Dispose(); } catch { }
+            }
         }
 
-        private static void OnStopped(object sender, StoppedEventArgs e)
+        private static void OnSystemStopped(int gen)
         {
-            lock (gate) { capture = null; }
-        }
-
-        private static void OnData(object sender, WaveInEventArgs e)
-        {
-            var cap = capture;
-            if (cap == null || e.BytesRecorded < 8) return;
-            var fmt = cap.WaveFormat;
-            int ch = Math.Max(1, fmt.Channels);
-            int frameBytes = 4 * ch;
-            if (fmt.Encoding != WaveFormatEncoding.IeeeFloat || fmt.BitsPerSample != 32) return;
-            var bytes = e.Buffer;
-            int frames = e.BytesRecorded / frameBytes;
             lock (gate)
             {
-                if (capture == null) return;
+                if (gen == generation) { capture = null; active = false; }
+            }
+        }
+
+        private static void OnProcessStopped(int gen)
+        {
+            lock (gate)
+            {
+                if (gen == generation) { processSession = null; active = false; }
+            }
+        }
+
+        private static void OnSystemData(int gen, WaveInEventArgs e)
+        {
+            if (e == null || e.BytesRecorded < 8) return;
+            lock (gate)
+            {
+                if (gen != generation || !active || capture == null) return;
+                int ch = channels;
+                int frameBytes = 4 * ch;
+                byte[] bytes = e.Buffer;
+                int frames = e.BytesRecorded / frameBytes;
                 for (int i = 0; i < frames; i++)
                 {
                     float sum = 0;
-                    for (int c = 0; c < ch; c++)
-                        sum += BitConverter.ToSingle(bytes, i * frameBytes + c * 4);
-                    if (fftFill < fftSize) sampleBuffer[fftFill++] = sum / ch;
+                    int off = i * frameBytes;
+                    for (int c = 0; c < ch; c++) sum += BitConverter.ToSingle(bytes, off + c * 4);
+                    PushFrameLocked(sum / ch);
                 }
-                long now = DateTime.UtcNow.Ticks;
-                if (fftFill >= fftSize && (lastFrameTicks == 0 || now - lastFrameTicks >= frameIntervalTicks))
+                MaybeComputeLocked();
+            }
+        }
+
+        private static void OnProcessData(int gen, IntPtr data, int frames, int flags)
+        {
+            if (frames <= 0) return;
+            lock (gate)
+            {
+                if (gen != generation || !active || processSession == null) return;
+                bool silent = (flags & (int)ProcessLoopbackNative.AUDCLNT_BUFFERFLAGS_SILENT) != 0;
+                if (data == IntPtr.Zero && !silent) return;
+                int ch = channels;
+                for (int i = 0; i < frames; i++)
                 {
-                    lastFrameTicks = now;
-                    Compute();
-                    fftFill = 0;
+                    float sum = 0;
+                    if (!silent)
+                    {
+                        int off = i * ch * 2;
+                        for (int c = 0; c < ch; c++) sum += (float)Marshal.ReadInt16(data, off + c * 2) / 32768f;
+                        sum /= ch;
+                    }
+                    PushFrameLocked(sum);
                 }
+                MaybeComputeLocked();
+            }
+        }
+
+        private static void PushFrameLocked(float sample)
+        {
+            if (fftFill < fftSize) sampleBuffer[fftFill++] = sample;
+        }
+
+        private static void MaybeComputeLocked()
+        {
+            long now = DateTime.UtcNow.Ticks;
+            if (fftFill >= fftSize && (lastFrameTicks == 0 || now - lastFrameTicks >= frameIntervalTicks))
+            {
+                lastFrameTicks = now;
+                Compute();
+                fftFill = 0;
             }
         }
 
@@ -579,6 +753,7 @@ namespace ExtraNCMHelper
         private readonly Dictionary<string, WebOverlayForm> webOverlays = new Dictionary<string, WebOverlayForm>();
         private readonly Dictionary<string, string> webOverlayOwners = new Dictionary<string, string>();
         private int webOverlaySeq = 0;
+        private string textOverlayOwner = "";
 
         public RpcHost(HiddenForm form)
         {
@@ -615,7 +790,7 @@ namespace ExtraNCMHelper
         private object Dispatch(string method, Dictionary<string, object> p)
         {
             if (method == "ping") return new Dictionary<string, object> { { "pong", true }, { "pid", System.Diagnostics.Process.GetCurrentProcess().Id } };
-            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "overlayPage", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "version", "0.4.0" } };
+            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "overlayPage", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "audioFftProcess", true }, { "audioFftSources", new string[] { "netease", "system" } }, { "overlayPageMaxPerOwner", 4 }, { "overlayPageMaxGlobal", 8 }, { "version", "0.5.0" } };
             if (method == "quit") { form.BeginInvoke((Action)(() => Application.ExitThread())); return new Dictionary<string, object> { { "quitting", true } }; }
             if (method == "audio.fft.start") return AudioFftCapture.Start(p);
             if (method == "audio.fft.read") return AudioFftCapture.Read();
@@ -623,84 +798,7 @@ namespace ExtraNCMHelper
             if (method == "overlay.showPage") return OpenPageOverlay(p);
             if (method == "overlay.updatePage" || method == "overlay.setBounds" || method == "overlay.setOpacity") return ControlPageOverlay(method, p);
             if (method == "overlay.create" || method == "overlay.update" || method == "overlay.show" || method == "overlay.hide" || method == "overlay.close" || method == "overlay.setClickThrough")
-            {
-                object result = null;
-                Exception dispatchError = null;
-                form.Invoke((Action)(() =>
-                {
-                    try
-                    {
-                        if (ActivePageCount() > 0)
-                        {
-                            if (method == "overlay.close")
-                            {
-                                string closeReason = p.ContainsKey("reason") ? Convert.ToString(p["reason"]) : "host";
-                                string closeId = p.ContainsKey("id") ? Convert.ToString(p["id"]) : "";
-                                int closedCount = 0;
-                                if (!String.IsNullOrEmpty(closeId))
-                                {
-                                    if (ClosePageWindow(closeId, closeReason)) closedCount = 1;
-                                    else throw new Exception("overlay 窗口不存在或已关闭: " + closeId);
-                                }
-                                else
-                                {
-                                    var ids = ActivePageIds();
-                                    foreach (string pid in ids) { if (ClosePageWindow(pid, closeReason)) closedCount++; }
-                                }
-                                result = new Dictionary<string, object> { { "closed", true }, { "closedCount", closedCount }, { "remaining", ActivePageCount() } };
-                                return;
-                            }
-                            if (method == "overlay.hide")
-                            {
-                                var list = ResolvePageWindows(p);
-                                foreach (WebOverlayForm pw in list) pw.Hide();
-                                result = PageWindowsSnapshot(list, "hidden", true);
-                                return;
-                            }
-                            if (method == "overlay.show")
-                            {
-                                var list = ResolvePageWindows(p);
-                                foreach (WebOverlayForm pw in list) pw.Show();
-                                result = PageWindowsSnapshot(list, null, null);
-                                return;
-                            }
-                            if (method == "overlay.setClickThrough")
-                            {
-                                bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
-                                var list = ResolvePageWindows(p);
-                                foreach (WebOverlayForm pw in list) pw.SetClickThrough(enabled);
-                                result = PageWindowsSnapshot(list, null, null);
-                                return;
-                            }
-                            throw new Exception("页面 overlay 已打开；请先 close()");
-                        }
-                        var ov = form.EnsureOverlay();
-                        if (method == "overlay.close")
-                        {
-                            ov.Close();
-                            form.Overlay = null;
-                            result = new Dictionary<string, object> { { "closed", true } };
-                            return;
-                        }
-                        if (method == "overlay.hide") { ov.Hide(); result = new Dictionary<string, object> { { "hidden", true } }; return; }
-                        if (method == "overlay.setClickThrough")
-                        {
-                            bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
-                            ov.SetClickThrough(enabled);
-                            result = new Dictionary<string, object> { { "clickThrough", enabled } };
-                            return;
-                        }
-                        string text = p.ContainsKey("text") ? Convert.ToString(p["text"]) : null;
-                        int? x = ToInt(p, "x"), y = ToInt(p, "y"), w = ToInt(p, "width"), h = ToInt(p, "height"), fs = ToInt(p, "fontSize");
-                        double? opacity = p.ContainsKey("opacity") ? Convert.ToDouble(p["opacity"]) : (double?)null;
-                        ov.UpdateOverlay(text, x, y, w, h, fs, opacity);
-                        result = new Dictionary<string, object> { { "hwnd", ov.Handle.ToInt64() }, { "visible", ov.Visible }, { "left", ov.Left }, { "top", ov.Top }, { "width", ov.Width }, { "height", ov.Height } };
-                    }
-                    catch (Exception ex) { dispatchError = ex; }
-                }));
-                if (dispatchError != null) throw new Exception(dispatchError.Message);
-                return result;
-            }
+                return HandleOverlayCall(method, p);
             if (method == "app.openFolder")
             {
                 string folder = p.ContainsKey("path") ? Convert.ToString(p["path"]) : "";
@@ -803,6 +901,35 @@ namespace ExtraNCMHelper
             return unique;
         }
 
+        private static string OverlayParam(Dictionary<string, object> p, string key)
+        {
+            if (p == null || !p.ContainsKey(key) || p[key] == null) return "";
+            try { return Convert.ToString(p[key]) ?? ""; } catch { return ""; }
+        }
+
+        private string OwnerOfWindow(string windowId)
+        {
+            string owner;
+            if (!String.IsNullOrEmpty(windowId) && webOverlayOwners.TryGetValue(windowId, out owner) && owner != null) return owner;
+            return "";
+        }
+
+        private List<string> ActivePageIdsForOwner(string ownerSlug)
+        {
+            string owner = ownerSlug ?? "";
+            var ids = new List<string>();
+            foreach (var kv in webOverlays)
+            {
+                if (kv.Value == null || kv.Value.IsDisposed) continue;
+                string o = "";
+                webOverlayOwners.TryGetValue(kv.Key, out o);
+                if (String.Equals(o ?? "", owner, StringComparison.Ordinal)) ids.Add(kv.Key);
+            }
+            return ids;
+        }
+
+        private int ActivePageCountForOwner(string ownerSlug) { return ActivePageIdsForOwner(ownerSlug).Count; }
+
         private List<WebOverlayForm> ActivePageForms()
         {
             var list = new List<WebOverlayForm>();
@@ -819,14 +946,26 @@ namespace ExtraNCMHelper
             return ids;
         }
 
+        private WebOverlayForm ResolvePageWindowForOwner(string id, string ownerSlug)
+        {
+            WebOverlayForm ov;
+            if (String.IsNullOrEmpty(id) || !webOverlays.TryGetValue(id, out ov) || ov == null || ov.IsDisposed)
+            {
+                if (!String.IsNullOrEmpty(ownerSlug)) throw new Exception("overlay 窗口不存在或不属于当前插件");
+                throw new Exception("overlay 窗口不存在或已关闭: " + id);
+            }
+            if (!String.IsNullOrEmpty(ownerSlug) && !String.Equals(OwnerOfWindow(id), ownerSlug, StringComparison.Ordinal))
+                throw new Exception("overlay 窗口不存在或不属于当前插件");
+            return ov;
+        }
+
         private List<WebOverlayForm> ResolvePageWindows(Dictionary<string, object> p)
         {
             string id = p != null && p.ContainsKey("id") ? Convert.ToString(p["id"]) : "";
             if (!String.IsNullOrEmpty(id))
             {
-                WebOverlayForm one;
-                if (webOverlays.TryGetValue(id, out one) && one != null && !one.IsDisposed) return new List<WebOverlayForm> { one };
-                throw new Exception("overlay 窗口不存在或已关闭: " + id);
+                string ownerSlug = OverlayParam(p, "ownerSlug");
+                return new List<WebOverlayForm> { ResolvePageWindowForOwner(id, ownerSlug) };
             }
             var list = ActivePageForms();
             if (list.Count == 0) throw new Exception("没有已打开的页面 overlay");
@@ -843,7 +982,12 @@ namespace ExtraNCMHelper
         private object PageSnapshot(WebOverlayForm ov)
         {
             var snap = ov.Snapshot() as Dictionary<string, object>;
-            if (snap != null) snap["windowCount"] = ActivePageCount();
+            if (snap != null)
+            {
+                string owner = ov != null ? OwnerOfWindow(ov.WindowId) : "";
+                snap["windowCount"] = ActivePageCount();
+                snap["ownerWindowCount"] = ActivePageCountForOwner(owner);
+            }
             return snap;
         }
 
@@ -854,12 +998,15 @@ namespace ExtraNCMHelper
                 var snap = list[0].Snapshot() as Dictionary<string, object>;
                 if (snap != null)
                 {
+                    string owner = OwnerOfWindow(list[0].WindowId);
                     snap["windowCount"] = ActivePageCount();
+                    snap["ownerWindowCount"] = ActivePageCountForOwner(owner);
                     if (extraKey != null) snap[extraKey] = extraValue;
                 }
                 return snap;
             }
-            var r = new Dictionary<string, object> { { "ok", true }, { "open", true }, { "windowCount", ActivePageCount() } };
+            string firstOwner = list.Count > 0 ? OwnerOfWindow(list[0].WindowId) : "";
+            var r = new Dictionary<string, object> { { "ok", true }, { "open", true }, { "windowCount", ActivePageCount() }, { "ownerWindowCount", ActivePageCountForOwner(firstOwner) } };
             if (extraKey != null) r[extraKey] = extraValue;
             return r;
         }
@@ -875,10 +1022,216 @@ namespace ExtraNCMHelper
             webOverlayOwners.Remove(key);
             try { if (ov != null && !ov.IsDisposed) ov.Close(); } catch { }
             int remaining = ActivePageCount();
+            int ownerRemaining = ActivePageCountForOwner(owner);
             WriteOverlayEvent("overlay.closed", new Dictionary<string, object> {
-                { "ownerSlug", owner }, { "windowId", key }, { "reason", reason == null ? "host" : reason }, { "remaining", remaining }
+                { "ownerSlug", owner }, { "windowId", key }, { "reason", reason == null ? "host" : reason }, { "remaining", remaining }, { "ownerRemaining", ownerRemaining }
             });
             return true;
+        }
+
+        private void DiscardPageWindow(string windowId)
+        {
+            if (String.IsNullOrEmpty(windowId)) return;
+            WebOverlayForm ov;
+            if (!webOverlays.TryGetValue(windowId, out ov)) return;
+            webOverlays.Remove(windowId);
+            webOverlayOwners.Remove(windowId);
+            try { if (ov != null && !ov.IsDisposed) ov.Close(); } catch { }
+        }
+
+        private void NormalizeTextOverlayOwnerState()
+        {
+            if (form.Overlay == null || form.Overlay.IsDisposed)
+            {
+                if (form.Overlay != null) form.Overlay = null;
+                textOverlayOwner = "";
+            }
+        }
+
+        private void CloseTextOverlay()
+        {
+            var ov = form.Overlay;
+            form.Overlay = null;
+            textOverlayOwner = "";
+            try { if (ov != null && !ov.IsDisposed) ov.Close(); } catch { }
+        }
+
+        // 旧文本 overlay 单实例：ownerSlug 非空时按 textOverlayOwner 校验；为空保持 v1 行为。
+        private object HandleTextOverlayOnUi(string method, Dictionary<string, object> p, string ownerSlug)
+        {
+            NormalizeTextOverlayOwnerState();
+            bool hasOwner = !String.IsNullOrEmpty(ownerSlug);
+            bool textExists = form.Overlay != null && !form.Overlay.IsDisposed;
+            if (hasOwner && textExists && !String.IsNullOrEmpty(textOverlayOwner) && !String.Equals(textOverlayOwner, ownerSlug, StringComparison.Ordinal))
+                throw new Exception("helper.overlay 正被插件 " + textOverlayOwner + " 占用；请等待其关闭或卸载");
+            // 只有 page 的插件调用 hide/setClickThrough 时，legacy 文本 overlay 尚不存在则不创建、不占用唯一文本槽。
+            if (hasOwner && !textExists)
+            {
+                if (method == "overlay.hide") return new Dictionary<string, object> { { "hidden", true } };
+                if (method == "overlay.setClickThrough")
+                {
+                    bool enabledNoop = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
+                    return new Dictionary<string, object> { { "clickThrough", enabledNoop } };
+                }
+            }
+            var ov = form.EnsureOverlay();
+            if (method == "overlay.hide")
+            {
+                ov.Hide();
+                if (hasOwner) textOverlayOwner = ownerSlug;
+                return new Dictionary<string, object> { { "hidden", true } };
+            }
+            if (method == "overlay.setClickThrough")
+            {
+                bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
+                ov.SetClickThrough(enabled);
+                if (hasOwner) textOverlayOwner = ownerSlug;
+                return new Dictionary<string, object> { { "clickThrough", enabled } };
+            }
+            string text = p.ContainsKey("text") && p["text"] != null ? Convert.ToString(p["text"]) : null;
+            int? x = ToInt(p, "x"), y = ToInt(p, "y"), w = ToInt(p, "width"), h = ToInt(p, "height"), fs = ToInt(p, "fontSize");
+            double? opacity = p.ContainsKey("opacity") && p["opacity"] != null ? Convert.ToDouble(p["opacity"]) : (double?)null;
+            ov.UpdateOverlay(text, x, y, w, h, fs, opacity);
+            if (hasOwner) textOverlayOwner = ownerSlug;
+            return new Dictionary<string, object> { { "hwnd", ov.Handle.ToInt64() }, { "visible", ov.Visible }, { "left", ov.Left }, { "top", ov.Top }, { "width", ov.Width }, { "height", ov.Height } };
+        }
+
+        private object HandleOverlayCloseNoId(string ownerSlug, string reason)
+        {
+            NormalizeTextOverlayOwnerState();
+            int pagesClosed = 0;
+            bool closedText = false;
+            if (!String.IsNullOrEmpty(ownerSlug))
+            {
+                foreach (string pid in ActivePageIdsForOwner(ownerSlug)) { if (ClosePageWindow(pid, reason)) pagesClosed++; }
+                if (form.Overlay != null && !form.Overlay.IsDisposed && String.Equals(textOverlayOwner ?? "", ownerSlug, StringComparison.Ordinal))
+                {
+                    CloseTextOverlay();
+                    closedText = true;
+                }
+                return new Dictionary<string, object> {
+                    { "closed", true },
+                    { "closedCount", pagesClosed + (closedText ? 1 : 0) },
+                    { "remaining", ActivePageCount() },
+                    { "ownerRemaining", ActivePageCountForOwner(ownerSlug) },
+                    { "closedText", closedText }
+                };
+            }
+            // v1 原始通道：有 legacy text 先关 text，否则关全部 page（兼容旧行为）。
+            if (form.Overlay != null && !form.Overlay.IsDisposed)
+            {
+                CloseTextOverlay();
+                closedText = true;
+            }
+            else
+            {
+                foreach (string pid in ActivePageIds()) { if (ClosePageWindow(pid, reason)) pagesClosed++; }
+            }
+            return new Dictionary<string, object> {
+                { "closed", true },
+                { "closedCount", pagesClosed + (closedText ? 1 : 0) },
+                { "remaining", ActivePageCount() },
+                { "ownerRemaining", ActivePageCountForOwner("") },
+                { "closedText", closedText }
+            };
+        }
+
+        private object HandlePageWindowOnUi(string method, Dictionary<string, object> p, string id, string ownerSlug, string reason)
+        {
+            WebOverlayForm ov = ResolvePageWindowForOwner(id, ownerSlug);
+            if (method == "overlay.close")
+            {
+                string winOwner = OwnerOfWindow(id);
+                if (!ClosePageWindow(id, reason))
+                {
+                    if (!String.IsNullOrEmpty(ownerSlug)) throw new Exception("overlay 窗口不存在或不属于当前插件");
+                    throw new Exception("overlay 窗口不存在或已关闭: " + id);
+                }
+                string remainingOwner = !String.IsNullOrEmpty(ownerSlug) ? ownerSlug : winOwner;
+                return new Dictionary<string, object> {
+                    { "closed", true }, { "closedCount", 1 },
+                    { "remaining", ActivePageCount() },
+                    { "ownerRemaining", ActivePageCountForOwner(remainingOwner) },
+                    { "closedText", false }
+                };
+            }
+            if (method == "overlay.hide")
+            {
+                ov.Hide();
+                return PageWindowsSnapshot(new List<WebOverlayForm> { ov }, "hidden", true);
+            }
+            if (method == "overlay.show")
+            {
+                ov.Show();
+                return PageWindowsSnapshot(new List<WebOverlayForm> { ov }, null, null);
+            }
+            if (method == "overlay.setClickThrough")
+            {
+                bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
+                ov.SetClickThrough(enabled);
+                return PageWindowsSnapshot(new List<WebOverlayForm> { ov }, null, null);
+            }
+            throw new Exception("unknown overlay method: " + method);
+        }
+
+        private object HandleOverlayCall(string method, Dictionary<string, object> p)
+        {
+            object result = null;
+            Exception dispatchError = null;
+            form.Invoke((Action)(() =>
+            {
+                try { result = HandleOverlayOnUi(method, p); }
+                catch (Exception ex) { dispatchError = ex; }
+            }));
+            if (dispatchError != null) throw new Exception(dispatchError.Message);
+            return result;
+        }
+
+        private object HandleOverlayOnUi(string method, Dictionary<string, object> p)
+        {
+            string ownerSlug = OverlayParam(p, "ownerSlug");
+            string id = OverlayParam(p, "id");
+            string reason = OverlayParam(p, "reason");
+            if (String.IsNullOrEmpty(reason)) reason = "host";
+
+            // 1. 页面控制：updatePage/setBounds/setOpacity，或带 id 的 close/hide/show/setClickThrough
+            if (method == "overlay.updatePage" || method == "overlay.setBounds" || method == "overlay.setOpacity")
+                return ControlPageOverlayOnUi(method, p);
+            if (!String.IsNullOrEmpty(id))
+                return HandlePageWindowOnUi(method, p, id, ownerSlug, reason);
+
+            // 2. 无 id 的 close：按 owner 精确关闭，v1 保持旧行为
+            if (method == "overlay.close")
+                return HandleOverlayCloseNoId(ownerSlug, reason);
+
+            // 3. 无 id 的 create/update/show/hide/setClickThrough：v2 owner 只操作 legacy text；v1 保持旧路由
+            if (!String.IsNullOrEmpty(ownerSlug))
+                return HandleTextOverlayOnUi(method, p, ownerSlug);
+
+            if (ActivePageCount() > 0)
+            {
+                if (method == "overlay.hide")
+                {
+                    var list = ResolvePageWindows(p);
+                    foreach (WebOverlayForm pw in list) pw.Hide();
+                    return PageWindowsSnapshot(list, "hidden", true);
+                }
+                if (method == "overlay.show")
+                {
+                    var list = ResolvePageWindows(p);
+                    foreach (WebOverlayForm pw in list) pw.Show();
+                    return PageWindowsSnapshot(list, null, null);
+                }
+                if (method == "overlay.setClickThrough")
+                {
+                    bool enabled = p.ContainsKey("enabled") && Convert.ToBoolean(p["enabled"]);
+                    var list = ResolvePageWindows(p);
+                    foreach (WebOverlayForm pw in list) pw.SetClickThrough(enabled);
+                    return PageWindowsSnapshot(list, null, null);
+                }
+                throw new Exception("页面 overlay 已打开；请先 close()");
+            }
+            return HandleTextOverlayOnUi(method, p, "");
         }
 
         private async Task<WebOverlayForm> CreateOverlayWindowAsync(string windowId, string ownerSlug, Rectangle px, double opacity, bool clickThrough, string page, string url, string initialJson, OverlayDisplayInfo display)
@@ -943,12 +1296,14 @@ namespace ExtraNCMHelper
             if (!Uri.TryCreate(url, UriKind.Absolute, out u) || !u.IsLoopback) throw new Exception("overlay 页面 URL 必须为本地回环地址");
             string page = p.ContainsKey("page") ? Convert.ToString(p["page"]) : "";
             string ownerSlug = p.ContainsKey("ownerSlug") ? Convert.ToString(p["ownerSlug"]) : "";
+            if (ownerSlug == null) ownerSlug = "";
             double opacity = ToDoubleOr(p, "opacity", 1.0);
             opacity = Math.Max(0.05, Math.Min(1.0, opacity));
             bool ct = p.ContainsKey("clickThrough") && Convert.ToBoolean(p["clickThrough"]);
 
-            if (form.Overlay != null && !form.Overlay.IsDisposed) throw new Exception("文本 overlay 已打开；请先 close()");
-            if (ActivePageCount() >= 4) throw new Exception("每个插件最多同时打开 4 个 page overlay 窗口");
+            // page overlay 与 legacy 文本 overlay 可共存；每 owner 最多 4 个，全局最多 8 个。
+            if (ActivePageCountForOwner(ownerSlug) >= 4) throw new Exception("每个插件最多同时打开 4 个 page overlay 窗口");
+            if (ActivePageCount() >= 8) throw new Exception("page overlay 窗口总数已达上限（8）");
 
             var displays = OverlayGeometry.ReadDisplays();
             OverlayDisplayInfo targetDisplay;
@@ -959,6 +1314,9 @@ namespace ExtraNCMHelper
             if (p.ContainsKey("data") && p["data"] != null) initialJson = json.Serialize(p["data"]);
             string windowId = "w" + (++webOverlaySeq);
             var ov = await CreateOverlayWindowAsync(windowId, ownerSlug, px, opacity, ct, page, url, initialJson, targetDisplay);
+            // 并发 showPage 可能在等待 WebView2 环境创建期间越过上限：创建后复核并回滚多出的窗口。
+            if (ActivePageCountForOwner(ownerSlug) > 4) { DiscardPageWindow(windowId); throw new Exception("每个插件最多同时打开 4 个 page overlay 窗口"); }
+            if (ActivePageCount() > 8) { DiscardPageWindow(windowId); throw new Exception("page overlay 窗口总数已达上限（8）"); }
             return PageSnapshot(ov);
         }
 
@@ -1031,7 +1389,25 @@ namespace ExtraNCMHelper
         private object ControlPageOverlayOnUi(string method, Dictionary<string, object> p)
         {
             if (ActivePageCount() == 0) throw new Exception("没有已打开的页面 overlay");
-            var ov = ResolveSinglePageWindow(p);
+            string ownerSlug = OverlayParam(p, "ownerSlug");
+            string id = OverlayParam(p, "id");
+            WebOverlayForm ov;
+            if (!String.IsNullOrEmpty(id))
+            {
+                ov = ResolvePageWindowForOwner(id, ownerSlug);
+            }
+            else if (!String.IsNullOrEmpty(ownerSlug))
+            {
+                var all = ActivePageForms();
+                if (all.Count > 1) throw new Exception("有多个 overlay 窗口，请使用 handle（id）指定窗口");
+                ov = all[0];
+                if (!String.Equals(OwnerOfWindow(ov.WindowId), ownerSlug, StringComparison.Ordinal))
+                    throw new Exception("overlay 窗口不存在或不属于当前插件");
+            }
+            else
+            {
+                ov = ResolveSinglePageWindow(p);
+            }
             if (method == "overlay.updatePage")
             {
                 if (p.ContainsKey("data")) ov.PostDataJson(json.Serialize(p["data"]));
