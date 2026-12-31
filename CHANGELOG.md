@@ -1,10 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.43] - 2026-12-31
+
+> 修复插件外部程序检测漏报：递归检查 `.plugin` 包与开发目录中嵌套 `.zip` / `.plugin` 归档内的可执行文件；v1 显示「含外部程序」标记（天际屏 0.1.1 的 `overlay.zip!/overlay.exe` 现可识别），v2 未声明可执行文件校验不再被嵌套归档绕过，市场 `inspectPackage` 同步；不改插件契约、客户端兼容目标或公告功能。
 
 ### Fixed
 
 - 修复插件外部程序检测漏报：递归检查 `.plugin` 包与开发目录中嵌套 `.zip` / `.plugin` 归档（最多两层，受归档数量与体积上限约束）内的可执行文件；把 `overlay.exe` 放进 `overlay.zip` 的 v1 插件（如天际屏 0.1.1）现在会显示「含外部程序」标记，v2 未声明可执行文件校验不再被嵌套归档绕过，市场 `inspectPackage` 同步生效。
+
+### Verification
+
+- 1.1.43：main **333 pass**；`npm run check` 194 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例；`build:ui`、`build:manager-host` 通过；嵌套 ZIP 检测经真实天际屏 0.1.1 插件包（`overlay.zip!/overlay.exe`）与 v2 测试包验证；`build:portable`（104.5 MB 目录；ZIP 41,559,442 B / 94 entries，90 文件；含 `src/host/plugin-executables.mjs`、`README-便携版.txt`）与 `build:installer`（Setup 31,071,677 B；VersionInfo 1.1.43）构建通过；本地 `prepare-release` 生成 `update.json` 936 B / `release-notes.md` 1,590 B / `SHA256SUMS.txt` 186 B。
 
 ## [1.1.42] - 2026-12-30
 

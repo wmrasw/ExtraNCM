@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.42 为当前发布版本（2026-12-30；修复管理器侧栏「关于」上下深色条；Open Orpheus adapter 文档同步至 0.2.3；客户端兼容目标与插件契约不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.1.43 为当前发布版本（2026-12-31；增强插件外部程序检测：递归检查嵌套 `.zip` / `.plugin` 归档内可执行文件，v1 显示「含外部程序」、v2 未声明即拒绝，市场校验同步；客户端兼容目标与插件契约不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 
