@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import crypto from 'node:crypto';
 import { zipSync, strToU8 } from 'fflate';
 import { openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
-import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, normalizeOpenOrpheusAdapterReleases, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease, createOpenOrpheusAdapterLatestCache } from '../src/host/open-orpheus-adapter.mjs';
+import { inspectOpenOrpheusAdapterZip, installOpenOrpheusAdapterZip, uninstallOpenOrpheusAdapter, normalizeOpenOrpheusAdapterReleases, fetchLatestOpenOrpheusAdapterRelease, installOpenOrpheusAdapterRelease, createOpenOrpheusAdapterLatestCache, OPEN_ORPHEUS_ADAPTER_GITHUB_USER_AGENT } from '../src/host/open-orpheus-adapter.mjs';
 import { startHost } from '../src/host/server.mjs';
 
 function meta(version) {
@@ -183,13 +183,37 @@ test('open orpheus adapter: latest check cache prevents repeated GitHub requests
   await assert.rejects(() => fetchLatestOpenOrpheusAdapterRelease(netFetch), /GitHub API 未登录请求被限流.*从本地 ZIP 安装/);
   const prevToken = process.env.GITHUB_TOKEN;
   let seenAuth = '';
+  let seenUa = '';
   try {
     process.env.GITHUB_TOKEN = 'test-token';
     const raw = [{ tag_name: 'v0.1.0-alpha.15', name: 'alpha15', prerelease: true, draft: false, published_at: '2026-12-22T12:48:28Z', assets: [{ name: 'a.zip', browser_download_url: 'https://github.com/x/a.zip', size: 1, digest: 'sha256:' + 'a'.repeat(64) }] }];
-    const rel = await fetchLatestOpenOrpheusAdapterRelease(async (req) => { seenAuth = (req.headers && req.headers.authorization) || ''; return { ok: true, status: 200, json: raw }; });
+    const rel = await fetchLatestOpenOrpheusAdapterRelease(async (req) => { seenAuth = (req.headers && req.headers.authorization) || ''; seenUa = (req.headers && req.headers['user-agent']) || ''; return { ok: true, status: 200, json: raw }; });
     assert.equal(rel.version, '0.1.0-alpha.15');
     assert.equal(seenAuth, 'Bearer test-token');
+    assert.equal(seenUa, OPEN_ORPHEUS_ADAPTER_GITHUB_USER_AGENT);
   } finally {
     if (prevToken === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = prevToken;
   }
+});
+
+test('open orpheus adapter: GitHub API requests always send User-Agent/Accept and surface 403 detail', async () => {
+  const raw = [{ tag_name: 'v0.2.5', name: '0.2.5', prerelease: false, draft: false, published_at: '2026-12-31T12:35:25Z', assets: [{ name: 'extrancm-openorheus-0.2.5.zip', browser_download_url: 'https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/download/v0.2.5/extrancm-openorheus-0.2.5.zip', size: 165645 }] }];
+  let seenReq = null;
+  const prevToken = process.env.GITHUB_TOKEN;
+  const prevGhToken = process.env.GH_TOKEN;
+  delete process.env.GITHUB_TOKEN; delete process.env.GH_TOKEN;
+  try {
+    const rel = await fetchLatestOpenOrpheusAdapterRelease(async (req) => { seenReq = req; return { ok: true, status: 200, json: raw }; });
+    assert.equal(rel.version, '0.2.5');
+    assert.equal(seenReq.headers['user-agent'], OPEN_ORPHEUS_ADAPTER_GITHUB_USER_AGENT);
+    assert.equal(seenReq.headers.accept, 'application/vnd.github+json');
+    assert.equal(seenReq.headers.authorization, undefined);
+  } finally {
+    if (prevToken === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = prevToken;
+    if (prevGhToken === undefined) delete process.env.GH_TOKEN; else process.env.GH_TOKEN = prevGhToken;
+  }
+  const netFetch = async () => ({ ok: false, status: 403, json: { message: 'Request forbidden by administrative rules. Please make sure your request has a User-Agent header (https://docs.github.com/rest/using-the-rest-api/troubleshooting-the-rest-api).' }, text: '' });
+  await assert.rejects(() => fetchLatestOpenOrpheusAdapterRelease(netFetch), /GitHub Releases 接口请求失败（HTTP 403：Request forbidden.*User-Agent/);
+  const secondary = async () => ({ ok: false, status: 403, json: { message: 'You have exceeded a secondary rate limit.' }, text: '' });
+  await assert.rejects(() => fetchLatestOpenOrpheusAdapterRelease(secondary), /二次限流.*从本地 ZIP 安装/);
 });

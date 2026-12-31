@@ -10,6 +10,8 @@ import { parseVersion, compareVersions } from '../shared/semver.mjs';
 import { openOrpheusPaths, OPEN_ORPHEUS_ADAPTER_ID } from './open-orpheus-host.mjs';
 
 export const OPEN_ORPHEUS_ADAPTER_RELEASES_API = 'https://api.github.com/repos/wmrasw/ExtraNCM-OpenOrpheus/releases?per_page=20';
+// GitHub REST API 要求所有请求带 User-Agent，否则直接 403（不是限流）。
+export const OPEN_ORPHEUS_ADAPTER_GITHUB_USER_AGENT = 'ExtraNCM-Adapter-Update/1.0 (+https://github.com/wmrasw/ExtraNCM)';
 const MAX_ADAPTER_ZIP_BYTES = 32 * 1024 * 1024;
 export const OPEN_ORPHEUS_MANAGER_LINK_FILE = 'manager-link.json';
 const STATE_FILE_RE = /^(?:alpha(?:[.-].*)?|control\.json|manager-link\.json)$/i;
@@ -181,15 +183,20 @@ async function fetchOpenOrpheusAdapterReleases(netFetch) {
   if (typeof netFetch !== 'function') throw new Error('网络未初始化');
   // 可选 GITHUB_TOKEN（例如开发机 env）可把未登录的 60 次/小时提升为 5000 次/小时；不要写日志。
   const githubToken = String(process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim();
-  const req = { url: OPEN_ORPHEUS_ADAPTER_RELEASES_API, responseType: 'text', maxBytes: 2 * 1024 * 1024, timeoutMs: 15000 };
-  if (githubToken) req.headers = { authorization: 'Bearer ' + githubToken };
+  const headers = { 'user-agent': OPEN_ORPHEUS_ADAPTER_GITHUB_USER_AGENT, accept: 'application/vnd.github+json' };
+  if (githubToken) headers.authorization = 'Bearer ' + githubToken;
+  const req = { url: OPEN_ORPHEUS_ADAPTER_RELEASES_API, responseType: 'text', maxBytes: 2 * 1024 * 1024, timeoutMs: 15000, headers };
   const res = await netFetch(req);
   if (!res || !res.ok) {
     const apiMessage = res && res.json && typeof res.json.message === 'string' ? res.json.message : '';
     if (res && res.status === 403 && /api rate limit exceeded/i.test(apiMessage)) {
       throw new Error('GitHub API 未登录请求被限流（HTTP 403，每小时 60 次）。请稍后再点「检查更新」，或使用「从本地 ZIP 安装…」；限流通常会在约一小时内自动解除。');
     }
-    throw new Error('GitHub Releases 接口请求失败（HTTP ' + (res ? res.status : '无响应') + '）');
+    if (res && res.status === 403 && /secondary rate limit/i.test(apiMessage)) {
+      throw new Error('GitHub API 请求触发二次限流（HTTP 403）。请稍后重试，或使用「从本地 ZIP 安装…」。');
+    }
+    const detail = apiMessage ? '：' + String(apiMessage).slice(0, 200) : '';
+    throw new Error('GitHub Releases 接口请求失败（HTTP ' + (res ? res.status : '无响应') + detail + '）');
   }
   let raw = res.json;
   if (!raw) { try { raw = JSON.parse(res.text); } catch { throw new Error('GitHub releases 不是 JSON'); } }

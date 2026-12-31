@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.2.1] - 2026-12-31
+
+> 修复兼容层在线「检查更新」被 GitHub API 拒绝（HTTP 403）：GitHub REST API 要求请求带 `User-Agent`，原请求未设置；该问题导致管理器无法在线发现/升级兼容层（如 0.2.5），只能走本地 ZIP。
+
+### Fixed
+
+- 修复 Open Orpheus 兼容层「检查更新」请求 GitHub Releases API 时未发送 `User-Agent` 导致 GitHub 返回 HTTP 403 的问题：`fetchOpenOrpheusAdapterReleases` 现在固定发送 `User-Agent: ExtraNCM-Adapter-Update/1.0 (+https://github.com/wmrasw/ExtraNCM)` 与 `Accept: application/vnd.github+json`（存在 `GITHUB_TOKEN`/`GH_TOKEN` 时仍附带 `Authorization`）。
+- 403 错误信息现在附带 GitHub API 返回的 `message`；二次限流单独提示稍后重试或使用本地 ZIP，便于区分缺 User-Agent、主限流与其他拒绝原因。
+- 测试：`test/open-orpheus-adapter.test.mjs` 增加无 token 请求头与 403 详情/二次限流断言，原有 token 用例同时校验 `User-Agent`。
+
+### Verification
+
+- main `npm test` **390 pass** / 0 fail / 0 skipped；`npm run check` 206 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例。
+- 真实 GitHub API 验证（未登录）：修复前 Node `https` 无 `User-Agent` 返回 403（`Request forbidden by administrative rules...`）；修复后 `fetchLatestOpenOrpheusAdapterRelease(createNetProxy({}))` 返回 `v0.2.5`（`extrancm-openorheus-0.2.5.zip`，165,645 B，sha256 `d228e18c…`）；本机管理器 1.1.44 host 在修复前复现 `GitHub Releases 接口请求失败（HTTP 403）`。
+
+
 ## [1.2.0] - 2026-12-31
 
 > Open Orpheus 模式修复与兼容性预检：Open Orpheus 未运行/未注入时已安装的 v1/v2 插件也会显示在插件列表与市场；兼容层页卸载说明改为保留 ExtraNCM 插件；安装/卸载在控制通道不可用时提示启动 Open Orpheus 后生效、不再误报重载失败；v2 插件按已安装兼容层版本预检权限/基线（`audio.fft`/`audio.stream` 需 0.2.5+），不兼容提前提示/拦截。
