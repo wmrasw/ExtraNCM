@@ -21,6 +21,7 @@
 - main **389 pass** / 0 fail / 0 skipped；`npm run check` 206 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例。
 - 真实 Open Orpheus profile 只读检查（兼容层 0.2.3、已安装 `spectrum-overlay 1.1.2`、Open Orpheus 未运行）：overview 与 manager snapshot 均包含 `spectrum-overlay`（`installedOnly:true`、`loaded:false`、`ooCompat.ok:false`，提示 `audio.fft` 需要 0.2.5+）；列表/市场安装状态由已安装插件行驱动。
 - 兼容性门禁：0.2.3 + `audio.fft`（`engines.extrancm >=1.1.45`）inspect 标记不兼容、install 拒绝且不写文件；切到 0.2.5 后允许安装；`audio.fft`/`audio.stream`/基础权限与 `>=1.1.45` 在 0.2.5 放行。
+- 发布：`v1.2.0`（Release run `52968433616` / dry-run `52968135095`）；官方资产 ZIP 37,805,338 B（94 文件，sha256 `ed2037b3…`）/ Setup 28,398,209 B（`16017a81…`）/ SHA256SUMS.txt 184 B（`c0651220…`）；`update.json` 由 `357d7d3` 推回（975 B，`00b772b5…`），`npm run check:release` 通过；ZIP 内 build-info commit `c4cb03a`、current 1.2.0、helper 0.6.0；Setup VersionInfo 1.2.0；发布包 UI 资源包含「ExtraNCM插件会保留」「需更新兼容层」「当前兼容层无法加载该安装计划」修复标记。
 
 ## [1.1.45] - 2026-12-31
 

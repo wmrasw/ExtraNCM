@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.2.0** |
 | 最新发布 | **1.2.0**（2026-12-31） |
-| 发布 tag | 待发布（v1.2.0） |
+| 发布 tag | `v1.2.0` → `c4cb03a`；Release run `52968433616`（dry-run `52968135095`），发布 2026-12-31T12:57:39Z |
 | Open Orpheus adapter | [**0.2.5**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.5)（2026-12-31 v2 音频 `openFFT`/`openStream`、`audio.stream`、v2 基线 1.1.45；需 ExtraNCM 1.1.45+）；0.2.4 overlay 多 owner 对齐、1.1.44 |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -15,6 +15,7 @@
 
 ## 最近验证摘要
 
+- 1.2.0（发布）：资产 ZIP 37,805,338 B（94 文件，sha256 `ed2037b3…`）/ Setup 28,398,209 B（sha256 `16017a81…`）/ SHA256SUMS.txt 184 B（sha256 `c0651220…`）；`update.json` 975 B（sha256 `00b772b5…`）由 `357d7d3` 推回，与远端 master 一致；annotated tag object `0ab52938…`（→ `c4cb03a`）；Release run `52968433616`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52968135095` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `c4cb03a`、`current.txt` 1.2.0、helper 0.6.0、含 `src/shared/open-orpheus-compat.mjs`、UI 构建资源含修复标记；Setup VersionInfo 1.2.0。
 - 1.2.0：Open Orpheus 模式修复与兼容性预检——Open Orpheus 未运行/未注入时已安装的 v1/v2 插件在插件列表与市场显示（扫描 `extrancm-openorheus/plugins` 补齐 `installedOnly` 行，`loaded:false`；无注入结果时也保留）；兼容层页卸载文案「只移除兼容层插件；ExtraNCM插件会保留。」；安装/卸载控制通道不可用（HTTP 503）时提示启动 Open Orpheus 后生效，不再误报重载失败；v2 插件按兼容层版本预检权限/`engines`（`audio.fft`/`audio.stream` 需 0.2.5+、基础权限 0.2.0+、`engines.extrancm` 基线 0.2.0–0.2.3→1.1.34 / 0.2.4→1.1.44 / 0.2.5→1.1.45），不兼容安装计划/本地安装提前拦截，已安装插件列表标「需更新兼容层」、详情说明；真实 profile 只读检查（兼容层 0.2.3 + 已安装 `spectrum-overlay 1.1.2`、OO 未运行）已出现在 overview/snapshot 并标记 `ooCompat.ok:false`（`audio.fft` 需 0.2.5+）；main **389 pass** / check 206 文件 / links 47 文件。
 - Open Orpheus adapter 0.2.5（2026-12-31 发布）：v2 音频 `ctx.audio.openFFT`/`openStream`（OO Player PCM honeypot 只取 OO 自身 + 系统 loopback）、权限 `audio.fft`/`audio.stream`、v2 基线 1.1.45；adapter **124 pass**；OO 0.22.4 隔离真机（外部 440Hz 隔离/多订阅/source 冲突/禁用清理）通过；pack ZIP 165,645 B / 45 files / sha256 `d228e18c…`、manifest 4,705 B / sha256 `809bb31a…`；Release `v0.2.5`（tag `6af2402`，publishedAt `2026-12-31T12:35:25Z`，latest=true）。
 - 1.1.45（发布）：资产 ZIP 37,801,915 B（93 文件，sha256 `9dce7962…`）/ Setup 28,399,132 B（sha256 `fae1496f…`）/ SHA256SUMS.txt 186 B（sha256 `ff445313…`）；`update.json` 945 B（sha256 `979f6433…`）由 `4581643` 推回，与远端 master 一致；annotated tag object `11f20444…`（→ `65ed8ef`）；Release run `52964733828`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52964488638` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `65ed8ef`、`current.txt` 1.1.45、helper 0.6.0（92,160 B / sha256 `6f725799…`，capabilities 0.6.0/audioFftFrameMeta/audioStream 实测通过）；Setup VersionInfo 1.1.45。
