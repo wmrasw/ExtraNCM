@@ -21,7 +21,7 @@ Windows 10 / 11 · 不修改客户端文件 · 插件可禁用 / 卸载 · 面�
 
 > [!IMPORTANT]
 > ExtraNCM 只支持 **Windows 10 / 11 + 网易云音乐 3.1.x**。它通过 CDP 在客户端页面内注入运行时，**不修改客户端 exe / dll / 资源文件**，不绕过会员、DRM 或客户端校验；核心不内置美化、歌词、播放页等功能，全部由标准 `.plugin` 提供。
-> 当前最新发布 **1.1.44**（2026-12-31；helper 能力多插件共用：overlay page 多 owner、FFT 多订阅共享采集、网易云进程树 loopback（默认只抓网易云，失败回退系统输出），修复启动竞态与 helper 崩溃；DNS rebinding 固定地址与 OO 外部程序检测增强）；Open Orpheus 兼容层 [adapter **0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3) 已发布（0.2.0 为首个非预发布版，0.2.3 为插件卡 ExtraNCM 图标补丁；v2 基线 1.1.34），经主管理器的 Open Orpheus 模式安装 / 更新。安装包尚未代码签名。
+> 当前最新发布 **1.1.45**（2026-12-31；helper 音频能力升级：FFT 帧元数据 `at/seq`、`openFFT` 生命周期/快照/错误通知；新增共享采集 PCM 流 `ctx.audio.openStream` 与独立权限 `audio.stream`（helper 0.6.0），默认 `source:'netease'` 进程树 loopback、失败回退系统输出；采集中断/客户端重启不自动重绑（`onError`/`onClosed` 通知并可重开/降级）；对齐 Open Orpheus 0.2.5 候选（v2 基线 1.1.45）；客户端兼容目标不变）；Open Orpheus 兼容层 [adapter **0.2.4**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.4) 已发布（0.2.0 为首个非预发布版，0.2.4 为 overlay 多 owner 对齐、v2 基线 1.1.44；0.2.5 候选为 v2 音频、基线 1.1.45，待发布），经主管理器的 Open Orpheus 模式安装 / 更新。安装包尚未代码签名。
 
 ## 界面预览
 
@@ -119,11 +119,11 @@ npm run stop                # 停止 host 并清理单例锁
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新发布 | **1.1.44**（2026-12-31） |
+| 最新发布 | **1.1.45**（2026-12-31） |
 | 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
-| Open Orpheus adapter | [**0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3)（2026-12-30 插件卡 ExtraNCM 图标；0.2.2 v1 bridge/子进程环境修复；v2 基线 1.1.34） |
-| 当前验证 | main **382 pass** / adapter **110 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；OO adapter 0.2.3 插件卡图标 pack/测试通过、0.2.2 v1 bridge/子进程环境修复验证通过；helper overlay 多 owner、FFT 多订阅共享采集与网易云进程树 loopback（不可用时回退系统输出）验证通过（合成音频隔离/回退 + 真机真实播放/暂停静音/外部 440Hz 排除/多插件 overlay 与 FFT/禁用重载/helper 崩溃恢复）；DNS rebinding 固定地址修复（公网 HTTPS / local.net）通过；1.1.43 插件嵌套 ZIP 外部程序检测（v1 标记 / v2 拒绝，市场与 OO 插件页同步）通过；1.1.42 侧栏修复与 1.1.41 收件箱/只读公告隔离 host 与真实管理器 WebView2 验证通过；1.1.40 发行包瘦身与 `%SystemDrive%` 修复通过；1.1.38 管理器/启动器/UI 验收通过 |
+| Open Orpheus adapter | [**0.2.4**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.4)（2026-12-31 overlay 多 owner 对齐、v2 基线 1.1.44）；0.2.5 候选（v2 音频 `openFFT`/`openStream`、`audio.stream`、基线 1.1.45）待发布 |
+| 当前验证 | main **382 pass** / adapter 0.2.5 候选 **124 pass**（已发布 0.2.4 113 pass）；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；1.1.45 helper 音频升级（helper 0.6.0 / openFFT 增量 / openStream PCM / `audio.stream`）helper 直连、host service 联调、host server+SSE+真实 helper 端到端、start/stop 压力与单测通过；OO 0.2.5 候选 v2 音频（`openFFT`/`openStream`、只取 OO 的 netease honeypot + 系统 loopback）OO 0.22.4 隔离真机（外部 440Hz 隔离/多订阅/source 冲突/禁用清理）与 124 pass 通过；OO adapter 0.2.4 overlay 多 owner pack/真机、0.2.3 插件卡图标、0.2.2 v1 bridge/子进程环境修复验证通过；helper overlay 多 owner、FFT 多订阅共享采集与网易云进程树 loopback（不可用时回退系统输出）验证通过（合成音频隔离/回退 + 真机真实播放/暂停静音/外部 440Hz 排除/多插件 overlay 与 FFT/禁用重载/helper 崩溃恢复）；DNS rebinding 固定地址修复（公网 HTTPS / local.net）通过；1.1.43 插件嵌套 ZIP 外部程序检测（v1 标记 / v2 拒绝，市场与 OO 插件页同步）通过；1.1.42 侧栏修复与 1.1.41 收件箱/只读公告隔离 host 与真实管理器 WebView2 验证通过；1.1.40 发行包瘦身与 `%SystemDrive%` 修复通过；1.1.38 管理器/启动器/UI 验收通过 |
 
 当前状态：[docs/STATUS.md](docs/STATUS.md)。逐版变化见 [CHANGELOG.md](CHANGELOG.md)，插件兼容见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 

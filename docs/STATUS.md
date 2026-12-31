@@ -4,18 +4,18 @@
 
 | 项 | 当前值 |
 |---|---|
-| 框架版本 | **1.1.44** |
-| 最新发布 | **1.1.44**（2026-12-31） |
-| 发布 tag | `v1.1.44` → `6fe2093`；Release run `52937645291`（dry-run `52937180146`），发布 2026-12-31T09:15:52Z |
-| Open Orpheus adapter | [**0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3)（2026-12-30 插件卡 ExtraNCM 图标；0.2.2 v1 bridge/子进程环境修复；0.2.0 首个非预发布；v2 基线 1.1.34） |
+| 框架版本 | **1.1.45** |
+| 最新发布 | **1.1.45**（2026-12-31） |
+| 发布 tag | 待发布（v1.1.45） |
+| Open Orpheus adapter | [**0.2.4**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.4)（2026-12-31 overlay 多 owner 对齐、v2 基线 1.1.44）；0.2.5 候选（v2 音频 `openFFT`/`openStream`、`audio.stream`、基线 1.1.45）待发布 |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **382 pass**（`npm run check` 204 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.3 **110 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **382 pass**（`npm run check` 204 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.5 候选 **124 pass**（已发布 0.2.4 113 pass）；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
-- **未发布（master，1.1.44 后）**：helper 音频升级 Phase 1+2——helper 0.6.0 帧 `at/seq`、FFT 出锁、SSE 按 `seq` 去重、`openFFT` `onError/onClosed/getSnapshot`/meta/source 校验；新增共享采集 PCM：`ctx.audio.openStream` + 独立权限 `audio.stream`（Float32LE、mono/stereo、chunkMs 20–250、不重采样、`onData/onError/onClosed/getSnapshot`），helper `audio.pcm.start/read/stop` + host `/api/audio/stream*` SSE + 类型/文档/UI；`npm test` **382 pass**、`check` 204 文件、`check:links` 47 文件；helper 0.6.0 构建（92,160 B / sha256 `93d678e9…`）；真实 helper FFT+PCM 共享采集联调通过；host server + SSE + 真实 helper 端到端（FFT 非零/PCM max≈0.37/独立 stop）与 start/stop 压力（0 errors）通过；客户端重启/PID 变化当前不自动重绑，流通过 onError/onClosed 通知并需重开（文档已写）；下一步：完整插件页真机 smoke、OO 0.2.5 对齐。
+- 1.1.45：helper 音频升级 Phase 1+2+3——helper 0.6.0 帧 `at/seq`、FFT 出锁、SSE 按 `seq` 去重、`openFFT` `onError/onClosed/getSnapshot`/meta/source 校验；新增共享采集 PCM：`ctx.audio.openStream` + 独立权限 `audio.stream`（Float32LE、mono/stereo、chunkMs 20–250、不重采样、`onData/onError/onClosed/getSnapshot`），helper `audio.pcm.start/read/stop` + host `/api/audio/stream*` SSE + 类型/文档/UI；采集中断/客户端重启不自动重绑，流通过 `onError`/`onClosed('error')` 通知并可重开/降级（文档+单测）；`npm test` **382 pass**、`check` 204 文件、`check:links` 47 文件、`build:examples` 10 个示例；helper 0.6.0 构建（92,160 B / sha256 `93d678e9…`）；真实 helper 直连、host service 联调、host server+SSE+真实 helper 端到端（FFT 非零/PCM max≈0.37/独立 stop）与 start/stop 压力（0 errors）通过；OO 0.2.5 候选（独立仓 `c1d1c3e`，CI `52963117730` success，未发布）已对齐：`ctx.audio.openFFT`/`openStream`、`audio.fft`/`audio.stream`、v2 基线 1.1.45；OO 0.22.4 隔离真机通过（只取 OO/外部 440Hz 隔离、system 源 max≈0.28、多订阅、source 冲突、禁用清理、124 pass）；OO 0.2.5 发布以本版 1.1.45 为前提；完整客户端插件页真机 smoke 待允许停安装版后补，自动 PID 重绑未实现。
 - 1.1.44（发布）：资产 ZIP 37,792,767 B（92 文件，sha256 `6c6298ad…`）/ Setup 28,394,040 B（sha256 `bf3d4e2c…`）/ SHA256SUMS.txt 186 B（sha256 `ac874f63…`）；`update.json` 861 B（sha256 `56ea7288…`）由 `e90927e` 推回，与远端 master 一致；annotated tag object `2115d792…`（→ `6fe2093`）；Release run `52937645291`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52937180146` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `6fe2093`、`current.txt` 1.1.44、含 `src/host/helper-exit.mjs`、helper 0.5.0；Setup VersionInfo 1.1.44；便携候选隔离冒烟 `runtimeVersion 1.1.44`、helper capabilities 0.5.0、真实客户端 PID `sourceUsed:'netease'`/44100/2；示例 README 同步 `ExtraNCM-plugins@5ad14f0`（Pages success）。
 - 1.1.44：helper 能力多插件共用：overlay page 多 owner（每 owner ≤4、全局 ≤8；page 可与旧文本 overlay 共存，旧文本单实例、按 owner 校验/关闭）、FFT 多订阅共享采集（独立 streamId/降采样/节流，最后一个订阅停止采集，source 冲突报错）、`source:'netease'` 网易云进程树 loopback（Windows 10 build 20348+/Win11；旧系统/缺 PID/PID 不存在或不可验证/失败回退系统输出，带 sourceUsed/fallback/fallbackReason；无文本 hide/setClickThrough 不占文本槽）；helper 0.5.0；真机验证真实歌曲播放/暂停静音/外部 440Hz 排除、3 个并排 page + 旧文本共存、跨 owner 控制拒绝、禁用/重载后窗口保留、FFT 独立停止与 helper 崩溃释放/自动恢复均通过；期间修复启动期 owner epoch 竞态（普通 loaded 上报误杀在途 showPage）与 helper 被杀时 host stdin EPIPE 崩溃；新增/更新测试至 **370 pass**、`check` 201 文件、`check:links` 47 文件（待下个版本发布）；helper 崩溃时向存活的 page handle 补发 `onClosed('host')`。
 - 2026-12-31 修复网络代理 DNS rebinding TOCTOU：host 公网 HTTPS 与 `local.net` 在 DNS 校验后固定使用已校验地址连接（自定义 `lookup`），重定向逐跳重新校验并固定；改用 `node:http` / `node:https` 传输并保持超时/大小/流式保存/重定向语义；新增地址钉扎与本地传输回归测试；main **341 pass**、`check` 195 文件、`check:links` 47 文件（待下个版本发布）。
@@ -42,7 +42,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.44 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.44)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.45 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.45)。
 
 ## 已知限制
 

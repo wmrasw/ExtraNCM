@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.45] - 2026-12-31
 
-> helper 音频 FFT 改进（Phase 1，openFFT 兼容增量）；1.1.44 之后 master 未发布改动。
+> helper 音频能力升级：FFT 帧元数据 `at/seq` 与 `openFFT` 生命周期/快照/错误通知；新增共享采集 PCM 流 `ctx.audio.openStream` 与独立权限 `audio.stream`（helper 0.6.0）；`source:'netease'` 进程树 loopback/失败回退系统输出；采集中断/客户端重启通过 `onError`/`onClosed` 通知（不自动重绑）；对齐 Open Orpheus 0.2.5 候选（v2 基线 1.1.45）。
 
 ### Changed
 
@@ -13,10 +13,11 @@
 ### Added
 
 - `ctx.audio.openStream`（权限 **`audio.stream`**，与 `audio.fft` 分离）：共享采集的 PCM 流——Float32LE、-1..1、`channels` 1（mono 下混）/2（stereo 交错）、`chunkMs` 20–250（默认 40）、不重采样（按 `meta.sampleRate` 处理）；与 `openFFT` 共享 helper 采集与逻辑 source 仲裁，可同时订阅；每订阅 `streamId`/`seq`/队列，插件需自行做 FFT/波形/RMS/节拍；`getSnapshot()` 返回最近 `{ pcm, meta }` 副本；`onError`/`onClosed` 各一次、`close()` 幂等。
-- helper 0.6.0（与 Phase 1 同一未发布版本）：音频引擎共享一路采集，新增 `audio.pcm.start/read/stop`（`audio.pcm.read { afterSeq }` 返回 base64 Float32LE 块）；`audio.fft.*` 与 `audio.pcm.*` 可同时启停（任一输出停止仅在另一输出无订阅时真正停止采集）；capabilities 增 `audioStream:true`、`audioStreamFormat:'f32le'`、`audioStreamMaxChannels:2`、`audioStreamChunkMsMin:20`、`audioStreamChunkMsMax:250`；暂不支持的 helper 仍是 0.5.0 兼容。
+- helper 0.6.0（随 1.1.45 发布）：音频引擎共享一路采集，新增 `audio.pcm.start/read/stop`（`audio.pcm.read { afterSeq }` 返回 base64 Float32LE 块）；`audio.fft.*` 与 `audio.pcm.*` 可同时启停（任一输出停止仅在另一输出无订阅时真正停止采集）；capabilities 增 `audioStream:true`、`audioStreamFormat:'f32le'`、`audioStreamMaxChannels:2`、`audioStreamChunkMsMin:20`、`audioStreamChunkMsMax:250`；暂不支持的 helper 仍是 0.5.0 兼容。
 - host：`src/host/audio-stream-service.mjs`（多订阅共享 PCM、按订阅声道/分块适配、有界队列、升档/失败回滚、helper 退出/卸载清理）；`POST /api/audio/stream`（start/stop/read/peek，能力票据+`audio.stream` 权限）、`GET /api/audio/stream/events`（SSE，base64 PCM+meta，终态错误帧）、`GET /api/audio/stream/status`；`/api/helper/status` 增 `owners.audioStream`。
 - runtime `ctx.audio.openStream`：base64→Float32Array、meta 透传、`getSnapshot()`、`onError/onClosed`、`close()` 幂等/SSE 清理、`channels` 仅 1/2 与 `source` 仅 `netease`/`system` 校验；`src/host/plugin-validate.mjs` KNOWN_PERMISSIONS 加 `audio.stream`；UI 权限文案、`types/extrancm-plugin.d.ts`、脚手架类型与 `docs/plugin/*`、`docs/framework/helper.md` 同步。
 - 测试：`test/audio-stream-service.test.mjs`（4）、`test/audio-stream-sse.test.mjs`（2）、`test/helper-ownership.test.mjs` 增 PCM 注册表/跨 FFT source 仲裁、`test/plugin-validate`/`plugin-runtime-contract`/`helper-process-loopback` 覆盖。
+- Open Orpheus 0.2.5（候选，独立仓 `c1d1c3e`，未发布）对齐：`ctx.audio.openFFT`/`openStream` 与 `audio.stream` 契约一致；OO 侧 `source:'netease'` 为 OO Player PCM honeypot（只取 OO 自身音频，外部应用排除）、`source:'system'` 为系统 loopback；OO 适配器自带页面侧音频实现（不打包 helper），v2 基线设为 **1.1.45**，依赖本版 `audio.stream` 能力。
 
 ### Verification
 
@@ -24,6 +25,7 @@
 - host service + 真实 helper 联调：`openFFT` 与 `openStream` 共享采集（FFT 16 bins/10fps + PCM 2ch/40ms），PCM 61 块/3.5s、max≈0.37、FFT 非零/seq 递增；PCM 停止后 FFT 继续；随后 mono/20ms 重启正常；全部停止后 capture 清空。
 - 稳定性/验证补强：helper FFT/PCM 快速 start/stop 压力（32 starts / 20 stops / 0 errors，stop 后 read 均不可用、ping 正常）；host server + SSE + 真实 helper 端到端联调（HTTP start → 双 SSE：FFT 7 帧/非零 max≈0.17/seq 递增，PCM 27 块/frames=1920/max≈0.3662；HTTP stop 后 capture 清空）。
 - 文档明确客户端重启/采集中断行为：当前不自动重绑，进行中的流收到 `onError`/`onClosed('error')`（SSE 终态错误），插件应重新 `openFFT`/`openStream` 或降级；新增 FFT/stream service 采集中断单测。
+- Open Orpheus 0.2.5 候选（独立仓 `c1d1c3e`，CI `52963117730` success，未发布）：`openFFT`/`openStream` + `audio.fft`/`audio.stream` 单元/VM **124 pass**（新增 `test/v2-audio.test.mjs` 11 条）；OO 0.22.4 隔离 profile 真机通过（OO 播放 netease FFT 95 帧 max=1 / PCM 186 块 max≈0.488；外部 440Hz 同时播放、OO 暂停时 netease FFT/PCM max=0、system PCM max≈0.280；多订阅/节流、source 冲突、close/禁用清理、runtimeErrors []；证据见 OO 内部 `0.2.5-evidence/`）；OO 0.2.5 发布以本版 1.1.45 为前提。
 - main **382 pass**；`npm run check` 204 文件 0 失败；`check:links` 47 文件。
 
 ## [1.1.44] - 2026-12-31
