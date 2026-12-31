@@ -40,7 +40,7 @@ npm run build:examples
 %LOCALAPPDATA%\ExtraNCM\plugins_dev\overlay-board\
 ```
 
-开发目录会被监听并自动 reload。启用后同时出现歌词条（屏幕底部居中）与控制条（40,40）。page overlay 支持多 owner 并发（每 owner 最多 4 个、全局最多 8 个活跃 page 窗口），可与其它 overlay 插件同时启用；各插件只能操作自己的窗口，旧文本 overlay 仍为单实例。
+开发目录会被监听并自动 reload。启用后同时出现歌词条（屏幕底部居中）与控制条（40,40）。page overlay 支持多 owner 并发（每 owner 最多 4 个、全局最多 8 个活跃 page 窗口），可与其它 overlay 插件同时启用；各插件只能操作自己的窗口，旧文本 overlay 仍为单实例。Open Orpheus 兼容层 0.2.x 目前仍为单 owner/旧语义，需等待后续版本对齐。
 
 ## 消息协议（示例内）
 

@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.44] - 2026-12-31
+
+> 插件能力多插件共用：helper overlay 多 owner、FFT 多订阅共享采集、网易云进程树 loopback（默认只抓网易云，失败回退系统输出）；修复启动/重载竞态与 helper 崩溃问题；网络代理 DNS rebinding 固定地址修复；Open Orpheus 模式外部程序检测增强。
 
 ### Fixed
 
@@ -16,6 +18,12 @@
 - helper overlay 多 owner：`ctx.host.overlay.showPage` 支持多个插件并发，每个 owner 最多 4 个、全局最多 8 个活跃 page 窗口；page 窗口可与旧文本 overlay 共存，handle 方法按 owner 校验；旧文本 overlay 保持单实例（已有文本 owner 时其它 owner 的无 id 文本方法被拒），无 id `close()` 只关闭自己的文本 overlay 与自己的 page 窗口；仅 page 的插件调用无文本 `hide()` / `setClickThrough()` 时不创建、不占文本槽；helper 失败/超时或卸载后的迟到结果会补关对应资源，不污染 owner 状态；v1 原始 overlay 通道在存在任意 v2 overlay owner 时拒绝；`overlay.closed` 事件新增 `ownerRemaining`；`/api/helper/status` 的 `owners.overlay` 改为 `{ text, pages, pageCount }`；helper capabilities 新增 `overlayPageMaxPerOwner:4`、`overlayPageMaxGlobal:8`。
 - helper FFT 多订阅共享采集：`ctx.audio.openFFT` 不再单实例独占/返回占用错误，多插件与同插件多次调用可并发订阅并各自获得唯一 `streamId`；所有订阅共享一路 helper 采集，采集配置取活跃订阅最大 bins/fps（新订阅需要更高配置时重启采集，单个订阅离开不收缩配置，直到全部停止）；每个订阅按请求 bins 平均降采样、按请求 fps 节流；`close()` / 插件卸载只移除自己的订阅，最后一个订阅离开才停止采集；SSE `/api/audio/fft/stream` 需 capability token + `streamId` 且只推送自己的流，按订阅 fps 调度，订阅失效时发送终态错误帧并结束流；采集源为 capture 级，不同逻辑 source 返回 `available:false` + `activeSource`；`/api/helper/status` 的 `owners.audioFft` 改为 `{ subscribers, capture }`。
 - helper 网易云进程树 loopback：`source:'netease'`（默认）尝试 Windows Application Loopback Audio Capture 捕获 `cloudmusic.exe` 进程树（含目标进程树，排除其它应用音频），要求 Windows 10 build 20348（Windows 11 / Server 2022+）；旧系统、缺少客户端/PID、PID 不存在或不可验证（存活校验失败）、激活或采集失败回退系统 loopback（`fallbackReason` 如 `no client pids` / `client pids not running`，不会把未验证 PID 当作 netease 成功）；进程 loopback 使用 16-bit PCM 44.1kHz 立体声并在 helper 内转为 float32 供 FFT；`source:'system'` 显式捕获全系统输出；start/read 结果新增 `source`（请求的逻辑 source）、`sourceUsed`（实际来源）、`fallback`、`fallbackReason`；helper 升至 `0.5.0`，capabilities 新增 `audioFftProcess:true`、`audioFftSources:['netease','system']`。
+
+### Verification
+
+- 1.1.44：main **370 pass**；`npm run check` 201 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例；helper **0.5.0** 构建与真机验证通过。
+- 真机验证（云音乐 3.1.46.205697，隔离 profile）：真实歌曲播放时进程 loopback 两订阅同时输出非零频谱（32 bins/10fps 与 128 bins/25fps），暂停静音，外部 440Hz 声音被排除；3 个 page + 旧文本 overlay 同屏、跨 owner 控制被拒、owner 精确关闭；禁用/重载后页面保留；helper 被杀后 host 存活、owner/订阅释放并向存活 handle 补发 `onClosed('host')`，重新调用自动恢复。
+- CI / Windows build / Release workflow 记录见 docs/STATUS.md 与内部发布流水账。
 
 ## [1.1.43] - 2026-12-31
 
