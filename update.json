@@ -1,16 +1,16 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "channel": "stable",
   "releasedAt": "2026-12-31",
-  "notes": "Open Orpheus 模式修复与兼容性预检：Open Orpheus 未运行/未注入时已安装的 v1/v2 插件也会显示在插件列表与市场；兼容层页卸载说明改为保留 ExtraNCM 插件；安装/卸载在控制通道不可用时提示启动 Open Orpheus 后生效、不再误报重载失败；v2 插件按已安装兼容层版本预检权限/基线（audio.fft/audio.stream 需 0.2.5+），不兼容提前提示/拦截。",
+  "notes": "修复兼容层在线「检查更新」被 GitHub API 拒绝（HTTP 403）：GitHub REST API 要求请求带 User-Agent，原请求未设置；该问题导致管理器无法在线发现/升级兼容层（如 0.2.5），只能走本地 ZIP。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.2.0/ExtraNCM-Setup-1.2.0.exe",
-    "sha256": "16017a8157e7235b9702f246a7daa7731c8b3a7bf7f5a514b8246e5183bc98d5",
-    "size": 28398209
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.2.1/ExtraNCM-Setup-1.2.1.exe",
+    "sha256": "94d5e8702a5fdc20d69c8d40e0f878923fffd0a1c46611526895d02b33aea215",
+    "size": 28399083
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.2.0/ExtraNCM-1.2.0-win-x64.zip",
-    "sha256": "ed2037b370826159854a780a00dc508d82c3c3fa011086a000d1d39a84cf13fd",
-    "size": 37805338
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.2.1/ExtraNCM-1.2.1-win-x64.zip",
+    "sha256": "94d71795c28ca2b473bf57fe46f3dad6b051fd8c274a4a98446fb77d42b0ac14",
+    "size": 37805556
   }
 }
