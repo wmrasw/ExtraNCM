@@ -15,6 +15,7 @@
 - main `npm test` **390 pass** / 0 fail / 0 skipped；`npm run check` 206 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例。
 - 真实 GitHub API 验证（未登录）：修复前 Node `https` 无 `User-Agent` 返回 403（`Request forbidden by administrative rules...`）；修复后 `fetchLatestOpenOrpheusAdapterRelease(createNetProxy({}))` 返回 `v0.2.5`（`extrancm-openorheus-0.2.5.zip`，165,645 B，sha256 `d228e18c…`）；本机管理器 1.1.44 host 在修复前复现 `GitHub Releases 接口请求失败（HTTP 403）`。
 
+- 发布：`v1.2.1`（Release run `52990831183` / dry-run `52990561252`）；官方资产 ZIP 37,805,556 B（94 文件，sha256 `94d71795…`）/ Setup 28,399,083 B（`94d5e870…`）/ SHA256SUMS.txt 184 B（`a3dfc5cc…`）；`update.json` 由 `a02dffb` 推回（783 B，sha256 `86c8b650…`），`npm run check:release` 通过；ZIP 内 build-info commit `110bb0c`、current 1.2.1、helper 0.6.0，发布包内 `src/host/open-orpheus-adapter.mjs` 含 User-Agent/Accept 修复并用发布包实测 GitHub API 返回 v0.2.5；Setup VersionInfo 1.2.1。
 
 ## [1.2.0] - 2026-12-31
 

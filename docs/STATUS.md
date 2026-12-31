@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.2.1** |
 | 最新发布 | **1.2.1**（2026-12-31） |
-| 发布 tag | 待发布（v1.2.1） |
+| 发布 tag | `v1.2.1` → `110bb0c`；Release run `52990831183`（dry-run `52990561252`），发布 2026-12-31T15:31:49Z |
 | Open Orpheus adapter | [**0.2.5**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.5)（2026-12-31 v2 音频 `openFFT`/`openStream`、`audio.stream`、v2 基线 1.1.45；需 ExtraNCM 1.1.45+）；0.2.4 overlay 多 owner 对齐、1.1.44 |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -15,6 +15,7 @@
 
 ## 最近验证摘要
 
+- 1.2.1（发布）：资产 ZIP 37,805,556 B（94 文件，sha256 `94d71795…`）/ Setup 28,399,083 B（sha256 `94d5e870…`）/ SHA256SUMS.txt 184 B（sha256 `a3dfc5cc…`）；`update.json` 783 B（sha256 `86c8b650…`）由 `a02dffb` 推回，与远端 master 一致；annotated tag object `645bfa57…`（→ `110bb0c`）；Release run `52990831183`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52990561252` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `110bb0c`、`current.txt` 1.2.1、helper 0.6.0、发布包内 `src/host/open-orpheus-adapter.mjs` 含 User-Agent/Accept 修复并用发布包实测 GitHub API 返回 v0.2.5；Setup VersionInfo 1.2.1。
 - 1.2.1：修复兼容层在线检查更新 GitHub API 403（请求缺 `User-Agent`）——`fetchOpenOrpheusAdapterReleases` 补 `User-Agent: ExtraNCM-Adapter-Update/1.0 (+https://github.com/wmrasw/ExtraNCM)` 与 `Accept: application/vnd.github+json`（保留可选 `GITHUB_TOKEN` Authorization）；403 错误附带 GitHub `message`，二次限流单独提示；`test/open-orpheus-adapter.test.mjs` 补请求头/403/二次限流断言（main **390 pass**）；真实 GitHub API（未登录）修复后返回 `v0.2.5`（`extrancm-openorheus-0.2.5.zip`，165,645 B，sha256 `d228e18c…`），修复前本机管理器 1.1.44 host 复现同一 `GitHub Releases 接口请求失败（HTTP 403）`。
 - 1.2.0（发布）：资产 ZIP 37,805,338 B（94 文件，sha256 `ed2037b3…`）/ Setup 28,398,209 B（sha256 `16017a81…`）/ SHA256SUMS.txt 184 B（sha256 `c0651220…`）；`update.json` 975 B（sha256 `00b772b5…`）由 `357d7d3` 推回，与远端 master 一致；annotated tag object `0ab52938…`（→ `c4cb03a`）；Release run `52968433616`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52968135095` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `c4cb03a`、`current.txt` 1.2.0、helper 0.6.0、含 `src/shared/open-orpheus-compat.mjs`、UI 构建资源含修复标记；Setup VersionInfo 1.2.0。
 - 1.2.0：Open Orpheus 模式修复与兼容性预检——Open Orpheus 未运行/未注入时已安装的 v1/v2 插件在插件列表与市场显示（扫描 `extrancm-openorheus/plugins` 补齐 `installedOnly` 行，`loaded:false`；无注入结果时也保留）；兼容层页卸载文案「只移除兼容层插件；ExtraNCM插件会保留。」；安装/卸载控制通道不可用（HTTP 503）时提示启动 Open Orpheus 后生效，不再误报重载失败；v2 插件按兼容层版本预检权限/`engines`（`audio.fft`/`audio.stream` 需 0.2.5+、基础权限 0.2.0+、`engines.extrancm` 基线 0.2.0–0.2.3→1.1.34 / 0.2.4→1.1.44 / 0.2.5→1.1.45），不兼容安装计划/本地安装提前拦截，已安装插件列表标「需更新兼容层」、详情说明；真实 profile 只读检查（兼容层 0.2.3 + 已安装 `spectrum-overlay 1.1.2`、OO 未运行）已出现在 overview/snapshot 并标记 `ooCompat.ok:false`（`audio.fft` 需 0.2.5+）；main **389 pass** / check 206 文件 / links 47 文件。
@@ -47,7 +48,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.2.0 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.2.0)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.2.1 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.2.1)。
 
 ## 已知限制
 
