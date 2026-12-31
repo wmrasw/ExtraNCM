@@ -137,3 +137,70 @@ test('scanPlugins: v2 可用 injects.Main + schema 配置', () => {
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('scanPlugins: v1 包内嵌套 zip 的可执行文件也标记为含外部程序', () => {
+  const root = makeRoot();
+  const pluginsDir = join(root, 'plugins');
+  const devDir = join(root, 'plugins_dev');
+  mkdirSync(pluginsDir, { recursive: true });
+  mkdirSync(devDir, { recursive: true });
+  const manifest = { manifest_version: 1, name: 'NestedV1', slug: 'nested-v1', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } };
+  writeFileSync(join(pluginsDir, 'NestedV1.plugin'), Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify(manifest)),
+    'main.js': strToU8(''),
+    'overlay.zip': zipSync({ 'overlay.exe': new Uint8Array([0x4d, 0x5a, 0x00, 0x00]), 'web/index.html': strToU8('<html></html>') })
+  })));
+  try {
+    const rec = scanPlugins(pluginsDir, devDir).plugins.find((p) => p.slug === 'nested-v1');
+    assert.ok(rec);
+    assert.equal(rec.ok, true);
+    assert.equal(rec.hasExecutables, true);
+    assert.deepEqual(rec.executables, ['overlay.zip!/overlay.exe']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('scanPlugins: v2 包内嵌套 zip 的可执行文件按未声明拒绝', () => {
+  const root = makeRoot();
+  const pluginsDir = join(root, 'plugins');
+  const devDir = join(root, 'plugins_dev');
+  mkdirSync(pluginsDir, { recursive: true });
+  mkdirSync(devDir, { recursive: true });
+  const manifest = { manifest_version: 2, slug: 'nested-v2', name: 'NestedV2', version: '1.0.0', type: 'extension', entry: { main: 'main.js' }, permissions: ['storage'] };
+  writeFileSync(join(pluginsDir, 'nested-v2.plugin'), Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify(manifest)),
+    'main.js': strToU8('export default {};'),
+    'bundle.zip': zipSync({ 'bin/helper.exe': new Uint8Array([0x4d, 0x5a, 0x00, 0x00]) })
+  })));
+  try {
+    const rec = scanPlugins(pluginsDir, devDir).plugins.find((p) => p.slug === 'nested-v2');
+    assert.ok(rec);
+    assert.equal(rec.ok, false);
+    assert.match(rec.error, /未声明可执行文件/);
+    assert.ok(rec.executables.includes('bundle.zip!/bin/helper.exe'));
+    assert.ok(rec.validationErrors.some((e) => /未声明可执行文件/.test(e)));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('scanPlugins: 开发目录嵌套 zip（含两层）的可执行文件也标记', () => {
+  const root = makeRoot();
+  const pluginsDir = join(root, 'plugins');
+  const devDir = join(root, 'plugins_dev');
+  mkdirSync(pluginsDir, { recursive: true });
+  const devPlugin = join(devDir, 'NestedDev');
+  mkdirSync(join(devPlugin, 'assets'), { recursive: true });
+  const exe = new Uint8Array([0x4d, 0x5a, 0x00, 0x00]);
+  const manifest = { manifest_version: 1, name: 'NestedDev', slug: 'nested-dev', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } };
+  writeFileSync(join(devPlugin, 'manifest.json'), JSON.stringify(manifest));
+  writeFileSync(join(devPlugin, 'main.js'), '');
+  writeFileSync(join(devPlugin, 'assets', 'inner.zip'), Buffer.from(zipSync({ 'tool.exe': exe })));
+  writeFileSync(join(devPlugin, 'outer.zip'), Buffer.from(zipSync({ 'deeper.zip': zipSync({ 'deep.exe': exe }) })));
+  writeFileSync(join(devPlugin, 'too-deep.zip'), Buffer.from(zipSync({ 'level2.zip': zipSync({ 'level3.zip': zipSync({ 'hidden.exe': exe }) }) })));
+  try {
+    const rec = scanPlugins(pluginsDir, devDir).plugins.find((p) => p.slug === 'nested-dev');
+    assert.ok(rec);
+    assert.equal(rec.ok, true);
+    assert.equal(rec.hasExecutables, true);
+    assert.ok(rec.executables.includes('assets/inner.zip!/tool.exe'));
+    assert.ok(rec.executables.includes('outer.zip!/deeper.zip!/deep.exe'));
+    assert.ok(!rec.executables.some((f) => /hidden\.exe$/.test(f)), '超过两层深度限制的嵌套归档不再递归');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

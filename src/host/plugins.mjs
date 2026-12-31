@@ -6,6 +6,15 @@ import { validateV2Manifest } from './plugin-validate.mjs';
 import { normalizeSlots } from '../shared/plugin-slots.mjs';
 import { normalizeLaunchArgs } from '../shared/plugin-launch.mjs';
 import { incompatibleSlugs } from '../shared/plugin-incompatible.mjs';
+import {
+  MAX_EXECUTABLES,
+  isExecutablePath,
+  isNestedArchivePath,
+  createNestedArchiveBudget,
+  acceptNestedArchive,
+  executablePathsFromArchive,
+  executablePathsFromNestedArchives
+} from './plugin-executables.mjs';
 
 function safeReaddir(dir) {
   try { return readdirSync(dir); } catch { return []; }
@@ -33,44 +42,59 @@ function findZipKey(entries, relPath) {
   }) || null;
 }
 
-const EXECUTABLE_RE = /\.(exe|com|bat|cmd|ps1|vbs|scr|msi|dll|so|dylib)$/i;
-function executablePathsFromEntries(entries) {
-  const list = Array.isArray(entries) ? entries : Object.keys(entries || {});
-  return list.filter((name) => EXECUTABLE_RE.test(String(name))).slice(0, 200);
-}
 function readPackageFromZip(file) {
   const buf = new Uint8Array(readFileSync(file));
   const entryNames = [];
+  const nestedCandidates = [];
+  const nestedBudget = createNestedArchiveBudget();
   const entries = safeUnzip(buf, {
     filter: function (info) {
-      const name = normalizeRelPath(info && info.name);
+      const raw = String(info && info.name || '');
+      const name = normalizeRelPath(raw);
       if (name && !name.endsWith('/')) entryNames.push(name);
-      return /(^|\/)manifest\.json$/.test(name);
+      if (/(^|\/)manifest\.json$/.test(name)) return true;
+      if (isNestedArchivePath(name) && acceptNestedArchive(nestedBudget, info && info.originalSize)) {
+        nestedCandidates.push({ path: name, raw: raw });
+        return true;
+      }
+      return false;
     }
   });
   if (!entries['manifest.json']) {
     const nested = Object.keys(entries).filter((k) => /(^|\/)manifest\.json$/.test(k));
     throw new Error(nested.length ? 'manifest.json 不在压缩包根目录（发现 ' + nested[0] + '）' : '压缩包内没有 manifest.json');
   }
-  return { manifest: JSON.parse(strFromU8(entries['manifest.json'])), entries: entries, entryNames: entryNames };
+  const nestedArchives = nestedCandidates.map(function (item) {
+    return { path: item.path, buffer: entries[item.raw] || entries[item.path] };
+  }).filter(function (item) { return !!item.buffer; });
+  return { manifest: JSON.parse(strFromU8(entries['manifest.json'])), entries: entries, entryNames: entryNames, nestedArchives: nestedArchives };
 }
 function executablePathsInDir(dir) {
   const out = [];
+  const archives = [];
+  const nestedBudget = createNestedArchiveBudget();
   function walk(path, rel) {
     let list = [];
     try { list = readdirSync(path); } catch { return; }
     for (const name of list) {
-      if (out.length >= 200) return;
+      if (out.length >= MAX_EXECUTABLES) return;
       const child = join(path, name);
       const childRel = rel ? rel + '/' + name : name;
       let st = null;
       try { st = statSync(child); } catch { continue; }
       if (st.isDirectory()) { if (name !== 'node_modules' && name !== '.git') walk(child, childRel); }
-      else if (EXECUTABLE_RE.test(name)) out.push(childRel);
+      else if (isExecutablePath(name)) out.push(childRel);
+      else if (isNestedArchivePath(name) && acceptNestedArchive(nestedBudget, st.size)) {
+        try {
+          const data = readFileSync(child);
+          if (data.byteLength > 0) archives.push({ path: childRel, buffer: new Uint8Array(data) });
+        } catch (e) { /* 读取失败则跳过该归档 */ }
+      }
     }
   }
   walk(dir, '');
-  return out;
+  if (out.length >= MAX_EXECUTABLES) return out.slice(0, MAX_EXECUTABLES);
+  return out.concat(executablePathsFromNestedArchives(archives)).slice(0, MAX_EXECUTABLES);
 }
 
 function normalizeConfigSchema(cfg) {
@@ -269,7 +293,7 @@ function scanPluginsUncached(pluginsDir, devDir) {
       const pkg = readPackageFromZip(file);
       const manifest = pkg.manifest;
       Object.assign(rec, normalize(manifest));
-      rec.executables = executablePathsFromEntries(pkg.entryNames);
+      rec.executables = executablePathsFromArchive(pkg.entryNames, pkg.nestedArchives);
       rec.hasExecutables = rec.executables.length > 0;
       const manifestVersion = Number(manifest.manifest_version);
       if (manifestVersion !== 1 && manifestVersion !== 2) {

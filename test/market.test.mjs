@@ -355,6 +355,29 @@ test('market: v2 包拒绝外部可执行文件，v1 包标记但不拒绝', () 
   assert.deepEqual(r1.executables, ['bin/helper.exe']);
 });
 
+test('market: 嵌套 zip 内可执行文件——v1 标记、v2 拒绝', () => {
+  const exe = new Uint8Array([0x4d, 0x5a, 0x00, 0x00]);
+  const v1 = Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 1, name: 'Nested V1', slug: 'nested-v1', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8(''),
+    'bundle.zip': zipSync({ 'bin/helper.exe': exe })
+  }));
+  const r1 = inspectPackage(v1, 'nested-v1');
+  assert.equal(r1.ok, true);
+  assert.equal(r1.hasExecutables, true);
+  assert.deepEqual(r1.executables, ['bundle.zip!/bin/helper.exe']);
+
+  const v2 = Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 2, api_version: '2.0', name: 'Nested V2', slug: 'nested-v2', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8(''),
+    'bundle.zip': zipSync({ 'helper.exe': exe })
+  }));
+  const r2 = inspectPackage(v2, 'nested-v2');
+  assert.equal(r2.ok, false);
+  assert.match(r2.error, /未声明可执行文件/);
+  assert.ok(r2.executables.includes('bundle.zip!/helper.exe'));
+});
+
 test('market: Open Orpheus prepare/plan reuses v1 packages with OO installed state', async () => {
   const dep = makePluginZip('dep', '1.0.0');
   const demo = makePluginZip('demo', '1.0.0');

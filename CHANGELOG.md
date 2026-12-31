@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- 修复插件外部程序检测漏报：递归检查 `.plugin` 包与开发目录中嵌套 `.zip` / `.plugin` 归档（最多两层，受归档数量与体积上限约束）内的可执行文件；把 `overlay.exe` 放进 `overlay.zip` 的 v1 插件（如天际屏 0.1.1）现在会显示「含外部程序」标记，v2 未声明可执行文件校验不再被嵌套归档绕过，市场 `inspectPackage` 同步生效。
+
 ## [1.1.42] - 2026-12-30
 
 > 修复管理器侧栏「关于」上下两条深色条：统一 footer 与菜单底色并移除多余 padding；同步 Open Orpheus adapter 0.2.3（插件卡 ExtraNCM 图标，110 pass）文档引用；不改插件契约、客户端兼容目标或公告功能。

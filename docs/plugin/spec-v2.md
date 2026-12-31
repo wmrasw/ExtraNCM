@@ -386,6 +386,7 @@ v2 包可以包含外部程序，但必须在 manifest 中声明：
 - `path` 必须是包内相对路径，扩展名须为可执行文件（exe/com/bat/cmd/ps1/vbs/scr/msi/dll/so/dylib）；
 - 文件必须真实存在；同一插件内 `id` / `path` 不能重复；`platform` 格式如 `win32-x64`（声明时必须匹配当前平台/架构）；`purpose` 最多 200 字符；
 - 包内出现任何未声明的可执行文件 → 校验失败；
+ - 嵌套归档检查：管理器会递归检查包内嵌套的 `.zip` / `.plugin` 归档（最多 2 层、单包最多 16 个、单归档 ≤32 MB / 累计 ≤64 MB；仅按扩展名识别，不做 PE/ELF 魔数识别）。嵌套归档内的可执行文件同样算作包内可执行文件并参与未声明校验；`binaries[].path` 只能是包内真实文件、无法指向嵌套归档内部，因此 v2 包把可执行文件放进嵌套归档会因「未声明可执行文件」校验失败；
 - 声明了 `binaries` 但没有 `process.spawn` 权限 → 校验失败；
 - 声明了 `process.spawn` 但没有 `binaries` → 校验失败。
 
@@ -412,7 +413,7 @@ v2 包可以包含外部程序，但必须在 manifest 中声明：
 
 ### v1 兼容
 
-v1 存量插件仍允许携带外部程序以维持兼容，但管理器会显示“含外部程序”标记；v1 是信任模式，不受 v2 权限模型保护（`app.exec` 等仍可用）。
+v1 存量插件仍允许携带外部程序以维持兼容，但管理器会显示“含外部程序”标记（覆盖包内顶层文件与嵌套 ZIP 内的可执行文件；嵌套检查有深度/数量/体积上限）；v1 是信任模式，不受 v2 权限模型保护（`app.exec` 等仍可用）。
 
 ### 永久禁止
 
@@ -668,7 +669,7 @@ v2 插件可声明已知可能不兼容的插件 slug：
 4. `injects.Main[0].file`、`injects["/pub/app.html"][0].file` 或 `entry.main` 至少有一个，入口为包内 `.js/.mjs` 且存在；
 5. `injects` 各页面文件、`startup`、`config.page` 路径归一化后不能越出包根且存在；
 6. `config` 若存在必须提供 `schema`（需含 `properties` 对象）或 `page`；`config.page` 文件必须存在；
-7. `permissions` 必须在已知列表内；`storage` 可不声明（基线）；`binaries` 需 `process.spawn`，声明 `process.spawn` 需至少一项 `binaries`；包内任何未声明的可执行文件 → 失败；
+7. `permissions` 必须在已知列表内；`storage` 可不声明（基线）；`binaries` 需 `process.spawn`，声明 `process.spawn` 需至少一项 `binaries`；包内任何未声明的可执行文件（含嵌套 `.zip` 归档内的）→ 失败；
 8. `slots` 只能是 `theme`/`player` 且不能重复；`userVisible` 必须是布尔；
 9. `type: "library"` 必须声明 `library.apiVersion`，其它类型不能使用 `library`；`hijacks` 必须同时申请 `client.hijack`；
 10. `client.launchArgs` 必须声明 `client.launch` 权限且只允许白名单参数（最多 8 项）；

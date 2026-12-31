@@ -11,10 +11,11 @@
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **329 pass**（`npm run check` 193 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.3 **110 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **333 pass**（`npm run check` 194 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.3 **110 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 2026-12-31 插件外部程序检测增强：本地 `.plugin` 扫描、开发目录扫描与市场 `inspectPackage` 递归检查嵌套 `.zip` / `.plugin` 归档（最多两层，受归档数量与体积上限约束）内的可执行文件；v1 显示「含外部程序」标记（天际屏 0.1.1 现识别 `overlay.zip!/overlay.exe`），v2 未声明可执行文件校验不再被嵌套归档绕过；main **333 pass**、`check` 194 文件、`check:links` 47 文件（修复在 master，待下个版本发布）。
 - 1.1.42（发布）：资产 ZIP 37,769,700 B（93 entries / 89 文件，sha256 `4fdc1712…`）/ Setup 28,379,536 B（sha256 `ba8edd6b…`）/ SHA256SUMS.txt 186 B（sha256 `7e2cdbc6…`）；`update.json` 809 B（sha256 `3883da3d…`）由 `4fc03ca` 推回，与远端 master 一致；annotated tag object `641aa38a…`；Release run `52746563326`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52746160770` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `c0500b8`、`current.txt` 1.1.42、含 `src/host/announcements.mjs`、管理器宿主与 `README-便携版.txt`；Setup VersionInfo 1.1.42。
 - 1.1.42：修复侧栏「关于」上下两条深色条（`.ncm-sider-footer` 背景统一为菜单底色并移除上下 padding）；main **329 pass**、`check` 193 文件、`check:links` 47 文件；浏览器取色与真机预览确认；同步 Open Orpheus adapter 0.2.3（插件卡 ExtraNCM 图标，110 pass）文档引用。
 - Open Orpheus adapter 0.2.3（2026-12-30 发布）：插件卡图标补丁（`plugin/assets/icon.png` + metadata `icon` + pack allowlist）；adapter **110 pass**；pack ZIP 157,206 B / 44 files / sha256 `8829dec1…`；详见 adapter release notes。

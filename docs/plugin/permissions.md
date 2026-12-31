@@ -107,7 +107,7 @@ helper 的悬浮窗/FFT 都是全局单实例：v2 按**独占 owner** 管理，
 
 - **已实现**：v2 可声明 `process.spawn` + `binaries` 携带包内外部程序；`ctx.process.spawn` 只启动声明过的二进制，校验 sha256、平台与包内路径，不走 shell、cwd 固定为 `plugin-data/<slug>/`，宿主负责进程生命周期（禁用/卸载结束进程树），`ctx.process.kill` 可结束本插件进程。未声明的包内可执行文件仍会被校验拒绝。
 - **未实现**：`exec`（任意系统命令）是预留的高风险权限；`ctx.process.exec` 运行时 API 尚未实现，声明 `exec` 目前只做 manifest/安装确认，不会获得任意命令执行能力。
-- v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显示风险标记，且 v1 不受 v2 权限模型保护（`app.exec` 等仍可用）。
+- v1 插件为兼容存量生态仍允许携带外部程序，但管理器会显示风险标记（扫描覆盖顶层与嵌套 ZIP 内的可执行文件），且 v1 不受 v2 权限模型保护（`app.exec` 等仍可用）。
 
 稳定性与边界：`process.spawn` 属于 Stable 契约；`exec` 明确不提供运行时实现。详见 [spec-v2.md](./spec-v2.md) §5.5 与 [stability.md](./stability.md) §4 / §18。
 
