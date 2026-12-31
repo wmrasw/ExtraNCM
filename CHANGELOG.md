@@ -15,6 +15,7 @@
 - `test/open-orpheus-host.test.mjs` 使用真实结构 v2 插件包（含 `Hello-V2-1.0.0.plugin`）断言 overview/snapshot 的 `file` / `fileSize`；`test/open-orpheus-compat.test.mjs` 覆盖 0.3.0 基线、权限与 `engines` 判定。
 - 真实 Open Orpheus profile 只读检查：修复前 v2 行 `file:''`、`fileSize:0`；修复后 `menu-custom` 行 `file:'menu-custom-1.0.0.plugin'`、`fileSize:1835`（另见同轮适配器 0.3.0：启动遮罩计数含 v2、配置页 6/6 与 GitHub 按钮）。
 
+- 发布：`v1.2.2`（Release run `52997977856` / dry-run `52997250787`）；官方资产 ZIP 37,805,684 B（94 文件，sha256 `c7741783…`）/ Setup 28,401,054 B（`3ad34c8e…`）/ SHA256SUMS.txt 184 B（`395308ea…`）；`update.json` 由 `ad557a6` 推回（713 B，sha256 `2ffe2a9a…`），与远端 master 一致，`npm run check:release` 通过；ZIP 内 build-info commit `f2d40d9`、current 1.2.2、helper 0.6.0、含 v2 文件/大小修复与 0.3.0 兼容映射；Setup VersionInfo 1.2.2。
 
 ## [1.2.1] - 2026-12-31
 

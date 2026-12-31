@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.2.2** |
 | 最新发布 | **1.2.2**（2027-01-01） |
-| 发布 tag | 待发布（v1.2.2） |
+| 发布 tag | `v1.2.2` → `f2d40d9`；Release run `52997977856`（dry-run `52997250787`），发布 2026-12-31T16:19:39Z |
 | Open Orpheus adapter | [**0.3.0**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.3.0)（2027-01-01：启动遮罩计数含 v2、配置页 6/6 与 GitHub 仓库按钮；v2 基线 1.1.45，需 ExtraNCM 1.1.45+）；0.2.5 v2 音频、0.2.4 overlay 多 owner 对齐 |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -15,6 +15,7 @@
 
 ## 最近验证摘要
 
+- 1.2.2（发布）：资产 ZIP 37,805,684 B（94 文件，sha256 `c7741783…`）/ Setup 28,401,054 B（sha256 `3ad34c8e…`）/ SHA256SUMS.txt 184 B（sha256 `395308ea…`）；`update.json` 713 B（sha256 `2ffe2a9a…`）由 `ad557a6` 推回，与远端 master 一致；annotated tag object `46d75bd8…`（→ `f2d40d9`）；Release run `52997977856`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52997250787` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `f2d40d9`、`current.txt` 1.2.2、helper 0.6.0、含 `open-orpheus-host.mjs` v2 文件/大小修复与 `open-orpheus-compat.mjs` 0.3.0 映射；Setup VersionInfo 1.2.2。
 - 1.2.2：Open Orpheus 模式补全——v2 插件详情补全「文件 / 文件大小」（从清单补 `file`/`fileSize`，`menu-custom` → `menu-custom-1.0.0.plugin` / 1,835 B）；兼容性预检识别兼容层 0.3.0（v2 基线 1.1.45，权限判定与 0.2.5 一致）；main **390 pass** / check 206 文件 / links 47 文件；adapter 0.3.0 **130 pass** / check 73 文件；OO 0.22.4 隔离 profile 实测启动遮罩 0/6→6/6（无额外等待）、配置页 6/6 + GitHub 按钮。
 - 1.2.1（发布）：资产 ZIP 37,805,556 B（94 文件，sha256 `94d71795…`）/ Setup 28,399,083 B（sha256 `94d5e870…`）/ SHA256SUMS.txt 184 B（sha256 `a3dfc5cc…`）；`update.json` 783 B（sha256 `86c8b650…`）由 `a02dffb` 推回，与远端 master 一致；annotated tag object `645bfa57…`（→ `110bb0c`）；Release run `52990831183`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52990561252` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `110bb0c`、`current.txt` 1.2.1、helper 0.6.0、发布包内 `src/host/open-orpheus-adapter.mjs` 含 User-Agent/Accept 修复并用发布包实测 GitHub API 返回 v0.2.5；Setup VersionInfo 1.2.1。
 - 1.2.1：修复兼容层在线检查更新 GitHub API 403（请求缺 `User-Agent`）——`fetchOpenOrpheusAdapterReleases` 补 `User-Agent: ExtraNCM-Adapter-Update/1.0 (+https://github.com/wmrasw/ExtraNCM)` 与 `Accept: application/vnd.github+json`（保留可选 `GITHUB_TOKEN` Authorization）；403 错误附带 GitHub `message`，二次限流单独提示；`test/open-orpheus-adapter.test.mjs` 补请求头/403/二次限流断言（main **390 pass**）；真实 GitHub API（未登录）修复后返回 `v0.2.5`（`extrancm-openorheus-0.2.5.zip`，165,645 B，sha256 `d228e18c…`），修复前本机管理器 1.1.44 host 复现同一 `GitHub Releases 接口请求失败（HTTP 403）`。
