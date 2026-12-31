@@ -23,6 +23,7 @@
 
 - 1.1.44：main **370 pass**；`npm run check` 201 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例；helper **0.5.0** 构建与真机验证通过。
 - 真机验证（云音乐 3.1.46.205697，隔离 profile）：真实歌曲播放时进程 loopback 两订阅同时输出非零频谱（32 bins/10fps 与 128 bins/25fps），暂停静音，外部 440Hz 声音被排除；3 个 page + 旧文本 overlay 同屏、跨 owner 控制被拒、owner 精确关闭；禁用/重载后页面保留；helper 被杀后 host 存活、owner/订阅释放并向存活 handle 补发 `onClosed('host')`，重新调用自动恢复。
+- 发布：`v1.1.44`（Release run `52937645291` / dry-run `52937180146`）；官方资产 ZIP 37,792,767 B（sha256 `6c6298ad…`）/ Setup 28,394,040 B（sha256 `bf3d4e2c…`）/ SHA256SUMS.txt 186 B（`ac874f63…`）；`update.json` 由 `e90927e` 推回（861 B，`56ea7288…`），`npm run check:release` 通过；ZIP 内 build-info commit `6fe2093`、current 1.1.44、helper 0.5.0；Setup VersionInfo 1.1.44；便携隔离冒烟通过；示例 README 同步 `ExtraNCM-plugins@5ad14f0`。
 - CI / Windows build / Release workflow 记录见 docs/STATUS.md 与内部发布流水账。
 
 ## [1.1.43] - 2026-12-31

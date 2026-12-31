@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.1.44** |
 | 最新发布 | **1.1.44**（2026-12-31） |
-| 发布 tag | 待发布（v1.1.44） |
+| 发布 tag | `v1.1.44` → `6fe2093`；Release run `52937645291`（dry-run `52937180146`），发布 2026-12-31T09:15:52Z |
 | Open Orpheus adapter | [**0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3)（2026-12-30 插件卡 ExtraNCM 图标；0.2.2 v1 bridge/子进程环境修复；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -15,6 +15,7 @@
 
 ## 最近验证摘要
 
+- 1.1.44（发布）：资产 ZIP 37,792,767 B（92 文件，sha256 `6c6298ad…`）/ Setup 28,394,040 B（sha256 `bf3d4e2c…`）/ SHA256SUMS.txt 186 B（sha256 `ac874f63…`）；`update.json` 861 B（sha256 `56ea7288…`）由 `e90927e` 推回，与远端 master 一致；annotated tag object `2115d792…`（→ `6fe2093`）；Release run `52937645291`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52937180146` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `6fe2093`、`current.txt` 1.1.44、含 `src/host/helper-exit.mjs`、helper 0.5.0；Setup VersionInfo 1.1.44；便携候选隔离冒烟 `runtimeVersion 1.1.44`、helper capabilities 0.5.0、真实客户端 PID `sourceUsed:'netease'`/44100/2；示例 README 同步 `ExtraNCM-plugins@5ad14f0`（Pages success）。
 - 1.1.44：helper 能力多插件共用：overlay page 多 owner（每 owner ≤4、全局 ≤8；page 可与旧文本 overlay 共存，旧文本单实例、按 owner 校验/关闭）、FFT 多订阅共享采集（独立 streamId/降采样/节流，最后一个订阅停止采集，source 冲突报错）、`source:'netease'` 网易云进程树 loopback（Windows 10 build 20348+/Win11；旧系统/缺 PID/PID 不存在或不可验证/失败回退系统输出，带 sourceUsed/fallback/fallbackReason；无文本 hide/setClickThrough 不占文本槽）；helper 0.5.0；真机验证真实歌曲播放/暂停静音/外部 440Hz 排除、3 个并排 page + 旧文本共存、跨 owner 控制拒绝、禁用/重载后窗口保留、FFT 独立停止与 helper 崩溃释放/自动恢复均通过；期间修复启动期 owner epoch 竞态（普通 loaded 上报误杀在途 showPage）与 helper 被杀时 host stdin EPIPE 崩溃；新增/更新测试至 **370 pass**、`check` 201 文件、`check:links` 47 文件（待下个版本发布）；helper 崩溃时向存活的 page handle 补发 `onClosed('host')`。
 - 2026-12-31 修复网络代理 DNS rebinding TOCTOU：host 公网 HTTPS 与 `local.net` 在 DNS 校验后固定使用已校验地址连接（自定义 `lookup`），重定向逐跳重新校验并固定；改用 `node:http` / `node:https` 传输并保持超时/大小/流式保存/重定向语义；新增地址钉扎与本地传输回归测试；main **341 pass**、`check` 195 文件、`check:links` 47 文件（待下个版本发布）。
 - 2026-12-31 Open Orpheus 模式接入外部程序扫描 + 扫描器边界测试：OO 插件列表/本地安装预览按顶层与嵌套 ZIP 显示「含外部程序」，v2 本地 OO 安装未声明可执行文件按主仓规则拒绝；公告缓存文档修正（重启管理器不绕过 6 小时磁盘缓存，需手动刷新或等过期）；main **338 pass**、`check` 195 文件、`check:links` 47 文件（待下个版本发布）。
@@ -40,7 +41,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.43 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.43)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.44 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.44)。
 
 ## 已知限制
 
