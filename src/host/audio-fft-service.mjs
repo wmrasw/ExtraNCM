@@ -70,8 +70,11 @@ export function createAudioFftService(options = {}) {
       Promise.resolve().then(function () { return requestHelper('audio.fft.read', {}, 4000); }).then(function (r) {
         if (gen !== generation) return;
         if (r && r.available) {
+          const rawAt = r.at != null ? Number(r.at) : NaN;
+          const rawSeq = r.seq != null ? Number(r.seq) : NaN;
           latest = Object.assign({}, r, {
-            at: now(),
+            at: Number.isFinite(rawAt) && rawAt > 0 ? rawAt : now(),
+            seq: Number.isFinite(rawSeq) ? rawSeq : null,
             source: r.source || (capture && capture.source) || '',
             sourceUsed: r.sourceUsed || (capture && capture.sourceUsed) || '',
             fallback: r.fallback != null ? !!r.fallback : !!(capture && capture.fallback),
@@ -108,7 +111,7 @@ export function createAudioFftService(options = {}) {
   function primeLatest() {
     latestError = null;
     if (!capture) { latest = null; return; }
-    latest = { available: true, bins: new Array(capture.bins).fill(0), at: now(), sampleRate: capture.sampleRate, channels: capture.channels, source: capture.source, sourceUsed: capture.sourceUsed, fallback: capture.fallback, fallbackReason: capture.fallbackReason };
+    latest = { available: true, bins: new Array(capture.bins).fill(0), at: now(), seq: 0, sampleRate: capture.sampleRate, channels: capture.channels, source: capture.source, sourceUsed: capture.sourceUsed, fallback: capture.fallback, fallbackReason: capture.fallbackReason };
   }
 
   async function start(params, slug) {
@@ -223,6 +226,7 @@ export function createAudioFftService(options = {}) {
       fps: sub.fps,
       streamId: sub.streamId,
       at: latest.at,
+      seq: latest.seq != null ? latest.seq : null,
       sampleRate: latest.sampleRate,
       channels: latest.channels,
       source: sub.source,
@@ -273,6 +277,7 @@ export function createAudioFftService(options = {}) {
       timer: !!timer,
       busy: busy,
       latestAt: latest && latest.at || null,
+      latestSeq: latest && latest.seq != null ? latest.seq : null,
       latestAge: latest && latest.at ? Math.max(0, now() - latest.at) : null,
       latestError: latestError ? Object.assign({}, latestError) : null
     };

@@ -18,6 +18,13 @@ test('runtime audio.fft: 多订阅 streamId 透传与回退元数据保留', () 
   assert.match(plugins, /action: 'stop', slug: rec\.slug, streamId: streamId/);
   assert.match(plugins, /EventSource 构造失败时必须解除该订阅[\s\S]{0,200}action: 'stop', slug: rec\.slug, streamId: streamId/);
   assert.doesNotMatch(plugins, /busy\/owner/);
+  assert.match(plugins, /audio\.fft source 仅支持 netease 或 system/);
+  assert.match(plugins, /function shutdown\(reason, err\)/);
+  assert.match(plugins, /emit\('onError', err\)/);
+  assert.match(plugins, /emit\('onClosed', reason\)/);
+  assert.match(plugins, /getSnapshot: function \(\)/);
+  assert.match(plugins, /seq: r\.seq != null \? r\.seq : null/);
+  assert.match(plugins, /sampleRate: r\.sampleRate != null \? r\.sampleRate : null/);
 });
 
 test('runtime market.addSource: 不发送会被忽略的输入 id', () => {

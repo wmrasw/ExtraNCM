@@ -125,7 +125,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.process.spawn` / `kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启、生命周期；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ 未实现 | 不支持 | `exec` 权限仅 manifest/安装确认 |
 | `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗 `showText/update/hide/close`（旧文本单实例）+ `showPage` 自定义 HTML handle（多 owner：每 owner 最多 4 个、全局最多 8 个，id 隔离并做 owner 校验，可与旧文本共存）；需 `helper.overlay` |
-| `ctx.audio.openFFT` | ✅ | Stable 契约 | helper FFT（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集；SSE 推送）；需 `audio.fft` |
+| `ctx.audio.openFFT` | ✅ | Stable 契约 | helper FFT（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集；SSE 推送；帧 `at/seq`、`onError/onClosed`、`getSnapshot`）；需 `audio.fft` |
 | `ctx.market.addSource` / `removeSource` / `listOwnSources` | ✅ | Stable | 插件源管理；需 `market.sources` |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |
 | `ctx.hasPermission` | ✅ | Stable | `Promise<boolean>` 权限判定 |
@@ -332,10 +332,12 @@ const stream = await ctx.audio.openFFT({
   bins: 64,
   fps: 30,
   source: "netease", // 默认：尝试网易云进程树 loopback（失败回退系统输出）；"system" 显式全系统输出
-  onData: function (bins, meta) { /* bins: number[] 0..1；meta: { at, sentAt, receivedAt, streamId } */ }
+  onData: function (bins, meta) { /* bins: number[] 0..1；meta: { at, sentAt, receivedAt, streamId, seq, sampleRate, channels, sourceUsed, fallback, fallbackReason } */ },
+  onError: function (err) { /* 流中断/终态错误一次 */ },
+  onClosed: function (reason) { /* 'plugin' | 'error' */ }
 });
 if (stream.available) {
-  // stream: { available:true, streamId, bins, fps, source, sourceUsed, fallback, fallbackReason?, close }
+  // stream: { available:true, streamId, bins, fps, sampleRate, channels, source, sourceUsed, fallback, fallbackReason?, getSnapshot(), close }
   await stream.close(); // 只移除本次订阅；最后一个订阅离开才停止 helper 采集
 }
 // 采集源冲突：{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }
@@ -346,10 +348,11 @@ if (stream.available) {
 
 - helper 未构建/未运行时返回 `available: false`，插件必须降级；系统输出采集要求设备为 32-bit float；进程 loopback 使用 16-bit PCM 44.1kHz 立体声并在 helper 内转为 float32 供 FFT；
 - **采集源（capture 级）**：`source:'netease'`（默认）尝试 Windows Application Loopback Audio Capture 捕获 `cloudmusic.exe` 进程树（包含目标进程树），其它应用音频被排除；官方最低要求 Windows 10 build 20348（Windows 11 / Server 2022+）；更旧 Windows、缺少客户端/PID、PID 不存在或不可验证（存活校验失败）、激活或采集失败时 helper 回退全系统 loopback（不会把未验证/已退出的 PID 当作 netease 成功）；`source:'system'` 显式捕获全系统输出（之前的行为）。start/read 结果带 `source`（请求的逻辑 source）、`sourceUsed`（实际来源 `'netease'|'system'`）、`fallback`、`fallbackReason`。采集源按逻辑 source 判断：已有采集以逻辑 source X 运行时，新订阅请求不同 source 得到 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`（例如 `netease` 已回退 `system` 时请求 `system` 仍冲突）；请求相同 source 则加入共享采集。进程 loopback 只捕获目标进程树；目标没有活跃渲染流时输出静音；独占模式/受保护流可能无法捕获；客户端重启后 PID 变化，可能需要重新调用 `openFFT`；host 传 cloudmusic PID 列表，helper 做存活校验并解析根进程树；
-- 固定 1024 点 FFT、对数幅度 0–1；bins 8–256（默认 64）、fps 1–30（默认 20；host 上限；helper 本身支持到 60）；默认只返回 FFT bins，不返回原始 PCM；不提供输入源/设备选择；
+- 固定 1024 点 FFT、对数幅度 0–1；bins 8–256（默认 64）、fps 1–30（默认 20；host 上限；helper 本身支持到 60）；默认只返回 FFT bins，不返回原始 PCM；不提供输入源/设备选择；`source` 仅接受 `'netease'`/`'system'`，其它值 reject；
+- **帧元数据/生命周期**：`meta` 含 `at`（helper 采集时间 UTC ms）、`sentAt`、`receivedAt`、`streamId`、`seq`、`sampleRate`、`channels`、`sourceUsed`、`fallback`、`fallbackReason`；helper `0.6.0` 起提供采集侧 `at`/`seq`，旧 helper 回退 host 时间/`null` seq；host 按 `seq` 去重（旧 helper 退回 `at`）。`onError`/`onClosed` 各触发一次，`close()` 幂等，`getSnapshot()` 返回最近一帧 `{ bins, meta }` 副本；
 - **多订阅共享采集**：多插件、同插件多次 `openFFT` 可并发订阅，各自获得唯一 `streamId`；所有订阅共享一路 helper 采集。采集配置取活跃订阅请求的最大 bins（≤256）/ 最大 fps（≤30）；新订阅需要更高配置时 host 以更高配置重启采集；单个订阅离开不收缩配置，直到所有订阅停止；每个订阅按请求 bins 平均降采样、按请求 fps 节流；`close()` / 插件卸载 / 禁用 / 页面重载只移除该插件（该订阅）的订阅，最后一个订阅离开才停止 helper 采集；
 - **SSE**：页面通过 `GET /api/audio/fft/stream` 接收（不是页面轮询），必须带 capability token 与 `streamId` 查询参数，只能订阅本插件自己的 stream；SSE 数据含 `streamId`，由 host 按订阅 fps 调度推送降采样后的 bins；订阅失效/不属于该插件时发送终态错误帧并结束流；
-- **状态**：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestAge` / `latestError`），其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`；
+- **状态**：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestSeq` / `latestAge` / `latestError`），其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`；
 - 安装时明确提示“捕获音频用于可视化”，用户确认后才授予 `audio.fft`；
 - 不依赖网易云官方可视化内部事件，也不读取客户端私有 store。
 

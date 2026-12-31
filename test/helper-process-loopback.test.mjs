@@ -6,13 +6,17 @@ const helper = readFileSync('helper/ExtraNCMHelper.cs', 'utf8');
 const loopback = readFileSync('helper/ProcessLoopbackCapture.cs', 'utf8');
 const buildHelper = readFileSync('scripts/build-helper.mjs', 'utf8');
 
-test('helper process loopback: 构建包含进程 loopback 源码且 capabilities 声明 0.5.0 能力', () => {
+test('helper process loopback: 构建包含进程 loopback 源码且 capabilities 声明 0.6.0 能力', () => {
   assert.ok(buildHelper.includes('ProcessLoopbackCapture.cs'), 'build-helper 必须编译 ProcessLoopbackCapture.cs');
   assert.ok(helper.includes('"audioFftProcess", true'));
   assert.ok(helper.includes('new string[] { "netease", "system" }'));
   assert.ok(helper.includes('"overlayPageMaxPerOwner", 4'));
   assert.ok(helper.includes('"overlayPageMaxGlobal", 8'));
-  assert.ok(helper.includes('"version", "0.5.0"'));
+  assert.ok(helper.includes('"version", "0.6.0"'));
+  assert.ok(helper.includes('"audioFftFrameMeta", true'));
+  assert.ok(helper.includes('{ "at", lastFrameAt }, { "seq", frameSeq }'));
+  assert.ok(helper.includes('TakeFftSnapshotLocked'));
+  assert.ok(helper.includes('ComputeFftAndPublish'), 'FFT 计算应在采集锁外执行');
   assert.ok(loopback.includes('Process_Loopback'));
   assert.ok(loopback.includes('PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE'));
   assert.ok(loopback.includes('MinBuild = 20348'));

@@ -92,7 +92,7 @@ if (await ctx.hasPermission('files')) {
 | `helper.overlay` | 伴生助手悬浮窗；仅 `overlay.*` 方法；page 多 owner（每 owner 最多 4 个、全局最多 8 个）可与旧文本共存，旧文本 overlay 单实例 | `/api/helper/rpc`（被识别的插件只允许 `overlay.*`）+ `ctx.host.overlay` |
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
-| `audio.fft` | 通过可选 helper 获取 FFT bins（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集） | `/api/audio/fft` + SSE + helper WASAPI / Application Loopback 采集 |
+| `audio.fft` | 通过可选 helper 获取 FFT bins（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集；帧 `at/seq`、`onError/onClosed`、`getSnapshot`） | `/api/audio/fft` + SSE + helper WASAPI / Application Loopback 采集 |
 | `process.spawn` | 运行包内声明的二进制（**已按 process.spawn 实现**） | `ctx.process.spawn` / `kill`，校验 `manifest.binaries` + sha256/平台，宿主代启 |
 | `exec` | 执行任意系统命令（高风险，manifest/校验预留，**运行时未实现**） | 预留 `ctx.process.exec`（当前不可用） |
 | `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属；需与 `hijacks` 同时声明） | loader hijack 规则；规则跨版本不承诺 |

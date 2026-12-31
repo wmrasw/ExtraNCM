@@ -165,6 +165,26 @@ export interface ExtraNCMProcess {
   kill(pid: number): Promise<{ killed: boolean }>;
 }
 
+export interface ExtraNCMFftFrameMeta {
+  /** 采集帧时间（helper 采集侧 UTC ms；旧 helper 回退 host 读到时间）。 */
+  at: number | null;
+  sentAt: number | null;
+  receivedAt: number;
+  streamId?: number | null;
+  /** 采集帧序号（helper 递增；旧 helper 为 null）。 */
+  seq?: number | null;
+  sampleRate?: number | null;
+  channels?: number | null;
+  sourceUsed?: 'netease' | 'system' | null;
+  fallback?: boolean;
+  fallbackReason?: string;
+}
+
+export interface ExtraNCMFftSnapshot {
+  bins: number[];
+  meta: ExtraNCMFftFrameMeta;
+}
+
 export interface ExtraNCMFftStream {
   available: boolean;
   error?: string;
@@ -181,6 +201,10 @@ export interface ExtraNCMFftStream {
   fallbackReason?: string;
   /** source 冲突时说明当前采集的逻辑来源。 */
   activeSource?: 'netease' | 'system';
+  sampleRate?: number;
+  channels?: number;
+  /** 最近一帧快照（副本）；尚无帧或不可用时为 null。 */
+  getSnapshot(): ExtraNCMFftSnapshot | null;
   close(): Promise<boolean | unknown>;
 }
 
@@ -188,14 +212,13 @@ export interface ExtraNCMAudio {
   openFFT(options: {
     bins?: number;
     fps?: number;
-    /** 'netease'（默认）：尝试抓网易云进程树；客户端未运行/PID 不可验证/不可用时自动回退系统 loopback。'system'：全系统输出。 */
+    /** 'netease'（默认）：尝试抓网易云进程树；客户端未运行/PID 不可验证/不可用时自动回退系统 loopback。'system'：全系统输出；其它值 reject。 */
     source?: 'netease' | 'system';
-    onData?: (bins: number[], meta: {
-      at: number | null;
-      sentAt: number | null;
-      receivedAt: number;
-      streamId?: number | null;
-    }) => void;
+    onData?: (bins: number[], meta: ExtraNCMFftFrameMeta) => void;
+    /** 流中断/终态错误时回调（一次）；open 阶段返回 available:false 不触发。 */
+    onError?: (error: Error) => void;
+    /** 流关闭时回调一次（reason: 'plugin' | 'error'）。 */
+    onClosed?: (reason: string) => void;
   }): Promise<ExtraNCMFftStream>;
 }
 

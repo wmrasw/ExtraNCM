@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+> helper 音频 FFT 改进（Phase 1，openFFT 兼容增量）；1.1.44 之后 master 未发布改动。
+
+### Changed
+
+- helper 0.6.0：`AudioFftCapture` 为每帧记录采集时间 `at`（UTC ms）与递增 `seq`；FFT 计算移出采集回调锁（锁内只拷贝样本，旧 capture 回调以 generation/token 丢弃），`audio.fft.read` / `start` 返回 `at`/`seq`；capabilities 增 `audioFftFrameMeta:true`。
+- `ctx.audio.openFFT` 帧与生命周期改进（向后兼容）：`meta` 增量提供 `seq`、`sampleRate`、`channels`、`sourceUsed`、`fallback`、`fallbackReason`；`at` 使用 helper 采集帧时间（旧 helper 回退 host 时间/`null` seq）；host 按 `seq` 去重 SSE（旧 helper 退回 `at`）；新增 `onError(error)` / `onClosed(reason)` 回调与 `getSnapshot()` 最近帧快照；`close()` 幂等并清理 SSE/触发回调；`source` 仅接受 `netease`/`system`，其它值 reject；返回对象补 `sampleRate`/`channels`。
+- 文档/类型：`docs/plugin/{api-reference-v2,spec-v2,stability,api-coverage,permissions,development-guide,examples/v2-capabilities}.md`、`docs/framework/helper.md`、`types/extrancm-plugin.d.ts` 与脚手架类型同步 helper 0.6.0 与 openFFT 增量。
+
+### Verification
+
+- helper 0.6.0 构建通过（`extrancm-helper.exe` 87,040 B，sha256 `2aa98508f761e4c4aa291997aa2b53a68e4ad856b9dc17df1f2d6064a42c3bf3`）；直连 RPC：`at/seq` 随播放中的 440Hz 测试音递增、bins 非零（max ≈ 0.17），`stop` 正常。
+- main **372 pass**；`npm run check` 201 文件 0 失败；`check:links` 47 文件。
+
 ## [1.1.44] - 2026-12-31
 
 > 插件能力多插件共用：helper overlay 多 owner、FFT 多订阅共享采集、网易云进程树 loopback（默认只抓网易云，失败回退系统输出）；修复启动/重载竞态与 helper 崩溃问题；网络代理 DNS rebinding 固定地址修复；Open Orpheus 模式外部程序检测增强。

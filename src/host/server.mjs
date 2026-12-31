@@ -450,7 +450,7 @@ export function startHost(opts) {
         const minInterval = Math.max(5, targetInterval - 4);
         let closed = false;
         let timer = null;
-        let lastAt = null;
+        let lastFrameKey = '';
         let lastSentAt = 0;
         let lastErrorKey = '';
         const stop = function () { closed = true; if (timer) { clearTimeout(timer); timer = null; } };
@@ -467,7 +467,7 @@ export function startHost(opts) {
               const key = 'err:' + errText;
               if (key !== lastErrorKey) {
                 lastErrorKey = key;
-                lastAt = null;
+                lastFrameKey = '';
                 writeData({ available: false, error: errText, streamId: streamId, sentAt: now });
               }
               // 订阅已不存在/不属于该插件：发送终态错误后结束 SSE，避免空转定时器。
@@ -480,11 +480,13 @@ export function startHost(opts) {
               return;
             }
             lastErrorKey = '';
-            const newest = result.at != null ? result.at : now;
-            if (newest === lastAt) { schedule(4); return; }
+            // 新 helper 带采集侧 seq；旧 helper 退回 at。同一帧不重复推送。
+            const hasSeq = result.seq != null && Number.isFinite(Number(result.seq));
+            const frameKey = hasSeq ? ('s:' + Number(result.seq)) : ('a:' + (result.at != null ? result.at : now));
+            if (frameKey === lastFrameKey) { schedule(4); return; }
             const due = lastSentAt ? lastSentAt + minInterval : 0;
             if (now < due) { schedule(due - now); return; }
-            lastAt = newest;
+            lastFrameKey = frameKey;
             lastSentAt = now;
             writeData(Object.assign({}, result, { sentAt: now }));
             schedule(Math.max(1, targetInterval - Math.max(0, Date.now() - now)));

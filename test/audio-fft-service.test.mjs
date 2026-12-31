@@ -10,6 +10,7 @@ function makeEnv(opts = {}) {
   const calls = [];
   const timers = [];
   let failNextStart = false;
+  let readSeq = 0;
   let fullBins = opts.fullBins || Array.from({ length: 32 }, (_, i) => (i + 1) / 32);
   const requestHelper = async (method, params) => {
     calls.push([method, params]);
@@ -18,7 +19,11 @@ function makeEnv(opts = {}) {
       if (failNextStart) { failNextStart = false; throw new Error('start failed'); }
       return { available: true, bins: params.bins, fps: params.fps, sampleRate: 48000, channels: 2, sourceUsed: opts.sourceUsed || params.source, fallback: !!opts.fallback, fallbackReason: opts.fallbackReason || '' };
     }
-    if (method === 'audio.fft.read') return { available: true, bins: fullBins, sampleRate: 48000, channels: 2 };
+    if (method === 'audio.fft.read') {
+      readSeq++;
+      if (opts.legacyRead) return { available: true, bins: fullBins, sampleRate: 48000, channels: 2 };
+      return { available: true, bins: fullBins, sampleRate: 48000, channels: 2, at: 100000 + readSeq * 100, seq: readSeq };
+    }
     if (method === 'audio.fft.stop') return { stopped: true };
     return { available: false, error: 'unknown' };
   };
@@ -56,6 +61,8 @@ test('audio fft service: 多订阅共用采集，按需升档，每订阅独立 
   assert.equal(ra.fps, 10);
   assert.equal(ra.streamId, 1);
   assert.equal(ra.sourceUsed, 'netease');
+  assert.ok(Number.isInteger(ra.seq) && ra.seq >= 1, 'helper seq 应透传到订阅 read');
+  assert.equal(ra.at, 100000 + ra.seq * 100, 'at 应使用 helper 采集时间戳而不是 host 读到时间');
   const rb = env.service.read({ streamId: 2 }, 'beta');
   assert.equal(rb.bins.length, 32);
   assert.equal(rb.fps, 20);
@@ -211,4 +218,15 @@ test('audio fft service: helper 退出（reset）打断升档失败回滚 → �
   assert.equal(st.capture, null);
   assert.equal(st.timer, false);
   assert.equal(env.timers.some((x) => !x.cleared), false);
+});
+
+test('audio fft service: 旧 helper 无 at/seq 时回退 host 时间和 null seq', async () => {
+  const env = makeEnv({ legacyRead: true });
+  await env.service.start({ bins: 8, fps: 10 }, 'a');
+  await tick();
+  const r = env.service.read({ streamId: 1 }, 'a');
+  assert.equal(r.available, true);
+  assert.equal(r.seq, null);
+  assert.ok(typeof r.at === 'number' && r.at > 0);
+  assert.equal(env.service.status().latestSeq, null);
 });

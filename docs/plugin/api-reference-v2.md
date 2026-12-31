@@ -380,8 +380,11 @@ await a.close();                     // 只关闭 a；b 仍保留；其它 owner
 - `close()` 或插件卸载/禁用/页面重载只移除该插件（该订阅）的订阅；最后一个订阅离开后停止 helper 采集。
 - **采集源（capture 级）**：`source:'netease'`（默认）尝试 Windows Application Loopback Audio Capture 捕获 `cloudmusic.exe` 进程树（包含目标进程树），其它应用音频被排除；官方最低要求 Windows 10 build 20348（Windows 11 / Server 2022+）；更旧 Windows、缺少客户端/PID、PID 不存在或不可验证（存活校验失败）、激活或采集失败时 helper 回退全系统 loopback（不会把未验证/已退出的 PID 当作 netease 成功；`fallbackReason` 如 `no client pids` / `client pids not running`）；`source:'system'` 显式捕获全系统输出（之前的行为）。采集源按请求的逻辑 source 判断：已有采集以逻辑 source X 运行时，新订阅请求不同 source 得到 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`（例如 `netease` 已回退 `system` 时请求 `system` 仍冲突）；请求相同 source 则加入共享采集。
 - 页面通过 SSE `/api/audio/fft/stream` 接收频谱（非页面轮询）：必须带 capability token 与 `streamId` 查询参数，只能订阅本插件自己的 stream；SSE 数据含 `streamId`，由 host 按订阅 fps 调度推送降采样后的 bins；订阅失效或不属于该插件时发送终态错误帧并结束流。
+- **帧元数据**：`meta` 含 `at`（helper 采集帧时间，UTC ms）、`sentAt`（host 发送时间）、`receivedAt`（页面接收时间）、`streamId`、`seq`（helper 递增帧序号；旧 helper 为 null）、`sampleRate`、`channels`、`sourceUsed`、`fallback`、`fallbackReason`。host 按 `seq` 去重（旧 helper 退回 `at`），同一帧不重复推送；`at` 不再使用 host 读到时间。
+- **生命周期与快照**：`onError(error)` 在流中断/终态错误时触发一次（open 阶段返回 `available:false` 不触发）；`onClosed(reason)` 在关闭时触发一次（`'plugin'` 手动关闭 / `'error'` 中断）；`close()` 幂等并触发 `onClosed('plugin')`；返回对象的 `getSnapshot()` 返回最近一帧 `{ bins, meta }` 的副本（无帧/不可用返回 null）。
+- **source 校验**：`source` 只接受 `'netease'`（默认）或 `'system'`；其它值 Promise reject。
 - 进程 loopback 只捕获目标进程树；目标没有活跃渲染流时输出静音；独占模式/受保护流可能无法捕获；客户端重启后 PID 变化，可能需要重新调用 `openFFT`；host 传 cloudmusic PID 列表，helper 做存活校验并解析根进程树（受限 Toolhelp 快照只从已验证存活候选中按启动时间选择，完整快照按进程树关系选择）。
-- 状态：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 包含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestAge` / `latestError`）等字段，其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`。
+- 状态：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 包含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestSeq` / `latestAge` / `latestError`）等字段，其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`。
 - 详见 [helper.md](../framework/helper.md)。
 
 ### `ctx.audio.openFFT(options)`
@@ -391,14 +394,16 @@ await a.close();                     // 只关闭 a；b 仍保留；其它 owner
 | `bins` | 64 | 8–256；订阅按该值降采样 |
 | `fps` | 20 | 1–30（host 上限；helper 本身支持到 60）；订阅按该值节流 |
 | `source` | `'netease'` | 请求的逻辑采集源：`'netease'` 尝试网易云进程树 loopback（失败回退系统输出），`'system'` 显式全系统输出 |
-| `onData(bins, meta)` | - | Float 数组（0..1）+ 时间戳元数据 |
+| `onData(bins, meta)` | - | Float 数组（0..1）+ 帧元数据 |
+| `onError(error)` | - | 流中断/终态错误时回调一次（open 阶段返回 `available:false` 不触发） |
+| `onClosed(reason)` | - | 流关闭时回调一次；`reason` 为 `'plugin'` 或 `'error'` |
 
-返回对象：`{ available, streamId, bins, fps, source, sourceUsed, fallback, fallbackReason?, close() }`
+返回对象：`{ available, streamId, bins, fps, sampleRate, channels, source, sourceUsed, fallback, fallbackReason?, getSnapshot(), close() }`
 
 - 可用时返回唯一 `streamId` 与请求参数；`source` 为请求的逻辑 source（`'netease'|'system'`），`sourceUsed` 为实际采集来源（`'netease'|'system'`），`fallback` 表示是否发生回退，`fallbackReason` 在回退时说明原因；
 - helper 缺失/启动失败/音频格式不满足时 resolve 为 `{ available:false, error, close }`；
 - 采集源冲突时 resolve 为 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`（`activeSource` 为当前采集的逻辑 source；source 冲突按逻辑 source 判断）；
-- `meta` 为 `{ at, sentAt, receivedAt, streamId }`；`close()` 返回 Promise，只移除本次订阅；最后一个订阅离开才停止 helper 采集；
+- `meta` 为 `{ at, sentAt, receivedAt, streamId, seq, sampleRate, channels, sourceUsed, fallback, fallbackReason }`；`at`/`seq` 来自 helper 采集帧（helper 0.6.0；旧 helper 回退 host 时间/null seq）；`getSnapshot()` 返回最近一帧副本或 null；`close()` 返回 Promise，只移除本次订阅；最后一个订阅离开才停止 helper 采集；
 - 权限/请求错误（如未声明 `audio.fft`）会 reject。
 
 ~~~js
@@ -408,7 +413,7 @@ const stream = await ctx.audio.openFFT({
   source: 'netease',
   onData: function (bins, meta) {
     // bins: number[] 0..1（已按订阅 bins 降采样、按 fps 节流）
-    // meta: { at, sentAt, receivedAt, streamId }
+    // meta: { at, sentAt, receivedAt, streamId, seq, sampleRate, channels, sourceUsed, fallback, fallbackReason }
   }
 });
 

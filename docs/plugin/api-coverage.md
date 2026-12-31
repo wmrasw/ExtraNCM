@@ -78,7 +78,7 @@
 | `betterncm.host.net.fetch` | ✅ | v1（v2 用 `ctx.http.fetch`） | host HTTPS 代理：公网 IP/DNS 校验并固定已校验地址连接（防 DNS rebinding）、逐跳重定向校验、超时/大小上限 |
 | `betterncm.host.secrets.*` | ✅ | v1（v2 用 `ctx.secrets`） | 敏感字段存 `secrets.json` |
 | `betterncm.host.overlay.*` | ✅ | v1（v2 用 `ctx.host.overlay`） | helper 透明置顶悬浮窗；v2 `showText/update/hide/close`（旧文本单实例）+ `showPage` 自定义 HTML（handle）；page 多 owner（每 owner 最多 4 个、全局最多 8 个），可与旧文本共存；存在任意 v2 overlay owner 时 v1 原始 overlay 通道被拒；v1 额外保留 setClickThrough |
-| `betterncm.host.helperStatus / rpc / capabilities` | ✅ | v1 / 高风险 | 伴生 helper 状态与 JSON-RPC；helper 可选，版本 `0.5.0`；v2 被识别插件只允许 `overlay.*`（`/api/helper/rpc`）；v1 原始 overlay 通道在无 v2 overlay owner 时保持兼容；能力不承诺；见 [helper.md](../framework/helper.md) |
+| `betterncm.host.helperStatus / rpc / capabilities` | ✅ | v1 / 高风险 | 伴生 helper 状态与 JSON-RPC；helper 可选，版本 `0.6.0`；v2 被识别插件只允许 `overlay.*`（`/api/helper/rpc`）；v1 原始 overlay 通道在无 v2 overlay owner 时保持兼容；能力不承诺；见 [helper.md](../framework/helper.md) |
 | `betterncm.plugin.getAll / get` | ✅ | v1 | 已加载插件上下文；v2 守卫拦截，请用 `ctx.library` / `ctx.libraries` 与事件 |
 | `betterncmFetch` + `BETTERNCM_FILES_PATH` / `API_PATH` / `API_KEY` / `API_PORT` | ✅ | v1 | 旧插件兼容全局，host token 自动带上；v2 守卫拦截 `betterncmFetch` |
 | `window.h` / `window.f` | ✅ | v1 | React createElement / Fragment 桥，等 React 注入后挂载 |
@@ -164,7 +164,7 @@
 | `ctx.secrets` | ✅ | Stable | 插件级密钥存储，需 `secrets`；get string/null；set/remove boolean |
 | `ctx.process.spawn / kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启（无 shell、cwd plugin-data）、参数 32×2048、进程树清理；Windows 最小环境白名单含 `SystemDrive`/`ProgramData`；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ | 不支持 | 未实现；`exec` 仅 manifest/安装确认 |
-| `ctx.audio.openFFT` | ✅ | Stable 契约 | 音频/FFT；需 `audio.fft` + helper；WASAPI 系统输出或网易云进程树 loopback（默认 `source:'netease'`，失败回退系统输出，带 `sourceUsed/fallback/fallbackReason`）、1024 点、8–256 bins、1–30fps；多插件/多订阅共享一路采集，按订阅降采样/节流；SSE `/api/audio/fft/stream`（需 capability + `streamId`）；返回 `available/streamId/bins/fps/source/sourceUsed/fallback/fallbackReason?/close` |
+| `ctx.audio.openFFT` | ✅ | Stable 契约 | 音频/FFT；需 `audio.fft` + helper；WASAPI 系统输出或网易云进程树 loopback（默认 `source:'netease'`，失败回退系统输出，带 `sourceUsed/fallback/fallbackReason`）、1024 点、8–256 bins、1–30fps；多插件/多订阅共享一路采集，按订阅降采样/节流；SSE `/api/audio/fft/stream`（需 capability + `streamId`，按 `seq` 去重）；`meta` 含 `at/seq/sampleRate/channels/sourceUsed/fallback`；`onError/onClosed`、`getSnapshot()`；`source` 仅 `netease`/`system`；返回 `available/streamId/bins/fps/sampleRate/channels/source/sourceUsed/fallback/fallbackReason?/getSnapshot/close` |
 | `ctx.host.overlay` | ✅ | Stable 契约（2026-12-28 扩展；未发布多 owner 扩展） | helper 悬浮窗，需 `helper.overlay`；旧 `showText/update/hide/close`（单实例；无 id 方法只作用于文本 overlay，无 id `close()` 只关自己的文本与 page 窗口）+ `showPage(options)` → 带 `id` 的 handle（update/setBounds/setOpacity/setClickThrough/show/hide/close，按 owner 校验）；page 多 owner（每 owner 最多 4 个、全局最多 8 个）可与旧文本共存；逐窗口 onMessage/onReady/onClosed/onError；页面经 `window.extrancmOverlay.onData` 收数据、`postMessage` ↔ handle.onMessage；`/api/helper/status` 的 `owners.overlay` 为 `{text,pages,pageCount}`；仅 `overlay.*` 方法 |
 | `ctx.market.addSource / removeSource / listOwnSources` | ✅ | Stable | 需 `market.sources`；addSource 返回 `{source,sources}`，`id` 由宿主生成，移除用返回的 `source.id`；HTTPS-only、每插件最多 8 个、禁用/卸载清理 |
 | `ctx.hasPermission` | ✅ | Stable | `Promise<boolean>` 权限判定；v1 恒 true |

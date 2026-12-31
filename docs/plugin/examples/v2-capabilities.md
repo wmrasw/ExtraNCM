@@ -98,9 +98,12 @@ const stream = await ctx.audio.openFFT({
   bins: 64,
   fps: 20,
   source: "netease", // 默认：尝试网易云进程树 loopback（失败回退系统输出）；"system" 显式全系统输出
-  onData: (bins, meta) => { /* 0..1 Float bins；meta: { at, sentAt, receivedAt, streamId } */ }
+  onData: (bins, meta) => { /* 0..1 Float bins；meta: { at, sentAt, receivedAt, streamId, seq, sampleRate, channels, sourceUsed, fallback, fallbackReason } */ },
+  onError: (err) => { /* 流中断/终态错误一次 */ },
+  onClosed: (reason) => { /* 'plugin' | 'error' */ }
 });
-// 返回 { available:true, streamId, bins, fps, source, sourceUsed, fallback, fallbackReason?, close }
+// 返回 { available:true, streamId, bins, fps, sampleRate, channels, source, sourceUsed, fallback, fallbackReason?, getSnapshot(), close }
+const latest = stream.getSnapshot(); // 最近一帧 { bins, meta } 或 null
 if (stream.available) await stream.close(); // 只移除本次订阅；最后一个订阅离开才停止采集
 ~~~
 

@@ -440,7 +440,10 @@ namespace ExtraNCMHelper
         private static int sampleRate = 44100;
         private static long lastFrameTicks = 0;
         private static long frameIntervalTicks = TimeSpan.TicksPerSecond / 30;
-        private static Complex[] fftComplex = new Complex[1024];
+        private static long lastFrameAt = 0;
+        private static long frameSeq = 0;
+        private static bool fftBusy = false;
+        private static int fftToken = 0;
         private static string lastSource = "system";
         private static string lastSourceUsed = "system";
         private static bool lastFallback = false;
@@ -520,7 +523,8 @@ namespace ExtraNCMHelper
                     { "available", active }, { "bins", bins }, { "fps", lastFps },
                     { "sampleRate", sampleRate }, { "channels", channels },
                     { "source", lastSource }, { "sourceUsed", lastSourceUsed },
-                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" }
+                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" },
+                    { "at", lastFrameAt }, { "seq", frameSeq }
                 };
             }
         }
@@ -539,7 +543,8 @@ namespace ExtraNCMHelper
                     { "available", true }, { "bins", targetBins }, { "fps", lastFps },
                     { "sampleRate", sampleRate }, { "channels", channels },
                     { "source", lastSource }, { "sourceUsed", lastSourceUsed },
-                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" }
+                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" },
+                    { "at", lastFrameAt }, { "seq", frameSeq }
                 };
             }
         }
@@ -553,8 +558,10 @@ namespace ExtraNCMHelper
             fftSize = 1024;
             fftFill = 0;
             sampleBuffer = new float[fftSize];
-            fftComplex = new Complex[fftSize];
             lastFrameTicks = 0;
+            lastFrameAt = 0;
+            fftBusy = false;
+            fftToken++;
             frameIntervalTicks = TimeSpan.TicksPerSecond / wantedFps;
             lastFps = wantedFps;
             generation++;
@@ -621,6 +628,8 @@ namespace ExtraNCMHelper
                 ps = processSession;
                 processSession = null;
                 active = false;
+                fftBusy = false;
+                fftToken++;
             }
             if (cap != null)
             {
@@ -652,6 +661,8 @@ namespace ExtraNCMHelper
         private static void OnSystemData(int gen, WaveInEventArgs e)
         {
             if (e == null || e.BytesRecorded < 8) return;
+            float[] fftSnapshot = null;
+            int snapGen = 0, snapToken = 0, snapBins = 0, snapRate = 0;
             lock (gate)
             {
                 if (gen != generation || !active || capture == null) return;
@@ -666,13 +677,16 @@ namespace ExtraNCMHelper
                     for (int c = 0; c < ch; c++) sum += BitConverter.ToSingle(bytes, off + c * 4);
                     PushFrameLocked(sum / ch);
                 }
-                MaybeComputeLocked();
+                fftSnapshot = TakeFftSnapshotLocked(gen, out snapGen, out snapToken, out snapBins, out snapRate);
             }
+            if (fftSnapshot != null) ComputeFftAndPublish(fftSnapshot, snapGen, snapToken, snapBins, snapRate);
         }
 
         private static void OnProcessData(int gen, IntPtr data, int frames, int flags)
         {
             if (frames <= 0) return;
+            float[] fftSnapshot = null;
+            int snapGen = 0, snapToken = 0, snapBins = 0, snapRate = 0;
             lock (gate)
             {
                 if (gen != generation || !active || processSession == null) return;
@@ -690,8 +704,9 @@ namespace ExtraNCMHelper
                     }
                     PushFrameLocked(sum);
                 }
-                MaybeComputeLocked();
+                fftSnapshot = TakeFftSnapshotLocked(gen, out snapGen, out snapToken, out snapBins, out snapRate);
             }
+            if (fftSnapshot != null) ComputeFftAndPublish(fftSnapshot, snapGen, snapToken, snapBins, snapRate);
         }
 
         private static void PushFrameLocked(float sample)
@@ -699,35 +714,44 @@ namespace ExtraNCMHelper
             if (fftFill < fftSize) sampleBuffer[fftFill++] = sample;
         }
 
-        private static void MaybeComputeLocked()
+        // 只在采集锁内拷贝样本并安排计算；FFT 在锁外执行，避免阻塞音频回调。
+        private static float[] TakeFftSnapshotLocked(int gen, out int snapGen, out int snapToken, out int snapBins, out int snapRate)
         {
+            snapGen = 0; snapToken = 0; snapBins = 0; snapRate = 0;
             long now = DateTime.UtcNow.Ticks;
-            if (fftFill >= fftSize && (lastFrameTicks == 0 || now - lastFrameTicks >= frameIntervalTicks))
-            {
-                lastFrameTicks = now;
-                Compute();
-                fftFill = 0;
-            }
+            if (fftBusy || fftFill < fftSize) return null;
+            if (lastFrameTicks != 0 && now - lastFrameTicks < frameIntervalTicks) return null;
+            fftBusy = true;
+            fftToken++;
+            lastFrameTicks = now;
+            snapGen = gen; snapToken = fftToken; snapBins = targetBins; snapRate = sampleRate;
+            float[] copy = new float[fftSize];
+            Array.Copy(sampleBuffer, copy, fftSize);
+            fftFill = 0;
+            return copy;
         }
 
-        private static void Compute()
+        private static void ComputeFftAndPublish(float[] samples, int gen, int token, int targetBinsNow, int rateNow)
         {
-            for (int i = 0; i < fftSize; i++)
+            int size = samples.Length;
+            if (size <= 0 || targetBinsNow <= 0 || rateNow <= 0) return;
+            Complex[] fftComplex = new Complex[size];
+            for (int i = 0; i < size; i++)
             {
-                double window = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (fftSize - 1)));
-                fftComplex[i].X = (float)(sampleBuffer[i] * window);
+                double window = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (size - 1)));
+                fftComplex[i].X = (float)(samples[i] * window);
                 fftComplex[i].Y = 0;
             }
             FastFourierTransform.FFT(true, 10, fftComplex);
-            int half = fftSize / 2;
-            float[] result = new float[targetBins];
-            double minFreq = 40.0, maxFreq = Math.Min(16000.0, sampleRate / 2.0);
-            for (int b = 0; b < targetBins; b++)
+            int half = size / 2;
+            float[] result = new float[targetBinsNow];
+            double minFreq = 40.0, maxFreq = Math.Min(16000.0, rateNow / 2.0);
+            for (int b = 0; b < targetBinsNow; b++)
             {
-                double f0 = minFreq * Math.Pow(maxFreq / minFreq, (double)b / targetBins);
-                double f1 = minFreq * Math.Pow(maxFreq / minFreq, (double)(b + 1) / targetBins);
-                int i0 = Math.Max(1, (int)Math.Floor(f0 * fftSize / sampleRate));
-                int i1 = Math.Min(half - 1, Math.Max(i0, (int)Math.Ceiling(f1 * fftSize / sampleRate)));
+                double f0 = minFreq * Math.Pow(maxFreq / minFreq, (double)b / targetBinsNow);
+                double f1 = minFreq * Math.Pow(maxFreq / minFreq, (double)(b + 1) / targetBinsNow);
+                int i0 = Math.Max(1, (int)Math.Floor(f0 * size / rateNow));
+                int i1 = Math.Min(half - 1, Math.Max(i0, (int)Math.Ceiling(f1 * size / rateNow)));
                 double mag = 0;
                 int count = 0;
                 for (int i = i0; i <= i1; i++)
@@ -739,7 +763,14 @@ namespace ExtraNCMHelper
                 double v = Math.Log10(1.0 + mag * 20.0) / 2.5;
                 result[b] = (float)Math.Max(0.0, Math.Min(1.0, v));
             }
-            bins = result;
+            lock (gate)
+            {
+                if (gen != generation || token != fftToken) return;
+                bins = result;
+                lastFrameAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                frameSeq++;
+                fftBusy = false;
+            }
         }
     }
 
@@ -790,7 +821,7 @@ namespace ExtraNCMHelper
         private object Dispatch(string method, Dictionary<string, object> p)
         {
             if (method == "ping") return new Dictionary<string, object> { { "pong", true }, { "pid", System.Diagnostics.Process.GetCurrentProcess().Id } };
-            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "overlayPage", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "audioFftProcess", true }, { "audioFftSources", new string[] { "netease", "system" } }, { "overlayPageMaxPerOwner", 4 }, { "overlayPageMaxGlobal", 8 }, { "version", "0.5.0" } };
+            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "overlayPage", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "audioFftProcess", true }, { "audioFftSources", new string[] { "netease", "system" } }, { "audioFftFrameMeta", true }, { "overlayPageMaxPerOwner", 4 }, { "overlayPageMaxGlobal", 8 }, { "version", "0.6.0" } };
             if (method == "quit") { form.BeginInvoke((Action)(() => Application.ExitThread())); return new Dictionary<string, object> { { "quitting", true } }; }
             if (method == "audio.fft.start") return AudioFftCapture.Start(p);
             if (method == "audio.fft.read") return AudioFftCapture.Read();

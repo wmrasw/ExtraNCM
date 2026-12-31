@@ -433,9 +433,13 @@ function libraryTarget(libSlug) {
           var options = opts || {};
           var bins = Math.max(8, Math.min(256, Number(options.bins) || 64));
           var fps = Math.max(1, Math.min(30, Number(options.fps) || 20));
+          var source = options.source == null || options.source === '' ? 'netease' : String(options.source);
+          if (source !== 'netease' && source !== 'system') {
+            return Promise.reject(new Error('audio.fft source 仅支持 netease 或 system'));
+          }
           return ctxPost('/api/audio/fft', {
             action: 'start', slug: rec.slug,
-            params: { bins: bins, fps: fps, source: String(options.source || 'netease') }
+            params: { bins: bins, fps: fps, source: source }
           }).then(function (started) {
             if (!started) throw new Error('audio.fft start failed');
             if (started.available === false) {
@@ -443,12 +447,26 @@ function libraryTarget(libSlug) {
               return Object.assign({}, started, {
                 available: false,
                 error: started.error || 'helper 不可用',
+                getSnapshot: function () { return null; },
                 close: function () { return Promise.resolve(false); }
               });
             }
             var closed = false;
             var streamId = started.streamId != null ? started.streamId : null;
             var es = null;
+            var lastSnapshot = null;
+            function emit(name, arg) { try { if (typeof options[name] === 'function') options[name](arg); } catch (e) {} }
+            function shutdown(reason, err) {
+              if (closed) return false;
+              closed = true;
+              if (es) { try { es.close(); } catch (e) {} es = null; }
+              if (reason !== 'plugin' && streamId != null) {
+                try { ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () {}); } catch (e) {}
+              }
+              if (err) emit('onError', err);
+              emit('onClosed', reason);
+              return true;
+            }
             try {
               var esUrl = state.hostUrl + '/api/audio/fft/stream?token=' + encodeURIComponent(state.token) + '&capability=' + encodeURIComponent(capability) + (streamId != null ? '&streamId=' + encodeURIComponent(streamId) : '');
               es = new EventSource(esUrl);
@@ -456,23 +474,49 @@ function libraryTarget(libSlug) {
                 if (closed) return;
                 var r = null;
                 try { r = JSON.parse(ev.data); } catch (e) { return; }
-                if (r && r.available && typeof options.onData === 'function') {
-                  try { options.onData(r.bins || [], { at: r.at || null, sentAt: r.sentAt || null, receivedAt: Date.now(), streamId: streamId }); } catch (e) {}
+                if (r && r.available) {
+                  var meta = {
+                    at: r.at != null ? r.at : null,
+                    sentAt: r.sentAt != null ? r.sentAt : null,
+                    receivedAt: Date.now(),
+                    streamId: streamId,
+                    seq: r.seq != null ? r.seq : null,
+                    sampleRate: r.sampleRate != null ? r.sampleRate : null,
+                    channels: r.channels != null ? r.channels : null,
+                    sourceUsed: r.sourceUsed || null,
+                    fallback: r.fallback === true,
+                    fallbackReason: r.fallbackReason || ''
+                  };
+                  lastSnapshot = { bins: Array.isArray(r.bins) ? r.bins.slice() : [], meta: meta };
+                  if (typeof options.onData === 'function') {
+                    try { options.onData(r.bins || [], meta); } catch (e) {}
+                  }
+                  return;
                 }
+                if (r && r.available === false) {
+                  shutdown('error', new Error(String(r.error || 'audio.fft 不可用')));
+                }
+              };
+              es.onerror = function () {
+                if (closed) return;
+                shutdown('error', new Error('audio.fft 流已中断'));
               };
             } catch (e) {
               if (es && es.close) es.close();
               // start 已成功建立订阅；EventSource 构造失败时必须解除该订阅，避免遗留在 host 中。
               try { ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () {}); } catch (err) {}
-              return { available: false, error: String((e && e.message) || e), close: function () { return Promise.resolve(false); } };
+              return { available: false, error: String((e && e.message) || e), getSnapshot: function () { return null; }, close: function () { return Promise.resolve(false); } };
             }
             return Object.assign({}, started, {
               available: true,
               streamId: streamId,
+              getSnapshot: function () {
+                if (!lastSnapshot) return null;
+                return { bins: lastSnapshot.bins.slice(), meta: Object.assign({}, lastSnapshot.meta) };
+              },
               close: function () {
                 if (closed) return Promise.resolve(false);
-                closed = true;
-                if (es) { try { es.close(); } catch (e) {} es = null; }
+                shutdown('plugin', null);
                 return ctxPost('/api/audio/fft', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () { return false; });
               }
             });
