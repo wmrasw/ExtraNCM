@@ -635,3 +635,58 @@ test('open orpheus provider: excludes v1 themes auto-disabled by a v2 theme', ()
   assert.ok(!snap.plugins.runtime.loaded.includes('ok'));
   rmSync(root, { recursive: true, force: true });
 });
+
+test('open orpheus provider: nested zip executables mark overview, snapshot and install preview', () => {
+  const { root, p } = makeDataDir();
+  const exe = new Uint8Array([0x4d, 0x5a, 0x00, 0x00]);
+  writeFileSync(join(p.userPluginsDir, 'sky-1.0.0.plugin'), Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 1, name: 'Sky', slug: 'sky', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8(''),
+    'overlay.zip': zipSync({ 'overlay.exe': exe, 'web/index.html': strToU8('<html></html>') })
+  })));
+  writeFileSync(join(p.userPluginsDir, 'v2exe-1.0.0.plugin'), Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 2, api_version: '2.0', name: 'V2 Exe', slug: 'v2exe', version: '1.0.0', type: 'extension', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8(''),
+    'bundle.zip': zipSync({ 'helper.exe': exe })
+  })));
+  writeFileSync(p.resultsFile, JSON.stringify({
+    startedAt: 1000, clientVersion: '3.1.44.205670', pluginCount: 2, loadedPluginsAfter: ['ok', 'sky'], runtimeErrors: [],
+    pluginResults: [{ slug: 'ok', name: 'OK Plugin', version: '1.0.0' }, { slug: 'sky', name: 'Sky', version: '1.0.0' }]
+  }));
+  writeFileSync(p.resultsV2File, JSON.stringify({
+    startedAt: 1500, pluginCount: 1, loadedPluginsAfter: ['v2exe'], themesDisabled: [], runtimeErrors: [],
+    pluginResults: [{ slug: 'v2exe', name: 'V2 Exe', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'extension', state: 'loaded' }]
+  }));
+  const o = readOpenOrpheusOverview({ dataDir: root, now: 3000 });
+  const sky = o.plugins.find((x) => x.slug === 'sky');
+  assert.equal(sky.hasExecutables, true);
+  assert.deepEqual(sky.executables, ['overlay.zip!/overlay.exe']);
+  const v2exe = o.plugins.find((x) => x.slug === 'v2exe');
+  assert.equal(v2exe.hasExecutables, true);
+  assert.deepEqual(v2exe.executables, ['bundle.zip!/helper.exe']);
+  const ok = o.plugins.find((x) => x.slug === 'ok');
+  assert.equal(ok.hasExecutables, false);
+  assert.deepEqual(ok.executables, []);
+  const snap = buildOpenOrpheusManagerSnapshot(Object.assign({}, o, { control: { available: true, state: { active: true, injected: true, tickCount: 1 } } }));
+  const row = snap.plugins.plugins.find((x) => x.slug === 'sky');
+  assert.equal(row.hasExecutables, true);
+  assert.deepEqual(row.executables, ['overlay.zip!/overlay.exe']);
+  assert.equal(snap.plugins.plugins.find((x) => x.slug === 'v2exe').hasExecutables, true);
+  assert.equal(snap.plugins.plugins.find((x) => x.slug === 'ok').hasExecutables, false);
+
+  const v1buf = testV1PluginZip({ manifest_version: 1, name: 'Local Nested', slug: 'local-nested', version: '1.0.0' }, {
+    'main.js': strToU8(''),
+    'overlay.zip': zipSync({ 'overlay.exe': exe })
+  });
+  const v1info = inspectOpenOrpheusPluginBuffer(v1buf, 'Local-Nested-1.0.0.plugin', { dataDir: root });
+  assert.equal(v1info.hasExecutables, true);
+  assert.deepEqual(v1info.executables, ['overlay.zip!/overlay.exe']);
+
+  const v2buf = testV1PluginZip({ manifest_version: 2, api_version: '2.0', name: 'Nested V2', slug: 'nested-v2', version: '1.0.0', type: 'extension', injects: { Main: [{ file: 'main.js' }] }, permissions: [] }, {
+    'main.js': strToU8(''),
+    'bundle.zip': zipSync({ 'helper.exe': exe })
+  });
+  assert.throws(() => inspectOpenOrpheusPluginBuffer(v2buf, 'Nested-V2-1.0.0.plugin', { dataDir: root }), /未声明可执行文件/);
+  assert.equal(existsSync(join(p.userPluginsDir, 'Nested-V2-1.0.0.plugin')), false);
+  rmSync(root, { recursive: true, force: true });
+});

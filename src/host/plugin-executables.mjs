@@ -120,3 +120,49 @@ export function executablePathsFromArchive(entryNames, archives) {
   if (top.length >= MAX_EXECUTABLES) return top;
   return top.concat(executablePathsFromNestedArchives(archives)).slice(0, MAX_EXECUTABLES);
 }
+
+// 已完整解包的条目表（键为包内路径）：顶层 + 嵌套归档中的可执行文件。
+export function executablePathsFromEntryMap(entries) {
+  const names = Object.keys(entries || {});
+  const budget = createNestedArchiveBudget();
+  const nested = [];
+  for (const rawName of names) {
+    const name = normalizeArchivePath(rawName);
+    if (!isNestedArchivePath(name)) continue;
+    const data = entries[rawName];
+    if (!data || !acceptNestedArchive(budget, data.byteLength)) continue;
+    nested.push({ path: name, buffer: data });
+  }
+  return executablePathsFromArchive(names, nested);
+}
+
+// 直接扫描一个 .plugin/.zip 缓冲区：只解压预算内的嵌套归档，其余条目仅读目录信息。
+export function executablePathsFromZipBuffer(buffer) {
+  const input = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer || []);
+  if (!input.byteLength) return [];
+  const entryNames = [];
+  const nestedCandidates = [];
+  const budget = createNestedArchiveBudget();
+  let entries;
+  try {
+    entries = safeUnzip(input, {
+      filter: function (info) {
+        const raw = String(info && info.name || '');
+        const name = normalizeArchivePath(raw);
+        if (!name || name.endsWith('/')) return false;
+        entryNames.push(name);
+        if (isNestedArchivePath(name) && acceptNestedArchive(budget, info && info.originalSize)) {
+          nestedCandidates.push({ path: name, raw: raw });
+          return true;
+        }
+        return false;
+      }
+    });
+  } catch (e) {
+    return [];
+  }
+  const nested = nestedCandidates.map(function (item) {
+    return { path: item.path, buffer: entries[item.raw] || entries[item.path] };
+  }).filter(function (item) { return !!item.buffer; });
+  return executablePathsFromArchive(entryNames, nested);
+}

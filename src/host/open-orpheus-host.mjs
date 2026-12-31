@@ -14,6 +14,7 @@ import { atomicWriteFileSync } from './atomic.mjs';
 import { incompatibleSlugs } from '../shared/plugin-incompatible.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
 import { normalizeSlots } from '../shared/plugin-slots.mjs';
+import { executablePathsFromEntryMap, executablePathsFromZipBuffer } from './plugin-executables.mjs';
 
 export const OPEN_ORPHEUS_ADAPTER_ID = 'com.wmrasw.extrancm-openorpheus';
 
@@ -137,6 +138,23 @@ function manifestBySlugFor(pluginFilesDir) {
   return out;
 }
 
+const pluginExecutableCache = new Map();
+
+function executablesForPluginFile(file) {
+  if (!file) return { executables: [], hasExecutables: false };
+  try {
+    const st = fs.statSync(file);
+    const cached = pluginExecutableCache.get(file);
+    if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) return cached.value;
+    const executables = executablePathsFromZipBuffer(new Uint8Array(fs.readFileSync(file)));
+    const value = { executables, hasExecutables: executables.length > 0 };
+    pluginExecutableCache.set(file, { mtimeMs: st.mtimeMs, size: st.size, value });
+    return value;
+  } catch (e) {
+    return { executables: [], hasExecutables: false };
+  }
+}
+
 function normalizeV1Type(meta) {
   const type = meta && typeof meta.type === 'string' ? meta.type.toLowerCase() : '';
   if (type === 'theme' || type === 'player' || type === 'combo' || type === 'library') return type;
@@ -224,6 +242,7 @@ function parseV1PluginBuffer(buffer, fileName) {
   let meta;
   try { meta = JSON.parse(strFromU8(raw)); } catch { throw new Error('manifest.json 不是有效 JSON'); }
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('manifest.json 内容无效');
+  const executablePaths = executablePathsFromEntryMap(entries);
   const mv = Number(meta.manifest_version);
   if (mv === 2) {
     const names = new Set(Object.keys(entries).map((n) => String(n).replace(/\\/g, '/').replace(/^\.\//, '')));
@@ -232,7 +251,10 @@ function parseV1PluginBuffer(buffer, fileName) {
     const v2slug = String(meta.slug || '').trim();
     const v2name = String(meta.name || v2slug).trim();
     const v2version = String(meta.version || '').trim();
-    return { meta, name: v2name, version: v2version, slug: v2slug, fileName: safeName, buffer: input, manifestVersion: 2, apiVersion: 2 };
+    const declared = new Set((Array.isArray(meta.binaries) ? meta.binaries : []).map((b) => String(b && b.path || '').replace(/\\/g, '/').replace(/^\.\/+/, '')).filter(Boolean));
+    const undeclared = executablePaths.filter((f) => !declared.has(f));
+    if (undeclared.length) throw new Error('v2 插件包含未声明可执行文件: ' + undeclared.join(', '));
+    return { meta, name: v2name, version: v2version, slug: v2slug, fileName: safeName, buffer: input, manifestVersion: 2, apiVersion: 2, executables: executablePaths };
   }
   if (mv !== 1) throw new Error('仅支持 manifest_version: 1 或 2 的 .plugin');
   const name = String(meta.name || '').trim();
@@ -241,7 +263,7 @@ function parseV1PluginBuffer(buffer, fileName) {
   if (!version) throw new Error('manifest 缺少 version');
   const slug = v1SlugOf(meta, safeName);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(slug)) throw new Error('manifest slug 无效：' + slug);
-  return { meta, name, version, slug, fileName: safeName, buffer: input, manifestVersion: 1, apiVersion: 1 };
+  return { meta, name, version, slug, fileName: safeName, buffer: input, manifestVersion: 1, apiVersion: 1, executables: executablePaths };
 }
 
 function v1InstallInfo(parsed, opts = {}) {
@@ -257,13 +279,14 @@ function v1InstallInfo(parsed, opts = {}) {
   const permissions = isV2 && Array.isArray(parsed.meta.permissions) ? Array.from(new Set(parsed.meta.permissions.filter((x) => typeof x === 'string').slice(0, 32))) : [];
   const requirements = isV2 && Array.isArray(parsed.meta.requirements) ? parsed.meta.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64) : [];
   const hinfo = hijackManifestInfo(parsed.meta);
+  const executables = Array.isArray(parsed.executables) ? parsed.executables : [];
   return {
     name: parsed.name, slug: parsed.slug, version: parsed.version,
     author: parsed.meta.author ? String(parsed.meta.author) : '',
     description: parsed.meta.description ? String(parsed.meta.description) : '',
     type, manifestVersion: parsed.manifestVersion || 1, apiVersion: parsed.apiVersion || 1,
     fileSize: parsed.buffer.byteLength, file: parsed.fileName,
-    slots, permissions, requirements, incompatibleWith: incompatibleSlugs(parsed.meta), executables: [], hasExecutables: false,
+    slots, permissions, requirements, incompatibleWith: incompatibleSlugs(parsed.meta), executables, hasExecutables: executables.length > 0,
     hijackCount: hinfo.hijackCount, hijackRanges: hinfo.hijackRanges,
     existing: existing ? { file: existing.file, name: String(existing.meta && existing.meta.name || existing.file), version: String(existing.meta && existing.meta.version || '') } : null,
   };
@@ -285,6 +308,7 @@ export function installOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
   const old = manifestBySlugFor(dir).get(parsed.slug) || null;
   atomicWriteFileSync(dest, parsed.buffer);
   manifestMetaCache.delete(dest);
+  pluginExecutableCache.delete(dest);
   const removed = [];
   for (const file of listPluginFiles(dir)) {
     if (file === parsed.fileName) continue;
@@ -292,7 +316,7 @@ export function installOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
     if (!meta) continue;
     if (v1SlugOf(meta, file) !== parsed.slug) continue;
     if (path.resolve(path.join(dir, file)).toLowerCase() === path.resolve(dest).toLowerCase()) continue;
-    try { fs.rmSync(path.join(dir, file), { force: true }); removed.push(file); manifestMetaCache.delete(path.join(dir, file)); } catch {}
+    try { fs.rmSync(path.join(dir, file), { force: true }); removed.push(file); manifestMetaCache.delete(path.join(dir, file)); pluginExecutableCache.delete(path.join(dir, file)); } catch {}
   }
   return { ok: true, slug: parsed.slug, name: parsed.name, version: parsed.version, file: parsed.fileName, filePath: dest, replaced: old ? old.file : '', removed, info };
 }
@@ -381,6 +405,7 @@ export async function uninstallOpenOrpheusPlugin(slug, opts = {}) {
       fs.rmSync(full, { force: true });
     }
     manifestMetaCache.delete(full);
+    pluginExecutableCache.delete(full);
     removed.push(file);
   }
   const unpackedRemoved = removeUnpackedForSlug(paths, wanted);
@@ -502,7 +527,9 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     const minfo = manifestBySlug.get(slug) || null;
     const meta = minfo ? minfo.meta : null;
     const type = normalizeV1Type(meta);
-    const extras = v1ManifestExtras(meta, minfo ? path.join(paths.userPluginsDir, minfo.file) : '', minfo ? minfo.fileSize : 0);
+    const pluginFile = minfo ? path.join(paths.userPluginsDir, minfo.file) : '';
+    const extras = v1ManifestExtras(meta, pluginFile, minfo ? minfo.fileSize : 0);
+    const execInfo = executablesForPluginFile(pluginFile);
     return {
       slug,
       name: String(p.name || p.slug || slug),
@@ -512,6 +539,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       slots: slotsForV1Type(type),
       apiVersion: 1,
       ...extras,
+      ...execInfo,
       ncm3Compatible: meta ? meta['ncm3-compatible'] !== false : true,
       loaded: loadedSet.has(slug),
       disabled: disabledSet.has(slug) || p.skipped === 'disabled',
@@ -521,13 +549,20 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     };
   });
   const seen = new Set(plugins.map((p) => p.slug));
-  for (const slug of loadedV1) if (!seen.has(slug)) plugins.push({ slug, name: slug, version: '', author: '', type: 'extension', slots: [], apiVersion: 1, loaded: true, disabled: false, sourceEvaluated: true, errors: [] });
+  for (const slug of loadedV1) {
+    if (seen.has(slug)) continue;
+    const minfo = manifestBySlug.get(slug) || null;
+    const execInfo = minfo ? executablesForPluginFile(path.join(paths.userPluginsDir, minfo.file)) : { executables: [], hasExecutables: false };
+    plugins.push({ slug, name: slug, version: '', author: '', type: 'extension', slots: [], apiVersion: 1, loaded: true, disabled: false, sourceEvaluated: true, ...execInfo, errors: [] });
+  }
   for (const p of v2PluginResults) {
     const v2slug = String(p.slug || p.name || '');
     if (!v2slug || seen.has(v2slug)) continue;
     const errs = [];
     if (p.error) errs.push({ kind: 'v2', message: clip(p.error) });
     const v2type = normalizeV1Type({ type: p.type });
+    const v2minfo = manifestBySlug.get(v2slug) || null;
+    const v2exec = v2minfo ? executablesForPluginFile(path.join(paths.userPluginsDir, v2minfo.file)) : { executables: [], hasExecutables: false };
     plugins.push({
       slug: v2slug,
       name: String(p.name || v2slug),
@@ -551,6 +586,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       configPageUrl: String(p.configPageUrl || ''),
       config: (p.config && typeof p.config === 'object' && !Array.isArray(p.config)) ? p.config : {},
       permissions: strList(p.permissions),
+      ...v2exec,
       incompatibleWith: strList(p.incompatibleWith),
       hijackCount: 0, hijackRanges: [],
       requireRestart: false, betterNcmVersion: '', ncmVersionReq: '',
@@ -828,6 +864,7 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
     const errs = Array.isArray(p.errors) ? p.errors : [];
     const errorText = errs.length ? String(errs[0].message || '') : '';
     const hijackCount = Number.isFinite(Number(p.hijackCount)) ? Number(p.hijackCount) : 0;
+    const executables = Array.isArray(p.executables) ? strList(p.executables).slice(0, 200) : [];
     return {
       ok: true, slug: String(p.slug || ''), name: String(p.name || p.slug || ''), version: String(p.version || ''),
       author: String(p.author || ''), type: p.type === 'theme' || p.type === 'player' || p.type === 'combo' || p.type === 'library' ? p.type : 'extension',
@@ -837,7 +874,7 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       permissions: strList(p.permissions), hijackCount,
       hijackRestartRequired: !!(attached && hijackCount > 0 && !p.disabled && loadedSet.has(String(p.slug || '')) && !hijackSelectedPlugins.has(String(p.slug || ''))),
       hijackRanges: Array.isArray(p.hijackRanges) ? p.hijackRanges : [],
-      hasExecutables: false, incompatibleWith: strList(p.incompatibleWith), requires: strList(p.requirements), loadAfter: strList(p.loadAfter), loadBefore: strList(p.loadBefore),
+      hasExecutables: p.hasExecutables === true || executables.length > 0, executables, incompatibleWith: strList(p.incompatibleWith), requires: strList(p.requirements), loadAfter: strList(p.loadAfter), loadBefore: strList(p.loadBefore),
       description: String(p.description || ''), homepage: String(p.homepage || ''), repository: String(p.repository || ''), authorLink: String(p.authorLink || ''),
       config: (p.config && typeof p.config === 'object' && !Array.isArray(p.config)) ? p.config : {},
       entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,

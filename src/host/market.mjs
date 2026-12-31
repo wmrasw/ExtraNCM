@@ -8,12 +8,7 @@ import { normalizeSlots, pluginSlots, slotIntersection } from '../shared/plugin-
 import { scanPlugins } from './plugins.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
 import { incompatibleSlugs, mergeIncompatible } from '../shared/plugin-incompatible.mjs';
-import {
-  isNestedArchivePath,
-  createNestedArchiveBudget,
-  acceptNestedArchive,
-  executablePathsFromArchive
-} from './plugin-executables.mjs';
+import { executablePathsFromEntryMap } from './plugin-executables.mjs';
 
 const DEFAULT_SOURCES = [
   { id: 'packed-github', name: 'BetterNCM 官方插件库（GitHub）', baseUrl: 'https://raw.githubusercontent.com/BetterNCM/BetterNCM-Packed-Plugins/master/' },
@@ -98,19 +93,6 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-function collectPackageExecutables(entries) {
-  const nested = [];
-  const budget = createNestedArchiveBudget();
-  for (const rawName of Object.keys(entries || {})) {
-    const name = String(rawName || '').replace(/\\/g, '/').replace(/^\.\/+/, '');
-    if (!isNestedArchivePath(name)) continue;
-    const data = entries[rawName];
-    if (!data || !acceptNestedArchive(budget, data.byteLength)) continue;
-    nested.push({ path: name, buffer: data });
-  }
-  return executablePathsFromArchive(Object.keys(entries || {}), nested);
-}
-
 export function inspectPackage(buffer, expectedSlug) {
   let entries;
   try { entries = safeUnzip(new Uint8Array(buffer)); } catch (e) { return { ok: false, error: '不是合法的 zip: ' + String((e && e.message) || e) }; }
@@ -119,7 +101,7 @@ export function inspectPackage(buffer, expectedSlug) {
   try { manifest = JSON.parse(strFromU8(entries['manifest.json'])); } catch { return { ok: false, error: 'manifest.json 解析失败' }; }
   if (!manifest || typeof manifest !== 'object') return { ok: false, error: 'manifest 无效' };
   if (expectedSlug && manifest.slug && String(manifest.slug) !== String(expectedSlug)) return { ok: false, error: 'slug 不匹配: ' + manifest.slug };
-  const executables = collectPackageExecutables(entries);
+  const executables = executablePathsFromEntryMap(entries);
   if (Number(manifest.manifest_version) === 2) {
     const errors = validateV2Manifest(manifest, function (rel) { return !!(entries[rel] || entries['./' + rel]); });
     const declared = new Set((Array.isArray(manifest.binaries) ? manifest.binaries : []).map(function (b) { return String(b && b.path || '').replace(/\\/g, '/').replace(/^\.\/+/, ''); }).filter(Boolean));
