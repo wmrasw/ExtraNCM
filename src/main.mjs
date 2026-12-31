@@ -18,6 +18,7 @@ import { findSlotConflicts, resolveSlotConflicts } from './shared/plugin-slots.m
 import { argKey } from './shared/plugin-launch.mjs';
 import { buildPluginExecEnv, ensureWindowsPlatformEnv, buildV2ProcessEnv } from './shared/plugin-exec-env.mjs';
 import { incompatibleSlugs } from './shared/plugin-incompatible.mjs';
+import { describeOpenOrpheusPluginCompat } from './shared/open-orpheus-compat.mjs';
 import { normalizeBootMaskSettings } from './shared/boot-mask-settings.mjs';
 import { readBootMaskImageDataUrl, resolveBootMaskImages } from './shared/boot-mask-images.mjs';
 import { SLEEP_GAP_MS, RESUME_RECOVERY_GRACE_MS, RESUME_ATTACH_WAIT_MS, inResumeGrace } from './shared/sleep-recovery.mjs';
@@ -1542,12 +1543,23 @@ async function planOpenOrpheusMarket(slug, source) {
   const installedList = (overview.plugins || []).map((p) => ({
     slug: p.slug, name: p.name, version: p.version, type: p.type, slots: p.slots || [], permissions: [],
   }));
-  return await market.planInstall(String(slug || ''), String(source || '') || undefined, { installedList, ignoreSlots: true });
+  const plan = await market.planInstall(String(slug || ''), String(source || '') || undefined, { installedList, ignoreSlots: true });
+  const adapterVersion = overview.adapter && overview.adapter.version ? String(overview.adapter.version) : '';
+  for (const entry of plan.entries || []) {
+    entry.ooCompat = describeOpenOrpheusPluginCompat({ adapterVersion, manifestVersion: entry.manifestVersion, permissions: entry.permissions, engines: entry.engines });
+  }
+  return plan;
 }
 
 async function installOpenOrpheusMarket(slug, source) {
   const prep = await market.prepareOpenOrpheusInstall(String(slug || ''), String(source || '') || undefined);
-  for (const pkg of prep.packages) inspectOpenOrpheusPluginBuffer(pkg.buffer, pkg.fileName);
+  const infos = prep.packages.map((pkg) => inspectOpenOrpheusPluginBuffer(pkg.buffer, pkg.fileName));
+  const incompatible = infos.filter((info) => info && info.ooCompat && info.ooCompat.ok === false);
+  if (incompatible.length) {
+    const err = new Error('插件与当前 Open Orpheus 兼容层不兼容：' + incompatible.map((info) => (info.name || info.slug) + '：' + info.ooCompat.messages.join('；')).join('；') + '。请先更新兼容层插件（或选择兼容版本）后再安装。');
+    err.statusCode = 400;
+    throw err;
+  }
   const installed = [];
   for (const pkg of prep.packages) {
     const res = installOpenOrpheusPluginBuffer(pkg.buffer, pkg.fileName);

@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.2.0] - 2026-12-31
+
+> Open Orpheus 模式修复与兼容性预检：Open Orpheus 未运行/未注入时已安装的 v1/v2 插件也会显示在插件列表与市场；兼容层页卸载说明改为保留 ExtraNCM 插件；安装/卸载在控制通道不可用时提示启动 Open Orpheus 后生效、不再误报重载失败；v2 插件按已安装兼容层版本预检权限/基线（`audio.fft`/`audio.stream` 需 0.2.5+），不兼容提前提示/拦截。
+
+### Fixed
+
+- 修复 Open Orpheus 模式下，在 Open Orpheus 未运行/兼容层未注入时安装 v1/v2 插件后，插件列表与市场都不显示「已安装」的问题：`readOpenOrpheusOverview` 现在扫描 `extrancm-openorheus/plugins`，为未出现在 `alpha-results*.json` 的已安装插件补齐行（`installedOnly:true`、`loaded:false`），管理快照/列表/市场安装状态据此显示；启动 Open Orpheus 完成注入后由真实结果接管。无注入结果（`adapter-results-missing`）时也保留已安装插件列表。
+- 修复兼容层页卸载说明：改为「只移除兼容层插件；ExtraNCM插件会保留。」，卸载确认弹窗同步为保留 `extrancm-openorheus/plugins` 插件目录中的 ExtraNCM 插件；卸载成功提示同步。
+- 修复 Open Orpheus 插件安装/卸载后的自动重载错误提示：控制通道不可用（Open Orpheus 未运行/未注入，HTTP 503）时不再显示红色「自动重载失败…请手动点击重载」，改为信息提示「Open Orpheus 未运行或兼容层尚未完成注入；…将在启动 Open Orpheus 并完成注入后生效」；真正重载失败时清理重复标点并引导重载/重启；「重载客户端页面」按钮在 HTTP 503 时给出明确启动提示。
+
+### Added
+
+- Open Orpheus 插件兼容性预检（`src/shared/open-orpheus-compat.mjs`）：按已安装兼容层版本检查 v2 插件权限与 `engines.extrancm`/`engines.api`——`audio.fft`/`audio.stream` 需 0.2.5+、基础权限需 0.2.0+、`market.sources`/`client.launch`/`client.hijack`/`exec` 不支持；`engines.extrancm` 按 0.2.0–0.2.3→1.1.34、0.2.4→1.1.44、0.2.5→1.1.45 判定；未知/alpha 适配器不做版本门禁。安装计划与本地安装检查/安装 API 均提前拦截不兼容插件（不写文件）；插件列表标「需更新兼容层」、详情显示原因；已安装但当前兼容层无法加载的插件（例如旧版兼容层下安装的 `audio.fft` 插件）同样标出。
+- `market.planInstall` 条目新增 `manifestVersion`/`engines`；`planOpenOrpheusMarket` 附加 `ooCompat`；`installOpenOrpheusMarket` 在写入任何插件前统一校验兼容性。
+- 测试：新增 `test/open-orpheus-compat.test.mjs`（4 条）、`test/open-orpheus-host.test.mjs` 增离线插件可见性/无注入结果行/兼容性门禁 3 条；`test/orpheus-ux.test.mjs` 更新文案与交互断言；`test/market.test.mjs` 补 `manifestVersion` 断言。
+
+### Verification
+
+- main **389 pass** / 0 fail / 0 skipped；`npm run check` 206 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例。
+- 真实 Open Orpheus profile 只读检查（兼容层 0.2.3、已安装 `spectrum-overlay 1.1.2`、Open Orpheus 未运行）：overview 与 manager snapshot 均包含 `spectrum-overlay`（`installedOnly:true`、`loaded:false`、`ooCompat.ok:false`，提示 `audio.fft` 需要 0.2.5+）；列表/市场安装状态由已安装插件行驱动。
+- 兼容性门禁：0.2.3 + `audio.fft`（`engines.extrancm >=1.1.45`）inspect 标记不兼容、install 拒绝且不写文件；切到 0.2.5 后允许安装；`audio.fft`/`audio.stream`/基础权限与 `>=1.1.45` 在 0.2.5 放行。
+
 ## [1.1.45] - 2026-12-31
 
 > helper 音频能力升级：FFT 帧元数据 `at/seq` 与 `openFFT` 生命周期/快照/错误通知；新增共享采集 PCM 流 `ctx.audio.openStream` 与独立权限 `audio.stream`（helper 0.6.0）；`source:'netease'` 进程树 loopback/失败回退系统输出；采集中断/客户端重启通过 `onError`/`onClosed` 通知（不自动重绑）；对齐 Open Orpheus 0.2.5 候选（v2 基线 1.1.45）。

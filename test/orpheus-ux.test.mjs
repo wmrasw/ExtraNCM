@@ -66,7 +66,13 @@ test('orpheus UI: state summary, contextual action, auto update check, folded te
   assert.ok(block.includes('详细状态与目录'));
   assert.ok(block.includes('未连接；上方为最近一次结果'));
   assert.ok(block.includes('卸载兼容层插件'));
-  assert.ok(block.includes('只移除兼容层插件；v1 插件文件会保留。'));
+  assert.ok(block.includes('只移除兼容层插件；ExtraNCM插件会保留。'));
+  assert.ok(app.includes('保留 extrancm-openorheus/plugins 插件目录中的 ExtraNCM 插件'));
+  assert.ok(app.includes('需更新兼容层'));
+  assert.ok(app.includes('当前兼容层无法加载该安装计划'));
+  assert.ok(app.includes("'Open Orpheus 未运行或兼容层尚未完成注入；' + label + '，将在启动 Open Orpheus 并完成注入后生效。'"));
+  assert.ok(app.includes('重载失败：Open Orpheus 未运行或兼容层尚未完成注入；请先启动 Open Orpheus。'));
+  assert.ok(!app.includes('；请稍后手动点击「重载客户端页面」。'));
   assert.ok(block.includes("hasLatest ? '检查更新' : '检查最新版本'"));
   assert.ok(block.includes("installLatest ? '安装最新版本 v' + orpheusLatestVersion : (updateAvailable ? '更新到 v' + orpheusLatestVersion : '')"));
   assert.ok(!block.includes('安装/更新到 v'));

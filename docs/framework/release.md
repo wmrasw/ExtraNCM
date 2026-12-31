@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.1.45 为当前发布版本（2026-12-31；helper 音频能力升级：helper 0.6.0 帧 `at/seq` 与 `openFFT` 生命周期/快照/错误通知；新增共享采集 PCM 流 `ctx.audio.openStream` 与独立权限 `audio.stream`（`source:'netease'` 进程树 loopback/失败回退系统输出、多订阅共享采集）；采集中断/客户端重启不自动重绑（`onError`/`onClosed` 通知并可重开/降级）；对齐 Open Orpheus 0.2.5（2026-12-31 发布，v2 基线 1.1.45）；客户端兼容目标不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.2.0 为当前发布版本（2026-12-31；Open Orpheus 模式修复与兼容性预检：Open Orpheus 未运行/未注入时已安装的 v1/v2 插件也显示在插件列表与市场；兼容层页卸载说明改为保留 ExtraNCM 插件；安装/卸载在控制通道不可用时提示启动 Open Orpheus 后生效、不再误报重载失败；v2 插件按已安装兼容层版本预检权限/`engines` 基线，`audio.fft`/`audio.stream` 需 0.2.5+，不兼容提前提示/拦截；客户端兼容目标不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 

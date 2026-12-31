@@ -4,17 +4,18 @@
 
 | 项 | 当前值 |
 |---|---|
-| 框架版本 | **1.1.45** |
-| 最新发布 | **1.1.45**（2026-12-31） |
-| 发布 tag | `v1.1.45` → `65ed8ef`；Release run `52964733828`（dry-run `52964488638`），发布 2026-12-31T12:31:36Z |
+| 框架版本 | **1.2.0** |
+| 最新发布 | **1.2.0**（2026-12-31） |
+| 发布 tag | 待发布（v1.2.0） |
 | Open Orpheus adapter | [**0.2.5**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.5)（2026-12-31 v2 音频 `openFFT`/`openStream`、`audio.stream`、v2 基线 1.1.45；需 ExtraNCM 1.1.45+）；0.2.4 overlay 多 owner 对齐、1.1.44 |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **382 pass**（`npm run check` 204 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.5 **124 pass**（0.2.4 113 pass）；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **389 pass**（`npm run check` 206 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.5 **124 pass**（0.2.4 113 pass）；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 1.2.0：Open Orpheus 模式修复与兼容性预检——Open Orpheus 未运行/未注入时已安装的 v1/v2 插件在插件列表与市场显示（扫描 `extrancm-openorheus/plugins` 补齐 `installedOnly` 行，`loaded:false`；无注入结果时也保留）；兼容层页卸载文案「只移除兼容层插件；ExtraNCM插件会保留。」；安装/卸载控制通道不可用（HTTP 503）时提示启动 Open Orpheus 后生效，不再误报重载失败；v2 插件按兼容层版本预检权限/`engines`（`audio.fft`/`audio.stream` 需 0.2.5+、基础权限 0.2.0+、`engines.extrancm` 基线 0.2.0–0.2.3→1.1.34 / 0.2.4→1.1.44 / 0.2.5→1.1.45），不兼容安装计划/本地安装提前拦截，已安装插件列表标「需更新兼容层」、详情说明；真实 profile 只读检查（兼容层 0.2.3 + 已安装 `spectrum-overlay 1.1.2`、OO 未运行）已出现在 overview/snapshot 并标记 `ooCompat.ok:false`（`audio.fft` 需 0.2.5+）；main **389 pass** / check 206 文件 / links 47 文件。
 - Open Orpheus adapter 0.2.5（2026-12-31 发布）：v2 音频 `ctx.audio.openFFT`/`openStream`（OO Player PCM honeypot 只取 OO 自身 + 系统 loopback）、权限 `audio.fft`/`audio.stream`、v2 基线 1.1.45；adapter **124 pass**；OO 0.22.4 隔离真机（外部 440Hz 隔离/多订阅/source 冲突/禁用清理）通过；pack ZIP 165,645 B / 45 files / sha256 `d228e18c…`、manifest 4,705 B / sha256 `809bb31a…`；Release `v0.2.5`（tag `6af2402`，publishedAt `2026-12-31T12:35:25Z`，latest=true）。
 - 1.1.45（发布）：资产 ZIP 37,801,915 B（93 文件，sha256 `9dce7962…`）/ Setup 28,399,132 B（sha256 `fae1496f…`）/ SHA256SUMS.txt 186 B（sha256 `ff445313…`）；`update.json` 945 B（sha256 `979f6433…`）由 `4581643` 推回，与远端 master 一致；annotated tag object `11f20444…`（→ `65ed8ef`）；Release run `52964733828`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52964488638` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `65ed8ef`、`current.txt` 1.1.45、helper 0.6.0（92,160 B / sha256 `6f725799…`，capabilities 0.6.0/audioFftFrameMeta/audioStream 实测通过）；Setup VersionInfo 1.1.45。
 - 1.1.45：helper 音频升级 Phase 1+2+3——helper 0.6.0 帧 `at/seq`、FFT 出锁、SSE 按 `seq` 去重、`openFFT` `onError/onClosed/getSnapshot`/meta/source 校验；新增共享采集 PCM：`ctx.audio.openStream` + 独立权限 `audio.stream`（Float32LE、mono/stereo、chunkMs 20–250、不重采样、`onData/onError/onClosed/getSnapshot`），helper `audio.pcm.start/read/stop` + host `/api/audio/stream*` SSE + 类型/文档/UI；采集中断/客户端重启不自动重绑，流通过 `onError`/`onClosed('error')` 通知并可重开/降级（文档+单测）；`npm test` **382 pass**、`check` 204 文件、`check:links` 47 文件、`build:examples` 10 个示例；helper 0.6.0 构建（92,160 B / sha256 `93d678e9…`）；真实 helper 直连、host service 联调、host server+SSE+真实 helper 端到端（FFT 非零/PCM max≈0.37/独立 stop）与 start/stop 压力（0 errors）通过；OO 0.2.5（独立仓 `c1d1c3e` + 文档 `6af2402`/`8647a54`，2026-12-31 已发布 tag `v0.2.5`；CI `52963117730`/`52965502204` success）已对齐：`ctx.audio.openFFT`/`openStream`、`audio.fft`/`audio.stream`、v2 基线 1.1.45；OO 0.22.4 隔离真机通过（只取 OO/外部 440Hz 隔离、system 源 max≈0.28、多订阅、source 冲突、禁用清理、124 pass）；OO 0.2.5 已发布（以本版 1.1.45 为前提）；完整客户端插件页真机 smoke 待允许停安装版后补，自动 PID 重绑未实现。
@@ -44,7 +45,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.45 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.45)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.2.0 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.2.0)。
 
 ## 已知限制
 

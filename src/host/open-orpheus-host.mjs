@@ -15,6 +15,7 @@ import { incompatibleSlugs } from '../shared/plugin-incompatible.mjs';
 import { validateV2Manifest } from './plugin-validate.mjs';
 import { normalizeSlots } from '../shared/plugin-slots.mjs';
 import { executablePathsFromEntryMap, executablePathsFromZipBuffer } from './plugin-executables.mjs';
+import { describeOpenOrpheusPluginCompat } from '../shared/open-orpheus-compat.mjs';
 
 export const OPEN_ORPHEUS_ADAPTER_ID = 'com.wmrasw.extrancm-openorpheus';
 
@@ -122,6 +123,13 @@ function readV1Manifest(file) {
 function v1SlugOf(meta, file) {
   const fromMeta = meta && typeof meta.slug === 'string' ? meta.slug.trim() : '';
   return fromMeta || fallbackSlugFromFileName(file);
+}
+
+function installedOpenOrpheusAdapterVersion(paths) {
+  try {
+    const meta = readJsonFile(paths.metadataFile);
+    return meta && typeof meta === 'object' && meta.version ? String(meta.version) : '';
+  } catch { return ''; }
 }
 
 function manifestBySlugFor(pluginFilesDir) {
@@ -280,6 +288,8 @@ function v1InstallInfo(parsed, opts = {}) {
   const requirements = isV2 && Array.isArray(parsed.meta.requirements) ? parsed.meta.requirements.filter((x) => typeof x === 'string' && x).slice(0, 64) : [];
   const hinfo = hijackManifestInfo(parsed.meta);
   const executables = Array.isArray(parsed.executables) ? parsed.executables : [];
+  const engines = isV2 && parsed.meta.engines && typeof parsed.meta.engines === 'object' ? parsed.meta.engines : null;
+  const ooCompat = describeOpenOrpheusPluginCompat({ adapterVersion: installedOpenOrpheusAdapterVersion(paths), manifestVersion: isV2 ? 2 : 1, permissions, engines });
   return {
     name: parsed.name, slug: parsed.slug, version: parsed.version,
     author: parsed.meta.author ? String(parsed.meta.author) : '',
@@ -287,6 +297,7 @@ function v1InstallInfo(parsed, opts = {}) {
     type, manifestVersion: parsed.manifestVersion || 1, apiVersion: parsed.apiVersion || 1,
     fileSize: parsed.buffer.byteLength, file: parsed.fileName,
     slots, permissions, requirements, incompatibleWith: incompatibleSlugs(parsed.meta), executables, hasExecutables: executables.length > 0,
+    engines, ooCompat,
     hijackCount: hinfo.hijackCount, hijackRanges: hinfo.hijackRanges,
     existing: existing ? { file: existing.file, name: String(existing.meta && existing.meta.name || existing.file), version: String(existing.meta && existing.meta.version || '') } : null,
   };
@@ -301,6 +312,11 @@ export function inspectOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
 export function installOpenOrpheusPluginBuffer(buffer, fileName, opts = {}) {
   const parsed = parseV1PluginBuffer(buffer, fileName);
   const info = v1InstallInfo(parsed, opts || {});
+  if (info.ooCompat && info.ooCompat.ok === false) {
+    const err = new Error('插件与当前 Open Orpheus 兼容层不兼容：' + info.ooCompat.messages.join('；') + '。请先更新兼容层插件（或选择兼容版本）后再安装。');
+    err.statusCode = 400;
+    throw err;
+  }
   const paths = openOrpheusPaths(opts || {});
   const dir = paths.userPluginsDir;
   const dest = path.join(dir, parsed.fileName);
@@ -586,6 +602,7 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       configPageUrl: String(p.configPageUrl || ''),
       config: (p.config && typeof p.config === 'object' && !Array.isArray(p.config)) ? p.config : {},
       permissions: strList(p.permissions),
+      engines: v2minfo && v2minfo.meta && v2minfo.meta.engines && typeof v2minfo.meta.engines === 'object' ? v2minfo.meta.engines : null,
       ...v2exec,
       incompatibleWith: strList(p.incompatibleWith),
       hijackCount: 0, hijackRanges: [],
@@ -593,6 +610,48 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
       errors: errs,
     });
     seen.add(v2slug);
+  }
+  // 已安装但尚未进入注入结果的插件（Open Orpheus 未运行 / 未注入、或刚安装尚未重载）也要出现在列表与市场中，
+  // 标记为未加载；启动 Open Orpheus 并完成注入后由真实结果接管。
+  for (const [slug, minfo] of manifestBySlug) {
+    if (seen.has(slug)) continue;
+    const meta = minfo.meta || {};
+    const isV2 = Number(meta.manifest_version) === 2;
+    const type = normalizeV1Type(meta);
+    const pluginFile = path.join(paths.userPluginsDir, minfo.file);
+    const extras = v1ManifestExtras(meta, pluginFile, minfo.fileSize);
+    const execInfo = executablesForPluginFile(pluginFile);
+    const row = {
+      slug,
+      name: String(meta.name || slug),
+      version: meta.version == null ? '' : String(meta.version),
+      author: meta.author != null ? String(meta.author) : '',
+      type,
+      slots: isV2 ? normalizeSlots(meta.slots, { isV2: true, type: meta.type }) : slotsForV1Type(type),
+      apiVersion: isV2 ? 2 : 1,
+      manifestVersion: isV2 ? 2 : 1,
+      ...extras,
+      ...execInfo,
+      ncm3Compatible: meta['ncm3-compatible'] !== false,
+      loaded: false,
+      disabled: false,
+      sourceEvaluated: false,
+      hasConfig: false,
+      permissions: isV2 ? strList(meta.permissions) : [],
+      engines: isV2 && meta.engines && typeof meta.engines === 'object' ? meta.engines : null,
+      errors: [],
+      installedOnly: true,
+    };
+    if (isV2) {
+      row.hijackCount = 0;
+      row.hijackRanges = [];
+      const cfg = meta.config && typeof meta.config === 'object' ? meta.config : null;
+      row.configSchema = cfg && cfg.schema && typeof cfg.schema === 'object' ? cfg.schema : null;
+      row.configPage = meta.configPage != null ? String(meta.configPage) : '';
+      row.hasConfig = !!(row.configSchema || row.configPage);
+    }
+    plugins.push(row);
+    seen.add(slug);
   }
 
   const v2RuntimeErrors = resultsV2 ? strList(resultsV2.runtimeErrors).map((x) => clip(x)).filter(Boolean) : [];
@@ -860,8 +919,10 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
   const hijackSelected = attached ? strList(o.hijack && o.hijack.selected) : [];
   const hijackSelectedPlugins = new Set(hijackSelected.map((key) => String(key).split('::')[0]));
   const rows = Array.isArray(o.plugins) ? o.plugins : [];
+  const adapterVersion = String(o.adapter && o.adapter.version || '');
   const plugins = rows.map((p) => {
     const errs = Array.isArray(p.errors) ? p.errors : [];
+    const ooCompat = describeOpenOrpheusPluginCompat({ adapterVersion, manifestVersion: Number(p.manifestVersion) || (Number(p.apiVersion) === 2 ? 2 : 1), permissions: p.permissions, engines: p.engines });
     const errorText = errs.length ? String(errs[0].message || '') : '';
     const hijackCount = Number.isFinite(Number(p.hijackCount)) ? Number(p.hijackCount) : 0;
     const executables = Array.isArray(p.executables) ? strList(p.executables).slice(0, 200) : [];
@@ -880,6 +941,7 @@ export function buildOpenOrpheusManagerSnapshot(overview) {
       entry: String(p.entry || ''), file: String(p.file || ''), fileSize: Number.isFinite(Number(p.fileSize)) ? Number(p.fileSize) : 0,
       requireRestart: !!p.requireRestart, betterNcmVersion: String(p.betterNcmVersion || ''), ncmVersionReq: String(p.ncmVersionReq || ''),
       ncm3Compatible: p.ncm3Compatible !== false,
+      ooCompat,
       source: 'packed', error: errorText, errors: errs, fromOpenOrpheus: true,
     };
   });

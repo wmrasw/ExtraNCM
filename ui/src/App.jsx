@@ -59,6 +59,7 @@ function compatTag(p, runtime) {
   if (p.engineError) return <Tag color="orange">版本不满足</Tag>;
   if (p.nativePlugin) return <Tag color="orange">不支持（原生插件）</Tag>;
   if (p.ncm3Compatible === false) return <Tag color="orange">非 3.x</Tag>;
+  if (p.ooCompat && p.ooCompat.ok === false) return <Tag color="orange">需更新兼容层</Tag>;
   if (p.disabled) return <Tag color="gray">已禁用</Tag>;
   const loaded = !!(runtime && (runtime.loaded || []).includes(p.slug));
   const st = runtime && runtime.statuses ? runtime.statuses[p.slug] : null;
@@ -788,16 +789,23 @@ export default function App() {
   };
 
   // 安装/卸载 OO 本地插件后，通过控制通道请求重载客户端页面；失败不阻断后续快照刷新。
+  // Open Orpheus 未运行/未注入时，插件文件已写入/删除，只是无法自动重载：明确告知下次启动后生效，不再把这种情况报成失败。
   const reloadOpenOrpheusAfterPluginChange = async (label) => {
     try {
       const r = await apiPost('/api/open-orpheus/action', { action: 'reload' });
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '重载失败');
       if (r.result && r.result.ok === false) throw new Error(r.result.error || r.result.message || '重载失败');
       notify.success('已请求重载客户端页面');
-      return true;
+      return 'reloaded';
     } catch (e) {
-      notify.error(label + '，但自动重载客户端页面失败：' + ((e && e.message) || e) + '；请稍后手动点击「重载客户端页面」。');
-      return false;
+      const msg = String((e && e.message) || e);
+      const controlDown = /^HTTP 503/.test(msg) || !!(ctx && ctx.openOrpheus && ctx.openOrpheus.controlAvailable === false);
+      if (controlDown) {
+        notify.info('Open Orpheus 未运行或兼容层尚未完成注入；' + label + '，将在启动 Open Orpheus 并完成注入后生效。');
+        return 'pending';
+      }
+      notify.error(label + '，但自动重载客户端页面失败：' + msg.replace(/[。；;\s]+$/, '') + '；请点击「重载客户端页面」或重启 Open Orpheus 后重试。');
+      return 'failed';
     }
   };
 
@@ -1333,7 +1341,7 @@ export default function App() {
       if (!r || !r.ok) throw new Error((r && (r.error || r.message)) || '卸载失败');
       const res = r.result || {};
       if (res.ok === false) throw new Error(res.error || '卸载失败');
-      notify.success('已卸载兼容层插件' + (res.preservedUserPlugins ? '；插件文件已保留' : ''));
+      notify.success('已卸载兼容层插件' + (res.preservedUserPlugins ? '；ExtraNCM 插件已保留' : ''));
       notify.info('请完全退出并重新启动 Open Orpheus。');
       await loadOrpheusAdapter(false);
       if (isOpenOrpheusMode) await load();
@@ -1423,7 +1431,8 @@ export default function App() {
     const hasPermissions = (plan.entries || []).some((x) => declaredPermissions(x).length);
     const hasExecutables = (plan.entries || []).some((x) => x.hasExecutables);
     const hasDeclaredConflicts = planConflictMessages(plan).length > 0;
-    if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables || hasDeclaredConflicts || plan.blocked) { setInstallPlanState({ entry: entry, plan: plan }); return; }
+    const hasOoCompatIssues = (plan.entries || []).some((x) => x && x.ooCompat && x.ooCompat.ok === false);
+    if (deps.length || conflicts.length || (plan.pluginsToDisable || plan.themesToDisable || []).length || hasPermissions || hasExecutables || hasDeclaredConflicts || plan.blocked || hasOoCompatIssues) { setInstallPlanState({ entry: entry, plan: plan }); return; }
     await runInstall(entry);
   };
   const reportUninstallOutcome = (slug, result, keepData) => {
@@ -1785,7 +1794,11 @@ export default function App() {
         if (r && r.reloaded) notify.success('已请求重载客户端页面'); else notify.error('重载失败：客户端未注入');
       }
     }
-    catch (e) { notify.error('重载失败：' + ((e && e.message) || e)); }
+    catch (e) {
+      const msg = String((e && e.message) || e);
+      if (isOpenOrpheusMode && /^HTTP 503/.test(msg)) notify.error('重载失败：Open Orpheus 未运行或兼容层尚未完成注入；请先启动 Open Orpheus。');
+      else notify.error('重载失败：' + msg);
+    }
     finally { setClientBusy(false); }
   };
 
@@ -2169,7 +2182,7 @@ export default function App() {
           {orpheusAdapterInstalled ? (
             <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #2a2b31', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <Button status="danger" onClick={() => setOrpheusUninstallOpen(true)}>卸载兼容层插件</Button>
-              <span className="ncm-muted">只移除兼容层插件；v1 插件文件会保留。</span>
+              <span className="ncm-muted">只移除兼容层插件；ExtraNCM插件会保留。</span>
             </div>
           ) : null}
         </Card>
@@ -2983,6 +2996,13 @@ export default function App() {
         {detail ? (
           <div>
             <div style={{ marginBottom: 16 }}><Text>{detail.description || '（无简介）'}</Text></div>
+            {detail.ooCompat && detail.ooCompat.ok === false ? (
+              <Alert
+                type="warning"
+                style={{ marginBottom: 12 }}
+                content={'当前兼容层 ' + (detail.ooCompat.adapterVersion || '') + ' 无法加载该插件：' + (detail.ooCompat.messages || []).join('；') + '。请先在「兼容层」页更新兼容层插件并重启 Open Orpheus。'}
+              />
+            ) : null}
             {detail.hijackCount ? <Alert type="warning" style={{ marginBottom: 12 }} content={detail.apiVersion === 2 ? ('该 v2 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码；客户端更新后可能失效。') : ('该 v1 插件声明 ' + detail.hijackCount + ' 条 Hijack 规则，会修改客户端内部代码。v1 权限仅作提示，不限制调用，请确认来源可信。')} /> : null}
             {isOpenOrpheusMode && hijackRestartPending.some((p) => p.slug === detail.slug) ? (
               <Alert
@@ -3217,12 +3237,14 @@ export default function App() {
         visible={!!localInstallPending}
         onOk={async () => {
           const p = localInstallPending;
+          if (p && p.manifest && p.manifest.ooCompat && p.manifest.ooCompat.ok === false) return;
           setLocalInstallPending(null);
           if (p) await doInstallLocal(p.file, p.filename);
         }}
         onCancel={() => { setLocalInstallPending(null); if (localPluginInput.current) localPluginInput.current.value = ''; }}
         okText="安装"
         cancelText="取消"
+        okButtonProps={{ disabled: !!(localInstallPending && localInstallPending.manifest && localInstallPending.manifest.ooCompat && localInstallPending.manifest.ooCompat.ok === false) }}
       >
         {localInstallPending ? (() => {
           const m = localInstallPending.manifest || {};
@@ -3231,6 +3253,13 @@ export default function App() {
           const missingDeps = declaredDeps.filter(function (dep) { return !(plugins || []).some(function (p) { return p.slug === dep; }); });
           return (
             <div>
+              {isOpenOrpheusMode && m.ooCompat && m.ooCompat.ok === false ? (
+                <Alert
+                  type="error"
+                  style={{ marginBottom: 12 }}
+                  content={'当前兼容层 ' + (m.ooCompat.adapterVersion || '') + ' 无法加载该插件：' + (m.ooCompat.messages || []).join('；') + '。请先在「兼容层」页更新兼容层插件并重启 Open Orpheus 后再安装。'}
+                />
+              ) : null}
               {isOpenOrpheusMode && m.existing ? (
                 <Alert
                   type="warning"
@@ -3263,7 +3292,7 @@ export default function App() {
                 return lines.length ? <Alert type="warning" style={{ marginTop: 10 }} content={'插件作者声明：' + lines.join('；') + '。'} /> : null;
               })()}
               <div className="ncm-muted" style={{ marginTop: 10 }}>本地插件文件未经市场来源校验，请只安装可信来源的插件包。</div>
-              {isOpenOrpheusMode ? <div className="ncm-muted" style={{ marginTop: 6 }}>安装后会自动重载客户端页面。</div> : null}
+              {isOpenOrpheusMode ? <div className="ncm-muted" style={{ marginTop: 6 }}>Open Orpheus 正在运行并完成注入时会自动重载客户端页面；否则将在启动 Open Orpheus 后生效。</div> : null}
             </div>
           );
         })() : null}
@@ -3375,14 +3404,15 @@ export default function App() {
         visible={!!installPlanState}
         onOk={() => {
           const st = installPlanState;
-          if (!st || (st.plan.conflicts || []).length) return;
+          if (!st || (st.plan.conflicts || []).length || st.plan.blocked) return;
+          if ((st.plan.entries || []).some((e) => e && e.ooCompat && e.ooCompat.ok === false)) return;
           setInstallPlanState(null);
           runInstall(st.entry);
         }}
         onCancel={() => setInstallPlanState(null)}
         okText={installPlanState && installPlanState.entry.installed ? '更新' : '安装'}
         cancelText="取消"
-        okButtonProps={{ disabled: !!(installPlanState && ((installPlanState.plan.conflicts || []).length || installPlanState.plan.blocked)) }}
+        okButtonProps={{ disabled: !!(installPlanState && ((installPlanState.plan.conflicts || []).length || installPlanState.plan.blocked || (installPlanState.plan.entries || []).some((e) => e && e.ooCompat && e.ooCompat.ok === false))) }}
       >
         {installPlanState ? (
           <div>
@@ -3447,6 +3477,13 @@ export default function App() {
                 type="error"
                 style={{ marginBottom: 12 }}
                 content={installPlanState.plan.blockedReason || '安装计划包含原生插件，ExtraNCM 不支持原生插件。'}
+              />
+            ) : null}
+            {(installPlanState.plan.entries || []).some((e) => e && e.ooCompat && e.ooCompat.ok === false) ? (
+              <Alert
+                type="error"
+                style={{ marginBottom: 12 }}
+                content={'当前兼容层无法加载该安装计划：' + (installPlanState.plan.entries || []).filter((e) => e && e.ooCompat && e.ooCompat.ok === false).map((e) => (e.name || e.slug) + '（' + (e.ooCompat.messages || []).join('；') + '）').join('；') + '。请先在「兼容层」页更新兼容层插件并重启 Open Orpheus 后再安装。'}
               />
             ) : null}
             {(installPlanState.plan.conflicts || []).length ? (
@@ -3545,7 +3582,7 @@ export default function App() {
       >
         <div>确定卸载 <b>{orpheusAdapterMeta.name || 'ExtraNCM OpenOrpheus'}</b> 兼容层插件？</div>
         <div style={{ marginTop: 8, wordBreak: 'break-all' }}>
-          将删除兼容层插件目录 <b>{orpheusAdapterPaths.adapterDir || '（兼容层插件目录）'}</b>，并保留 extrancm-openorheus/plugins 插件目录中的 v1 插件文件。
+          将删除兼容层插件目录 <b>{orpheusAdapterPaths.adapterDir || '（兼容层插件目录）'}</b>，并保留 extrancm-openorheus/plugins 插件目录中的 ExtraNCM 插件。
         </div>
         <div className="ncm-muted" style={{ marginTop: 8, wordBreak: 'break-all' }}>插件目录：{orpheusAdapterPaths.userPluginsDir || '（未知）'}</div>
         <div className="ncm-muted" style={{ marginTop: 8 }}>卸载后需要完全退出并重新启动 Open Orpheus。</div>

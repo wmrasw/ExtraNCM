@@ -549,8 +549,12 @@ export function createMarket(opts) {
       let incompatibleWith = [];
       let executables = [];
       let permissionError = null;
+      let manifestVersion = 1;
+      let engines = null;
       try {
         const pkg = await downloadPackage(e, idx.baseUrl);
+        manifestVersion = Number(pkg.manifest.manifest_version) === 2 ? 2 : 1;
+        engines = manifestVersion === 2 && pkg.manifest.engines && typeof pkg.manifest.engines === 'object' ? pkg.manifest.engines : null;
         permissions = Array.isArray(pkg.manifest.permissions) ? pkg.manifest.permissions.map(String) : [];
         incompatibleWith = mergeIncompatible(e, pkg.manifest);
         executables = Array.isArray(pkg.executables) ? pkg.executables.map(String) : [];
@@ -559,7 +563,7 @@ export function createMarket(opts) {
         e.native = !!(pkg.manifest.native_plugin) || e.native === true;
       } catch (err) { permissionError = String((err && err.message) || err); }
       const addedPermissions = permissions.filter(function (x) { return installedPermissions.indexOf(x) < 0; });
-      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', slots: normalizeSlots(e.slots, { type: e.type }), userVisible: e.userVisible !== false, ncm3Compatible: e.ncm3Compatible === true, native: e.native === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict, executables: executables, hasExecutables: executables.length > 0, incompatibleWith: incompatibleWith };
+      return { slug: e.slug, name: e.name, version: e.version, type: e.type || '', slots: normalizeSlots(e.slots, { type: e.type }), userVisible: e.userVisible !== false, ncm3Compatible: e.ncm3Compatible === true, native: e.native === true, installed: !!rec, installedVersion: rec ? rec.version : null, installedPermissions, permissions, addedPermissions, permissionError, conflict, executables: executables, hasExecutables: executables.length > 0, incompatibleWith: incompatibleWith, manifestVersion: manifestVersion, engines: engines };
     }));
     const nativeEntries = entriesOut.filter(function (e) { return e.native; });
     return { source: idx.baseUrl, sourceName: sourceNameFor(idx.baseUrl), entries: entriesOut, conflicts, pluginsToDisable, themesToDisable, blocked: nativeEntries.length > 0, blockedReason: nativeEntries.length ? ('依赖包含原生插件：' + nativeEntries.map(function (e) { return e.slug; }).join(', ') + '；ExtraNCM 不支持原生插件') : null };

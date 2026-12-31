@@ -710,3 +710,79 @@ test('open orpheus provider: nested zip executables mark overview, snapshot and 
   assert.deepEqual(sky2.executables, []);
   rmSync(root, { recursive: true, force: true });
 });
+
+test('open orpheus provider: installed plugin files missing from injection results still appear in overview/list/market snapshot', () => {
+  const { root, p } = makeDataDir();
+  try {
+    // 模拟 Open Orpheus 未运行（或刚安装尚未注入）：插件文件已在 plugins 目录，但 alpha-results 里没有它。
+    writeFileSync(join(p.userPluginsDir, 'offline-v2-1.0.0.plugin'), testV1PluginZip({
+      manifest_version: 2, api_version: '2.0', slug: 'offline-v2', name: 'Offline V2', version: '1.0.0', author: 'Tester',
+      type: 'extension', permissions: ['files'], injects: { Main: [{ file: 'main.js' }] },
+    }, { 'main.js': strToU8('') }));
+    const o = readOpenOrpheusOverview({ dataDir: root, now: 3000 });
+    const row = o.plugins.find((x) => x.slug === 'offline-v2');
+    assert.ok(row, 'offline installed plugin must be in overview.plugins');
+    assert.equal(row.installedOnly, true);
+    assert.equal(row.loaded, false);
+    assert.equal(row.manifestVersion, 2);
+    assert.equal(row.version, '1.0.0');
+    assert.deepEqual(row.permissions, ['files']);
+    assert.equal(o.pluginFiles.includes('offline-v2-1.0.0.plugin'), true);
+    const snap = buildOpenOrpheusManagerSnapshot(o);
+    const snapRow = snap.plugins.plugins.find((x) => x.slug === 'offline-v2');
+    assert.ok(snapRow, 'offline installed plugin must be listed in manager snapshot (plugins view + market installed state)');
+    assert.equal(snapRow.loaded, false);
+    assert.equal(snapRow.ooCompat.ok, true);
+    assert.equal(snap.plugins.plugins.filter((x) => x.slug === 'ok').length, 1, 'existing result rows are not duplicated');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('open orpheus provider: offline rows also appear when injection results are missing', () => {
+  const { root, p } = makeDataDir();
+  try {
+    rmSync(p.resultsFile, { force: true });
+    writeFileSync(join(p.userPluginsDir, 'only-file-1.0.0.plugin'), testV1PluginZip({
+      manifest_version: 2, api_version: '2.0', slug: 'only-file', name: 'Only File', version: '1.0.0', type: 'extension', permissions: [], injects: { Main: [{ file: 'main.js' }] },
+    }, { 'main.js': strToU8('') }));
+    const o = readOpenOrpheusOverview({ dataDir: root, now: 3000 });
+    assert.equal(o.available, false);
+    assert.equal(o.reason, 'adapter-results-missing');
+    assert.ok(o.plugins.some((x) => x.slug === 'only-file'), 'installed file still listed without results');
+    const snap = buildOpenOrpheusManagerSnapshot(o);
+    assert.ok(snap.plugins.plugins.some((x) => x.slug === 'only-file'));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('open orpheus provider: v2 audio.fft plugin compat gate blocks old adapter and allows 0.2.5', () => {
+  const { root, p } = makeDataDir();
+  const audioManifest = { manifest_version: 2, api_version: '2.0', slug: 'audio-probe', name: 'Audio Probe', version: '1.0.0', type: 'extension', permissions: ['audio.fft'], injects: { Main: [{ file: 'main.js' }] }, engines: { extrancm: '>=1.1.45', api: '>=2.0' } };
+  const buf = testV1PluginZip(audioManifest, { 'main.js': strToU8('') });
+  try {
+    writeFileSync(p.metadataFile, JSON.stringify({ id: OPEN_ORPHEUS_ADAPTER_ID, name: 'ExtraNCM OpenOrpheus', version: '0.2.3' }));
+    const oldInfo = inspectOpenOrpheusPluginBuffer(buf, 'audio-probe-1.0.0.plugin', { dataDir: root });
+    assert.equal(oldInfo.ooCompat.ok, false);
+    assert.match(oldInfo.ooCompat.messages.join(';'), /audio\.fft.*0\.2\.5/);
+    assert.match(oldInfo.ooCompat.messages.join(';'), /1\.1\.45.*0\.2\.3.*1\.1\.34/);
+    assert.throws(() => installOpenOrpheusPluginBuffer(buf, 'audio-probe-1.0.0.plugin', { dataDir: root }), /兼容层不兼容.*audio\.fft/);
+    assert.equal(existsSync(join(p.userPluginsDir, 'audio-probe-1.0.0.plugin')), false, 'incompatible plugin must not be written');
+    // 已安装的同名插件（例如旧版本管理器装入）暴露兼容问题，供列表/详情提示
+    writeFileSync(join(p.userPluginsDir, 'audio-probe-1.0.0.plugin'), buf);
+    const oldOverview = readOpenOrpheusOverview({ dataDir: root });
+    const oldSnap = buildOpenOrpheusManagerSnapshot(oldOverview);
+    const oldRow = oldSnap.plugins.plugins.find((x) => x.slug === 'audio-probe');
+    assert.ok(oldRow);
+    assert.equal(oldRow.ooCompat.ok, false);
+    assert.match(oldRow.ooCompat.messages.join(';'), /audio\.fft/);
+    rmSync(join(p.userPluginsDir, 'audio-probe-1.0.0.plugin'), { force: true });
+    writeFileSync(p.metadataFile, JSON.stringify({ id: OPEN_ORPHEUS_ADAPTER_ID, name: 'ExtraNCM OpenOrpheus', version: '0.2.5' }));
+    const newInfo = inspectOpenOrpheusPluginBuffer(buf, 'audio-probe-1.0.0.plugin', { dataDir: root });
+    assert.equal(newInfo.ooCompat.ok, true);
+    const installed = installOpenOrpheusPluginBuffer(buf, 'audio-probe-1.0.0.plugin', { dataDir: root });
+    assert.equal(installed.ok, true);
+    assert.ok(existsSync(installed.filePath));
+    const newOverview = readOpenOrpheusOverview({ dataDir: root });
+    const newSnap = buildOpenOrpheusManagerSnapshot(newOverview);
+    const newRow = newSnap.plugins.plugins.find((x) => x.slug === 'audio-probe');
+    assert.equal(newRow.ooCompat.ok, true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

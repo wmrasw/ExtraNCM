@@ -269,6 +269,7 @@ test('market: v2 槽位冲突（主题+播放页自由组合，组合插件与�
     let scan = scanPlugins(fixture.pluginsDir, join(fixture.dataDir, '__no_dev__'));
     assert.deepEqual(scan.plugins.map((p) => p.slug).sort(), ['v2-player', 'v2-theme']);
     const plan = await fixture.market.planInstall('v2-combo', 'https://example.com/base/');
+    assert.equal(plan.entries.find((x) => x.slug === 'v2-combo').manifestVersion, 2);
     assert.deepEqual(plan.pluginsToDisable.map((p) => p.slug).sort(), ['v2-player', 'v2-theme']);
     assert.deepEqual(plan.themesToDisable.map((p) => p.slug), ['v2-theme']);
     const r = await fixture.market.install('v2-combo', 'https://example.com/base/');
