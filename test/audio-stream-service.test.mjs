@@ -34,6 +34,7 @@ function makeEnv(opts = {}) {
       return { available: true, channels: params.channels, chunkMs: params.chunkMs, format: 'f32le', sampleRate: 48000, captureChannels: 2, sourceUsed: opts.sourceUsed || params.source, fallback: !!opts.fallback, fallbackReason: opts.fallbackReason || '' };
     }
     if (method === 'audio.pcm.read') {
+      if (opts.readUnavailable) return { available: false, error: 'audio.pcm 未启动' };
       const after = Number(params && params.afterSeq) || 0;
       const out = queue.filter((c) => c.seq > after);
       queue = queue.filter((c) => c.seq <= after);
@@ -198,4 +199,15 @@ test('audio stream service: 卸载释放、helper 退出 reset 清理本地状�
   assert.equal(env.service.status().timer, false);
   assert.equal(env.service.read({ streamId: 2 }, 'b').available, false);
   assert.equal(a.streamId, 1); assert.equal(b.streamId, 2);
+});
+
+test('audio stream service: 采集中断时 read 暴露错误（供 SSE 终态/插件 onError 降级）', async () => {
+  const env = makeEnv({ readUnavailable: true });
+  await env.service.start({ channels: 1, chunkMs: 40 }, 'a');
+  await env.tickTimer();
+  const r = env.service.read({ streamId: 1 }, 'a');
+  assert.equal(r.available, false);
+  assert.match(r.error, /未启动/);
+  assert.ok(env.service.status().latestError);
+  await env.service.stop({ streamId: 1 }, 'a');
 });

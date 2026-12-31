@@ -383,7 +383,7 @@ await a.close();                     // 只关闭 a；b 仍保留；其它 owner
 - **帧元数据**：`meta` 含 `at`（helper 采集帧时间，UTC ms）、`sentAt`（host 发送时间）、`receivedAt`（页面接收时间）、`streamId`、`seq`（helper 递增帧序号；旧 helper 为 null）、`sampleRate`、`channels`、`sourceUsed`、`fallback`、`fallbackReason`。host 按 `seq` 去重（旧 helper 退回 `at`），同一帧不重复推送；`at` 不再使用 host 读到时间。
 - **生命周期与快照**：`onError(error)` 在流中断/终态错误时触发一次（open 阶段返回 `available:false` 不触发）；`onClosed(reason)` 在关闭时触发一次（`'plugin'` 手动关闭 / `'error'` 中断）；`close()` 幂等并触发 `onClosed('plugin')`；返回对象的 `getSnapshot()` 返回最近一帧 `{ bins, meta }` 的副本（无帧/不可用返回 null）。
 - **source 校验**：`source` 只接受 `'netease'`（默认）或 `'system'`；其它值 Promise reject。
-- 进程 loopback 只捕获目标进程树；目标没有活跃渲染流时输出静音；独占模式/受保护流可能无法捕获；客户端重启后 PID 变化，可能需要重新调用 `openFFT`；host 传 cloudmusic PID 列表，helper 做存活校验并解析根进程树（受限 Toolhelp 快照只从已验证存活候选中按启动时间选择，完整快照按进程树关系选择）。
+- 进程 loopback 只捕获目标进程树；目标没有活跃渲染流时输出静音；独占模式/受保护流可能无法捕获；客户端重启后 PID 变化：当前**未实现自动重绑**；进程 loopback 采集失效时，进行中的音频流会收到终态错误（`onError(error)` + `onClosed('error')`，若 SSE 已结束也可能先收到 `available:false` 帧），插件应重新调用 `openFFT`/`openStream` 或降级（`source:'system'` 不受客户端重启影响）。host 传 cloudmusic PID 列表，helper 做存活校验并解析根进程树（受限 Toolhelp 快照只从已验证存活候选中按启动时间选择，完整快照按进程树关系选择）。
 - 状态：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 包含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestSeq` / `latestAge` / `latestError`）等字段，其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`。
 - 详见 [helper.md](../framework/helper.md)。
 

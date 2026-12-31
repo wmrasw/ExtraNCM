@@ -21,6 +21,7 @@ function makeEnv(opts = {}) {
     }
     if (method === 'audio.fft.read') {
       readSeq++;
+      if (opts.readUnavailable) return { available: false, error: 'audio.fft 未启动' };
       if (opts.legacyRead) return { available: true, bins: fullBins, sampleRate: 48000, channels: 2 };
       return { available: true, bins: fullBins, sampleRate: 48000, channels: 2, at: 100000 + readSeq * 100, seq: readSeq };
     }
@@ -229,4 +230,14 @@ test('audio fft service: 旧 helper 无 at/seq 时回退 host 时间和 null seq
   assert.equal(r.seq, null);
   assert.ok(typeof r.at === 'number' && r.at > 0);
   assert.equal(env.service.status().latestSeq, null);
+});
+
+test('audio fft service: 采集中断时 read 暴露错误（供 SSE 终态/插件 onError 降级）', async () => {
+  const env = makeEnv({ readUnavailable: true });
+  await env.service.start({ bins: 8, fps: 10 }, 'a');
+  await tick();
+  const r = env.service.read({ streamId: 1 }, 'a');
+  assert.equal(r.available, false);
+  assert.match(r.error, /未启动/);
+  assert.ok(env.service.status().latestError);
 });

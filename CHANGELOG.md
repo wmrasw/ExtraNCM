@@ -22,7 +22,9 @@
 
 - helper 0.6.0 构建通过（`extrancm-helper.exe` 92,160 B，sha256 `93d678e9ba37849abfb5dc14de9e7642b8aa3f0deaa42b7e5210bc0ca9827b35`）；直连 RPC：`at/seq` 随播放中的 440Hz 测试音递增、bins 非零（max ≈ 0.17）；FFT+PCM 同时采集（48kHz/2ch，PCM 40ms=1920 帧 max≈0.37，mono 20ms=960 帧）；PCM stop 后 FFT 继续、两输出独立停止。
 - host service + 真实 helper 联调：`openFFT` 与 `openStream` 共享采集（FFT 16 bins/10fps + PCM 2ch/40ms），PCM 61 块/3.5s、max≈0.37、FFT 非零/seq 递增；PCM 停止后 FFT 继续；随后 mono/20ms 重启正常；全部停止后 capture 清空。
-- main **380 pass**；`npm run check` 204 文件 0 失败；`check:links` 47 文件。
+- 稳定性/验证补强：helper FFT/PCM 快速 start/stop 压力（32 starts / 20 stops / 0 errors，stop 后 read 均不可用、ping 正常）；host server + SSE + 真实 helper 端到端联调（HTTP start → 双 SSE：FFT 7 帧/非零 max≈0.17/seq 递增，PCM 27 块/frames=1920/max≈0.3662；HTTP stop 后 capture 清空）。
+- 文档明确客户端重启/采集中断行为：当前不自动重绑，进行中的流收到 `onError`/`onClosed('error')`（SSE 终态错误），插件应重新 `openFFT`/`openStream` 或降级；新增 FFT/stream service 采集中断单测。
+- main **382 pass**；`npm run check` 204 文件 0 失败；`check:links` 47 文件。
 
 ## [1.1.44] - 2026-12-31
 
