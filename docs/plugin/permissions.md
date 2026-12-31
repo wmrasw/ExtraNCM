@@ -93,6 +93,7 @@ if (await ctx.hasPermission('files')) {
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行，已实现） | 宿主启动器 |
 | `market.sources` | 向管理器添加/移除插件源（已实现） | `/api/plugin/market-sources`，仅插件自己的源 |
 | `audio.fft` | 通过可选 helper 获取 FFT bins（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集；帧 `at/seq`、`onError/onClosed`、`getSnapshot`） | `/api/audio/fft` + SSE + helper WASAPI / Application Loopback 采集 |
+| `audio.stream` | 通过可选 helper 获取处理后的 PCM 音频流（Float32LE、mono/stereo、chunkMs 20–250；插件自行 FFT/波形/节拍；**含原始音频，可被插件录音/转存**；仅 `ctx.audio.openStream`） | `/api/audio/stream` + SSE `/api/audio/stream/events` + helper `audio.pcm.*` |
 | `process.spawn` | 运行包内声明的二进制（**已按 process.spawn 实现**） | `ctx.process.spawn` / `kill`，校验 `manifest.binaries` + sha256/平台，宿主代启 |
 | `exec` | 执行任意系统命令（高风险，manifest/校验预留，**运行时未实现**） | 预留 `ctx.process.exec`（当前不可用） |
 | `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属；需与 `hijacks` 同时声明） | loader hijack 规则；规则跨版本不承诺 |
@@ -105,6 +106,7 @@ helper 的并发模型按能力区分：
 
 - **overlay**：`showPage` 为多 owner 并发（每 owner 最多 4 个、全局最多 8 个活跃 page 窗口），page 窗口可与旧文本 overlay 共存；带 `id` 的 handle 方法按 owner 校验，其它 owner 不能关闭/修改。旧文本 overlay 仍单实例：已有文本 owner 时，其它 owner 调用 `showText/update/hide/show/setClickThrough` 等无 id 文本方法（含 `update`）会收到“正被插件 X 占用”错误；无 id `close()` 只关闭自己的文本 overlay 与自己的 page 窗口，不影响其它 owner；仅 page 的插件调用无文本 `hide()` / `setClickThrough()` 不创建、不占文本槽（no-op）。
 - **FFT**：`ctx.audio.openFFT` 为多订阅共享采集，不再有单实例占用错误。多插件、同插件多次调用可并发，各自获得唯一 `streamId`，共享一路 helper 采集；采集配置取活跃订阅请求的最大 bins/fps，单订阅按请求降采样与节流；`close()` / 卸载只移除自己的订阅，最后一个订阅离开才停止采集。采集源为 capture 级（按请求的逻辑 source 比较），不同 source 的订阅返回 `available:false` + `activeSource`；`source:'netease'` 失败（含 PID 不存在/不可验证的存活校验失败）会回退系统输出并带 `sourceUsed/fallback/fallbackReason`，不会把未验证 PID 当作 netease 成功。
+- **PCM 流（`audio.stream`）**：与 `audio.fft` 分离的更强权限：PCM 可含原始音频，可被插件录音/转存；安装/授权前必须明确提示并确认插件可信。`openStream` 与 `openFFT` 共享 helper 采集，source 跨两者统一仲裁；PCM 采集配置取活跃订阅 max channels/min chunkMs，只升不降直到全部停止；宿主只做采集/声道适配/分块，不做 FFT/波形/RMS。
 - **状态**：`/api/helper/status` 的 `owners.overlay` 为 `{ text, pages, pageCount }`；`owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`/api/audio/fft/status` 的 `capture` 另带 `sourceUsed/fallback/fallbackReason`，并含最新帧状态 `latestAt/latestAge/latestError`）。
 - v1 原始 overlay 通道（无插件身份）在存在任意 v2 overlay owner 时被拒绝；没有 v2 overlay owner 时保持 legacy 行为。
 

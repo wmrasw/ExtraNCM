@@ -426,6 +426,15 @@ namespace ExtraNCMHelper
 
     internal static class AudioFftCapture
     {
+        private sealed class PcmChunk
+        {
+            public long Seq;
+            public long At;
+            public int Frames;
+            public int Channels;
+            public float[] Samples;
+        }
+
         private static readonly object gate = new object();
         private static WasapiLoopbackCapture capture;
         private static ProcessLoopbackSession processSession;
@@ -436,28 +445,269 @@ namespace ExtraNCMHelper
         private static int fftSize = 1024;
         private static int fftFill = 0;
         private static float[] sampleBuffer = new float[1024];
-        private static int channels = 2;
+        private static int captureChannels = 2;
         private static int sampleRate = 44100;
         private static long lastFrameTicks = 0;
-        private static long frameIntervalTicks = TimeSpan.TicksPerSecond / 30;
         private static long lastFrameAt = 0;
         private static long frameSeq = 0;
         private static bool fftBusy = false;
         private static int fftToken = 0;
+        private static long frameIntervalTicks = TimeSpan.TicksPerSecond / 30;
         private static string lastSource = "system";
         private static string lastSourceUsed = "system";
         private static bool lastFallback = false;
         private static string lastFallbackReason = "";
         private static int lastFps = 30;
+        private static bool fftEnabled = false;
+        private static bool pcmEnabled = false;
+        private static int pcmChannels = 1;
+        private static int pcmChunkMs = 40;
+        private static int pcmChunkFrames = 1764;
+        private static readonly List<float> pcmBuffer = new List<float>();
+        private static readonly List<PcmChunk> pcmChunks = new List<PcmChunk>();
+        private static long pcmSeq = 0;
+        private const int PcmQueueMax = 256;
 
-        public static object Start(Dictionary<string, object> p)
+        public static object StartFft(Dictionary<string, object> p)
         {
             int wantedBins = p.ContainsKey("bins") ? Convert.ToInt32(p["bins"]) : 64;
             int wantedFps = p.ContainsKey("fps") ? Convert.ToInt32(p["fps"]) : 30;
             if (wantedBins < 8 || wantedBins > 256) throw new Exception("bins 必须在 8..256");
             if (wantedFps < 1 || wantedFps > 60) throw new Exception("fps 必须在 1..60");
             string requested = ProcessLoopbackCapture.RequestedSource(p);
-            Stop();
+            bool start = false;
+            lock (gate)
+            {
+                if (active)
+                {
+                    if (lastSource != requested) throw new Exception("音频采集正在以 " + lastSource + " 模式运行；请使用相同 source 或等待当前订阅结束");
+                    fftEnabled = true;
+                    ApplyFftConfigLocked(wantedBins, wantedFps);
+                    return StartResultLocked();
+                }
+                fftEnabled = true;
+                pcmEnabled = false;
+                pcmBuffer.Clear();
+                pcmChunks.Clear();
+                ApplyFftConfigLocked(wantedBins, wantedFps);
+                start = true;
+            }
+            if (start)
+            {
+                try { StartCapture(requested, p); }
+                catch (Exception) { ResetInactiveLocked(); throw; }
+            }
+            return StartResult();
+        }
+
+        public static object ReadFft()
+        {
+            lock (gate)
+            {
+                if (!active || !fftEnabled)
+                {
+                    return new Dictionary<string, object> { { "available", false }, { "error", "audio.fft 未启动" }, { "at", lastFrameAt }, { "seq", frameSeq } };
+                }
+                return new Dictionary<string, object> {
+                    { "available", true }, { "bins", bins }, { "fps", lastFps },
+                    { "sampleRate", sampleRate }, { "channels", captureChannels },
+                    { "source", lastSource }, { "sourceUsed", lastSourceUsed },
+                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" },
+                    { "at", lastFrameAt }, { "seq", frameSeq }
+                };
+            }
+        }
+
+        public static object StopFft()
+        {
+            bool stopCapture = false;
+            lock (gate)
+            {
+                fftEnabled = false;
+                fftFill = 0;
+                fftBusy = false;
+                fftToken++;
+                lastFrameAt = 0;
+                if (active && !pcmEnabled) stopCapture = true;
+            }
+            if (stopCapture) Stop();
+            return new Dictionary<string, object> { { "stopped", true } };
+        }
+
+        public static object StartPcm(Dictionary<string, object> p)
+        {
+            int ch = p.ContainsKey("channels") ? Convert.ToInt32(p["channels"]) : 1;
+            int ms = p.ContainsKey("chunkMs") ? Convert.ToInt32(p["chunkMs"]) : 40;
+            if (ch != 1 && ch != 2) throw new Exception("channels 必须为 1 或 2");
+            if (ms < 20 || ms > 250) throw new Exception("chunkMs 必须在 20..250");
+            string requested = ProcessLoopbackCapture.RequestedSource(p);
+            bool start = false;
+            lock (gate)
+            {
+                if (active)
+                {
+                    if (lastSource != requested) throw new Exception("音频采集正在以 " + lastSource + " 模式运行；请使用相同 source 或等待当前订阅结束");
+                    if (!pcmEnabled || pcmChannels != ch || pcmChunkMs != ms) ApplyPcmConfigLocked(ch, ms);
+                    pcmEnabled = true;
+                    return PcmStartResultLocked();
+                }
+                pcmEnabled = true;
+                fftEnabled = false;
+                ApplyPcmConfigLocked(ch, ms);
+                start = true;
+            }
+            if (start)
+            {
+                try { StartCapture(requested, p); }
+                catch (Exception) { ResetInactiveLocked(); throw; }
+            }
+            return PcmStartResult();
+        }
+
+        public static object ReadPcm(Dictionary<string, object> p)
+        {
+            long afterSeq = 0;
+            if (p != null && p.ContainsKey("afterSeq"))
+            {
+                try { afterSeq = Convert.ToInt64(p["afterSeq"]); } catch { afterSeq = 0; }
+            }
+            lock (gate)
+            {
+                if (!active || !pcmEnabled)
+                {
+                    return new Dictionary<string, object> { { "available", false }, { "error", "audio.pcm 未启动" } };
+                }
+                List<object> list = new List<object>();
+                for (int i = 0; i < pcmChunks.Count; i++)
+                {
+                    PcmChunk c = pcmChunks[i];
+                    if (c.Seq <= afterSeq) continue;
+                    byte[] raw = new byte[c.Samples.Length * 4];
+                    Buffer.BlockCopy(c.Samples, 0, raw, 0, raw.Length);
+                    list.Add(new Dictionary<string, object> {
+                        { "seq", c.Seq }, { "at", c.At }, { "frames", c.Frames },
+                        { "sampleRate", sampleRate }, { "channels", c.Channels },
+                        { "pcm", Convert.ToBase64String(raw) }
+                    });
+                }
+                return new Dictionary<string, object> {
+                    { "available", true }, { "chunks", list },
+                    { "sampleRate", sampleRate }, { "channels", pcmChannels }, { "chunkMs", pcmChunkMs },
+                    { "source", lastSource }, { "sourceUsed", lastSourceUsed },
+                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" }
+                };
+            }
+        }
+
+        public static object StopPcm()
+        {
+            bool stopCapture = false;
+            lock (gate)
+            {
+                pcmEnabled = false;
+                pcmBuffer.Clear();
+                pcmChunks.Clear();
+                if (active && !fftEnabled) stopCapture = true;
+            }
+            if (stopCapture) Stop();
+            return new Dictionary<string, object> { { "stopped", true } };
+        }
+
+        private static object StartResult()
+        {
+            lock (gate) { return StartResultLocked(); }
+        }
+
+        private static object StartResultLocked()
+        {
+            return new Dictionary<string, object> {
+                { "available", true }, { "bins", targetBins }, { "fps", lastFps },
+                { "sampleRate", sampleRate }, { "channels", captureChannels },
+                { "source", lastSource }, { "sourceUsed", lastSourceUsed },
+                { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" },
+                { "at", lastFrameAt }, { "seq", frameSeq }
+            };
+        }
+
+        private static object PcmStartResult()
+        {
+            lock (gate) { return PcmStartResultLocked(); }
+        }
+
+        private static object PcmStartResultLocked()
+        {
+            return new Dictionary<string, object> {
+                { "available", true }, { "channels", pcmChannels }, { "chunkMs", pcmChunkMs }, { "format", "f32le" },
+                { "sampleRate", sampleRate }, { "captureChannels", captureChannels },
+                { "source", lastSource }, { "sourceUsed", lastSourceUsed },
+                { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" }
+            };
+        }
+
+        private static void ApplyFftConfigLocked(int wantedBins, int wantedFps)
+        {
+            targetBins = wantedBins;
+            bins = new float[targetBins];
+            fftSize = 1024;
+            fftFill = 0;
+            sampleBuffer = new float[fftSize];
+            lastFrameTicks = 0;
+            lastFrameAt = 0;
+            fftBusy = false;
+            fftToken++;
+            frameIntervalTicks = TimeSpan.TicksPerSecond / wantedFps;
+            lastFps = wantedFps;
+        }
+
+        private static void ApplyPcmConfigLocked(int ch, int ms)
+        {
+            pcmChannels = ch;
+            pcmChunkMs = ms;
+            pcmChunkFrames = PcmFramesFor(sampleRate, ms);
+            pcmBuffer.Clear();
+            pcmChunks.Clear();
+        }
+
+        private static int PcmFramesFor(int rate, int ms)
+        {
+            double f = rate * (ms / 1000.0);
+            int frames = (int)Math.Round(f);
+            return Math.Max(1, frames);
+        }
+
+        private static int BeginCaptureLocked(int ch, int rate)
+        {
+            captureChannels = Math.Max(1, ch);
+            sampleRate = rate;
+            fftSize = 1024;
+            fftFill = 0;
+            sampleBuffer = new float[fftSize];
+            fftBusy = false;
+            fftToken++;
+            lastFrameTicks = 0;
+            lastFrameAt = 0;
+            pcmChunkFrames = PcmFramesFor(sampleRate, pcmChunkMs);
+            pcmBuffer.Clear();
+            pcmChunks.Clear();
+            generation++;
+            return generation;
+        }
+
+        private static void ResetInactiveLocked()
+        {
+            if (active) return;
+            fftEnabled = false;
+            pcmEnabled = false;
+            pcmBuffer.Clear();
+            pcmChunks.Clear();
+            fftFill = 0;
+            fftBusy = false;
+            fftToken++;
+            generation++;
+        }
+
+        private static void StartCapture(string requested, Dictionary<string, object> p)
+        {
             if (requested == ProcessLoopbackCapture.SourceNetease)
             {
                 string reason = "";
@@ -473,17 +723,14 @@ namespace ExtraNCMHelper
                         lock (gate)
                         {
                             processSession = session;
-                            sessionGen = ConfigureLocked(wantedBins, wantedFps, (int)ProcessLoopbackNative.Channels, (int)ProcessLoopbackNative.SampleRate);
+                            sessionGen = BeginCaptureLocked((int)ProcessLoopbackNative.Channels, (int)ProcessLoopbackNative.SampleRate);
                             active = true;
                             lastSource = ProcessLoopbackCapture.SourceNetease;
                             lastSourceUsed = ProcessLoopbackCapture.SourceNetease;
                             lastFallback = false;
                             lastFallbackReason = "";
                         }
-                        if (session.Start(out startError))
-                        {
-                            return StartResult();
-                        }
+                        if (session.Start(out startError)) return;
                         lock (gate)
                         {
                             if (ReferenceEquals(processSession, session)) { processSession = null; active = false; generation++; }
@@ -505,70 +752,18 @@ namespace ExtraNCMHelper
                 if (String.IsNullOrEmpty(reason)) reason = "process loopback unavailable";
                 try
                 {
-                    return StartSystem(wantedBins, wantedFps, ProcessLoopbackCapture.SourceNetease, true, reason);
+                    StartSystemCapture(ProcessLoopbackCapture.SourceNetease, true, reason);
+                    return;
                 }
                 catch (Exception ex)
                 {
                     throw new Exception("netease 进程 loopback 回退系统 loopback 失败（" + reason + "）: " + ex.Message);
                 }
             }
-            return StartSystem(wantedBins, wantedFps, ProcessLoopbackCapture.SourceSystem, false, "");
+            StartSystemCapture(ProcessLoopbackCapture.SourceSystem, false, "");
         }
 
-        public static object Read()
-        {
-            lock (gate)
-            {
-                return new Dictionary<string, object> {
-                    { "available", active }, { "bins", bins }, { "fps", lastFps },
-                    { "sampleRate", sampleRate }, { "channels", channels },
-                    { "source", lastSource }, { "sourceUsed", lastSourceUsed },
-                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" },
-                    { "at", lastFrameAt }, { "seq", frameSeq }
-                };
-            }
-        }
-
-        public static object StopCapture()
-        {
-            Stop();
-            return new Dictionary<string, object> { { "stopped", true } };
-        }
-
-        private static object StartResult()
-        {
-            lock (gate)
-            {
-                return new Dictionary<string, object> {
-                    { "available", true }, { "bins", targetBins }, { "fps", lastFps },
-                    { "sampleRate", sampleRate }, { "channels", channels },
-                    { "source", lastSource }, { "sourceUsed", lastSourceUsed },
-                    { "fallback", lastFallback }, { "fallbackReason", lastFallbackReason ?? "" },
-                    { "at", lastFrameAt }, { "seq", frameSeq }
-                };
-            }
-        }
-
-        private static int ConfigureLocked(int wantedBins, int wantedFps, int ch, int rate)
-        {
-            targetBins = wantedBins;
-            bins = new float[targetBins];
-            channels = Math.Max(1, ch);
-            sampleRate = rate;
-            fftSize = 1024;
-            fftFill = 0;
-            sampleBuffer = new float[fftSize];
-            lastFrameTicks = 0;
-            lastFrameAt = 0;
-            fftBusy = false;
-            fftToken++;
-            frameIntervalTicks = TimeSpan.TicksPerSecond / wantedFps;
-            lastFps = wantedFps;
-            generation++;
-            return generation;
-        }
-
-        private static object StartSystem(int wantedBins, int wantedFps, string source, bool fallback, string fallbackReason)
+        private static void StartSystemCapture(string source, bool fallback, string fallbackReason)
         {
             WasapiLoopbackCapture cap = null;
             try
@@ -586,7 +781,7 @@ namespace ExtraNCMHelper
                     capture = cap;
                     processSession = null;
                     active = true;
-                    gen = ConfigureLocked(wantedBins, wantedFps, ch, rate);
+                    gen = BeginCaptureLocked(ch, rate);
                     lastSource = source;
                     lastSourceUsed = ProcessLoopbackCapture.SourceSystem;
                     lastFallback = fallback;
@@ -607,7 +802,6 @@ namespace ExtraNCMHelper
                     try { cap.RecordingStopped -= stoppedHandler; } catch { }
                     throw;
                 }
-                return StartResult();
             }
             catch
             {
@@ -628,8 +822,14 @@ namespace ExtraNCMHelper
                 ps = processSession;
                 processSession = null;
                 active = false;
+                fftEnabled = false;
+                pcmEnabled = false;
+                pcmBuffer.Clear();
+                pcmChunks.Clear();
+                fftFill = 0;
                 fftBusy = false;
                 fftToken++;
+                lastFrameAt = 0;
             }
             if (cap != null)
             {
@@ -646,7 +846,11 @@ namespace ExtraNCMHelper
         {
             lock (gate)
             {
-                if (gen == generation) { capture = null; active = false; }
+                if (gen == generation)
+                {
+                    capture = null; active = false; fftEnabled = false; pcmEnabled = false;
+                    pcmBuffer.Clear(); pcmChunks.Clear(); fftFill = 0; fftBusy = false;
+                }
             }
         }
 
@@ -654,7 +858,11 @@ namespace ExtraNCMHelper
         {
             lock (gate)
             {
-                if (gen == generation) { processSession = null; active = false; }
+                if (gen == generation)
+                {
+                    processSession = null; active = false; fftEnabled = false; pcmEnabled = false;
+                    pcmBuffer.Clear(); pcmChunks.Clear(); fftFill = 0; fftBusy = false;
+                }
             }
         }
 
@@ -666,18 +874,36 @@ namespace ExtraNCMHelper
             lock (gate)
             {
                 if (gen != generation || !active || capture == null) return;
-                int ch = channels;
+                if (!fftEnabled && !pcmEnabled) return;
+                int ch = captureChannels;
                 int frameBytes = 4 * ch;
                 byte[] bytes = e.Buffer;
                 int frames = e.BytesRecorded / frameBytes;
+                bool needMono = fftEnabled || (pcmEnabled && pcmChannels == 1);
+                bool needStereo = pcmEnabled && pcmChannels == 2;
                 for (int i = 0; i < frames; i++)
                 {
-                    float sum = 0;
+                    float mono = 0f, left = 0f, right = 0f;
                     int off = i * frameBytes;
-                    for (int c = 0; c < ch; c++) sum += BitConverter.ToSingle(bytes, off + c * 4);
-                    PushFrameLocked(sum / ch);
+                    if (needMono)
+                    {
+                        float sum = 0f;
+                        for (int c = 0; c < ch; c++) sum += BitConverter.ToSingle(bytes, off + c * 4);
+                        mono = sum / ch;
+                    }
+                    if (needStereo)
+                    {
+                        left = BitConverter.ToSingle(bytes, off);
+                        right = ch > 1 ? BitConverter.ToSingle(bytes, off + 4) : left;
+                    }
+                    if (fftEnabled) PushFrameLocked(mono);
+                    if (pcmEnabled)
+                    {
+                        if (pcmChannels == 1) AppendPcmFrameLocked(mono, mono);
+                        else AppendPcmFrameLocked(left, right);
+                    }
                 }
-                fftSnapshot = TakeFftSnapshotLocked(gen, out snapGen, out snapToken, out snapBins, out snapRate);
+                if (fftEnabled) fftSnapshot = TakeFftSnapshotLocked(gen, out snapGen, out snapToken, out snapBins, out snapRate);
             }
             if (fftSnapshot != null) ComputeFftAndPublish(fftSnapshot, snapGen, snapToken, snapBins, snapRate);
         }
@@ -690,21 +916,39 @@ namespace ExtraNCMHelper
             lock (gate)
             {
                 if (gen != generation || !active || processSession == null) return;
+                if (!fftEnabled && !pcmEnabled) return;
                 bool silent = (flags & (int)ProcessLoopbackNative.AUDCLNT_BUFFERFLAGS_SILENT) != 0;
                 if (data == IntPtr.Zero && !silent) return;
-                int ch = channels;
+                int ch = captureChannels;
+                bool needMono = fftEnabled || (pcmEnabled && pcmChannels == 1);
+                bool needStereo = pcmEnabled && pcmChannels == 2;
                 for (int i = 0; i < frames; i++)
                 {
-                    float sum = 0;
+                    float mono = 0f, left = 0f, right = 0f;
                     if (!silent)
                     {
-                        int off = i * ch * 2;
-                        for (int c = 0; c < ch; c++) sum += (float)Marshal.ReadInt16(data, off + c * 2) / 32768f;
-                        sum /= ch;
+                        if (needMono)
+                        {
+                            float sum = 0f;
+                            int off = i * ch * 2;
+                            for (int c = 0; c < ch; c++) sum += (float)Marshal.ReadInt16(data, off + c * 2) / 32768f;
+                            mono = sum / ch;
+                        }
+                        if (needStereo)
+                        {
+                            int off = i * ch * 2;
+                            left = (float)Marshal.ReadInt16(data, off) / 32768f;
+                            right = ch > 1 ? (float)Marshal.ReadInt16(data, off + 2) / 32768f : left;
+                        }
                     }
-                    PushFrameLocked(sum);
+                    if (fftEnabled) PushFrameLocked(mono);
+                    if (pcmEnabled)
+                    {
+                        if (pcmChannels == 1) AppendPcmFrameLocked(mono, mono);
+                        else AppendPcmFrameLocked(left, right);
+                    }
                 }
-                fftSnapshot = TakeFftSnapshotLocked(gen, out snapGen, out snapToken, out snapBins, out snapRate);
+                if (fftEnabled) fftSnapshot = TakeFftSnapshotLocked(gen, out snapGen, out snapToken, out snapBins, out snapRate);
             }
             if (fftSnapshot != null) ComputeFftAndPublish(fftSnapshot, snapGen, snapToken, snapBins, snapRate);
         }
@@ -714,19 +958,45 @@ namespace ExtraNCMHelper
             if (fftFill < fftSize) sampleBuffer[fftFill++] = sample;
         }
 
+        private static void AppendPcmFrameLocked(float left, float right)
+        {
+            if (!pcmEnabled) return;
+            if (pcmChannels == 1) pcmBuffer.Add(left);
+            else { pcmBuffer.Add(left); pcmBuffer.Add(right); }
+            if (pcmBuffer.Count >= pcmChunkFrames * pcmChannels) FinishPcmChunkLocked();
+        }
+
+        private static void FinishPcmChunkLocked()
+        {
+            int count = pcmChunkFrames * pcmChannels;
+            if (count <= 0 || pcmBuffer.Count < count) return;
+            float[] arr = new float[count];
+            pcmBuffer.CopyTo(0, arr, 0, count);
+            pcmBuffer.RemoveRange(0, count);
+            pcmSeq++;
+            PcmChunk chunk = new PcmChunk();
+            chunk.Seq = pcmSeq;
+            chunk.At = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            chunk.Frames = pcmChunkFrames;
+            chunk.Channels = pcmChannels;
+            chunk.Samples = arr;
+            pcmChunks.Add(chunk);
+            if (pcmChunks.Count > PcmQueueMax) pcmChunks.RemoveRange(0, pcmChunks.Count - PcmQueueMax);
+        }
+
         // 只在采集锁内拷贝样本并安排计算；FFT 在锁外执行，避免阻塞音频回调。
         private static float[] TakeFftSnapshotLocked(int gen, out int snapGen, out int snapToken, out int snapBins, out int snapRate)
         {
             snapGen = 0; snapToken = 0; snapBins = 0; snapRate = 0;
+            if (!fftEnabled || fftBusy || fftFill < fftSize) return null;
             long now = DateTime.UtcNow.Ticks;
-            if (fftBusy || fftFill < fftSize) return null;
             if (lastFrameTicks != 0 && now - lastFrameTicks < frameIntervalTicks) return null;
             fftBusy = true;
             fftToken++;
             lastFrameTicks = now;
             snapGen = gen; snapToken = fftToken; snapBins = targetBins; snapRate = sampleRate;
             float[] copy = new float[fftSize];
-            Array.Copy(sampleBuffer, copy, fftSize);
+            Array.Copy(sampleBuffer, 0, copy, 0, copy.Length);
             fftFill = 0;
             return copy;
         }
@@ -753,19 +1023,17 @@ namespace ExtraNCMHelper
                 int i0 = Math.Max(1, (int)Math.Floor(f0 * size / rateNow));
                 int i1 = Math.Min(half - 1, Math.Max(i0, (int)Math.Ceiling(f1 * size / rateNow)));
                 double mag = 0;
-                int count = 0;
                 for (int i = i0; i <= i1; i++)
                 {
                     double re = fftComplex[i].X, im = fftComplex[i].Y;
                     mag = Math.Max(mag, Math.Sqrt(re * re + im * im));
-                    count++;
                 }
                 double v = Math.Log10(1.0 + mag * 20.0) / 2.5;
                 result[b] = (float)Math.Max(0.0, Math.Min(1.0, v));
             }
             lock (gate)
             {
-                if (gen != generation || token != fftToken) return;
+                if (gen != generation || token != fftToken || !fftEnabled) return;
                 bins = result;
                 lastFrameAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 frameSeq++;
@@ -821,11 +1089,14 @@ namespace ExtraNCMHelper
         private object Dispatch(string method, Dictionary<string, object> p)
         {
             if (method == "ping") return new Dictionary<string, object> { { "pong", true }, { "pid", System.Diagnostics.Process.GetCurrentProcess().Id } };
-            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "overlayPage", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "audioFftProcess", true }, { "audioFftSources", new string[] { "netease", "system" } }, { "audioFftFrameMeta", true }, { "overlayPageMaxPerOwner", 4 }, { "overlayPageMaxGlobal", 8 }, { "version", "0.6.0" } };
+            if (method == "capabilities") return new Dictionary<string, object> { { "overlay", true }, { "overlayPage", true }, { "clickThrough", true }, { "hotkey", true }, { "windowRect", true }, { "roundedCorner", true }, { "fileDialog", true }, { "screenshot", true }, { "audioFft", true }, { "audioFftProcess", true }, { "audioFftSources", new string[] { "netease", "system" } }, { "audioFftFrameMeta", true }, { "audioStream", true }, { "audioStreamFormat", "f32le" }, { "audioStreamMaxChannels", 2 }, { "audioStreamChunkMsMin", 20 }, { "audioStreamChunkMsMax", 250 }, { "overlayPageMaxPerOwner", 4 }, { "overlayPageMaxGlobal", 8 }, { "version", "0.6.0" } };
             if (method == "quit") { form.BeginInvoke((Action)(() => Application.ExitThread())); return new Dictionary<string, object> { { "quitting", true } }; }
-            if (method == "audio.fft.start") return AudioFftCapture.Start(p);
-            if (method == "audio.fft.read") return AudioFftCapture.Read();
-            if (method == "audio.fft.stop") return AudioFftCapture.StopCapture();
+            if (method == "audio.fft.start") return AudioFftCapture.StartFft(p);
+            if (method == "audio.fft.read") return AudioFftCapture.ReadFft();
+            if (method == "audio.fft.stop") return AudioFftCapture.StopFft();
+            if (method == "audio.pcm.start") return AudioFftCapture.StartPcm(p);
+            if (method == "audio.pcm.read") return AudioFftCapture.ReadPcm(p);
+            if (method == "audio.pcm.stop") return AudioFftCapture.StopPcm();
             if (method == "overlay.showPage") return OpenPageOverlay(p);
             if (method == "overlay.updatePage" || method == "overlay.setBounds" || method == "overlay.setOpacity") return ControlPageOverlay(method, p);
             if (method == "overlay.create" || method == "overlay.update" || method == "overlay.show" || method == "overlay.hide" || method == "overlay.close" || method == "overlay.setClickThrough")

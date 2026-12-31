@@ -20,6 +20,16 @@ function copySubscriber(subscriber) {
   };
 }
 
+function copyPcmSubscriber(subscriber) {
+  return {
+    streamId: subscriber.streamId,
+    slug: subscriber.slug,
+    channels: subscriber.channels,
+    chunkMs: subscriber.chunkMs,
+    source: subscriber.source
+  };
+}
+
 function normalizeFftInt(value, min, max, fallback) {
   const n = Math.round(Number(value));
   if (!Number.isFinite(n)) return fallback;
@@ -69,6 +79,7 @@ export function createHelperOwnership() {
   const pages = new Map();
   let nextStreamId = 1;
   const fftSubscribers = new Map();
+  const pcmSubscribers = new Map();
 
   function ticketSlug(ticket) {
     return ticket && ticket.slug !== undefined && ticket.slug !== null ? String(ticket.slug) : '';
@@ -133,12 +144,13 @@ export function createHelperOwnership() {
   function owners() {
     return {
       overlay: { text: textOwner, pages: pageCounts(), pageCount: pages.size },
-      audioFft: { subscribers: fftList(), capture: fftCapture() }
+      audioFft: { subscribers: fftList(), capture: fftCapture() },
+      audioStream: { subscribers: pcmList(), capture: pcmCapture() }
     };
   }
 
   function hasAny() {
-    return !!(textOwner || textPending || pages.size > 0 || fftSubscribers.size > 0 || activeTickets.size > 0);
+    return !!(textOwner || textPending || pages.size > 0 || fftSubscribers.size > 0 || pcmSubscribers.size > 0 || activeTickets.size > 0);
   }
 
   function hasActiveOverlay(slug) {
@@ -287,14 +299,20 @@ export function createHelperOwnership() {
     return { bins: bins, fps: fps, source: source };
   }
 
+  function audioActiveSource() {
+    if (fftSubscribers.size > 0) return fftSubscribers.values().next().value.source;
+    if (pcmSubscribers.size > 0) return pcmSubscribers.values().next().value.source;
+    return null;
+  }
+
   function fftAdd(params) {
     const p = params && typeof params === 'object' ? params : {};
     const slug = String(p.slug || '');
     const bins = normalizeFftInt(p.bins, 8, 256, 64);
     const fps = normalizeFftInt(p.fps, 1, 30, 20);
     const source = p.source === 'system' ? 'system' : 'netease';
-    if (fftSubscribers.size > 0) {
-      const activeSource = fftSubscribers.values().next().value.source;
+    if (fftSubscribers.size > 0 || pcmSubscribers.size > 0) {
+      const activeSource = audioActiveSource();
       if (activeSource !== source) {
         return {
           ok: false,
@@ -352,6 +370,98 @@ export function createHelperOwnership() {
     });
     removed.forEach(function (subscriber) { fftSubscribers.delete(subscriber.streamId); });
     return removed;
+  }
+
+
+  // ---- PCM（openStream）订阅注册表：与 FFT 共用 nextStreamId 与逻辑 source ----
+  function pcmCapture() {
+    if (pcmSubscribers.size === 0) return null;
+    let channels = 1;
+    let chunkMs = 250;
+    let source = 'netease';
+    let first = true;
+    pcmSubscribers.forEach(function (subscriber) {
+      if (first) { source = subscriber.source; first = false; }
+      if (subscriber.channels > channels) channels = subscriber.channels;
+      if (subscriber.chunkMs < chunkMs) chunkMs = subscriber.chunkMs;
+    });
+    return { channels: channels, chunkMs: chunkMs, source: source };
+  }
+
+  function pcmAdd(params) {
+    const p = params && typeof params === 'object' ? params : {};
+    const slug = String(p.slug || '');
+    const channels = Number(p.channels) === 2 ? 2 : 1;
+    const chunkMs = normalizeFftInt(p.chunkMs, 20, 250, 40);
+    const source = p.source === 'system' ? 'system' : 'netease';
+    const activeSource = audioActiveSource();
+    if (activeSource && activeSource !== source) {
+      return {
+        ok: false,
+        error: 'audio.stream 正在以 ' + activeSource + ' 模式采集；请使用相同 source 或等待当前订阅结束',
+        activeSource: activeSource
+      };
+    }
+    const subscriber = { streamId: nextStreamId++, slug: slug, channels: channels, chunkMs: chunkMs, source: source };
+    pcmSubscribers.set(subscriber.streamId, subscriber);
+    return { ok: true, subscriber: copyPcmSubscriber(subscriber), capture: pcmCapture() };
+  }
+
+  function pcmGet(streamId) {
+    const subscriber = pcmSubscribers.get(Number(streamId));
+    return subscriber ? copyPcmSubscriber(subscriber) : null;
+  }
+
+  function pcmList() {
+    return Array.from(pcmSubscribers.values(), copyPcmSubscriber);
+  }
+
+  function pcmRemove(streamId, slug) {
+    const id = Number(streamId);
+    const subscriber = pcmSubscribers.get(id);
+    if (!subscriber) return { removed: false, stale: true, remaining: pcmSubscribers.size };
+    const who = slug === undefined || slug === null ? '' : String(slug);
+    if (who && subscriber.slug !== who) {
+      return { removed: false, error: 'audio.stream 订阅不属于当前插件', remaining: pcmSubscribers.size };
+    }
+    pcmSubscribers.delete(id);
+    return { removed: true, subscriber: copyPcmSubscriber(subscriber), remaining: pcmSubscribers.size, capture: pcmCapture() };
+  }
+
+  function pcmRemoveBySlug(slug) {
+    const who = String(slug || '');
+    const removed = [];
+    pcmSubscribers.forEach(function (subscriber) {
+      if (subscriber.slug === who) removed.push(copyPcmSubscriber(subscriber));
+    });
+    removed.forEach(function (subscriber) { pcmSubscribers.delete(subscriber.streamId); });
+    return { removed: removed, remaining: pcmSubscribers.size, capture: pcmCapture() };
+  }
+
+  function pcmClear() {
+    const removed = pcmList();
+    pcmSubscribers.clear();
+    return {
+      removedStreamIds: removed.map(function (s) { return s.streamId; }),
+      removedSlugs: removedSlugsOf(removed),
+      remaining: 0,
+      shouldStop: removed.length > 0
+    };
+  }
+
+  function pcmReleaseUnloaded(loadedSet) {
+    const removed = [];
+    pcmSubscribers.forEach(function (subscriber) {
+      if (!loadedSet.has(subscriber.slug)) removed.push(copyPcmSubscriber(subscriber));
+    });
+    removed.forEach(function (subscriber) { pcmSubscribers.delete(subscriber.streamId); });
+    const remaining = pcmSubscribers.size;
+    return {
+      removedStreamIds: removed.map(function (s) { return s.streamId; }),
+      removedSlugs: removedSlugsOf(removed),
+      remaining: remaining,
+      shouldStop: removed.length > 0 && remaining === 0
+    };
   }
 
   function removedSlugsOf(removed) {
@@ -434,6 +544,14 @@ export function createHelperOwnership() {
     fftCapture: fftCapture,
     fftRemove: fftRemove,
     fftRemoveBySlug: fftRemoveBySlug,
-    fftClear: fftClear
+    fftClear: fftClear,
+    pcmAdd: pcmAdd,
+    pcmGet: pcmGet,
+    pcmList: pcmList,
+    pcmCapture: pcmCapture,
+    pcmRemove: pcmRemove,
+    pcmRemoveBySlug: pcmRemoveBySlug,
+    pcmClear: pcmClear,
+    pcmReleaseUnloaded: pcmReleaseUnloaded
   };
 }

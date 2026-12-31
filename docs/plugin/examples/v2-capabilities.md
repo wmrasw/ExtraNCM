@@ -109,6 +109,33 @@ if (stream.available) await stream.close(); // 只移除本次订阅；最后一
 
 多插件、同插件多次调用可并发订阅并共享一路 helper 采集，各自获得唯一 `streamId`；`close()` / 卸载只移除自己的订阅。采集源是 capture 级：活跃采集以逻辑 source X 运行时，请求不同 source 会返回 `{ available:false, error:'audio.fft 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`。`source:'netease'` 在旧 Windows（低于 build 20348；Windows 11 / Server 2022+ 才支持进程 loopback）、缺少客户端/PID 或采集失败时会回退系统 loopback，以 `sourceUsed` / `fallback` / `fallbackReason` 判断实际来源；helper 不可用或启动失败时返回 `available:false`，插件应降级。完整限制见 [helper.md](../../framework/helper.md)。
 
+## audio.stream
+
+~~~json
+{
+  "permissions": ["audio.stream"]
+}
+~~~
+
+~~~js
+// 插件自行计算 RMS / FFT / 波形；宿主只给处理后的 PCM（Float32LE，-1..1）
+const stream = await ctx.audio.openStream({
+  channels: 1, chunkMs: 40, source: "netease",
+  onData: (pcm, meta) => {
+    let sum = 0;
+    for (let i = 0; i < pcm.length; i++) sum += pcm[i] * pcm[i];
+    const rms = Math.sqrt(sum / Math.max(1, pcm.length));
+    // meta: { at, sentAt, receivedAt, streamId, seq, sampleRate, channels, frames, sourceUsed, fallback }
+  },
+  onError: (err) => {},
+  onClosed: (reason) => {}
+});
+// 返回 { available, streamId, channels, chunkMs, format:"f32le", sampleRate, captureChannels, source, sourceUsed, fallback, fallbackReason?, getSnapshot(), close() }
+if (stream.available) await stream.close();
+~~~
+
+与 `openFFT` 共享 helper 采集与 source 仲裁（可同时订阅，需相同 source）；`chunkMs` 20–250（默认 40）；不重采样，按 `meta.sampleRate` 处理；`channels=2` 时 PCM 为交错立体声。`audio.stream` 是独立权限（含原始音频，可被插件录音/转存）；仅需频谱可视化时优先用 `audio.fft`。完整限制见 [helper.md](../../framework/helper.md)。
+
 ## ctx.menu（payload 级原生右键菜单）
 
 无需权限；ExtraNCM ≥ 1.1.33。`ctx.menu` 只改 `winhelper.popupMenu` 的 payload，不渲染 HTML，也不改原生菜单 CSS。完整可安装示例见 [menu-custom](./menu-custom)。

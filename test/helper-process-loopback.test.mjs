@@ -32,5 +32,9 @@ test('helper process loopback: 根 PID 回退只接受可验证存活或完整�
   assert.match(loopback, /if \(parents\.ContainsKey\(pid\) && IsProcessRunning\(pid\)\)/);
   assert.match(loopback, /PickFallbackRoot\(liveCandidates\)/);
   assert.match(loopback, /if \(!IsProcessRunning\(bestPid\)\)/);
-  assert.ok(helper.includes('StartSystem(wantedBins, wantedFps, ProcessLoopbackCapture.SourceNetease, true, reason)'), '进程 loopback 失败应回退系统采集并带 fallback 元数据');
+  assert.ok(helper.includes('StartSystemCapture(ProcessLoopbackCapture.SourceNetease, true, reason)'), '进程 loopback 失败应回退系统采集并带 fallback 元数据');
+  assert.ok(helper.includes('"audioStream", true'));
+  assert.ok(helper.includes('"audioStreamFormat", "f32le"'));
+  assert.ok(helper.includes('audio.pcm.start') && helper.includes('audio.pcm.read') && helper.includes('audio.pcm.stop'));
+  assert.ok(helper.includes('AppendPcmFrameLocked') && helper.includes('FinishPcmChunkLocked'));
 });

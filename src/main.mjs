@@ -26,6 +26,7 @@ import { createSafetyState } from './host/safety.mjs';
 import { createHelperManager } from './host/helper.mjs';
 import { createHelperOwnership } from './host/helper-ownership.mjs';
 import { createAudioFftService } from './host/audio-fft-service.mjs';
+import { createAudioStreamService } from './host/audio-stream-service.mjs';
 import { notifyOverlayClosedOnHelperExit } from './host/helper-exit.mjs';
 import { createMountResolver } from './host/mount.mjs';
 import { createSecretStore } from './host/secrets.mjs';
@@ -455,6 +456,16 @@ const audioFftService = createAudioFftService({
   log: log
 });
 function audioFft(action, params, context) { return audioFftService.action(action, params, context); }
+const audioStreamService = createAudioStreamService({
+  ownership: helperOwnership,
+  requestHelper: function (method, params, timeoutMs) { return helper.request(method, params, timeoutMs); },
+  resolveTargetPids: async function () {
+    try { await refreshClientProcess(); } catch (e) {}
+    return listClientPids();
+  },
+  log: log
+});
+function audioStream(action, params, context) { return audioStreamService.action(action, params, context); }
 
 function handleHelperEvent(msg) {
   if (!msg) return;
@@ -493,7 +504,10 @@ function handleHelperExit(info) {
   const released = helperOwnership.releaseAll();
   if (released.overlayOwners.length) log('helper.overlay owners released on helper exit:', released.overlayOwners.join(','), (info && info.code) || '');
   audioFftService.reset('helper exited');
+  const pcmReleased = helperOwnership.pcmClear();
+  audioStreamService.reset('helper exited');
   if (released.audioFft.removedStreamIds.length) log('audio.fft subscriptions released on helper exit:', released.audioFft.removedStreamIds.length);
+  if (pcmReleased.removedStreamIds.length) log('audio.stream subscriptions released on helper exit:', pcmReleased.removedStreamIds.length);
   const pages = before && Array.isArray(before.pages) ? before.pages : [];
   if (pages.length) notifyOverlayClosedOnHelperExit(loader, pages, log);
 }
@@ -513,6 +527,9 @@ function releaseHelperResources(loaded) {
     helper.request('overlay.close', { ownerSlug: owner, reason: 'host' }, 2500).catch(function () {});
   }
   audioFftService.afterSubscribersChange(released);
+  const loadedSet = new Set(Array.isArray(loaded) ? loaded.map(String) : []);
+  const pcmReleased = helperOwnership.pcmReleaseUnloaded(loadedSet);
+  audioStreamService.afterSubscribersChange(pcmReleased);
 }
 
 // 页面 reload 后旧页面的 loaded 上报有 200ms 防抖（plugins.js scheduleRuntimeStatus），
@@ -1652,6 +1669,8 @@ host = await startHost({
   removeMarketSource: (id) => market.removeSource(id),
   audioFft: audioFft,
   audioFftStatus: () => audioFftService.status(),
+  audioStream: audioStream,
+  audioStreamStatus: () => audioStreamService.status(),
   pluginMarketSource: (slug, body) => {
     const action = String((body && body.action) || 'list');
     if (action === 'add') return market.addSource(body.url || body.baseUrl, body.name, { ownerSlug: slug });
@@ -1766,6 +1785,11 @@ host = await startHost({
     owners.audioFft = {
       subscribers: owners.audioFft.subscribers,
       capture: actual ? { bins: actual.bins, fps: actual.fps, source: actual.source } : null
+    };
+    const streamActual = audioStreamService.status().capture;
+    owners.audioStream = {
+      subscribers: owners.audioStream ? owners.audioStream.subscribers : [],
+      capture: streamActual ? { channels: streamActual.channels, chunkMs: streamActual.chunkMs, source: streamActual.source } : null
     };
     return Object.assign({}, helper.status(), { owners: owners });
   },

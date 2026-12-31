@@ -208,6 +208,46 @@ export interface ExtraNCMFftStream {
   close(): Promise<boolean | unknown>;
 }
 
+export interface ExtraNCMPcmFrameMeta {
+  /** 采集块时间（helper 采集侧 UTC ms）。 */
+  at: number | null;
+  sentAt: number | null;
+  receivedAt: number;
+  streamId?: number | null;
+  /** 本订阅分块序号（递增）。 */
+  seq?: number | null;
+  sampleRate?: number | null;
+  channels?: number | null;
+  /** 本块每声道采样帧数（pcm.length / channels）。 */
+  frames?: number | null;
+  sourceUsed?: 'netease' | 'system' | null;
+  fallback?: boolean;
+}
+
+export interface ExtraNCMPcmSnapshot {
+  pcm: Float32Array;
+  meta: ExtraNCMPcmFrameMeta;
+}
+
+export interface ExtraNCMPcmStream {
+  available: boolean;
+  error?: string;
+  streamId?: number;
+  /** 请求 / 实际适配的声道数（1=mono，2=stereo 交错）。 */
+  channels?: number;
+  chunkMs?: number;
+  format?: 'f32le';
+  sampleRate?: number;
+  source?: 'netease' | 'system';
+  sourceUsed?: 'netease' | 'system';
+  fallback?: boolean;
+  fallbackReason?: string;
+  activeSource?: 'netease' | 'system';
+  /** 最近一块 PCM 快照（副本）；尚无帧或不可用时为 null。 */
+  getSnapshot(): ExtraNCMPcmSnapshot | null;
+  close(): Promise<boolean | unknown>;
+}
+
 export interface ExtraNCMAudio {
   openFFT(options: {
     bins?: number;
@@ -220,6 +260,18 @@ export interface ExtraNCMAudio {
     /** 流关闭时回调一次（reason: 'plugin' | 'error'）。 */
     onClosed?: (reason: string) => void;
   }): Promise<ExtraNCMFftStream>;
+  /** 需要权限 audio.stream：订阅处理后的 PCM（Float32LE，-1..1），由插件自行做 FFT/波形/节拍分析。与 openFFT 共享 helper 采集。 */
+  openStream(options: {
+    /** 1（默认）或 2；2 为立体声交错。 */
+    channels?: 1 | 2;
+    /** 每块目标时长 20–250ms（默认 40）；实际 frames 以 meta.frames 为准。 */
+    chunkMs?: number;
+    /** 'netease'（默认，进程树 loopback，失败回退 system）/ 'system'；其它值 reject。 */
+    source?: 'netease' | 'system';
+    onData?: (pcm: Float32Array, meta: ExtraNCMPcmFrameMeta) => void;
+    onError?: (error: Error) => void;
+    onClosed?: (reason: string) => void;
+  }): Promise<ExtraNCMPcmStream>;
 }
 
 export interface ExtraNCMMarketSource {

@@ -10,10 +10,19 @@
 - `ctx.audio.openFFT` 帧与生命周期改进（向后兼容）：`meta` 增量提供 `seq`、`sampleRate`、`channels`、`sourceUsed`、`fallback`、`fallbackReason`；`at` 使用 helper 采集帧时间（旧 helper 回退 host 时间/`null` seq）；host 按 `seq` 去重 SSE（旧 helper 退回 `at`）；新增 `onError(error)` / `onClosed(reason)` 回调与 `getSnapshot()` 最近帧快照；`close()` 幂等并清理 SSE/触发回调；`source` 仅接受 `netease`/`system`，其它值 reject；返回对象补 `sampleRate`/`channels`。
 - 文档/类型：`docs/plugin/{api-reference-v2,spec-v2,stability,api-coverage,permissions,development-guide,examples/v2-capabilities}.md`、`docs/framework/helper.md`、`types/extrancm-plugin.d.ts` 与脚手架类型同步 helper 0.6.0 与 openFFT 增量。
 
+### Added
+
+- `ctx.audio.openStream`（权限 **`audio.stream`**，与 `audio.fft` 分离）：共享采集的 PCM 流——Float32LE、-1..1、`channels` 1（mono 下混）/2（stereo 交错）、`chunkMs` 20–250（默认 40）、不重采样（按 `meta.sampleRate` 处理）；与 `openFFT` 共享 helper 采集与逻辑 source 仲裁，可同时订阅；每订阅 `streamId`/`seq`/队列，插件需自行做 FFT/波形/RMS/节拍；`getSnapshot()` 返回最近 `{ pcm, meta }` 副本；`onError`/`onClosed` 各一次、`close()` 幂等。
+- helper 0.6.0（与 Phase 1 同一未发布版本）：音频引擎共享一路采集，新增 `audio.pcm.start/read/stop`（`audio.pcm.read { afterSeq }` 返回 base64 Float32LE 块）；`audio.fft.*` 与 `audio.pcm.*` 可同时启停（任一输出停止仅在另一输出无订阅时真正停止采集）；capabilities 增 `audioStream:true`、`audioStreamFormat:'f32le'`、`audioStreamMaxChannels:2`、`audioStreamChunkMsMin:20`、`audioStreamChunkMsMax:250`；暂不支持的 helper 仍是 0.5.0 兼容。
+- host：`src/host/audio-stream-service.mjs`（多订阅共享 PCM、按订阅声道/分块适配、有界队列、升档/失败回滚、helper 退出/卸载清理）；`POST /api/audio/stream`（start/stop/read/peek，能力票据+`audio.stream` 权限）、`GET /api/audio/stream/events`（SSE，base64 PCM+meta，终态错误帧）、`GET /api/audio/stream/status`；`/api/helper/status` 增 `owners.audioStream`。
+- runtime `ctx.audio.openStream`：base64→Float32Array、meta 透传、`getSnapshot()`、`onError/onClosed`、`close()` 幂等/SSE 清理、`channels` 仅 1/2 与 `source` 仅 `netease`/`system` 校验；`src/host/plugin-validate.mjs` KNOWN_PERMISSIONS 加 `audio.stream`；UI 权限文案、`types/extrancm-plugin.d.ts`、脚手架类型与 `docs/plugin/*`、`docs/framework/helper.md` 同步。
+- 测试：`test/audio-stream-service.test.mjs`（4）、`test/audio-stream-sse.test.mjs`（2）、`test/helper-ownership.test.mjs` 增 PCM 注册表/跨 FFT source 仲裁、`test/plugin-validate`/`plugin-runtime-contract`/`helper-process-loopback` 覆盖。
+
 ### Verification
 
-- helper 0.6.0 构建通过（`extrancm-helper.exe` 87,040 B，sha256 `2aa98508f761e4c4aa291997aa2b53a68e4ad856b9dc17df1f2d6064a42c3bf3`）；直连 RPC：`at/seq` 随播放中的 440Hz 测试音递增、bins 非零（max ≈ 0.17），`stop` 正常。
-- main **372 pass**；`npm run check` 201 文件 0 失败；`check:links` 47 文件。
+- helper 0.6.0 构建通过（`extrancm-helper.exe` 92,160 B，sha256 `93d678e9ba37849abfb5dc14de9e7642b8aa3f0deaa42b7e5210bc0ca9827b35`）；直连 RPC：`at/seq` 随播放中的 440Hz 测试音递增、bins 非零（max ≈ 0.17）；FFT+PCM 同时采集（48kHz/2ch，PCM 40ms=1920 帧 max≈0.37，mono 20ms=960 帧）；PCM stop 后 FFT 继续、两输出独立停止。
+- host service + 真实 helper 联调：`openFFT` 与 `openStream` 共享采集（FFT 16 bins/10fps + PCM 2ch/40ms），PCM 61 块/3.5s、max≈0.37、FFT 非零/seq 递增；PCM 停止后 FFT 继续；随后 mono/20ms 重启正常；全部停止后 capture 清空。
+- main **380 pass**；`npm run check` 204 文件 0 失败；`check:links` 47 文件。
 
 ## [1.1.44] - 2026-12-31
 

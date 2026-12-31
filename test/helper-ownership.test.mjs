@@ -28,7 +28,8 @@ test('helper ownership: owners/overlayState summaries, copies and raw availabili
   const own = createHelperOwnership();
   assert.deepEqual(own.owners(), {
     overlay: { text: null, pages: {}, pageCount: 0 },
-    audioFft: { subscribers: [], capture: null }
+    audioFft: { subscribers: [], capture: null },
+    audioStream: { subscribers: [], capture: null }
   });
   assert.deepEqual(own.overlayState(), { text: null, pages: [], pageCount: 0 });
   assert.equal(own.canUseRawOverlay(), true);
@@ -60,7 +61,8 @@ test('helper ownership: owners/overlayState summaries, copies and raw availabili
     audioFft: {
       subscribers: [{ streamId: 1, slug: 'a', bins: 128, fps: 10, source: 'netease' }],
       capture: { bins: 128, fps: 10, source: 'netease' }
-    }
+    },
+    audioStream: { subscribers: [], capture: null }
   });
   assert.deepEqual(own.overlayState(), {
     text: 'a',
@@ -609,7 +611,8 @@ test('releaseAll clears overlay and FFT state and reports released resources', (
   });
   assert.deepEqual(own.owners(), {
     overlay: { text: null, pages: {}, pageCount: 0 },
-    audioFft: { subscribers: [], capture: null }
+    audioFft: { subscribers: [], capture: null },
+    audioStream: { subscribers: [], capture: null }
   });
   assert.deepEqual(own.overlayState(), { text: null, pages: [], pageCount: 0 });
   assert.equal(own.hasAny(), false);
@@ -1023,4 +1026,47 @@ test('overlay epoch: loaded 状态上报不打断在途 showPage；仅被卸载 
   assert.equal(own2.commitOverlay(inFlight, { id: 'w-late' }), false, 'closeAny 后迟到的 showPage 不得重新登记');
   assert.equal(own2.owners().overlay.pageCount, 0);
   assert.equal(own2.hasAny(), false);
+});
+
+test('audio.stream: PCM 订阅注册表、与 FFT 共用 source 仲裁与 streamId', () => {
+  const own = createHelperOwnership();
+  const p1 = own.pcmAdd({ slug: 'a', channels: 2, chunkMs: 40, source: 'system' });
+  assert.equal(p1.ok, true);
+  assert.deepEqual(p1.subscriber, { streamId: 1, slug: 'a', channels: 2, chunkMs: 40, source: 'system' });
+  assert.deepEqual(p1.capture, { channels: 2, chunkMs: 40, source: 'system' });
+  const p2 = own.pcmAdd({ slug: 'b', channels: 1, chunkMs: 20, source: 'system' });
+  assert.equal(p2.ok, true);
+  assert.deepEqual(p2.subscriber, { streamId: 2, slug: 'b', channels: 1, chunkMs: 20, source: 'system' });
+  assert.deepEqual(p2.capture, { channels: 2, chunkMs: 20, source: 'system' });
+  assert.deepEqual(own.pcmList().map((s) => s.streamId), [1, 2]);
+  assert.deepEqual(own.pcmGet(2), { streamId: 2, slug: 'b', channels: 1, chunkMs: 20, source: 'system' });
+  const busy = own.pcmAdd({ slug: 'c', channels: 1, chunkMs: 40, source: 'netease' });
+  assert.equal(busy.ok, false);
+  assert.match(busy.error, /audio\.stream 正在以 system 模式采集/);
+  assert.equal(busy.activeSource, 'system');
+  // FFT 与 PCM 交叉 source 冲突
+  const fftBusy = own.fftAdd({ slug: 'f', bins: 16, fps: 10, source: 'netease' });
+  assert.equal(fftBusy.ok, false);
+  assert.equal(fftBusy.activeSource, 'system');
+  assert.deepEqual(own.owners().audioStream.capture, { channels: 2, chunkMs: 20, source: 'system' });
+  assert.equal(own.pcmRemove(1, 'b').removed, false);
+  const rem = own.pcmRemove(1, 'a');
+  assert.equal(rem.removed, true);
+  assert.equal(rem.remaining, 1);
+  assert.equal(own.pcmRemoveBySlug('b').removed.length, 1);
+  assert.equal(own.pcmCapture(), null);
+  // PCM 清空后 FFT 可占 source；PCM 再请求时被 FFT 拒绝
+  const f1 = own.fftAdd({ slug: 'f2', bins: 16, fps: 10, source: 'netease' });
+  assert.equal(f1.ok, true);
+  const p3 = own.pcmAdd({ slug: 'c', channels: 1, chunkMs: 40, source: 'system' });
+  assert.equal(p3.ok, false);
+  assert.equal(p3.activeSource, 'netease');
+  assert.equal(own.pcmAdd({ slug: 'c', channels: 1, chunkMs: 40, source: 'netease' }).ok, true);
+  const rel = own.pcmReleaseUnloaded(new Set());
+  assert.equal(rel.shouldStop, true);
+  assert.equal(rel.removedSlugs[0], 'c');
+  assert.equal(own.pcmCapture(), null);
+  own.pcmClear();
+  own.fftClear();
+  assert.equal(own.hasAny(), false);
 });

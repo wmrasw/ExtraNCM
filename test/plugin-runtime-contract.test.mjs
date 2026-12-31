@@ -27,6 +27,18 @@ test('runtime audio.fft: 多订阅 streamId 透传与回退元数据保留', () 
   assert.match(plugins, /sampleRate: r\.sampleRate != null \? r\.sampleRate : null/);
 });
 
+test('runtime audio.stream: PCM 事件解码、回调、快照与 source/channels 校验', () => {
+  assert.match(plugins, /openStream: function \(opts\)/);
+  assert.match(plugins, /audio\.stream source 仅支持 netease 或 system/);
+  assert.match(plugins, /audio\.stream channels 仅支持 1 或 2/);
+  assert.match(plugins, /function decodePcm\(b64\)/);
+  assert.match(plugins, /new Float32Array\(bytes\.buffer, 0, usable \/ 4\)/);
+  assert.match(plugins, /\/api\/audio\/stream\/events\?token=/);
+  assert.match(plugins, /action: 'stop', slug: rec\.slug, streamId: streamId/);
+  assert.match(plugins, /getSnapshot: function \(\) \{[\s\S]{0,160}lastSnapshot\.pcm/);
+  assert.match(plugins, /options\.onData\(pcm, meta\)/);
+});
+
 test('runtime market.addSource: 不发送会被忽略的输入 id', () => {
   assert.doesNotMatch(plugins, /action: 'add'[^\n]*id: src\.id/);
 });

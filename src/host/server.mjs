@@ -209,7 +209,7 @@ export function startHost(opts) {
       }
       return;
     }
-    const queryTokenOk = (route === '/api/audio/fft/stream' || route === '/api/runtime/actions/stream') && req.method === 'GET' && url.searchParams.get('token') === token;
+    const queryTokenOk = (route === '/api/audio/fft/stream' || route === '/api/audio/stream/events' || route === '/api/runtime/actions/stream') && req.method === 'GET' && url.searchParams.get('token') === token;
     if (route.indexOf('/api/') === 0 && !queryTokenOk && req.headers['x-extrancm-token'] !== token && req.headers['betterncm_api_key'] !== token) {
       sendJSON(res, 401, { ok: false, error: 'bad token' }); return;
     }
@@ -427,6 +427,18 @@ export function startHost(opts) {
       return;
     }
     if (route === '/api/audio/fft/status' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.audioFftStatus() }); return; }
+    if (route === '/api/audio/stream' && req.method === 'POST') {
+      try {
+        const body = await readBody(req);
+        const slug = requireSlugPermission(req, opts, body, 'audio.stream');
+        const action = String(body.action || '');
+        if (['start', 'stop', 'read', 'peek'].indexOf(action) < 0) throw new Error('unknown action: ' + action);
+        const result = await opts.audioStream(action, body.params || {}, { slug: slug || '' });
+        sendJSON(res, 200, { ok: true, result: result });
+      } catch (e) { sendRouteError(res, e); }
+      return;
+    }
+    if (route === '/api/audio/stream/status' && req.method === 'GET') { sendJSON(res, 200, { ok: true, result: opts.audioStreamStatus() }); return; }
     if (route === '/api/audio/fft/stream' && req.method === 'GET') {
       try {
         if (url.searchParams.get('token') !== token) throw new Error('forbidden');
@@ -490,6 +502,62 @@ export function startHost(opts) {
             lastSentAt = now;
             writeData(Object.assign({}, result, { sentAt: now }));
             schedule(Math.max(1, targetInterval - Math.max(0, Date.now() - now)));
+          }).catch(function (e) {
+            if (closed) return;
+            writeData({ available: false, error: String((e && e.message) || e), streamId: streamId });
+            schedule(25);
+          });
+        };
+        req.on('close', stop);
+        send();
+      } catch (e) {
+        sendJSON(res, 200, { ok: false, error: String((e && e.message) || e) });
+      }
+      return;
+    }
+    if (route === '/api/audio/stream/events' && req.method === 'GET') {
+      try {
+        if (url.searchParams.get('token') !== token) throw new Error('forbidden');
+        const cap = opts.resolveCapability(url.searchParams.get('capability') || '');
+        if (!cap) throw new Error('无效的插件能力票据');
+        opts.requirePermission(cap.slug, 'audio.stream');
+        const streamIdRaw = url.searchParams.get('streamId') || '';
+        const streamId = Number(streamIdRaw);
+        if (!streamIdRaw || !Number.isFinite(streamId)) throw new Error('缺少或无效的 streamId');
+        const pre = await opts.audioStream('peek', { streamId: streamId }, { slug: cap.slug });
+        if (!pre || pre.available === false) throw new Error((pre && pre.error) || 'audio.stream 未启动');
+        res.writeHead(200, Object.assign({}, CORS, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache, no-transform',
+          'connection': 'keep-alive',
+          'x-accel-buffering': 'no'
+        }));
+        res.write(': connected\n\n');
+        const pollMs = Math.max(4, Math.min(20, Math.floor((Number(pre.chunkMs) || 40) / 4)));
+        let closed = false;
+        let timer = null;
+        let lastErrorKey = '';
+        const stop = function () { closed = true; if (timer) { clearTimeout(timer); timer = null; } };
+        const schedule = function (ms) { if (!closed) timer = setTimeout(send, Math.max(1, ms)); };
+        const writeData = function (obj) { try { res.write('data: ' + JSON.stringify(obj) + '\n\n'); } catch (e) { stop(); } };
+        const send = function () {
+          if (closed) return;
+          timer = null;
+          Promise.resolve(opts.audioStream('read', { streamId: streamId }, { slug: cap.slug })).then(function (result) {
+            if (closed) return;
+            const now = Date.now();
+            if (!result || result.available === false) {
+              const errText = String((result && result.error) || 'audio.stream 不可用');
+              const key = 'err:' + errText;
+              if (key !== lastErrorKey) { lastErrorKey = key; writeData({ available: false, error: errText, streamId: streamId, sentAt: now }); }
+              if (/订阅不存在|不属于当前插件|未启动/.test(errText)) { try { res.end(); } catch (e) {} stop(); return; }
+              schedule(25);
+              return;
+            }
+            lastErrorKey = '';
+            if (result.pending) { schedule(pollMs); return; }
+            writeData({ available: true, seq: result.seq, at: result.at, sentAt: now, streamId: streamId, channels: result.channels, sampleRate: result.sampleRate, frames: result.frames, pcm: result.pcm });
+            schedule(pollMs);
           }).catch(function (e) {
             if (closed) return;
             writeData({ available: false, error: String((e && e.message) || e), streamId: streamId });

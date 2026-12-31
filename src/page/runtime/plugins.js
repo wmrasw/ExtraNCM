@@ -521,6 +521,111 @@ function libraryTarget(libSlug) {
               }
             });
           });
+        },
+        openStream: function (opts) {
+          var options = opts || {};
+          if (options.channels != null && Number(options.channels) !== 1 && Number(options.channels) !== 2) {
+            return Promise.reject(new Error('audio.stream channels 仅支持 1 或 2'));
+          }
+          var channels = Number(options.channels) === 2 ? 2 : 1;
+          var chunkMs = Math.max(20, Math.min(250, Math.round(Number(options.chunkMs) || 40)));
+          var source = options.source == null || options.source === '' ? 'netease' : String(options.source);
+          if (source !== 'netease' && source !== 'system') {
+            return Promise.reject(new Error('audio.stream source 仅支持 netease 或 system'));
+          }
+          function decodePcm(b64) {
+            if (typeof b64 !== 'string' || !b64) return new Float32Array(0);
+            var bin = atob(b64);
+            var usable = bin.length - (bin.length % 4);
+            var bytes = new Uint8Array(usable);
+            for (var i = 0; i < usable; i++) bytes[i] = bin.charCodeAt(i);
+            return new Float32Array(bytes.buffer, 0, usable / 4);
+          }
+          return ctxPost('/api/audio/stream', {
+            action: 'start', slug: rec.slug,
+            params: { channels: channels, chunkMs: chunkMs, source: source }
+          }).then(function (started) {
+            if (!started) throw new Error('audio.stream start failed');
+            if (started.available === false) {
+              return Object.assign({}, started, {
+                available: false,
+                error: started.error || 'helper 不可用',
+                getSnapshot: function () { return null; },
+                close: function () { return Promise.resolve(false); }
+              });
+            }
+            var closed = false;
+            var streamId = started.streamId != null ? started.streamId : null;
+            var es = null;
+            var lastSnapshot = null;
+            function emit(name, arg) { try { if (typeof options[name] === 'function') options[name](arg); } catch (e) {} }
+            function shutdown(reason, err) {
+              if (closed) return false;
+              closed = true;
+              if (es) { try { es.close(); } catch (e) {} es = null; }
+              if (reason !== 'plugin' && streamId != null) {
+                try { ctxPost('/api/audio/stream', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () {}); } catch (e) {}
+              }
+              if (err) emit('onError', err);
+              emit('onClosed', reason);
+              return true;
+            }
+            try {
+              var esUrl = state.hostUrl + '/api/audio/stream/events?token=' + encodeURIComponent(state.token) + '&capability=' + encodeURIComponent(capability) + (streamId != null ? '&streamId=' + encodeURIComponent(streamId) : '');
+              es = new EventSource(esUrl);
+              es.onmessage = function (ev) {
+                if (closed) return;
+                var r = null;
+                try { r = JSON.parse(ev.data); } catch (e) { return; }
+                if (r && r.available) {
+                  var pcm;
+                  try { pcm = decodePcm(r.pcm); } catch (e) { pcm = new Float32Array(0); }
+                  var meta = {
+                    at: r.at != null ? r.at : null,
+                    sentAt: r.sentAt != null ? r.sentAt : null,
+                    receivedAt: Date.now(),
+                    streamId: streamId,
+                    seq: r.seq != null ? r.seq : null,
+                    sampleRate: r.sampleRate != null ? r.sampleRate : null,
+                    channels: r.channels != null ? r.channels : null,
+                    frames: r.frames != null ? r.frames : (pcm.length / (Number(r.channels) || 1)),
+                    sourceUsed: started.sourceUsed || null,
+                    fallback: started.fallback === true
+                  };
+                  lastSnapshot = { pcm: new Float32Array(pcm), meta: meta };
+                  if (typeof options.onData === 'function') {
+                    try { options.onData(pcm, meta); } catch (e) {}
+                  }
+                  return;
+                }
+                if (r && r.available === false) {
+                  shutdown('error', new Error(String(r.error || 'audio.stream 不可用')));
+                }
+              };
+              es.onerror = function () {
+                if (closed) return;
+                shutdown('error', new Error('audio.stream 流已中断'));
+              };
+            } catch (e) {
+              if (es && es.close) es.close();
+              // start 已成功建立订阅；EventSource 构造失败时必须解除该订阅，避免遗留在 host 中。
+              try { ctxPost('/api/audio/stream', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () {}); } catch (err) {}
+              return { available: false, error: String((e && e.message) || e), getSnapshot: function () { return null; }, close: function () { return Promise.resolve(false); } };
+            }
+            return Object.assign({}, started, {
+              available: true,
+              streamId: streamId,
+              getSnapshot: function () {
+                if (!lastSnapshot) return null;
+                return { pcm: new Float32Array(lastSnapshot.pcm), meta: Object.assign({}, lastSnapshot.meta) };
+              },
+              close: function () {
+                if (closed) return Promise.resolve(false);
+                shutdown('plugin', null);
+                return ctxPost('/api/audio/stream', { action: 'stop', slug: rec.slug, streamId: streamId }).catch(function () { return false; });
+              }
+            });
+          });
         }
       };
     }

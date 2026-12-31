@@ -425,6 +425,47 @@ if (stream.available) {
 
 `close()` 应放在 dispose 中。`source:'netease'` 在旧 Windows 或无法捕获客户端进程时可能回退为 `sourceUsed:'system'`，请以 `sourceUsed`/`fallback` 判断实际来源并降级。
 
+### `ctx.audio.openStream(options)`
+
+需要权限：`audio.stream`（与 `audio.fft` 分开；传输处理后的 PCM，可含原始音频，安装/授权前请确认插件可信）。依赖可选 helper；helper 缺失/启动失败时 resolve `{ available:false, error, getSnapshot(), close() }`（插件应降级）。与 `openFFT` 共享 helper 采集与逻辑 source 仲裁；插件可同时订阅两者（需相同 source）。
+
+| option | 默认 | 说明 |
+|---|---|---|
+| `channels` | 1 | 1=mono 下混；2=stereo 交错；其它值 reject |
+| `chunkMs` | 40 | 20–250；每块目标时长；实际 `frames = round(sampleRate * chunkMs / 1000)`（采集粒度/跨订阅合并可能使块略大，以 `meta.frames` 为准） |
+| `source` | `'netease'` | 同 openFFT：`'netease'` 进程树 loopback（失败回退系统输出）/ `'system'` 显式全系统输出；其它值 reject |
+| `onData(pcm, meta)` | - | `pcm` 为 `Float32Array`（-1..1，单声道或交错立体声）；`meta` 见下 |
+| `onError(error)` | - | 流中断/终态错误时回调一次（open 阶段返回 `available:false` 不触发） |
+| `onClosed(reason)` | - | 流关闭时回调一次；`reason` 为 `'plugin'` 或 `'error'` |
+
+返回对象：`{ available, streamId, channels, chunkMs, format:'f32le', sampleRate, captureChannels, source, sourceUsed, fallback, fallbackReason?, getSnapshot(), close() }`
+
+- 格式：**Float32LE PCM**，值域 -1..1，**不重采样**；`sampleRate` 为实际采集采样率（helper 进程 loopback 44.1kHz；系统输出通常 44.1/48kHz），插件必须按 `meta.sampleRate` 处理。`channels` 为订阅适配后的声道数（宿主按需 mono 下混 / stereo 上混）。
+- `meta` 为 `{ at, sentAt, receivedAt, streamId, seq, sampleRate, channels, frames, sourceUsed, fallback }`；`seq` 为本订阅递增分块序号；`frames = pcm.length / channels`；`at` 为 helper 采集分块时间（UTC ms）。
+- `getSnapshot()` 返回最近一块 `{ pcm, meta }` 副本（无块/不可用返回 null）；`close()` 幂等，只移除本订阅；最后 PCM 订阅离开停止 PCM 输出（仍有 FFT 订阅时 helper 采集保持）；插件卸载/禁用/页面重载自动清理。
+- source 冲突（跨 FFT/PCM 统一）：PCM 侧 resolve `{ available:false, error:'audio.stream 正在以 X 模式采集；请使用相同 source 或等待当前订阅结束', activeSource:'X', close }`；FFT 侧错误信息为 `audio.fft ...`。
+- 共享采集：PCM 配置取活跃 PCM 订阅的 max `channels` / min `chunkMs`；需要升档时重配置 helper（可能短暂停采）；单个订阅离开不降档，直到全部订阅停止。每订阅有界队列，慢消费者丢旧块；不保证多订阅间逐样本对齐。
+- helper `0.6.0` 新增 `audio.pcm.start/read/stop`（见 [helper.md](../framework/helper.md)）；capabilities 含 `audioStream:true`、`audioStreamFormat:'f32le'`、`audioStreamMaxChannels:2`、`audioStreamChunkMsMin/Max`。
+- 权限/请求错误（未声明 `audio.stream`、非法 channels/source）会 reject；`onError`/`onClosed`、`getSnapshot` 与 `openFFT` 语义一致。
+
+~~~js
+const stream = await ctx.audio.openStream({
+  channels: 1,
+  chunkMs: 40,
+  source: 'netease',
+  onData: function (pcm, meta) {
+    // pcm: Float32Array（-1..1；channels=2 时交错）
+    // meta: { at, sentAt, receivedAt, streamId, seq, sampleRate, channels, frames, sourceUsed, fallback }
+  },
+  onError: function (err) {},
+  onClosed: function (reason) {}
+});
+if (stream.available) {
+  // 插件自行做 FFT / 波形 / RMS / 节拍分析；close() 放 dispose
+  await stream.close();
+}
+~~~
+
 ## `ctx.market`
 
 需要权限：`market.sources`。

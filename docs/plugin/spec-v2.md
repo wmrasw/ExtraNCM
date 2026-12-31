@@ -126,6 +126,7 @@ plugin.onUnload(function (ctx) {
 | `ctx.process.exec` | ⏸ 未实现 | 不支持 | `exec` 权限仅 manifest/安装确认 |
 | `ctx.host.overlay` | ✅ | Stable 契约 | helper 悬浮窗 `showText/update/hide/close`（旧文本单实例）+ `showPage` 自定义 HTML handle（多 owner：每 owner 最多 4 个、全局最多 8 个，id 隔离并做 owner 校验，可与旧文本共存）；需 `helper.overlay` |
 | `ctx.audio.openFFT` | ✅ | Stable 契约 | helper FFT（默认网易云进程树 loopback，失败回退系统输出；多插件/多订阅共享采集；SSE 推送；帧 `at/seq`、`onError/onClosed`、`getSnapshot`）；需 `audio.fft` |
+| `ctx.audio.openStream` | ✅ | 新增（helper 0.6.0） | 共享采集的 PCM 流（Float32LE，mono/stereo 交错，chunkMs 20–250，无重采样；插件自行 FFT/波形/节拍）；与 openFFT 共享采集/source 仲裁；SSE base64；`getSnapshot`/`onError`/`onClosed`；需 `audio.stream` |
 | `ctx.market.addSource` / `removeSource` / `listOwnSources` | ✅ | Stable | 插件源管理；需 `market.sources` |
 | `ctx.assets.url` | ✅ | Stable | 插件包内只读资源 URL |
 | `ctx.hasPermission` | ✅ | Stable | `Promise<boolean>` 权限判定 |
@@ -221,6 +222,7 @@ if (ctx.env.framework === 'extrancm' && ctx.env.host === 'open-orpheus') {
 | `client.launch` | 申请客户端启动参数（白名单、宿主执行） | 宿主启动器（见 §5.1） |
 | `market.sources` | 向管理器添加/移除插件源 | `/api/plugin/market-sources` + `ctx.market` |
 | `audio.fft` | 通过 helper 获取 FFT bins（系统输出或网易云进程树 loopback；多订阅共享采集） | `/api/audio/fft` + SSE + `ctx.audio` |
+| `audio.stream` | 通过 helper 获取处理后的 PCM 音频流（可含原始音频，用于插件自定义分析/录音转存；独立授权） | `/api/audio/stream` + SSE `/api/audio/stream/events` + `ctx.audio.openStream` |
 | `process.spawn` | 运行包内声明的二进制 | `ctx.process.spawn` / `kill`（见 §5.5） |
 | `exec` | 任意系统命令（高风险；**运行时未实现**） | 预留；当前仅 manifest/安装确认 |
 | `client.hijack` | 按客户端版本改写内部脚本（极高风险，v2 专属） | manifest `hijacks` + loader（见 §5.5.1） |
@@ -355,6 +357,31 @@ if (stream.available) {
 - **状态**：`/api/helper/status` 的 `owners.audioFft` 为 `{ subscribers: [{ streamId, slug, bins, fps, source }], capture: { bins, fps, source } | null }`（`source` 为请求的逻辑 source）；`/api/audio/fft/status` 含 `subscribers`、`capture` 与最新帧状态（`latestAt` / `latestSeq` / `latestAge` / `latestError`），其中 `capture` 另带 `sourceUsed` / `fallback` / `fallbackReason`；
 - 安装时明确提示“捕获音频用于可视化”，用户确认后才授予 `audio.fft`；
 - 不依赖网易云官方可视化内部事件，也不读取客户端私有 store。
+
+### `ctx.audio.openStream(options)`（权限 `audio.stream`）
+
+共享采集的 PCM 流：helper 只做采集/声道适配/分块，FFT、波形、RMS、节拍等全部由插件自行计算；与 `openFFT` 共用同一路 helper 采集，source 按逻辑 source 统一仲裁，可同时订阅（需相同 source）。
+
+~~~js
+const stream = await ctx.audio.openStream({
+  channels: 1,        // 1=mono（默认）| 2=stereo 交错
+  chunkMs: 40,        // 20–250（默认 40）；实际 frames 见 meta
+  source: "netease",  // 同 openFFT；失败回退 system
+  onData: function (pcm, meta) { /* pcm: Float32Array -1..1；meta: { at, sentAt, receivedAt, streamId, seq, sampleRate, channels, frames, sourceUsed, fallback } */ },
+  onError: function (err) {},
+  onClosed: function (reason) {}
+});
+// stream: { available:true, streamId, channels, chunkMs, format:"f32le", sampleRate, captureChannels, source, sourceUsed, fallback, fallbackReason?, getSnapshot(), close() }
+~~~
+
+约束（按当前实现）：
+
+- 需要 `audio.stream` 权限（与 `audio.fft` 分开；捕获处理后的 PCM，可含原始音频，安装/授权前必须明确提示）；helper 缺失/启动失败 resolve `{ available:false, error, getSnapshot, close }`；
+- 格式 Float32LE、-1..1、**不重采样**：`sampleRate` 为实际采集采样率（helper 进程 loopback 44.1kHz；系统输出通常 44.1/48kHz），`channels` 为订阅适配后的声道数（宿主按需 mono 下混/stereo 上混）；插件按 `meta.sampleRate` 处理；
+- `chunkMs` 20–250（默认 40）；采集粒度/跨订阅合并可能使实际块略大于目标，以 `meta.frames` 为准；每订阅队列有界，慢消费者丢旧块；
+- helper `0.6.0` RPC：`audio.pcm.start/read/stop`（返回 base64 Float32LE 块）；与 `audio.fft.*` 共用一路采集；FFT/PCM 任一输出停止只要另一输出仍有订阅就保持采集；
+- host 路由：`POST /api/audio/stream`（start/stop/read/peek，capability+权限）、`GET /api/audio/stream/events`（SSE，base64 PCM 帧 + meta）、`GET /api/audio/stream/status`；`/api/helper/status` 的 `owners.audioStream` 给出 `{ subscribers, capture }`；
+- 权限错误、非法 `channels`（仅 1/2）/`source`（仅 netease/system）会 reject；`onError`/`onClosed`/`getSnapshot()`/幂等 `close()` 与 `openFFT` 一致。
 
 AMLL Connector 这类插件可以用它保留频谱；没有 helper 时仍可只做歌词/封面/进度同步。完整 helper 能力/限制见 [helper.md](../framework/helper.md)。
 
