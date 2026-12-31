@@ -6,7 +6,7 @@
 |---|---|
 | 框架版本 | **1.1.43** |
 | 最新发布 | **1.1.43**（2026-12-31） |
-| 发布 tag | 待发布（v1.1.43） |
+| 发布 tag | `v1.1.43` → `72ab1c5`；Release run `52903748594`（dry-run `52903373638`），发布 2026-12-31T04:49:31Z |
 | Open Orpheus adapter | [**0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3)（2026-12-30 插件卡 ExtraNCM 图标；0.2.2 v1 bridge/子进程环境修复；0.2.0 首个非预发布；v2 基线 1.1.34） |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
@@ -15,6 +15,7 @@
 
 ## 最近验证摘要
 
+- 1.1.43（发布）：资产 ZIP 37,772,310 B（94 entries / 90 文件，sha256 `12395008…`）/ Setup 28,380,269 B（sha256 `41dc0aa7…`）/ SHA256SUMS.txt 186 B（sha256 `67b8df0f…`）；`update.json` 936 B（sha256 `e906969e…`）由 `a61f236` 推回，与远端 master 一致；annotated tag object `79b0dad3…`；Release run `52903748594`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52903373638` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `72ab1c5`、`current.txt` 1.1.43、含 `src/host/plugin-executables.mjs`、管理器宿主与 `README-便携版.txt`；Setup VersionInfo 1.1.43；便携候选隔离冒烟 `runtimeVersion 1.1.43`、天际屏 `hasExecutables:true`（`overlay.zip!/overlay.exe`）、health/UI/公告/shutdown 200。
 - 1.1.43：修复插件外部程序检测漏报：本地 `.plugin` 扫描、开发目录扫描与市场 `inspectPackage` 递归检查嵌套 `.zip` / `.plugin` 归档（最多两层，受归档数量与体积上限约束）内的可执行文件；v1 显示「含外部程序」标记（天际屏 0.1.1 现识别 `overlay.zip!/overlay.exe`），v2 未声明可执行文件校验不再被嵌套归档绕过；main **333 pass**、`check` 194 文件、`check:links` 47 文件。
 - 1.1.42（发布）：资产 ZIP 37,769,700 B（93 entries / 89 文件，sha256 `4fdc1712…`）/ Setup 28,379,536 B（sha256 `ba8edd6b…`）/ SHA256SUMS.txt 186 B（sha256 `7e2cdbc6…`）；`update.json` 809 B（sha256 `3883da3d…`）由 `4fc03ca` 推回，与远端 master 一致；annotated tag object `641aa38a…`；Release run `52746563326`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52746160770` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `c0500b8`、`current.txt` 1.1.42、含 `src/host/announcements.mjs`、管理器宿主与 `README-便携版.txt`；Setup VersionInfo 1.1.42。
 - 1.1.42：修复侧栏「关于」上下两条深色条（`.ncm-sider-footer` 背景统一为菜单底色并移除上下 padding）；main **329 pass**、`check` 193 文件、`check:links` 47 文件；浏览器取色与真机预览确认；同步 Open Orpheus adapter 0.2.3（插件卡 ExtraNCM 图标，110 pass）文档引用。
@@ -36,7 +37,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.42 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.42)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.1.43 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.1.43)。
 
 ## 已知限制
 
