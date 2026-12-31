@@ -1,6 +1,6 @@
 # 发布流程（公开摘要）
 
-1.2.1 为当前发布版本（2026-12-31；修复 Open Orpheus 兼容层在线检查更新 GitHub API 403：请求补 `User-Agent`/`Accept`、403 附带 GitHub 返回信息与二次限流提示；客户端兼容目标与客户端行为不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
+1.2.2 为当前发布版本（2027-01-01；Open Orpheus 模式补全：v2 插件详情补全「文件 / 文件大小」；兼容性预检识别兼容层 0.3.0（同轮发布，v2 基线 1.1.45；含 OO 启动遮罩计数含 v2、配置页 6/6、GitHub 仓库按钮）；客户端兼容目标与插件 API 不变；主仓完整发布流水账与历史记录见工作区 `../ExtraNCM-internal-docs/NextNCM/docs/framework/release.md`）。
 
 ## 版本事实源（发布前必须一致）
 

@@ -578,20 +578,22 @@ export function readOpenOrpheusOverview({ env = process.env, dataDir, now = Date
     if (p.error) errs.push({ kind: 'v2', message: clip(p.error) });
     const v2type = normalizeV1Type({ type: p.type });
     const v2minfo = manifestBySlug.get(v2slug) || null;
+    const v2meta = v2minfo ? v2minfo.meta : null;
     const v2exec = v2minfo ? executablesForPluginFile(path.join(paths.userPluginsDir, v2minfo.file)) : { executables: [], hasExecutables: false };
     plugins.push({
       slug: v2slug,
-      name: String(p.name || v2slug),
-      version: p.version == null ? '' : String(p.version),
-      author: String(p.author || ''),
+      name: String(p.name || (v2meta && v2meta.name) || v2slug),
+      version: p.version == null ? String((v2meta && v2meta.version) || '') : String(p.version),
+      author: String(p.author || (v2meta && v2meta.author) || ''),
       type: v2type,
       slots: Array.isArray(p.slots) ? strList(p.slots) : slotsForV1Type(v2type),
       apiVersion: 2,
       manifestVersion: 2,
-      description: clip(String(p.description || '')),
-      authorLink: '', homepage: String(p.homepage || ''), repository: String(p.repository || ''),
+      description: clip(String(p.description || (v2meta && v2meta.description) || '')),
+      authorLink: '', homepage: String(p.homepage || (v2meta && v2meta.homepage) || ''), repository: String(p.repository || (v2meta && (v2meta.repository || v2meta.repo)) || ''),
       entry: String(p.entry || ''),
-      file: '', fileSize: 0,
+      file: v2minfo ? String(v2minfo.file || '') : '',
+      fileSize: v2minfo ? (Number(v2minfo.fileSize) || 0) : 0,
       ncm3Compatible: true,
       loaded: loadedSet.has(v2slug),
       disabled: p.state === 'disabled',

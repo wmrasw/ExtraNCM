@@ -4,17 +4,18 @@
 
 | 项 | 当前值 |
 |---|---|
-| 框架版本 | **1.2.1** |
-| 最新发布 | **1.2.1**（2026-12-31） |
-| 发布 tag | `v1.2.1` → `110bb0c`；Release run `52990831183`（dry-run `52990561252`），发布 2026-12-31T15:31:49Z |
-| Open Orpheus adapter | [**0.2.5**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.5)（2026-12-31 v2 音频 `openFFT`/`openStream`、`audio.stream`、v2 基线 1.1.45；需 ExtraNCM 1.1.45+）；0.2.4 overlay 多 owner 对齐、1.1.44 |
+| 框架版本 | **1.2.2** |
+| 最新发布 | **1.2.2**（2027-01-01） |
+| 发布 tag | 待发布（v1.2.2） |
+| Open Orpheus adapter | [**0.3.0**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.3.0)（2027-01-01：启动遮罩计数含 v2、配置页 6/6 与 GitHub 仓库按钮；v2 基线 1.1.45，需 ExtraNCM 1.1.45+）；0.2.5 v2 音频、0.2.4 overlay 多 owner 对齐 |
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **390 pass**（`npm run check` 206 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.5 **124 pass**（0.2.4 113 pass）；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **390 pass**（`npm run check` 206 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.3.0 **130 pass**（0.2.5 124 pass）；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 1.2.2：Open Orpheus 模式补全——v2 插件详情补全「文件 / 文件大小」（从清单补 `file`/`fileSize`，`menu-custom` → `menu-custom-1.0.0.plugin` / 1,835 B）；兼容性预检识别兼容层 0.3.0（v2 基线 1.1.45，权限判定与 0.2.5 一致）；main **390 pass** / check 206 文件 / links 47 文件；adapter 0.3.0 **130 pass** / check 73 文件；OO 0.22.4 隔离 profile 实测启动遮罩 0/6→6/6（无额外等待）、配置页 6/6 + GitHub 按钮。
 - 1.2.1（发布）：资产 ZIP 37,805,556 B（94 文件，sha256 `94d71795…`）/ Setup 28,399,083 B（sha256 `94d5e870…`）/ SHA256SUMS.txt 184 B（sha256 `a3dfc5cc…`）；`update.json` 783 B（sha256 `86c8b650…`）由 `a02dffb` 推回，与远端 master 一致；annotated tag object `645bfa57…`（→ `110bb0c`）；Release run `52990831183`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52990561252` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `110bb0c`、`current.txt` 1.2.1、helper 0.6.0、发布包内 `src/host/open-orpheus-adapter.mjs` 含 User-Agent/Accept 修复并用发布包实测 GitHub API 返回 v0.2.5；Setup VersionInfo 1.2.1。
 - 1.2.1：修复兼容层在线检查更新 GitHub API 403（请求缺 `User-Agent`）——`fetchOpenOrpheusAdapterReleases` 补 `User-Agent: ExtraNCM-Adapter-Update/1.0 (+https://github.com/wmrasw/ExtraNCM)` 与 `Accept: application/vnd.github+json`（保留可选 `GITHUB_TOKEN` Authorization）；403 错误附带 GitHub `message`，二次限流单独提示；`test/open-orpheus-adapter.test.mjs` 补请求头/403/二次限流断言（main **390 pass**）；真实 GitHub API（未登录）修复后返回 `v0.2.5`（`extrancm-openorheus-0.2.5.zip`，165,645 B，sha256 `d228e18c…`），修复前本机管理器 1.1.44 host 复现同一 `GitHub Releases 接口请求失败（HTTP 403）`。
 - 1.2.0（发布）：资产 ZIP 37,805,338 B（94 文件，sha256 `ed2037b3…`）/ Setup 28,398,209 B（sha256 `16017a81…`）/ SHA256SUMS.txt 184 B（sha256 `c0651220…`）；`update.json` 975 B（sha256 `00b772b5…`）由 `357d7d3` 推回，与远端 master 一致；annotated tag object `0ab52938…`（→ `c4cb03a`）；Release run `52968433616`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52968135095` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `c4cb03a`、`current.txt` 1.2.0、helper 0.6.0、含 `src/shared/open-orpheus-compat.mjs`、UI 构建资源含修复标记；Setup VersionInfo 1.2.0。
@@ -48,7 +49,7 @@
 - 1.1.34：ctx.menu 回归收口（channel.call 原调用抛错不双调、channel 对象替换 rehook、smoke RNP slug 大小写修复）；官方 3.1.44 smoke 17/17，隔离 P0 10/10。
 - 1.1.33：`ctx.menu` 的 onClick.info.appMode、v1 菜单主题顺序、md3e-glass 自绘主题接管、托盘 appMode2 + OO 0.22.4 真机。
 - 1.1.32：v2 `ctx.menu` payload-only 原生右键菜单（hide/update/add/iconColor/onClick；不渲染 HTML、不改菜单 CSS）。
-- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.2.1 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.2.1)。
+- 最新完整发布资产与验收记录：见 [CHANGELOG](../CHANGELOG.md) 与 GitHub [v1.2.2 Release](https://github.com/wmrasw/ExtraNCM/releases/tag/v1.2.2)。
 
 ## 已知限制
 

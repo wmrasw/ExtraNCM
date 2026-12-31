@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.2.2] - 2027-01-01
+
+> Open Orpheus 模式补全：修复 OO v2 插件详情「文件 / 文件大小」缺失；兼容性预检支持同轮发布的兼容层 0.3.0（v2 基线仍为 1.1.45）。
+
+### Fixed
+
+- 修复 Open Orpheus 模式下 v2 插件详情「文件」「文件大小」显示为 `-` 的问题：`readOpenOrpheusOverview` 构造 v2 行时不再固定 `file: ''` / `fileSize: 0`，改为从已扫描的插件清单补全 `file` / `fileSize`（`menu-custom` → `menu-custom-1.0.0.plugin`、1,835 B、UI 2 KB），并为 `name` / `version` / `author` / `description` / `homepage` / `repository` 增加清单兜底。
+- 兼容层版本映射补充 `0.3.0`（`openOrpheusAdapterBaseline('0.3.0') === '1.1.45'`，权限/引擎预检与 0.2.5 一致），避免管理器把 0.3.0 视为未知版本而跳过 v2 引擎兼容性检查。
+
+### Verification
+
+- main `npm test` **390 pass** / 0 fail / 0 skipped；`npm run check` 206 文件 0 失败；`check:links` 47 文件；`build:examples` 10 个示例。
+- `test/open-orpheus-host.test.mjs` 使用真实结构 v2 插件包（含 `Hello-V2-1.0.0.plugin`）断言 overview/snapshot 的 `file` / `fileSize`；`test/open-orpheus-compat.test.mjs` 覆盖 0.3.0 基线、权限与 `engines` 判定。
+- 真实 Open Orpheus profile 只读检查：修复前 v2 行 `file:''`、`fileSize:0`；修复后 `menu-custom` 行 `file:'menu-custom-1.0.0.plugin'`、`fileSize:1835`（另见同轮适配器 0.3.0：启动遮罩计数含 v2、配置页 6/6 与 GitHub 按钮）。
+
+
 ## [1.2.1] - 2026-12-31
 
 > 修复兼容层在线「检查更新」被 GitHub API 拒绝（HTTP 403）：GitHub REST API 要求请求带 `User-Agent`，原请求未设置；该问题导致管理器无法在线发现/升级兼容层（如 0.2.5），只能走本地 ZIP。

@@ -558,6 +558,7 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
     startedAt: 1500, clientVersion: '3.1.44.205670', pluginCount: 1, loadedPluginsAfter: ['hello-v2'], runtimeErrors: [],
     pluginResults: [{ slug: 'hello-v2', name: 'Hello V2', version: '1.0.0', apiVersion: 2, manifestVersion: 2, type: 'theme', slots: ['theme'], permissions: [], author: 'Example', description: 'v2 hello', configSchema: { type: 'object', properties: { enabled: { type: 'boolean', default: true } } }, configPage: 'settings.html', configPageUrl: 'http://127.0.0.1:9/v1/assets/cap/settings.html', config: { enabled: true }, state: 'loaded', domAdded: 1 }],
   }));
+  writeFileSync(join(p.userPluginsDir, 'Hello-V2-1.0.0.plugin'), Buffer.from(zipSync({ 'manifest.json': strToU8(JSON.stringify({ manifest_version: 2, api_version: '2.0', name: 'Hello V2', slug: 'hello-v2', version: '1.0.0', author: 'Example', description: 'v2 hello', type: 'theme', slots: ['theme'], permissions: [], injects: { Main: [{ file: 'main.js' }] } })), 'main.js': strToU8('module.exports = {};') })));
   const o = readOpenOrpheusOverview({ dataDir: root, now: 2000 });
   assert.equal(o.injection.pluginCount, 3);
   assert.equal(o.injection.loadedCount, 2);
@@ -571,6 +572,8 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
   assert.equal(v2.loaded, true);
   assert.equal(v2.author, 'Example');
   assert.equal(v2.description, 'v2 hello');
+  assert.equal(v2.file, 'Hello-V2-1.0.0.plugin');
+  assert.ok(v2.fileSize > 0);
   const snap = buildOpenOrpheusManagerSnapshot(Object.assign({}, o, { control: { available: true, state: { active: true, injected: true, tickCount: 1 } } }));
   const row = snap.plugins.plugins.find((x) => x.slug === 'hello-v2');
   assert.equal(row.apiVersion, 2);
@@ -581,6 +584,8 @@ test('open orpheus provider: merges alpha-results-v2 into overview and manager s
   assert.equal(row.hasConfigPage, true);
   assert.equal(row.configPage, 'settings.html');
   assert.equal(row.configPageUrl, 'http://127.0.0.1:9/v1/assets/cap/settings.html');
+  assert.equal(row.file, 'Hello-V2-1.0.0.plugin');
+  assert.equal(row.fileSize, v2.fileSize);
   assert.deepEqual(row.slots, ['theme']);
   assert.equal(row.type, 'theme');
   assert.ok(snap.plugins.runtime.loaded.includes('hello-v2'));

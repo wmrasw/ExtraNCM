@@ -2,7 +2,7 @@
 // 适配器版本 -> 支持的权限/ExtraNCM v2 基线，来自本仓 Open Orpheus 适配器各版本的 host-services/manifest。
 import { compareVersions, parseVersion, satisfies } from './semver.mjs';
 
-// 0.2.0 起支持的基础 host 权限；audio.* 为 0.2.5 新增。
+// 0.2.0 起支持的基础 host 权限；audio.* 为 0.2.5 新增（0.3.0 保持同一能力与 v2 基线）。
 export const OPEN_ORPHEUS_PERMISSION_MIN_VERSION = Object.freeze({
   files: '0.2.0',
   'net.fetch': '0.2.0',
@@ -22,6 +22,7 @@ const BASELINE_RANGES = [
   { min: '0.2.0', max: '0.2.3', baseline: '1.1.34' },
   { min: '0.2.4', max: '0.2.4', baseline: '1.1.44' },
   { min: '0.2.5', max: '0.2.5', baseline: '1.1.45' },
+  { min: '0.3.0', max: '0.3.0', baseline: '1.1.45' },
 ];
 
 export function normalizeOpenOrpheusEngineRange(range) {
