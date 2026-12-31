@@ -11,10 +11,11 @@
 | 客户端 | 3.1.x；完整基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | 官方市场 | 仅 `spectrum-overlay`（1.1.2）；示例包见 [examples.json](https://wmrasw.github.io/ExtraNCM-plugins/examples/examples.json) |
-| 当前测试 | main `npm test` **333 pass**（`npm run check` 194 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.3 **110 pass**；`build:examples` 10 个示例 |
+| 当前测试 | main `npm test` **334 pass**（`npm run check` 194 文件 0 失败；`check:links` 47 文件）；3.1.46.205697 隔离 smoke **16 pass / 1 skip**、P0 **10/10** 隔离通过；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；adapter 0.2.3 **110 pass**；`build:examples` 10 个示例 |
 
 ## 最近验证摘要
 
+- 2026-12-31 Open Orpheus 模式接入外部程序扫描：OO 插件列表/本地安装预览按顶层与嵌套 ZIP 显示「含外部程序」，v2 本地 OO 安装未声明可执行文件按主仓规则拒绝；公告缓存文档修正（重启管理器不绕过 6 小时磁盘缓存，需手动刷新或等过期）；main **334 pass**、`check` 194 文件、`check:links` 47 文件（待下个版本发布）。
 - 1.1.43（发布）：资产 ZIP 37,772,310 B（94 entries / 90 文件，sha256 `12395008…`）/ Setup 28,380,269 B（sha256 `41dc0aa7…`）/ SHA256SUMS.txt 186 B（sha256 `67b8df0f…`）；`update.json` 936 B（sha256 `e906969e…`）由 `a61f236` 推回，与远端 master 一致；annotated tag object `79b0dad3…`；Release run `52903748594`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52903373638` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `72ab1c5`、`current.txt` 1.1.43、含 `src/host/plugin-executables.mjs`、管理器宿主与 `README-便携版.txt`；Setup VersionInfo 1.1.43；便携候选隔离冒烟 `runtimeVersion 1.1.43`、天际屏 `hasExecutables:true`（`overlay.zip!/overlay.exe`）、health/UI/公告/shutdown 200。
 - 1.1.43：修复插件外部程序检测漏报：本地 `.plugin` 扫描、开发目录扫描与市场 `inspectPackage` 递归检查嵌套 `.zip` / `.plugin` 归档（最多两层，受归档数量与体积上限约束）内的可执行文件；v1 显示「含外部程序」标记（天际屏 0.1.1 现识别 `overlay.zip!/overlay.exe`），v2 未声明可执行文件校验不再被嵌套归档绕过；main **333 pass**、`check` 194 文件、`check:links` 47 文件。
 - 1.1.42（发布）：资产 ZIP 37,769,700 B（93 entries / 89 文件，sha256 `4fdc1712…`）/ Setup 28,379,536 B（sha256 `ba8edd6b…`）/ SHA256SUMS.txt 186 B（sha256 `7e2cdbc6…`）；`update.json` 809 B（sha256 `3883da3d…`）由 `4fc03ca` 推回，与远端 master 一致；annotated tag object `641aa38a…`；Release run `52746563326`（guard/build/publish success；publish 经 release 环境审批）；dry-run `52746160770` success；`npm run check:release` 通过；ZIP 内 `build-info` commit `c0500b8`、`current.txt` 1.1.42、含 `src/host/announcements.mjs`、管理器宿主与 `README-便携版.txt`；Setup VersionInfo 1.1.42。

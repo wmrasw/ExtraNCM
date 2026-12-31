@@ -123,7 +123,7 @@ npm run stop                # 停止 host 并清理单例锁
 | 客户端 | 3.1.x；完整验证基线 3.1.41.205564，当前目标 3.1.46.205697 |
 | 插件 API | v2 API 2.0（v1 BetterNCM 兼容） |
 | Open Orpheus adapter | [**0.2.3**](https://github.com/wmrasw/ExtraNCM-OpenOrpheus/releases/tag/v0.2.3)（2026-12-30 插件卡 ExtraNCM 图标；0.2.2 v1 bridge/子进程环境修复；v2 基线 1.1.34） |
-| 当前验证 | main **333 pass** / adapter **110 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；OO adapter 0.2.3 插件卡图标 pack/测试通过、0.2.2 v1 bridge/子进程环境修复验证通过；1.1.43 插件嵌套 ZIP 外部程序检测（v1 标记 / v2 拒绝，市场同步）通过；1.1.42 侧栏修复与 1.1.41 收件箱/只读公告隔离 host 与真实管理器 WebView2 验证通过；1.1.40 发行包瘦身与 `%SystemDrive%` 修复通过；1.1.38 管理器/启动器/UI 验收通过 |
+| 当前验证 | main **334 pass** / adapter **110 pass**；3.1.46.205697 基线 smoke **16 pass / 1 skip**、隔离 P0 **10/10**；v1 `app.exec` `BETTERNCM_PROFILE` 默认环境复测通过；OO adapter 0.2.3 插件卡图标 pack/测试通过、0.2.2 v1 bridge/子进程环境修复验证通过；1.1.43 插件嵌套 ZIP 外部程序检测（v1 标记 / v2 拒绝，市场与 OO 插件页同步）通过；1.1.42 侧栏修复与 1.1.41 收件箱/只读公告隔离 host 与真实管理器 WebView2 验证通过；1.1.40 发行包瘦身与 `%SystemDrive%` 修复通过；1.1.38 管理器/启动器/UI 验收通过 |
 
 当前状态：[docs/STATUS.md](docs/STATUS.md)。逐版变化见 [CHANGELOG.md](CHANGELOG.md)，插件兼容见 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
