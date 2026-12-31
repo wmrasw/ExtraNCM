@@ -27,6 +27,7 @@
 - 文档明确客户端重启/采集中断行为：当前不自动重绑，进行中的流收到 `onError`/`onClosed('error')`（SSE 终态错误），插件应重新 `openFFT`/`openStream` 或降级；新增 FFT/stream service 采集中断单测。
 - Open Orpheus 0.2.5 候选（独立仓 `c1d1c3e`，CI `52963117730` success，未发布）：`openFFT`/`openStream` + `audio.fft`/`audio.stream` 单元/VM **124 pass**（新增 `test/v2-audio.test.mjs` 11 条）；OO 0.22.4 隔离 profile 真机通过（OO 播放 netease FFT 95 帧 max=1 / PCM 186 块 max≈0.488；外部 440Hz 同时播放、OO 暂停时 netease FFT/PCM max=0、system PCM max≈0.280；多订阅/节流、source 冲突、close/禁用清理、runtimeErrors []；证据见 OO 内部 `0.2.5-evidence/`）；OO 0.2.5 发布以本版 1.1.45 为前提。
 - main **382 pass**；`npm run check` 204 文件 0 失败；`check:links` 47 文件。
+- 发布：`v1.1.45`（Release run `52964733828` / dry-run `52964488638`）；官方资产 ZIP 37,801,915 B（93 文件，sha256 `9dce7962…`）/ Setup 28,399,132 B（`fae1496f…`）/ SHA256SUMS.txt 186 B（`ff445313…`）；`update.json` 由 `4581643` 推回（945 B，`979f6433…`），`npm run check:release` 通过；ZIP 内 build-info commit `65ed8ef`、current 1.1.45、helper 0.6.0（92,160 B / sha256 `6f725799…`，capabilities 实测通过）；Setup VersionInfo 1.1.45。
 
 ## [1.1.44] - 2026-12-31
 
