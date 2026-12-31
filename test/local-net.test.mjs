@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validateLocalTargetUrl, assertLocalHost, createLocalNetProxy } from '../src/host/net.mjs';
@@ -67,4 +68,40 @@ test('local.net: manifest/validator/runtime/UI/types 接线', () => {
   assert.match(runtime, /\/api\/local\/fetch/);
   assert.match(readFileSync('ui/src/App.jsx', 'utf8'), /'local\.net'/);
   assert.match(readFileSync('types/extrancm-plugin.d.ts', 'utf8'), /local: ExtraNCMHttp/);
+});
+
+test('local.net: 固定地址传输下的重定向 / 流式保存 / 大小与超时限制', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'extrancm-localnet-io-'));
+  const payload = Buffer.from('hello-extraNCM-'.repeat(1024));
+  const sockets = new Set();
+  const srv = http.createServer((req, res) => {
+    if (req.url === '/redirect') { res.writeHead(302, { location: '/file' }); res.end('redirect'); return; }
+    if (req.url === '/file') { res.writeHead(200, { 'content-type': 'application/octet-stream' }); res.end(payload); return; }
+    if (req.url === '/slow') { res.writeHead(200, { 'content-type': 'text/plain' }); res.write('slow'); return; }
+    res.writeHead(404); res.end('no');
+  });
+  srv.on('connection', (s) => { sockets.add(s); s.on('close', () => sockets.delete(s)); });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const localFetch = createLocalNetProxy({});
+  try {
+    const r = await localFetch({ url: base + '/redirect', responseType: 'json' });
+    assert.equal(r.ok, true);
+    assert.equal(r.status, 200);
+    assert.match(r.text, /^hello-extraNCM-/);
+    const out = join(root, 'download.bin');
+    const saved = await localFetch({ url: base + '/file', allowSavePath: true, savePath: out, maxBytes: payload.length });
+    assert.equal(saved.ok, true);
+    assert.equal(saved.size, payload.length);
+    assert.equal(saved.sha256, createHash('sha256').update(payload).digest('hex'));
+    assert.deepEqual(readFileSync(out), payload);
+    await assert.rejects(() => localFetch({ url: base + '/file', allowSavePath: true, savePath: join(root, 'too-big.bin'), maxBytes: payload.length - 1 }), /response too large/);
+    assert.equal(existsSync(join(root, 'too-big.bin')), false);
+    await assert.rejects(() => localFetch({ url: base + '/file', maxBytes: payload.length - 1 }), /response too large/);
+    await assert.rejects(() => localFetch({ url: base + '/slow', timeoutMs: 250 }), /abort|socket hang up|ECONNRESET/i);
+  } finally {
+    for (const s of sockets) { try { s.destroy(); } catch (e) {} }
+    await new Promise((resolve) => srv.close(resolve));
+    rmSync(root, { recursive: true, force: true });
+  }
 });

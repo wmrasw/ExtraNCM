@@ -222,7 +222,7 @@ const blob = await ctx.fs.readFile(picked.path);
 
 ### `ctx.http.fetch(url, options)`
 
-走 host 的 HTTPS 公网代理，不允许访问私网/本机/凭据 URL；重定向逐跳校验（最多 3 跳）。
+走 host 的 HTTPS 公网代理，不允许访问私网/本机/凭据 URL；DNS 校验后固定使用已校验地址连接（防 DNS rebinding），重定向逐跳重新校验并固定（最多 3 跳）。
 
 | option | 说明 |
 |---|---|
@@ -254,11 +254,11 @@ if (res.ok) console.log(res.json);
 
 - 只接受本机/私网目标：`localhost`、`127.0.0.1`、`::1`、`10/8`、`172.16/12`、`192.168/16`、`100.64/10`、`169.254/16`、IPv6 ULA/link-local/IPv4-mapped 等；
 - 公网目标必须用 `ctx.http.fetch` + `net.fetch`；本接口会拒绝公网目标；
-- 目标为域名时按 DNS 解析结果校验，必须全部解析为本地/私网地址；
+- 目标为域名时按 DNS 解析结果校验，必须全部解析为本地/私网地址，连接固定使用已校验地址（防 DNS rebinding）；
 - **没有逐主机/端口白名单**：`local.net` 是声明式权限，安装/更新时的权限确认会展示（“访问本机 / 局域网服务”）；只安装可信插件；
 - 仅 v2 capability + `local.net` 可调用；v1 `betterncm.host.net.fetch` 仍然只走公网 HTTPS；
 - 请求 options、header 白名单、超时/大小限制、返回对象与 `ctx.http.fetch` 相同；可同时声明 `net.fetch` 与 `local.net`，分别使用 `ctx.http.fetch` 与 `ctx.local.fetch`；
-- 重定向最多 3 跳且每一跳都必须是本地目标；不支持 `savePath`。
+- 重定向最多 3 跳且每一跳都必须是本地目标、重新校验并固定地址；不支持 `savePath`。
 
 ~~~js
 const res = await ctx.local.fetch('http://127.0.0.1:11434/api/tags', { responseType: 'json' });

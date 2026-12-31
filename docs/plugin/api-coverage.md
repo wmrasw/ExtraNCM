@@ -75,7 +75,7 @@
 |---|---|---|---|
 | `betterncm.env` | ✅ | v1（v2 用 `ctx.env`） | 只读环境快照：framework、frameworkVersion、host、hostVersion、adapterVersion；见 [spec-v2.md](./spec-v2.md) §3 与 [api-reference-v2.md](./api-reference-v2.md) |
 | `betterncm.services` | ✅ | v1 / Stable 可用 | 托盘、通知、全局热键、打开管理器（基于 `legacyNativeCmder`）；`ctx.services` 别名 |
-| `betterncm.host.net.fetch` | ✅ | v1（v2 用 `ctx.http.fetch`） | host HTTPS 代理：公网 IP/DNS 校验、逐跳重定向校验、超时/大小上限 |
+| `betterncm.host.net.fetch` | ✅ | v1（v2 用 `ctx.http.fetch`） | host HTTPS 代理：公网 IP/DNS 校验并固定已校验地址连接（防 DNS rebinding）、逐跳重定向校验、超时/大小上限 |
 | `betterncm.host.secrets.*` | ✅ | v1（v2 用 `ctx.secrets`） | 敏感字段存 `secrets.json` |
 | `betterncm.host.overlay.*` | ✅ | v1（v2 用 `ctx.host.overlay`） | helper 透明置顶悬浮窗；v2 `showText/update/hide/close` + `showPage` 自定义 HTML（handle）；全局单实例独占；v1 额外保留 setClickThrough |
 | `betterncm.host.helperStatus / rpc / capabilities` | ✅ | v1 / 高风险 | 伴生 helper 状态与 JSON-RPC；helper 可选、单实例；v2 被识别插件只允许 `overlay.*`（`/api/helper/rpc`），v1 原始通道保持兼容；能力不承诺；见 [helper.md](../framework/helper.md) |
@@ -159,8 +159,8 @@
 |---|---|---|---|
 | `ctx.fs` | ✅ | Stable | 限定 `plugin-data/<slug>/`，需 `files`；read/write/rename/unzip；二进制流式上传；越界拒绝 |
 | `ctx.fs.pickFile` | ✅ | Stable | 0.11：系统选择单个文件后复制到 `plugin-data/<slug>/imports/`；`accept` 必填**数组**（MIME/扩展名/`*/*`）；`*/*` 无额外二次提示；默认 64MB/硬上限 256MB；返回 `{path,name,storedName,size}`；需 `files` |
-| `ctx.http.fetch` | ✅ | Stable | 需 `net.fetch`；HTTPS 公网；body 仅 string/JSON 可序列化；timeout 默认 12s/上限 600s；maxBytes 默认 2MB/上限 512MB；返回含 `contentType`；`text` 截断 20 万字符 |
-| `ctx.local.fetch` | ✅ | Stable | 需 `local.net`（仅 v2）；本机/局域网 HTTP(S)（loopback、RFC1918、link-local、ULA、mapped 等，域名按 DNS 校验）；拒绝公网目标；无逐主机白名单；其余选项同 `ctx.http.fetch` |
+| `ctx.http.fetch` | ✅ | Stable | 需 `net.fetch`；HTTPS 公网；body 仅 string/JSON 可序列化；timeout 默认 12s/上限 600s；maxBytes 默认 2MB/上限 512MB；返回含 `contentType`；`text` 截断 20 万字符；DNS 校验后固定地址连接（防 rebinding） |
+| `ctx.local.fetch` | ✅ | Stable | 需 `local.net`（仅 v2）；本机/局域网 HTTP(S)（loopback、RFC1918、link-local、ULA、mapped 等，域名按 DNS 校验并固定地址连接）；拒绝公网目标；无逐主机白名单；其余选项同 `ctx.http.fetch` |
 | `ctx.secrets` | ✅ | Stable | 插件级密钥存储，需 `secrets`；get string/null；set/remove boolean |
 | `ctx.process.spawn / kill` | ✅ | Stable | 声明二进制、sha256/平台校验、宿主代启（无 shell、cwd plugin-data）、参数 32×2048、进程树清理；Windows 最小环境白名单含 `SystemDrive`/`ProgramData`；需 `process.spawn` |
 | `ctx.process.exec` | ⏸ | 不支持 | 未实现；`exec` 仅 manifest/安装确认 |

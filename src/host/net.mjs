@@ -1,6 +1,8 @@
 // host 受控网络代理：只允许 https + 公网目标，带超时/大小/重定向限制
 import { promises as dns } from 'node:dns';
 import { isIP } from 'node:net';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { createWriteStream, unlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { finished } from 'node:stream/promises';
@@ -158,38 +160,98 @@ export function validateLocalTargetUrl(input) {
   return { ok: true, url }; // 域名由 assertLocalHost 检查最终解析结果
 }
 
-export async function assertLocalHost(hostname) {
-  const host = normalizeHost(hostname);
-  const kind = isIP(host);
-  if (kind === 4) { if (!isPrivateIpv4(host)) throw new Error('not a local address'); return; }
-  if (kind === 6) { if (!isPrivateIpv6(host)) throw new Error('not a local address'); return; }
-  const bare = host.replace(/\.$/, '');
-  let addrs = [];
-  try { addrs = await dns.lookup(bare, { all: true }); } catch (e) {
-    if (LOCAL_HOST_RE.test(bare)) return; // localhost/.local 等解析失败时交给 fetch 报连接错误
-    throw e;
-  }
-  if (!addrs.length) { if (LOCAL_HOST_RE.test(bare)) return; throw new Error('dns lookup failed'); }
-  for (const a of addrs) { if (!isPrivateIp(a.address)) throw new Error('not a local address'); }
+function makePinnedLookup(addresses) {
+  return function pinnedLookup(hostname, options, callback) {
+    let opts = options;
+    if (typeof opts === 'function') { callback = opts; opts = {}; }
+    if (typeof opts === 'number') opts = { family: opts };
+    opts = opts || {};
+    const family = Number(opts.family) || 0;
+    const candidates = addresses.filter(function (a) { return !family || a.family === family; });
+    if (!candidates.length) {
+      const err = new Error('getaddrinfo ENOTFOUND ' + String(hostname || ''));
+      err.code = 'ENOTFOUND';
+      process.nextTick(function () { callback(err); });
+      return;
+    }
+    if (opts.all === true) {
+      const list = candidates.map(function (a) { return { address: a.address, family: a.family }; });
+      process.nextTick(function () { callback(null, list); });
+      return;
+    }
+    const pick = candidates[0];
+    process.nextTick(function () { callback(null, pick.address, pick.family); });
+  };
 }
 
-export async function assertPublicHost(hostname) {
+// 解析并校验目标主机，返回固定使用已校验地址的 lookup，供后续连接直接使用；
+// 避免“校验时解析到公网地址、连接时重解析到内网地址”的 DNS rebinding TOCTOU。
+export async function resolvePinnedHost(hostname, options = {}) {
+  const localOnly = !!(options && options.localOnly);
+  const lookup = options && typeof options.lookup === 'function' ? options.lookup : dns.lookup;
   const host = normalizeHost(hostname);
   const kind = isIP(host);
   if (kind === 4) {
+    if (localOnly) { if (!isPrivateIpv4(host)) throw new Error('not a local address'); return { literal: true, addresses: [], lookup: null }; }
     if (isPrivateIpv4(host)) throw new Error('private address not allowed');
-    return;
+    return { literal: true, addresses: [], lookup: null };
   }
   if (kind === 6) {
+    if (localOnly) { if (!isPrivateIpv6(host)) throw new Error('not a local address'); return { literal: true, addresses: [], lookup: null }; }
     if (isPrivateIpv6(host)) throw new Error('private address not allowed');
-    return;
+    return { literal: true, addresses: [], lookup: null };
   }
-  const addrs = await dns.lookup(host, { all: true });
-  if (!addrs.length) throw new Error('dns lookup failed');
-  for (const a of addrs) { if (isPrivateIp(a.address)) throw new Error('private address not allowed'); }
+  const bare = host.replace(/\.$/, '');
+  let addrs = [];
+  try { addrs = await lookup(bare, { all: true }); } catch (e) {
+    if (localOnly && LOCAL_HOST_RE.test(bare)) return { literal: false, addresses: [], lookup: null };
+    throw e;
+  }
+  if (!Array.isArray(addrs)) addrs = addrs ? [addrs] : [];
+  if (!addrs.length) {
+    if (localOnly && LOCAL_HOST_RE.test(bare)) return { literal: false, addresses: [], lookup: null };
+    throw new Error('dns lookup failed');
+  }
+  const pinned = [];
+  for (const a of addrs) {
+    const address = String(a && a.address || '');
+    const family = isIP(address);
+    if (!family) throw new Error(localOnly ? 'not a local address' : 'private address not allowed');
+    if (localOnly ? !isPrivateIp(address) : isPrivateIp(address)) {
+      throw new Error(localOnly ? 'not a local address' : 'private address not allowed');
+    }
+    pinned.push({ address, family });
+  }
+  if (!pinned.length) throw new Error(localOnly ? 'not a local address' : 'private address not allowed');
+  return { literal: false, addresses: pinned, lookup: makePinnedLookup(pinned) };
+}
+
+export async function assertLocalHost(hostname) {
+  await resolvePinnedHost(hostname, { localOnly: true });
+}
+
+export async function assertPublicHost(hostname) {
+  await resolvePinnedHost(hostname, { localOnly: false });
 }
 
 export function createLocalNetProxy(opts) { return createNetProxy(Object.assign({}, opts || {}, { localOnly: true })); }
+
+function headerValue(headers, name) {
+  const v = headers ? headers[name] : '';
+  return Array.isArray(v) ? v.join(', ') : String(v || '');
+}
+
+function requestOnce(urlObj, options, body) {
+  return new Promise(function (resolve, reject) {
+    const requestFn = urlObj.protocol === 'https:' ? httpsRequest : httpRequest;
+    let req;
+    try { req = requestFn(urlObj, options); } catch (e) { reject(e); return; }
+    let responded = false;
+    req.on('error', function (err) { if (!responded) reject(err); });
+    req.once('response', function (res) { responded = true; resolve({ req: req, res: res }); });
+    if (body != null) req.end(body); else req.end();
+  });
+}
 
 export function createNetProxy(opts) {
   const localOnly = !!(opts && opts.localOnly);
@@ -203,7 +265,7 @@ export function createNetProxy(opts) {
     for (let hop = 0; hop <= 3; hop++) {
       const v = localOnly ? validateLocalTargetUrl(current) : validateTargetUrl(current);
       if (!v.ok) throw new Error('blocked: ' + v.error);
-      if (localOnly) await assertLocalHost(v.url.hostname); else await assertPublicHost(v.url.hostname);
+      const pinned = localOnly ? await resolvePinnedHost(v.url.hostname, { localOnly: true }) : await resolvePinnedHost(v.url.hostname, { localOnly: false });
       const headers = {};
       const src = (input && input.headers) || {};
       Object.keys(src).forEach((k) => {
@@ -213,53 +275,55 @@ export function createNetProxy(opts) {
       const reqMaxBytes = Math.min(Number((input && input.maxBytes) || maxBytes) || maxBytes, 512 * 1024 * 1024);
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), reqTimeout);
+      const reqOptions = { method: method, headers: headers, signal: controller.signal, agent: false };
+      if (pinned && pinned.lookup) reqOptions.lookup = pinned.lookup;
+      const body = (input && input.body) ? (typeof input.body === 'string' ? input.body : JSON.stringify(input.body)) : undefined;
       let res;
       try {
-        res = await fetch(v.url, {
-          method: method,
-          headers: headers,
-          body: (input && input.body) ? (typeof input.body === 'string' ? input.body : JSON.stringify(input.body)) : undefined,
-          redirect: 'manual',
-          signal: controller.signal
-        });
+        const result = await requestOnce(v.url, reqOptions, body);
+        res = result.res;
       } catch (e) { clearTimeout(timer); throw e; }
-      if ([301, 302, 303, 307, 308].indexOf(res.status) >= 0) {
+      const status = Number(res.statusCode) || 0;
+      if ([301, 302, 303, 307, 308].indexOf(status) >= 0) {
         clearTimeout(timer);
-        const loc = res.headers.get('location');
+        try { res.on('error', function () {}); res.resume(); } catch (e) {}
+        const locRaw = res.headers && res.headers.location;
+        const loc = Array.isArray(locRaw) ? locRaw[0] : locRaw;
         if (!loc) throw new Error('redirect without location');
-        current = new URL(loc, v.url).toString();
+        current = new URL(String(loc), v.url).toString();
         continue;
       }
       const savePath = input && input.allowSavePath === true ? input.savePath : null;
+      const contentType = headerValue(res.headers, 'content-type');
       try {
         if (savePath) {
-          if (!res.body || !res.body.getReader) throw new Error('empty response');
-          const reader = res.body.getReader();
           const hash = createHash('sha256');
           const out = createWriteStream(savePath);
+          let outError = null;
+          out.on('error', function (err) { outError = err; try { res.destroy(err); } catch (e) {} });
           let total = 0;
           try {
-            while (true) {
-              const step = await reader.read();
-              if (step.done) break;
-              const chunk = Buffer.from(step.value);
-              total += chunk.length;
-              if (total > reqMaxBytes) { try { reader.cancel(); } catch (e) {} throw new Error('response too large'); }
-              hash.update(chunk);
-              if (!out.write(chunk)) await new Promise((resolve, reject) => { out.once('drain', resolve); out.once('error', reject); });
+            for await (const chunk of res) {
+              if (outError) throw outError;
+              const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+              total += buf.length;
+              if (total > reqMaxBytes) throw new Error('response too large');
+              hash.update(buf);
+              if (!out.write(buf)) await new Promise((resolve, reject) => { out.once('drain', resolve); out.once('error', reject); });
             }
+            if (outError) throw outError;
             out.end();
             await finished(out);
           } catch (e) {
-            try { reader.cancel(); } catch (e2) {}
+            try { res.destroy(); } catch (e2) {}
             try { out.destroy(); } catch (e2) {}
             try { unlinkSync(savePath); } catch (e2) {}
             throw e;
           }
           return {
-            ok: res.ok,
-            status: res.status,
-            contentType: res.headers.get('content-type') || '',
+            ok: status >= 200 && status < 300,
+            status: status,
+            contentType: contentType,
             size: total,
             sha256: hash.digest('hex'),
             path: savePath,
@@ -268,17 +332,13 @@ export function createNetProxy(opts) {
             json: null
           };
         }
-        const reader = res.body && res.body.getReader ? res.body.getReader() : null;
         const chunks = [];
         let total = 0;
-        if (reader) {
-          while (true) {
-            const step = await reader.read();
-            if (step.done) break;
-            total += step.value.byteLength;
-            if (total > reqMaxBytes) { try { reader.cancel(); } catch (e) {} throw new Error('response too large'); }
-            chunks.push(Buffer.from(step.value));
-          }
+        for await (const chunk of res) {
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          total += buf.length;
+          if (total > reqMaxBytes) { try { res.destroy(); } catch (e) {} throw new Error('response too large'); }
+          chunks.push(buf);
         }
         const buf = Buffer.concat(chunks);
         const wantBase64 = input && input.responseType === 'base64';
@@ -286,9 +346,9 @@ export function createNetProxy(opts) {
         let json = null;
         try { json = JSON.parse(text); } catch (e) {}
         return {
-          ok: res.ok,
-          status: res.status,
-          contentType: res.headers.get('content-type') || '',
+          ok: status >= 200 && status < 300,
+          status: status,
+          contentType: contentType,
           size: buf.length,
           text: wantBase64 ? '' : text.slice(0, 200000),
           bodyBase64: wantBase64 ? buf.toString('base64') : null,

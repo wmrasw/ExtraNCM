@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateTargetUrl, assertPublicHost } from '../src/host/net.mjs';
+import { validateTargetUrl, assertPublicHost, resolvePinnedHost } from '../src/host/net.mjs';
 
 test('net: 只允许 https 公网目标', () => {
   assert.equal(validateTargetUrl('https://example.com/api').ok, true);
@@ -68,4 +68,38 @@ test('net: assertPublicHost 对 IPv6 字面量同样拒绝私网并放行公网'
 
 test('net: 198.18 fake-IP 代理地址可访问（1.0.5 回归）', async () => {
   assert.equal(await assertPublicHost('198.18.2.190'), undefined);
+});
+
+test('net: 校验后固定 DNS 解析结果，连接不再重解析（防 rebinding）', async () => {
+  let calls = 0;
+  const lookup = async () => {
+    calls += 1;
+    if (calls > 1) return [{ address: '127.0.0.1', family: 4 }];
+    return [{ address: '93.184.216.34', family: 4 }, { address: '2606:2800:220:1:248:1893:25c8:1946', family: 6 }];
+  };
+  const pinned = await resolvePinnedHost('example.test', { lookup });
+  assert.equal(calls, 1);
+  assert.equal(pinned.literal, false);
+  assert.deepEqual(pinned.addresses, [
+    { address: '93.184.216.34', family: 4 },
+    { address: '2606:2800:220:1:248:1893:25c8:1946', family: 6 }
+  ]);
+  const one = await new Promise((resolve, reject) => pinned.lookup('example.test', { family: 0 }, (err, address, family) => err ? reject(err) : resolve([address, family])));
+  assert.deepEqual(one, ['93.184.216.34', 4]);
+  const v4 = await new Promise((resolve, reject) => pinned.lookup('example.test', { family: 4 }, (err, address, family) => err ? reject(err) : resolve([address, family])));
+  assert.deepEqual(v4, ['93.184.216.34', 4]);
+  const all = await new Promise((resolve, reject) => pinned.lookup('example.test', { all: true }, (err, list) => err ? reject(err) : resolve(list)));
+  assert.equal(all.length, 2);
+  assert.equal(calls, 1, 'pinned lookup 不应再次查询 DNS');
+  assert.equal((await resolvePinnedHost('8.8.8.8')).literal, true);
+  assert.equal((await resolvePinnedHost('127.0.0.1', { localOnly: true })).literal, true);
+});
+
+test('net: DNS 检查拒绝混合/私网结果，本地模式只允许私网', async () => {
+  await assert.rejects(() => resolvePinnedHost('evil.test', { lookup: async () => [{ address: '93.184.216.34', family: 4 }, { address: '127.0.0.1', family: 4 }] }), /private address not allowed/);
+  await assert.rejects(() => resolvePinnedHost('evil.test', { localOnly: true, lookup: async () => [{ address: '127.0.0.1', family: 4 }, { address: '93.184.216.34', family: 4 }] }), /not a local address/);
+  await assert.rejects(() => resolvePinnedHost('evil.test', { lookup: async () => [] }), /dns lookup failed/);
+  const local = await resolvePinnedHost('nas.test', { localOnly: true, lookup: async () => [{ address: '192.168.1.20', family: 4 }] });
+  assert.deepEqual(local.addresses, [{ address: '192.168.1.20', family: 4 }]);
+  assert.equal(typeof local.lookup, 'function');
 });
