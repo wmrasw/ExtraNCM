@@ -1,16 +1,16 @@
 {
-  "version": "1.1.42",
+  "version": "1.1.43",
   "channel": "stable",
-  "releasedAt": "2026-12-30",
-  "notes": "修复管理器侧栏「关于」上下两条深色条：统一 footer 与菜单底色并移除多余 padding；同步 Open Orpheus adapter 0.2.3（插件卡 ExtraNCM 图标，110 pass）文档引用；不改插件契约、客户端兼容目标或公告功能。",
+  "releasedAt": "2026-12-31",
+  "notes": "修复插件外部程序检测漏报：递归检查 .plugin 包与开发目录中嵌套 .zip / .plugin 归档内的可执行文件；v1 显示「含外部程序」标记（天际屏 0.1.1 的 overlay.zip!/overlay.exe 现可识别），v2 未声明可执行文件校验不再被嵌套归档绕过，市场 inspectPackage 同步；不改插件契约、客户端兼容目标或公告功能。",
   "installer": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.42/ExtraNCM-Setup-1.1.42.exe",
-    "sha256": "ba8edd6bf1c991c83aba95f9c164223a1253a55c8349b046abf801b0d53e5b68",
-    "size": 28379536
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.43/ExtraNCM-Setup-1.1.43.exe",
+    "sha256": "41dc0aa707ac0ccb754ca8138d48906ccf5af0a683430d778bd95947181cfe1e",
+    "size": 28380269
   },
   "portable": {
-    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.42/ExtraNCM-1.1.42-win-x64.zip",
-    "sha256": "4fdc1712fc0dbcc83114593ffa859193f4014b43751d27a5ab3357b7143a5006",
-    "size": 37769700
+    "url": "https://github.com/wmrasw/ExtraNCM/releases/download/v1.1.43/ExtraNCM-1.1.43-win-x64.zip",
+    "sha256": "123950084eba0f6d126d6b1bd451ba19bc12e4bc3ad1366e9e6de30bdc5f1c18",
+    "size": 37772310
   }
 }
