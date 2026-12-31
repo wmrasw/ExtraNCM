@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import { zipSync, strToU8 } from 'fflate';
 import { readOpenOrpheusOverview, getOpenOrpheusOverview, runOpenOrpheusAction, buildOpenOrpheusManagerSnapshot, openOrpheusPaths, resolveOpenOrpheusFolder, inspectOpenOrpheusPluginBuffer, installOpenOrpheusPluginBuffer, uninstallOpenOrpheusPlugin, cleanupOpenOrpheusPluginStorage, OPEN_ORPHEUS_ADAPTER_ID } from '../src/host/open-orpheus-host.mjs';
@@ -688,5 +689,24 @@ test('open orpheus provider: nested zip executables mark overview, snapshot and 
   });
   assert.throws(() => inspectOpenOrpheusPluginBuffer(v2buf, 'Nested-V2-1.0.0.plugin', { dataDir: root }), /未声明可执行文件/);
   assert.equal(existsSync(join(p.userPluginsDir, 'Nested-V2-1.0.0.plugin')), false);
+
+  const sha = createHash('sha256').update(exe).digest('hex');
+  const v2declared = testV1PluginZip({ manifest_version: 2, api_version: '2.0', name: 'V2 Declared', slug: 'v2-declared', version: '1.0.0', type: 'extension', injects: { Main: [{ file: 'main.js' }] }, permissions: ['process.spawn'], binaries: [{ id: 'helper', path: 'bin/helper.exe', sha256: sha, platform: 'win32-x64', purpose: 'test' }] }, {
+    'main.js': strToU8(''),
+    'bin/helper.exe': exe
+  });
+  const v2info = inspectOpenOrpheusPluginBuffer(v2declared, 'V2-Declared-1.0.0.plugin', { dataDir: root });
+  assert.equal(v2info.hasExecutables, true);
+  assert.deepEqual(v2info.executables, ['bin/helper.exe']);
+
+  // 覆写为不含可执行文件的新包，验证 overview 的 mtime+size 扫描缓存会失效。
+  writeFileSync(join(p.userPluginsDir, 'sky-1.0.0.plugin'), Buffer.from(zipSync({
+    'manifest.json': strToU8(JSON.stringify({ manifest_version: 1, name: 'Sky', slug: 'sky', version: '1.0.0', injects: { Main: [{ file: 'main.js' }] } })),
+    'main.js': strToU8('')
+  })));
+  const o2 = readOpenOrpheusOverview({ dataDir: root, now: 3100 });
+  const sky2 = o2.plugins.find((x) => x.slug === 'sky');
+  assert.equal(sky2.hasExecutables, false);
+  assert.deepEqual(sky2.executables, []);
   rmSync(root, { recursive: true, force: true });
 });

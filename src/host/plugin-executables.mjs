@@ -14,6 +14,16 @@ export const NESTED_ARCHIVE_LIMITS = Object.freeze({
   totalBytes: 64 * 1024 * 1024           // 嵌套归档累计字节上限
 });
 
+function resolveNestedLimits(options) {
+  const src = options && typeof options === 'object' ? options : {};
+  return {
+    depth: Number.isInteger(src.depth) && src.depth >= 0 ? src.depth : NESTED_ARCHIVE_LIMITS.depth,
+    archives: Number.isInteger(src.archives) && src.archives >= 0 ? src.archives : NESTED_ARCHIVE_LIMITS.archives,
+    archiveBytes: Number.isFinite(Number(src.archiveBytes)) && Number(src.archiveBytes) > 0 ? Number(src.archiveBytes) : NESTED_ARCHIVE_LIMITS.archiveBytes,
+    totalBytes: Number.isFinite(Number(src.totalBytes)) && Number(src.totalBytes) > 0 ? Number(src.totalBytes) : NESTED_ARCHIVE_LIMITS.totalBytes
+  };
+}
+
 function normalizeArchivePath(value) {
   return String(value || '').replace(/\\/g, '/').replace(/^\.\/+/, '');
 }
@@ -37,23 +47,24 @@ export function createNestedArchiveBudget() {
   return { count: 0, bytes: 0 };
 }
 
-export function acceptNestedArchive(budget, size) {
+export function acceptNestedArchive(budget, size, options) {
+  const limits = resolveNestedLimits(options);
   const n = Number(size) || 0;
   if (!budget || n <= 0) return false;
-  if (n > NESTED_ARCHIVE_LIMITS.archiveBytes) return false;
-  if (budget.count >= NESTED_ARCHIVE_LIMITS.archives) return false;
-  if (budget.bytes + n > NESTED_ARCHIVE_LIMITS.totalBytes) return false;
+  if (n > limits.archiveBytes) return false;
+  if (budget.count >= limits.archives) return false;
+  if (budget.bytes + n > limits.totalBytes) return false;
   budget.count += 1;
   budget.bytes += n;
   return true;
 }
 
-function scanNestedArchive(buffer, prefix, depth, out, state) {
-  if (depth > NESTED_ARCHIVE_LIMITS.depth) return;
+function scanNestedArchive(buffer, prefix, depth, out, state, limits) {
+  if (depth > limits.depth) return;
   if (!(buffer instanceof Uint8Array)) return;
-  if (buffer.byteLength <= 0 || buffer.byteLength > NESTED_ARCHIVE_LIMITS.archiveBytes) return;
-  if (state.archives >= NESTED_ARCHIVE_LIMITS.archives) return;
-  if (state.bytes + buffer.byteLength > NESTED_ARCHIVE_LIMITS.totalBytes) return;
+  if (buffer.byteLength <= 0 || buffer.byteLength > limits.archiveBytes) return;
+  if (state.archives >= limits.archives) return;
+  if (state.bytes + buffer.byteLength > limits.totalBytes) return;
   state.archives += 1;
   state.bytes += buffer.byteLength;
   const children = [];
@@ -61,7 +72,7 @@ function scanNestedArchive(buffer, prefix, depth, out, state) {
   let entries = {};
   try {
     entries = safeUnzip(buffer, {
-      maxCompressed: NESTED_ARCHIVE_LIMITS.archiveBytes,
+      maxCompressed: limits.archiveBytes,
       maxEntries: 2048,
       // 只解压被 filter 选中的嵌套归档；其余条目只读目录信息、不解压。
       // 因此体积上限由 filter 内的归档预算负责，避免被大体积无关文件中断扫描。
@@ -76,10 +87,10 @@ function scanNestedArchive(buffer, prefix, depth, out, state) {
           out.push(prefix + '!/' + name);
           return false;
         }
-        if (depth < NESTED_ARCHIVE_LIMITS.depth && isNestedArchivePath(name)) {
+        if (depth < limits.depth && isNestedArchivePath(name)) {
           const size = Number(info && info.originalSize) || 0;
-          const maxChildren = NESTED_ARCHIVE_LIMITS.archives - state.archives;
-          if (size > 0 && size <= NESTED_ARCHIVE_LIMITS.archiveBytes && children.length < maxChildren && state.bytes + pendingBytes + size <= NESTED_ARCHIVE_LIMITS.totalBytes) {
+          const maxChildren = limits.archives - state.archives;
+          if (size > 0 && size <= limits.archiveBytes && children.length < maxChildren && state.bytes + pendingBytes + size <= limits.totalBytes) {
             children.push({ name: name, raw: raw });
             pendingBytes += size;
             return true;
@@ -93,36 +104,37 @@ function scanNestedArchive(buffer, prefix, depth, out, state) {
     return;
   }
   for (const child of children) {
-    if (out.length >= MAX_EXECUTABLES || state.archives >= NESTED_ARCHIVE_LIMITS.archives) break;
+    if (out.length >= MAX_EXECUTABLES || state.archives >= limits.archives) break;
     const childBuf = entries[child.raw];
     if (childBuf && childBuf.byteLength) {
-      scanNestedArchive(childBuf, prefix + '!/' + child.name, depth + 1, out, state);
+      scanNestedArchive(childBuf, prefix + '!/' + child.name, depth + 1, out, state, limits);
     }
   }
 }
 
 // archives: 调用方从包/目录中取出的嵌套归档（{ path, buffer }）。
 // 返回形如 "overlay.zip!/overlay.exe" 的路径（更深层用 !/ 连接）。
-export function executablePathsFromNestedArchives(archives) {
+export function executablePathsFromNestedArchives(archives, options) {
+  const limits = resolveNestedLimits(options);
   const out = [];
   const state = { archives: 0, bytes: 0 };
   for (const item of Array.isArray(archives) ? archives : []) {
-    if (out.length >= MAX_EXECUTABLES || state.archives >= NESTED_ARCHIVE_LIMITS.archives) break;
+    if (out.length >= MAX_EXECUTABLES || state.archives >= limits.archives) break;
     if (!item || !item.buffer || !isNestedArchivePath(item.path)) continue;
-    scanNestedArchive(item.buffer, normalizeArchivePath(item.path), 1, out, state);
+    scanNestedArchive(item.buffer, normalizeArchivePath(item.path), 1, out, state, limits);
   }
   return out.slice(0, MAX_EXECUTABLES);
 }
 
 // 顶层可执行文件 + 嵌套归档内的可执行文件（顶层优先，合并后截断到上限）。
-export function executablePathsFromArchive(entryNames, archives) {
+export function executablePathsFromArchive(entryNames, archives, options) {
   const top = executablePathsFromEntryNames(entryNames);
   if (top.length >= MAX_EXECUTABLES) return top;
-  return top.concat(executablePathsFromNestedArchives(archives)).slice(0, MAX_EXECUTABLES);
+  return top.concat(executablePathsFromNestedArchives(archives, options)).slice(0, MAX_EXECUTABLES);
 }
 
 // 已完整解包的条目表（键为包内路径）：顶层 + 嵌套归档中的可执行文件。
-export function executablePathsFromEntryMap(entries) {
+export function executablePathsFromEntryMap(entries, options) {
   const names = Object.keys(entries || {});
   const budget = createNestedArchiveBudget();
   const nested = [];
@@ -130,14 +142,14 @@ export function executablePathsFromEntryMap(entries) {
     const name = normalizeArchivePath(rawName);
     if (!isNestedArchivePath(name)) continue;
     const data = entries[rawName];
-    if (!data || !acceptNestedArchive(budget, data.byteLength)) continue;
+    if (!data || !acceptNestedArchive(budget, data.byteLength, options)) continue;
     nested.push({ path: name, buffer: data });
   }
-  return executablePathsFromArchive(names, nested);
+  return executablePathsFromArchive(names, nested, options);
 }
 
 // 直接扫描一个 .plugin/.zip 缓冲区：只解压预算内的嵌套归档，其余条目仅读目录信息。
-export function executablePathsFromZipBuffer(buffer) {
+export function executablePathsFromZipBuffer(buffer, options) {
   const input = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer || []);
   if (!input.byteLength) return [];
   const entryNames = [];
@@ -151,7 +163,7 @@ export function executablePathsFromZipBuffer(buffer) {
         const name = normalizeArchivePath(raw);
         if (!name || name.endsWith('/')) return false;
         entryNames.push(name);
-        if (isNestedArchivePath(name) && acceptNestedArchive(budget, info && info.originalSize)) {
+        if (isNestedArchivePath(name) && acceptNestedArchive(budget, info && info.originalSize, options)) {
           nestedCandidates.push({ path: name, raw: raw });
           return true;
         }
@@ -164,5 +176,5 @@ export function executablePathsFromZipBuffer(buffer) {
   const nested = nestedCandidates.map(function (item) {
     return { path: item.path, buffer: entries[item.raw] || entries[item.path] };
   }).filter(function (item) { return !!item.buffer; });
-  return executablePathsFromArchive(entryNames, nested);
+  return executablePathsFromArchive(entryNames, nested, options);
 }
