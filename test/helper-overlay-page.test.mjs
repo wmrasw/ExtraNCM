@@ -12,7 +12,7 @@ test('helper overlay page: v2 runtime exposes showPage and handle methods via he
   assert.ok(runtime.includes('showPage: function (options) {'), 'main runtime must define showPage');
   assert.ok(runtime.includes('rememberedOverlayOptions(ctx.storage, options)'), 'main runtime must wrap showPage with opt-in remembered position');
   assert.ok(runtime.includes('rememberOverlayPosition(ctx.storage, opts, state)'), 'main runtime must persist x/y after setBounds');
-  assert.ok(runtime.includes("hostPost('/api/runtime/plugin-status', { loaded: [], statuses: {} })"), 'page boot must clear stale helper owners before new plugin load');
+  assert.match(runtime, /return hostPost\('\/api\/runtime\/plugin-status', \{ loaded: \[\], statuses: \{\} \}\)\.catch\(function \(\) \{\}\)\.then\(function \(\) \{/, 'page boot must await stale helper owner cleanup before loading plugins');
   for (const m of ['overlay.updatePage', 'overlay.setBounds', 'overlay.setOpacity', 'overlay.setClickThrough', 'overlay.hide', 'overlay.show', 'overlay.close']) {
     assert.ok(runtime.includes(m), 'runtime handle must call ' + m);
   }
@@ -91,5 +91,6 @@ test('helper overlay: 无文本时 hide/setClickThrough 不创建不占槽，mai
   assert.match(main, /const applied = helperOwnership\.commitOverlay\(ticket, result\)/);
   assert.match(main, /helper\.overlay late result ignored/);
   assert.match(main, /helperOwnership\.abortOverlay\(ticket\)/);
+  assert.match(main, /!overlayOwnerHasResources\(slug\) && !helperOwnership\.hasActiveOverlay\(slug\)/, '失败清理不应误关同 owner 其它在途 overlay 请求');
   assert.match(main, /reason: 'host'/);
 });

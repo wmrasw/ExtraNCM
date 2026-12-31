@@ -743,25 +743,28 @@ export function loadPlugins() {
     apiGet('/api/plugins').then(function (res) {
       // 页面冷启动/外部 reload：旧页面 loaded 上报有 200ms 防抖；先发空列表让 host 立即释放旧 helper owner/窗口，
       // 否则同 slug 的新页 showPage 会和旧窗口叠加（甚至撞 4 窗上限）。
-      hostPost('/api/runtime/plugin-status', { loaded: [], statuses: {} }).catch(function () {});
-      state.safeMode = !!res.safeMode;
-      var list = state.safeMode ? [] : (res.plugins || []).filter(shouldLoad);
-      var sorted = sortPluginRecords(list);
-      if (sorted.cyclic.length) log('插件加载依赖成环，按原始顺序加载:', sorted.cyclic);
-      list = sorted.order;
-      var i = 0;
-      var bootLoaded = 0;
-      var bootTotal = list.length;
-      try { setBootMaskLabel(bootTotal ? '正在加载插件 0/' + bootTotal + '…' : '正在加载插件…'); } catch (e) {}
-      function next() {
-        if (i >= list.length) { finishPlugins(); return; }
-        loadOne(list[i++], function () {
-          bootLoaded += 1;
-          try { setBootMaskLabel('正在加载插件 ' + bootLoaded + '/' + bootTotal + '…'); } catch (e) {}
-          next();
-        });
-      }
-      next();
+      // 必须等 host 确认清理完成再执行插件 onLoad：否则插件的首批 overlay/FFT 请求会与清空并发，
+      // 被 host 当作旧页资源关闭或丢弃（启动期首窗消失）。
+      return hostPost('/api/runtime/plugin-status', { loaded: [], statuses: {} }).catch(function () {}).then(function () {
+        state.safeMode = !!res.safeMode;
+        var list = state.safeMode ? [] : (res.plugins || []).filter(shouldLoad);
+        var sorted = sortPluginRecords(list);
+        if (sorted.cyclic.length) log('插件加载依赖成环，按原始顺序加载:', sorted.cyclic);
+        list = sorted.order;
+        var i = 0;
+        var bootLoaded = 0;
+        var bootTotal = list.length;
+        try { setBootMaskLabel(bootTotal ? '正在加载插件 0/' + bootTotal + '…' : '正在加载插件…'); } catch (e) {}
+        function next() {
+          if (i >= list.length) { finishPlugins(); return; }
+          loadOne(list[i++], function () {
+            bootLoaded += 1;
+            try { setBootMaskLabel('正在加载插件 ' + bootLoaded + '/' + bootTotal + '…'); } catch (e) {}
+            next();
+          });
+        }
+        next();
+      });
     }).catch(function (e) {
       runtimeFlags.pluginsLoading = false;
       pluginStatus.__load_error = String((e && e.message) || e);

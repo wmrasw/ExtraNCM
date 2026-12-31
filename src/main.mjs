@@ -1755,7 +1755,15 @@ host = await startHost({
   getUpdateDownload: () => updateDownloads.status(),
   cancelUpdateDownload: () => updateDownloads.cancel(),
   mountResolve: mountResolve,
-  getHelperStatus: () => Object.assign({}, helper.status(), { owners: helperOwnership.owners() }),
+  getHelperStatus: () => {
+    const owners = helperOwnership.owners();
+    const actual = audioFftService.status().capture;
+    owners.audioFft = {
+      subscribers: owners.audioFft.subscribers,
+      capture: actual ? { bins: actual.bins, fps: actual.fps, source: actual.source } : null
+    };
+    return Object.assign({}, helper.status(), { owners: owners });
+  },
   getPageReloadReason: () => pageReloadReason(),
   setWindowRoundedCorner: (enable) => setWindowRoundedCorner(!!enable),
   openFolder: (kind) => openFolder(kind),
@@ -1798,7 +1806,7 @@ host = await startHost({
         if (slug) {
           // 超时/失败时 helper 可能已执行：best-effort 关闭本请求对应的资源（不误伤同 owner 已有资源）。
           if (ticket && ticket.id) helper.request('overlay.close', { ownerSlug: slug, id: ticket.id, reason: 'host' }, 2500).catch(function () {});
-          else if (!overlayOwnerHasResources(slug)) helper.request('overlay.close', { ownerSlug: slug, reason: 'host' }, 2500).catch(function () {});
+          else if (!overlayOwnerHasResources(slug) && !helperOwnership.hasActiveOverlay(slug)) helper.request('overlay.close', { ownerSlug: slug, reason: 'host' }, 2500).catch(function () {});
         }
         throw err;
       });

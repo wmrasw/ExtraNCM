@@ -4,8 +4,9 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { log } from '../shared/util.mjs';
 
-export function createHelperManager({ rootDir, onEvent, onExit }) {
+export function createHelperManager({ rootDir, onEvent, onExit, spawnFn }) {
   const exe = join(rootDir, 'helper', 'bin', 'extrancm-helper.exe');
+  const spawnChild = typeof spawnFn === 'function' ? spawnFn : spawn;
   const state = { available: existsSync(exe), running: false, child: null, pending: new Map(), seq: 0, buffer: '', lastError: null, capabilities: null };
   const MAX_BUFFER = 1024 * 1024;
 
@@ -25,18 +26,41 @@ export function createHelperManager({ rootDir, onEvent, onExit }) {
     else p.reject(new Error(msg.error || 'helper error'));
   }
 
+  function rejectPending(reason) {
+    for (const [, p] of state.pending) { clearTimeout(p.timer); p.reject(new Error(reason)); }
+    state.pending.clear();
+  }
+
   function start() {
     if (!state.available || state.running) return state.running;
     try {
-      state.child = spawn(exe, [], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+      const child = spawnChild(exe, [], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+      state.child = child;
       state.running = true;
       state.lastError = null;
-      state.child.stdout.on('data', (d) => {
+      state.buffer = '';
+      // helper 崩溃/被杀后继续写 stdin 会触发 EPIPE；必须消费流错误并拒绝等待者，不能让未处理 error 崩溃 host。
+      child.stdin.on('error', (err) => {
+        if (state.child !== child) return;
+        state.lastError = 'helper stdin error: ' + String((err && err.message) || err);
+        rejectPending(state.lastError);
+        try { child.kill(); } catch (e) {}
+      });
+      child.stdout.on('error', (err) => {
+        if (state.child !== child) return;
+        state.lastError = 'helper stdout error: ' + String((err && err.message) || err);
+      });
+      child.stderr.on('error', (err) => {
+        if (state.child !== child) return;
+        state.lastError = 'helper stderr error: ' + String((err && err.message) || err);
+      });
+      child.stdout.on('data', (d) => {
+        if (state.child !== child) return;
         state.buffer += d.toString('utf8');
         if (state.buffer.length > MAX_BUFFER) {
           state.buffer = '';
           state.lastError = 'helper output buffer overflow';
-          try { state.child.kill(); } catch (e) {}
+          try { child.kill(); } catch (e) {}
           return;
         }
         let i;
@@ -46,13 +70,28 @@ export function createHelperManager({ rootDir, onEvent, onExit }) {
           handleLine(line);
         }
       });
-      state.child.stderr.on('data', (d) => { state.lastError = d.toString('utf8').slice(0, 300); });
-      state.child.on('exit', (code, signal) => {
+      child.stderr.on('data', (d) => {
+        if (state.child !== child) return;
+        state.lastError = d.toString('utf8').slice(0, 300);
+      });
+      child.on('error', (err) => {
+        if (state.child !== child) return;
+        const msg = 'helper 启动/运行错误: ' + String((err && err.message) || err);
+        state.lastError = msg;
         state.running = false;
         state.child = null;
         state.capabilities = null;
-        for (const [, p] of state.pending) { clearTimeout(p.timer); p.reject(new Error('helper exited')); }
-        state.pending.clear();
+        state.buffer = '';
+        rejectPending(msg);
+        try { if (typeof onExit === 'function') onExit({ code: null, signal: null, error: msg }); } catch (e) { log('helper exit handler error:', String((e && e.message) || e)); }
+      });
+      child.on('exit', (code, signal) => {
+        if (state.child !== child) return;
+        state.running = false;
+        state.child = null;
+        state.capabilities = null;
+        state.buffer = '';
+        rejectPending('helper exited');
         try { if (typeof onExit === 'function') onExit({ code: code, signal: signal }); } catch (e) { log('helper exit handler error:', String((e && e.message) || e)); }
       });
       // 启动后主动探测一次能力/版本，供 /api/helper/status、管理器与诊断展示；失败不阻塞调用。
@@ -60,6 +99,8 @@ export function createHelperManager({ rootDir, onEvent, onExit }) {
       return true;
     } catch (e) {
       state.lastError = String((e && e.message) || e);
+      state.running = false;
+      state.child = null;
       return false;
     }
   }
@@ -71,7 +112,18 @@ export function createHelperManager({ rootDir, onEvent, onExit }) {
       const id = ++state.seq;
       const timer = setTimeout(() => { state.pending.delete(String(id)); reject(new Error('helper 超时: ' + method)); }, timeoutMs);
       state.pending.set(String(id), { resolve, reject, timer });
-      try { state.child.stdin.write(JSON.stringify({ id, method, params: params || {} }) + '\n'); }
+      const child = state.child;
+      if (!child || !child.stdin || child.stdin.destroyed) { clearTimeout(timer); state.pending.delete(String(id)); reject(new Error('helper 未运行')); return; }
+      try {
+        child.stdin.write(JSON.stringify({ id, method, params: params || {} }) + '\n', function (err) {
+          if (!err) return;
+          const pending = state.pending.get(String(id));
+          if (!pending) return;
+          state.pending.delete(String(id));
+          clearTimeout(pending.timer);
+          pending.reject(err);
+        });
+      }
       catch (e) { clearTimeout(timer); state.pending.delete(String(id)); reject(e); }
     });
   }
@@ -81,9 +133,13 @@ export function createHelperManager({ rootDir, onEvent, onExit }) {
   }
 
   function stop() {
-    try { if (state.child) state.child.kill(); } catch (e) {}
+    const child = state.child;
     state.running = false;
     state.child = null;
+    state.capabilities = null;
+    state.buffer = '';
+    rejectPending('helper stopped');
+    try { if (child) child.kill(); } catch (e) {}
   }
 
   return { exe, request, status, stop, start };

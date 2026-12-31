@@ -179,8 +179,12 @@ test('overlay page controls enforce ownership and close results', () => {
   openPage(own, 'b', 'w-b');
 
   for (const method of ['overlay.hide', 'overlay.show', 'overlay.setClickThrough', 'overlay.updatePage', 'overlay.setBounds', 'overlay.setOpacity']) {
-    assert.deepEqual(own.beginOverlay('a', method, { id: 'w-a' }), { kind: 'pageControl', slug: 'a', id: 'w-a', method: method });
-    assert.deepEqual(own.beginOverlay('b', method, { id: 'w-b' }), { kind: 'pageControl', slug: 'b', id: 'w-b', method: method });
+    const ta = own.beginOverlay('a', method, { id: 'w-a' });
+    const tb = own.beginOverlay('b', method, { id: 'w-b' });
+    assert.deepEqual(ta, { kind: 'pageControl', slug: 'a', id: 'w-a', method: method });
+    assert.deepEqual(tb, { kind: 'pageControl', slug: 'b', id: 'w-b', method: method });
+    own.abortOverlay(ta);
+    own.abortOverlay(tb);
   }
   // 缺少 id 的 page 几何/更新方法直接报错
   for (const method of ['overlay.updatePage', 'overlay.setBounds', 'overlay.setOpacity']) {
@@ -239,6 +243,7 @@ test('overlay page controls enforce ownership and close results', () => {
   assert.equal(own.hasAny(), false);
   const rawUpdate = own.beginOverlay('', 'overlay.updatePage', { id: 'w-a' });
   assert.deepEqual(rawUpdate, { kind: 'pageControl', slug: '', id: 'w-a', method: 'overlay.updatePage' });
+  own.commitOverlay(rawUpdate, {});
   const rawClose = own.beginOverlay('', 'overlay.close', { id: 'w-a' });
   assert.deepEqual(rawClose, { kind: 'pageControl', slug: '', id: 'w-a', method: 'overlay.close' });
   own.commitOverlay(rawClose, { closed: true });
@@ -259,6 +264,7 @@ test('overlay legacy text: single-owner conflicts, pending for claiming text met
     // page overlay 不受文本 pending 影响，可并行打开
     const page = own.beginOverlay('beta', 'overlay.showPage', {});
     assert.deepEqual(page, { kind: 'page', slug: 'beta', method: 'overlay.showPage' });
+    own.abortOverlay(page);
     // commit 成功后才成为 textOwner
     assert.equal(own.owners().overlay.text, null);
     own.commitOverlay(ticket, {});
@@ -290,7 +296,8 @@ test('overlay legacy text: single-owner conflicts, pending for claiming text met
     const ownNoClaim = createHelperOwnership();
     const noop = ownNoClaim.beginOverlay('alpha', method, {});
     assert.deepEqual(noop, { kind: 'text', slug: 'alpha', method: method });
-    assert.equal(ownNoClaim.hasAny(), false);
+    assert.equal(ownNoClaim.owners().overlay.text, null);
+    assert.equal(ownNoClaim.canUseRawOverlay(), true);
     const other = ownNoClaim.beginOverlay('beta', 'overlay.create', {});
     assert.deepEqual(other, { kind: 'text', slug: 'beta', method: 'overlay.create' });
     assert.equal(ownNoClaim.commitOverlay(noop, {}), true);
@@ -324,13 +331,21 @@ test('overlay legacy text: single-owner conflicts, pending for claiming text met
 test('overlay v1 raw access: allowed only without v2 text/pages, blocked otherwise', () => {
   const own = createHelperOwnership();
   // 空状态下 v1 raw 各方法放行，commit 不登记 owner/状态
-  assert.deepEqual(own.beginOverlay('', 'overlay.create', {}), { kind: 'text', slug: '', method: 'overlay.create' });
-  own.commitOverlay({ kind: 'text', slug: '', method: 'overlay.create' }, {});
-  assert.deepEqual(own.beginOverlay('', 'overlay.update', {}), { kind: 'text', slug: '', method: 'overlay.update' });
-  assert.deepEqual(own.beginOverlay('', 'overlay.close', {}), { kind: 'closeAny', slug: '', method: 'overlay.close' });
-  own.commitOverlay({ kind: 'closeAny', slug: '', method: 'overlay.close' }, {});
-  assert.deepEqual(own.beginOverlay('', 'overlay.setClickThrough', {}), { kind: 'text', slug: '', method: 'overlay.setClickThrough' });
-  assert.deepEqual(own.beginOverlay('', 'overlay.unknown', {}), { kind: 'text', slug: '', method: 'overlay.unknown' });
+  const rawCreate = own.beginOverlay('', 'overlay.create', {});
+  assert.deepEqual(rawCreate, { kind: 'text', slug: '', method: 'overlay.create' });
+  own.commitOverlay(rawCreate, {});
+  const rawUpdateText = own.beginOverlay('', 'overlay.update', {});
+  assert.deepEqual(rawUpdateText, { kind: 'text', slug: '', method: 'overlay.update' });
+  own.abortOverlay(rawUpdateText);
+  const rawCloseAny = own.beginOverlay('', 'overlay.close', {});
+  assert.deepEqual(rawCloseAny, { kind: 'closeAny', slug: '', method: 'overlay.close' });
+  own.commitOverlay(rawCloseAny, {});
+  const rawCt = own.beginOverlay('', 'overlay.setClickThrough', {});
+  assert.deepEqual(rawCt, { kind: 'text', slug: '', method: 'overlay.setClickThrough' });
+  own.abortOverlay(rawCt);
+  const rawUnknown = own.beginOverlay('', 'overlay.unknown', {});
+  assert.deepEqual(rawUnknown, { kind: 'text', slug: '', method: 'overlay.unknown' });
+  own.abortOverlay(rawUnknown);
   assert.equal(own.hasAny(), false);
   assert.equal(own.canUseRawOverlay(), true);
 
@@ -954,7 +969,7 @@ test('overlay epoch: release 后迟到的 commit 被忽略；pending owner 纳�
   const textTicket = own.beginOverlay('late-a', 'overlay.create', {});
   const pageTicket = own.beginOverlay('late-b', 'overlay.showPage', {});
   const rel = own.releaseUnloaded([]);
-  assert.deepEqual(rel.overlayOwners, ['late-a']);
+  assert.deepEqual(rel.overlayOwners, ['late-a', 'late-b'], 'pending text 与在途 showPage owner 都纳入释放');
   assert.equal(own.commitOverlay(textTicket, {}), false, '迟到的 text create 不应重新登记');
   assert.equal(own.commitOverlay(pageTicket, { id: 'w-late' }), false, '迟到的 showPage 不应重新登记');
   assert.equal(own.owners().overlay.text, null);
@@ -965,4 +980,47 @@ test('overlay epoch: release 后迟到的 commit 被忽略；pending owner 纳�
   own.releaseAll();
   assert.equal(own.commitOverlay(t2, {}), false);
   assert.equal(own.owners().overlay.text, null);
+});
+
+test('overlay epoch: loaded 状态上报不打断在途 showPage；仅被卸载 owner 失效；closeAny 使同 owner 在途请求失效', () => {
+  const own = createHelperOwnership();
+  const aTicket = own.beginOverlay('a', 'overlay.showPage', {});
+  const bTicket = own.beginOverlay('b', 'overlay.showPage', {});
+  assert.equal(own.hasAny(), true, '在途 overlay 请求也算占用');
+  assert.equal(own.hasActiveOverlay('a'), true);
+  // 页面启动后的正常 loaded 上报：a、b 都仍加载 → 不得失效在途请求
+  const r1 = own.releaseUnloaded(['a', 'b']);
+  assert.deepEqual(r1.overlayOwners, []);
+  assert.equal(own.commitOverlay(aTicket, { id: 'w-a' }), true, '已加载 owner 的 showPage 在状态上报后应正常登记');
+  assert.deepEqual(own.owners().overlay.pages, { a: 1 });
+
+  // 卸载 b 只失效 b 的在途请求，不影响 a 的在途请求
+  const aTicket2 = own.beginOverlay('a', 'overlay.showPage', {});
+  const r2 = own.releaseUnloaded(['a']);
+  assert.deepEqual(r2.overlayOwners, ['b']);
+  assert.equal(own.commitOverlay(bTicket, { id: 'w-b' }), false, '被卸载 owner 的迟到 showPage 不得登记');
+  assert.equal(own.commitOverlay(aTicket2, { id: 'w-a2' }), true, '无关 owner 卸载不影响 a 的在途请求');
+  assert.deepEqual(own.owners().overlay.pages, { a: 2 });
+
+  // v1 raw 在普通 loaded 上报时保持有效；页面清空（loaded=[]）时失效
+  const ownRaw = createHelperOwnership();
+  const raw1 = ownRaw.beginOverlay('', 'overlay.create', {});
+  const r3 = ownRaw.releaseUnloaded(['a']);
+  assert.deepEqual(r3.overlayOwners, []);
+  assert.equal(ownRaw.commitOverlay(raw1, {}), true, '普通 loaded 上报不失效 v1 raw 在途请求');
+  const raw2 = ownRaw.beginOverlay('', 'overlay.create', {});
+  ownRaw.releaseUnloaded([]);
+  assert.equal(ownRaw.commitOverlay(raw2, {}), false, 'loaded=[] 清空时 v1 raw 在途请求失效');
+
+  // closeAny 成功会使同 owner 其它在途 overlay 请求失效，避免关闭后又登记迟到窗口
+  const own2 = createHelperOwnership();
+  openPage(own2, 'a', 'w-1');
+  const inFlight = own2.beginOverlay('a', 'overlay.showPage', {});
+  assert.equal(own2.hasActiveOverlay('a'), true);
+  const closeTicket = own2.beginOverlay('a', 'overlay.close', {});
+  assert.equal(own2.commitOverlay(closeTicket, {}), true);
+  assert.equal(own2.hasActiveOverlay('a'), false, 'closeAny 成功后同 owner 无在途残留');
+  assert.equal(own2.commitOverlay(inFlight, { id: 'w-late' }), false, 'closeAny 后迟到的 showPage 不得重新登记');
+  assert.equal(own2.owners().overlay.pageCount, 0);
+  assert.equal(own2.hasAny(), false);
 });

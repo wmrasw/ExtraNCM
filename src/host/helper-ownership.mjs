@@ -60,15 +60,45 @@ export function downsampleFftBins(fullBins, targetBins) {
 export function createHelperOwnership() {
   let textOwner = null;
   let textPending = null;
-  let epoch = 0;
+  // 迟到 commit 的保护按 owner 维度：页面启动/运行时的 loaded 上报只让被卸载 owner 的在途请求失效，
+  // 不会打断仍在加载/已加载 owner 的 showPage（WebView2 初始化可耗时数百毫秒以上）。
+  let allEpoch = 0;
+  const ownerEpochs = new Map();
+  const activeTickets = new Set();
+  const ticketMeta = new WeakMap();
   const pages = new Map();
-  const ticketEpoch = new WeakMap();
   let nextStreamId = 1;
   const fftSubscribers = new Map();
 
+  function ticketSlug(ticket) {
+    return ticket && ticket.slug !== undefined && ticket.slug !== null ? String(ticket.slug) : '';
+  }
+
+  function ownerEpoch(slug) {
+    const key = slug === undefined || slug === null ? '' : String(slug);
+    return ownerEpochs.get(key) || 0;
+  }
+
+  function bumpOwnerEpoch(slug) {
+    const key = slug === undefined || slug === null ? '' : String(slug);
+    ownerEpochs.set(key, (ownerEpochs.get(key) || 0) + 1);
+  }
+
   function issue(ticket) {
-    ticketEpoch.set(ticket, epoch);
+    const slug = ticketSlug(ticket);
+    ticketMeta.set(ticket, { slug: slug, epoch: ownerEpoch(slug), allEpoch: allEpoch });
+    activeTickets.add(ticket);
     return ticket;
+  }
+
+  function ticketValid(ticket) {
+    const meta = ticketMeta.get(ticket);
+    if (!meta) return true;
+    return meta.allEpoch === allEpoch && meta.epoch === ownerEpoch(meta.slug);
+  }
+
+  function settleTicket(ticket) {
+    if (ticket) activeTickets.delete(ticket);
   }
 
   function canUseRawOverlay() {
@@ -108,7 +138,15 @@ export function createHelperOwnership() {
   }
 
   function hasAny() {
-    return !!(textOwner || textPending || pages.size > 0 || fftSubscribers.size > 0);
+    return !!(textOwner || textPending || pages.size > 0 || fftSubscribers.size > 0 || activeTickets.size > 0);
+  }
+
+  function hasActiveOverlay(slug) {
+    const who = String(slug || '');
+    if (!who) return false;
+    let found = false;
+    activeTickets.forEach(function (ticket) { if (ticketSlug(ticket) === who) found = true; });
+    return found;
   }
 
   // ---- overlay 状态机 ----
@@ -165,8 +203,8 @@ export function createHelperOwnership() {
 
   function commitOverlay(ticket, result) {
     if (!ticket) return false;
-    const te = ticketEpoch.get(ticket);
-    if (te !== undefined && te !== epoch) return false;
+    if (!ticketValid(ticket)) { settleTicket(ticket); return false; }
+    settleTicket(ticket);
     if (ticket.kind === 'page') {
       let rawId = '';
       if (result) {
@@ -199,6 +237,9 @@ export function createHelperOwnership() {
       drop.forEach(function (windowId) { pages.delete(windowId); });
       if (textOwner === slug) textOwner = null;
       if (textPending === slug) textPending = null;
+      // close 成功：同 owner 其它仍在途的 overlay 请求随之失效，避免关闭后又登记迟到窗口/文本。
+      bumpOwnerEpoch(slug);
+      activeTickets.forEach(function (t) { if (ticketSlug(t) === slug) activeTickets.delete(t); });
       return true;
     }
     return true;
@@ -206,6 +247,7 @@ export function createHelperOwnership() {
 
   function abortOverlay(ticket) {
     if (!ticket) return;
+    settleTicket(ticket);
     if (ticket.kind === 'text' && textPending === ticket.slug) textPending = null;
   }
 
@@ -220,11 +262,13 @@ export function createHelperOwnership() {
   function collectOverlayOwnersNotLoaded(loadedSet) {
     const list = [];
     const seen = new Set();
-    pages.forEach(function (slug) {
-      if (!loadedSet.has(slug) && !seen.has(slug)) { seen.add(slug); list.push(slug); }
-    });
-    if (textOwner && !loadedSet.has(textOwner) && !seen.has(textOwner)) { seen.add(textOwner); list.push(textOwner); }
-    if (textPending && !loadedSet.has(textPending) && !seen.has(textPending)) { seen.add(textPending); list.push(textPending); }
+    function add(slug) {
+      if (slug && !loadedSet.has(slug) && !seen.has(slug)) { seen.add(slug); list.push(slug); }
+    }
+    pages.forEach(function (slug) { add(slug); });
+    if (textOwner) add(textOwner);
+    if (textPending) add(textPending);
+    activeTickets.forEach(function (ticket) { add(ticketSlug(ticket)); });
     return list;
   }
 
@@ -320,14 +364,25 @@ export function createHelperOwnership() {
   }
 
   function releaseUnloaded(loaded) {
-    epoch += 1;
     const loadedSet = new Set(Array.isArray(loaded) ? loaded.map(String) : []);
     const overlayOwners = collectOverlayOwnersNotLoaded(loadedSet);
+    const staleOwners = new Set(overlayOwners);
+    // 未加载 owner 的在途 overlay 请求失效；已加载 owner 的请求继续有效。
+    // 页面冷启动/重载的 loaded=[] 同时让无 owner 的 v1 raw 在途请求失效；普通状态上报不影响 raw。
+    activeTickets.forEach(function (ticket) {
+      const slug = ticketSlug(ticket);
+      if (slug) { if (!loadedSet.has(slug)) staleOwners.add(slug); }
+      else if (loadedSet.size === 0) staleOwners.add('');
+    });
     const dropPages = [];
     pages.forEach(function (slug, windowId) { if (!loadedSet.has(slug)) dropPages.push(windowId); });
     dropPages.forEach(function (windowId) { pages.delete(windowId); });
     if (textOwner && !loadedSet.has(textOwner)) textOwner = null;
     if (textPending && !loadedSet.has(textPending)) textPending = null;
+    staleOwners.forEach(function (slug) { bumpOwnerEpoch(slug); });
+    activeTickets.forEach(function (ticket) {
+      if (staleOwners.has(ticketSlug(ticket))) activeTickets.delete(ticket);
+    });
     const removed = removeFftUnloaded(loadedSet);
     const remaining = fftSubscribers.size;
     return {
@@ -342,11 +397,12 @@ export function createHelperOwnership() {
   }
 
   function releaseAll() {
-    epoch += 1;
+    allEpoch += 1;
     const overlayOwners = collectOverlayOwnersNotLoaded(new Set());
     pages.clear();
     textOwner = null;
     textPending = null;
+    activeTickets.clear();
     const removed = fftList();
     fftSubscribers.clear();
     return {
@@ -371,6 +427,7 @@ export function createHelperOwnership() {
     releaseUnloaded: releaseUnloaded,
     releaseAll: releaseAll,
     hasAny: hasAny,
+    hasActiveOverlay: hasActiveOverlay,
     fftAdd: fftAdd,
     fftGet: fftGet,
     fftList: fftList,
